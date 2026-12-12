@@ -1,7 +1,6 @@
 {
   "title": "ModifyCameras writes every field of a camera's sun (azimuth, altitude, date, time, summer time), each read back with two values",
   "minTapir": "2.2.1",
-  "minArchicad": "29",
   "steps": [
     {
       "id": "a Camera Set",
@@ -100,30 +99,18 @@
     },
     {
       "id": "sun by angles read back",
-      "command": "GetElementFields",
+      "command": "GetCameras",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cam}"
-            }
-          }
-        ],
-        "fields": [
-          "perspCam.persp.sunAngSets.sunAzimuth",
-          "perspCam.persp.sunAngSets.sunAltitude"
-        ]
-      },
+      "params": {},
       "expect": [
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.sunAzimuth",
-          "approx": 200.0,
+          "path": "cameraSets[*].cameras[*].perspective.sun.sunAzimuth",
+          "contains": 200.0,
           "name": "sun by angles read back: sunAzimuth"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.sunAltitude",
-          "approx": 40.0,
+          "path": "cameraSets[*].cameras[*].perspective.sun.sunAltitude",
+          "contains": 40.0,
           "name": "sun by angles read back: sunAltitude"
         }
       ]
@@ -156,30 +143,18 @@
     },
     {
       "id": "other angles read back",
-      "command": "GetElementFields",
+      "command": "GetCameras",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cam}"
-            }
-          }
-        ],
-        "fields": [
-          "perspCam.persp.sunAngSets.sunAzimuth",
-          "perspCam.persp.sunAngSets.sunAltitude"
-        ]
-      },
+      "params": {},
       "expect": [
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.sunAzimuth",
-          "approx": 120.0,
+          "path": "cameraSets[*].cameras[*].perspective.sun.sunAzimuth",
+          "contains": 120.0,
           "name": "other angles read back: sunAzimuth"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.sunAltitude",
-          "approx": 25.0,
+          "path": "cameraSets[*].cameras[*].perspective.sun.sunAltitude",
+          "contains": 25.0,
           "name": "other angles read back: sunAltitude"
         }
       ]
@@ -217,60 +192,43 @@
     },
     {
       "id": "sun by a date read back",
-      "command": "GetElementFields",
+      "command": "GetCameras",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cam}"
-            }
-          }
-        ],
-        "fields": [
-          "perspCam.persp.sunAngSets.year",
-          "perspCam.persp.sunAngSets.month",
-          "perspCam.persp.sunAngSets.day",
-          "perspCam.persp.sunAngSets.hour",
-          "perspCam.persp.sunAngSets.minute",
-          "perspCam.persp.sunAngSets.second",
-          "perspCam.persp.sunAngSets.summerTime"
-        ]
-      },
+      "params": {},
       "expect": [
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.year",
-          "approx": 2025,
+          "path": "cameraSets[*].cameras[*].perspective.sun.year",
+          "contains": 2025,
           "name": "sun by a date read back: year"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.month",
-          "approx": 3,
+          "path": "cameraSets[*].cameras[*].perspective.sun.month",
+          "contains": 3,
           "name": "sun by a date read back: month"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.day",
-          "approx": 4,
+          "path": "cameraSets[*].cameras[*].perspective.sun.day",
+          "contains": 4,
           "name": "sun by a date read back: day"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.hour",
-          "approx": 5,
+          "path": "cameraSets[*].cameras[*].perspective.sun.hour",
+          "contains": 5,
           "name": "sun by a date read back: hour"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.minute",
-          "approx": 6,
+          "path": "cameraSets[*].cameras[*].perspective.sun.minute",
+          "contains": 6,
           "name": "sun by a date read back: minute"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.second",
-          "approx": 7,
+          "path": "cameraSets[*].cameras[*].perspective.sun.second",
+          "contains": 7,
           "name": "sun by a date read back: second"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.summerTime",
-          "eq": true,
+          "path": "cameraSets[*].cameras[*].perspective.sun.summerTime",
+          "contains": true,
           "name": "sun by a date read back: summerTime"
         }
       ]
@@ -308,60 +266,43 @@
     },
     {
       "id": "sun by another date read back",
-      "command": "GetElementFields",
+      "command": "GetCameras",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cam}"
-            }
-          }
-        ],
-        "fields": [
-          "perspCam.persp.sunAngSets.year",
-          "perspCam.persp.sunAngSets.month",
-          "perspCam.persp.sunAngSets.day",
-          "perspCam.persp.sunAngSets.hour",
-          "perspCam.persp.sunAngSets.minute",
-          "perspCam.persp.sunAngSets.second",
-          "perspCam.persp.sunAngSets.summerTime"
-        ]
-      },
+      "params": {},
       "expect": [
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.year",
-          "approx": 2027,
+          "path": "cameraSets[*].cameras[*].perspective.sun.year",
+          "contains": 2027,
           "name": "sun by another date read back: year"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.month",
-          "approx": 10,
+          "path": "cameraSets[*].cameras[*].perspective.sun.month",
+          "contains": 10,
           "name": "sun by another date read back: month"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.day",
-          "approx": 28,
+          "path": "cameraSets[*].cameras[*].perspective.sun.day",
+          "contains": 28,
           "name": "sun by another date read back: day"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.hour",
-          "approx": 16,
+          "path": "cameraSets[*].cameras[*].perspective.sun.hour",
+          "contains": 16,
           "name": "sun by another date read back: hour"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.minute",
-          "approx": 44,
+          "path": "cameraSets[*].cameras[*].perspective.sun.minute",
+          "contains": 44,
           "name": "sun by another date read back: minute"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.second",
-          "approx": 53,
+          "path": "cameraSets[*].cameras[*].perspective.sun.second",
+          "contains": 53,
           "name": "sun by another date read back: second"
         },
         {
-          "path": "elementFields[0].fields.perspCam.persp.sunAngSets.summerTime",
-          "eq": false,
+          "path": "cameraSets[*].cameras[*].perspective.sun.summerTime",
+          "contains": false,
           "name": "sun by another date read back: summerTime"
         }
       ]

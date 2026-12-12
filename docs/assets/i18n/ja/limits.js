@@ -185,9 +185,6 @@
         '寸法のテキストのレイヤー、既定テキスト、引出線の点、3D配置、または測定値を設定する',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         '寸法のテキストは寸法のレイヤーにあります。寸法を別のレイヤーに移動してください（SetDetailsOfElementsのlayerIndex）。測定点の独自テキストは寸法コマンドで、引出線はArchicadが持つ場所（直線寸法と角度寸法）で書き込みます。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、寸法は元のままです。',
-    'Set the original size, the colour depth or the MIME type of a picture': '画像の元のサイズ、色深度、またはMIMEタイプを設定する',
-    'Archicad takes them from the image: place another image with <a href="../archicad-addon/#CreatePictures">CreatePictures</a> or <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the picture reads back as it was.':
-        'Archicadはこれらを画像から取得します。<a href="../archicad-addon/#CreatePictures">CreatePictures</a>または<a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>で別の画像を配置してください。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はそれぞれを名指すエラーを返し、画像は元のままです。',
     'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
         'パス内のカメラのベジェ方向を設定する、またはそれをパスのアクティブなカメラにする',
     'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
@@ -328,8 +325,8 @@
         'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。',
-    'Set the bounds, offset, page offset, original scale, sort index, stored-in-project or multi-page flag of a placed Drawing':
-        '配置された図面の境界、オフセット、ページオフセット、元の縮尺、並べ替えインデックス、プロジェクト内保存フラグまたは複数ページフラグを設定する',
+    'Set the bounds, page offset, sort index or multi-page flag of a placed Drawing':
+        '配置された図面の境界、ページオフセット、並べ替えインデックス、または複数ページフラグを設定する',
     'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
         'Archicadはこれらを図面のソースと配置から計算します。位置、角度、比率、切り抜きポリゴンは<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>で設定してください。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はそれぞれを名指すエラーを返し、図面は元のままです。',
 

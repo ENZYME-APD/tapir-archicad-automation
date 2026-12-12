@@ -678,6 +678,95 @@
       ]
     },
     {
+      "id": "angle: ModifyAngleDimensions writes the text layer",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {
+        "angleDimensionsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${a}"
+            },
+            "textBox": {
+              "layerId": {
+                "guid": "${layer}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "angle: ModifyAngleDimensions fails the text layer Archicad does not keep"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "textBox.layerId",
+          "name": "angle: the error names textBox.layerId"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "angle: the dimension is put back"
+        }
+      ]
+    },
+    {
+      "id": "angle: CreateAngleDimensions writes the text layer",
+      "command": "CreateAngleDimensions",
+      "params": {
+        "angleDimensionsData": [
+          {
+            "firstLine": {
+              "begCoordinate": {
+                "x": 1740.0,
+                "y": 900.0
+              },
+              "endCoordinate": {
+                "x": 1744.0,
+                "y": 900.0
+              }
+            },
+            "secondLine": {
+              "begCoordinate": {
+                "x": 1740.0,
+                "y": 900.0
+              },
+              "endCoordinate": {
+                "x": 1743.4641016,
+                "y": 902.0
+              }
+            },
+            "arcPosition": {
+              "x": 1742.8977775,
+              "y": 900.7764571
+            },
+            "smallArc": true,
+            "floorIndex": 0,
+            "textBox": {
+              "layerId": {
+                "guid": "${layer}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "textBox.layerId",
+          "name": "angle: CreateAngleDimensions fails the text layer Archicad does not keep, naming textBox.layerId"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "angle: the new dimension is deleted"
+        }
+      ]
+    },
+    {
       "id": "angle: after, as before",
       "command": "GetElementFields",
       "creates": false,

@@ -805,7 +805,7 @@ const char* LibraryPartReadOnlyReason = "it is the library part of the element, 
 
 const char* WallOpeningFlagReadOnlyReason = "Archicad sets it from the windows and doors placed in the wall (output only in API_WallType): place or delete an opening to change it";
 
-const char* NoteLeaderLineReadOnlyReason = "Archicad gives a leader line only to the notes of angle dimensions, floor plan dimensions and hatches (API_NoteType), and refuses the leader line fields of the notes of a level dimension";
+const char* NoteLeaderLineCondition = "Archicad gives a leader line only to the notes of angle dimensions, floor plan dimensions and hatches (API_NoteType), not to the notes of a level dimension";
 
 const char* CurtainWallCornerFrameDepthReadOnlyReason = "Archicad does not keep a written value and sets the stored one to 0, which cannot be written back (seen in Archicad 29, #3054)";
 
@@ -863,8 +863,6 @@ const char* GetReadOnlyReason (API_ElemTypeID typeId, const FieldInfo& field, bo
             return path == "openingBase.libInd" ? LibraryPartReadOnlyReason : nullptr;
         case API_LabelID:
             return path == "u.symbol.libInd" ? LibraryPartReadOnlyReason : nullptr;
-        case API_LevelDimensionID:
-            return IsNoteLeaderLineField (path, "note1.") || IsNoteLeaderLineField (path, "note2.") ? NoteLeaderLineReadOnlyReason : nullptr;
         case API_CurtainWallID:
             return path == "cornerFrameData.d" ? CurtainWallCornerFrameDepthReadOnlyReason : nullptr;
         default:
@@ -928,6 +926,16 @@ GS::UniString DescribeConditions (API_ElemTypeID typeId, const FieldTable& table
 {
     const API_Element& element = written;
     GS::UniString conditions;
+    // Written and read back, not refused beforehand: #3054 found Archicad refusing them.
+    if (typeId == API_LevelDimensionID) {
+        for (const FieldInfo* field : fields) {
+            const std::string path (field->path);
+            if (IsNoteLeaderLineField (path, "note1.") || IsNoteLeaderLineField (path, "note2.")) {
+                conditions += GS::UniString (" ") + field->path + ": " + NoteLeaderLineCondition + ".";
+                break;
+            }
+        }
+    }
     if (IsGeneratedRailingComponentType (typeId)) {
         // Confirmed on Archicad 29 for posts, inner posts, panels, baluster sets and balusters (a
         // refused change), and in #3054 on Archicad 30 for panels and patterns (values not kept).

@@ -1,13 +1,13 @@
 {
   "want": {
-    "en": "Set the bounds, offset, page offset, original scale, sort index, stored-in-project or multi-page flag of a placed Drawing",
-    "de": "Die Begrenzung, den Versatz, den Seitenversatz, den Originalmaßstab, den Sortierindex, das Im-Projekt-gespeichert- oder das Mehrseiten-Kennzeichen einer platzierten Zeichnung setzen",
-    "es": "Definir los límites, el desplazamiento, el desplazamiento de página, la escala original, el índice de orden, la marca de guardado en el proyecto o de varias páginas de un dibujo colocado",
-    "fr": "Définir les limites, le décalage, le décalage de page, l'échelle d'origine, l'index de tri, l'indicateur stocké dans le projet ou multipage d'un dessin placé",
-    "hi": "रखी गई ड्रॉइंग की सीमा, ऑफ़सेट, पेज ऑफ़सेट, मूल स्केल, सॉर्ट इंडेक्स, प्रोजेक्ट में संग्रहीत या बहु-पृष्ठ फ़्लैग सेट करना",
-    "it": "Impostare i limiti, lo spostamento, lo spostamento di pagina, la scala originale, l'indice di ordinamento, il flag memorizzato nel progetto o multipagina di un disegno posizionato",
-    "ja": "配置された図面の境界、オフセット、ページオフセット、元の縮尺、並べ替えインデックス、プロジェクト内保存フラグまたは複数ページフラグを設定する",
-    "zh": "设置已放置图纸的边界、偏移、页面偏移、原始比例、排序索引、存储在项目中或多页标志"
+    "en": "Set the bounds, page offset, sort index or multi-page flag of a placed Drawing",
+    "de": "Die Begrenzung, den Seitenversatz, den Sortierindex oder das Mehrseiten-Kennzeichen einer platzierten Zeichnung setzen",
+    "es": "Definir los límites, el desplazamiento de página, el índice de orden o la marca de varias páginas de un dibujo colocado",
+    "fr": "Définir les limites, le décalage de page, l'index de tri ou l'indicateur multipage d'un dessin placé",
+    "hi": "रखी गई ड्रॉइंग की सीमा, पेज ऑफ़सेट, सॉर्ट इंडेक्स या बहु-पृष्ठ फ़्लैग सेट करना",
+    "it": "Impostare i limiti, lo spostamento di pagina, l'indice di ordinamento o il flag multipagina di un disegno posizionato",
+    "ja": "配置された図面の境界、ページオフセット、並べ替えインデックス、または複数ページフラグを設定する",
+    "zh": "设置已放置图纸的边界、页面偏移、排序索引或多页标志"
   },
   "status": "Not possible",
   "instead": {
@@ -20,7 +20,7 @@
     "ja": "Archicadはこれらを図面のソースと配置から計算します。位置、角度、比率、切り抜きポリゴンは<a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>で設定してください。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a>はそれぞれを名指すエラーを返し、図面は元のままです。",
     "zh": "Archicad 根据图纸的来源和放置计算这些值：用 <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> 设置位置、角度、比例和裁剪多边形。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> 返回一个指名每个字段的错误，图纸保持原样。"
   },
-  "evidence": "<code>API_DrawingType</code> (<code>APIdefs_Elements.h</code>, AC30): <code>storedInProject</code>, <code>parentOriginalScale</code> and <code>offset</code> are &ldquo;output only&rdquo;; <code>bounds</code> (&ldquo;Boundary box&rdquo;), <code>sortIndex</code>, <code>isMultiPageDrawing</code> and <code>pageOffset</code> (set when a schedule is split into pages). In Archicad 30 INT 3001 each of them written on a placed Drawing with <code>ACAPI_Element_Change</code> and with <code>ACAPI_Element_ChangeParameters</code> (mask bit set) read back unchanged.",
+  "evidence": "<code>API_DrawingType</code> (<code>APIdefs_Elements.h</code>, AC30): <code>bounds</code> (&ldquo;Boundary box&rdquo;), <code>sortIndex</code> (&ldquo;Sort index&rdquo;), <code>isMultiPageDrawing</code> and <code>pageOffset</code> (for a Drawing split into pages). In Archicad 30 INT 3001 each of them written on a placed Drawing with <code>ACAPI_Element_Change</code> and with <code>ACAPI_Element_ChangeParameters</code> (mask bit set) read back unchanged.",
   "issues": [
     3117
   ]

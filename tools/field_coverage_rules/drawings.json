@@ -50,6 +50,26 @@
             ],
             "reason": "the owner: the model element a section element shows",
             "note": "APIdefs_Elements.h (AC30), API_SectElemType ('Describes an element in the section window'): parentType 'Parent elem type.', parentGuid 'Parent elem GUID.'"
+        },
+        {
+            "struct": "API_DrawingType",
+            "paths": [
+                "offset.*",
+                "parentOriginalScale",
+                "storedInProject"
+            ],
+            "reason": "output only: values Archicad computes for a placed Drawing",
+            "note": "APIdefs_Elements.h (AC30), API_DrawingType: offset 'If the drawing is clipped with frame polygon offset is equal to pos else the subvector of pos and the coordinate of anchor. Output only parameter.'; parentOriginalScale 'Parent scale while drawing creation (used in updating image and pdf type drawings) - output only.'; storedInProject 'Drawing is stored in the project file - output only.' (drawing_and_picture_fields_refused.json still shows a write reads back unchanged.)"
+        },
+        {
+            "struct": "API_PictureType",
+            "paths": [
+                "mime",
+                "colorDepth",
+                "origBox.*"
+            ],
+            "reason": "values Archicad takes from the image: output only, or ignored when the picture is created",
+            "note": "APIdefs_Elements.h (AC30), API_PictureType: mime 'MIME string identifying the image format (output only).'; the struct's table of creation parameters marks origBox ('Original box of the picture.') and colorDepth ('Color depth of the image') 'ignored'. (drawing_and_picture_fields_refused.json still shows a write reads back unchanged.)"
         }
     ],
     "refused": [
@@ -57,35 +77,17 @@
             "struct": "API_DrawingType",
             "paths": [
                 "bounds.*",
-                "offset.*",
                 "pageOffset.*",
-                "parentOriginalScale",
                 "sortIndex",
-                "storedInProject",
                 "isMultiPageDrawing"
             ],
-            "reason": "values Archicad computes from the Drawing's source and placement (output only in the DevKit, or set when a schedule is split into pages)",
-            "limits": "Set the bounds, offset, page offset, original scale, sort index, stored-in-project or multi-page flag of a placed Drawing",
+            "reason": "values Archicad sets from the Drawing's source and placement: a value written reads back unchanged",
+            "limits": "Set the bounds, page offset, sort index or multi-page flag of a placed Drawing",
             "check": {
                 "file": "drawing_and_picture_fields_refused.json",
                 "row": "drawing: bounds.xMin is refused"
             },
-            "note": "APIdefs_Elements.h (AC30), API_DrawingType: storedInProject, parentOriginalScale and offset 'output only'; bounds 'Boundary box.'; sortIndex 'Sort index.'; isMultiPageDrawing and pageOffset for a Drawing split into pages. Archicad 30 INT 3001: written alone on a placed Drawing with ACAPI_Element_Change and with ACAPI_Element_ChangeParameters (mask bit set), read back unchanged. Each field has its own row in the check."
-        },
-        {
-            "struct": "API_PictureType",
-            "paths": [
-                "colorDepth",
-                "mime",
-                "origBox.*"
-            ],
-            "reason": "values Archicad takes from the image (ignored on creation, or output only)",
-            "limits": "Set the original size, the colour depth or the MIME type of a picture",
-            "check": {
-                "file": "drawing_and_picture_fields_refused.json",
-                "row": "picture: the original box is refused"
-            },
-            "note": "APIdefs_Elements.h (AC30), API_PictureType: origBox and colorDepth 'ignored' when creating, mime 'MIME string identifying the image format (output only).' Archicad 30 INT 3001: ACAPI_Element_Change answers APIERR_BADID for a picture; ACAPI_Element_ChangeParameters (mask bit set) read each back unchanged, and kept pictName."
+            "note": "APIdefs_Elements.h (AC30), API_DrawingType: bounds 'Boundary box.'; sortIndex 'Sort index.'; isMultiPageDrawing and pageOffset for a Drawing split into pages (no 'output only' in the header, so refused, not notNeeded). Archicad 30 INT 3001: written alone on a placed Drawing with ACAPI_Element_Change and with ACAPI_Element_ChangeParameters (mask bit set), read back unchanged. Each field has its own row in the check."
         }
     ]
 }

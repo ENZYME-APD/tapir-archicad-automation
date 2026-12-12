@@ -98,9 +98,9 @@
             "limits": "Set the text layer, the default text, the leader line points or the 3D placement of a dimension, or its measured value",
             "check": {
                 "file": "dimension_fields_refused.json",
-                "row": "angle: the text layer is refused"
+                "row": "angle: ModifyAngleDimensions fails the text layer Archicad does not keep"
             },
-            "note": "API_NoteType noteLayer. Archicad 30 INT 3001: written alone with ACAPI_Element_Change and with ACAPI_Element_ChangeParameters (mask bit set, Autotext off), read back unchanged. ModifyAngleDimensions and CreateAngleDimensions refuse textBox.layerId (AC27 community test of #3686)."
+            "note": "API_NoteType noteLayer 'Layer attribute index.' (APIdefs_Elements.h, AC30). Archicad 30 INT 3001: written with ACAPI_Element_Change (SetElementFields, ModifyAngleDimensions textBox.layerId) and ACAPI_Element_ChangeParameters, and on creation (CreateAngleDimensions), read back unchanged; ModifyAngleDimensions fails the item and puts the dimension back, CreateAngleDimensions deletes the new one."
         },
         {
             "struct": "API_AngleDimensionType",
@@ -145,7 +145,7 @@
                 "file": "dimension_fields_refused.json",
                 "row": "level: the leader line points of the text are refused"
             },
-            "note": "API_NoteType remarks: 'You can only create notes with leader line on angle dimensions, floor plan dimensions and hatches.' Archicad refuses these fields whatever the value, even the value just read (#3054); SetElementFields marks them read only."
+            "note": "API_NoteType remarks: 'You can only create notes with leader line on angle dimensions, floor plan dimensions and hatches.' Archicad 30 INT 3001: SetElementFields writes them with ACAPI_Element_Change, which Archicad refuses whatever the value, even the value just read (as #3054 found), and they read back unchanged."
         },
         {
             "struct": "API_RadialDimensionType",

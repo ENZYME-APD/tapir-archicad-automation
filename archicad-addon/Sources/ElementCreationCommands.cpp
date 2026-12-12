@@ -12172,6 +12172,14 @@ CreateAngleDimensionsCommand::CreateAngleDimensionsCommand () :
 // both take with the same keys and GetDetailsOfElements returns (#3133), written by
 // ApplyAngleDimensionSettings.
 static const char* AngleDimensionSettingsSchemaProperties = R"(
+                    "textContent": {
+                        "$ref": "#/LevelDimensionTextContent",
+                        "description": "Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as GetDetailsOfElements returns it (API note.contentType). Optional parameter; giving customText alone also switches to Custom."
+                    },
+                    "customText": {
+                        "type": "string",
+                        "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'ANGLE <MEASUREDVALUE>', written with the autotext flag off and read back. Cannot be given with textContent 'Measured'. Optional parameter."
+                    },
                     "onlyDimensionText": {
                         "type": "boolean",
                         "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
@@ -12545,10 +12553,19 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
     if (given && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, framePen);
     }
-    // The layer of the text (noteLayer) is only read: Archicad kept the old one when an angle
-    // dimension was created or modified with another (community test of #3686, AC27).
-    if (noteOS.Contains ("layerId")) {
-        return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' cannot be written: Archicad does not keep the layer of a dimension text. Leave it out; GetDetailsOfElements returns it.");
+    // The layer of the text (noteLayer) is written, and the caller reads it back: Archicad kept the
+    // old one when an angle dimension was created or modified with another (community test of
+    // #3686, AC27), so the item then fails naming layerId and the dimension is put back.
+    const GS::ObjectState* layerIdOS = noteOS.Get ("layerId");
+    if (layerIdOS != nullptr) {
+        const API_AttributeIndex layer = GetAttributeIndexFromGuid (API_LayerID, GetGuidFromObjectState (*layerIdOS));
+        if (layer == ACAPI_CreateAttributeIndex (-1)) {
+            return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' is not a layer of the project.");
+        }
+        note.noteLayer = layer;
+        if (noteMask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, noteLayer);
+        }
     }
 
     GS::UniString name;
@@ -12673,6 +12690,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
         }
     };
     check ("textAngle", std::abs (got.noteAngle - wanted.noteAngle) > tolerance);
+    check ("layerId", got.noteLayer != wanted.noteLayer);
     check ("opaque", got.opaque != wanted.opaque);
     check ("frame", got.frame != wanted.frame);
     check ("backgroundPen", got.backgroundPen != wanted.backgroundPen);
@@ -12702,6 +12720,7 @@ GS::UniString CompareWrittenDimensionNoteFields (const API_NoteType& noteMask, c
     };
     const auto apart = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
     add ("noteAngle", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteAngle), apart (before.noteAngle, after.noteAngle));
+    add ("noteLayer", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteLayer), before.noteLayer != after.noteLayer);
     add ("noteSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteSize), apart (before.noteSize, after.noteSize));
     add ("notePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, notePen), before.notePen != after.notePen);
     add ("opaque", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, opaque), before.opaque != after.opaque);
@@ -12780,14 +12799,62 @@ static GS::UniString GetAngleDimensionSettingsNotKept (const GS::ObjectState& pa
     if (textBox != nullptr) {
         notKept += GetDimensionNoteNotKept (*textBox, wanted.note, got.note, "textBox");
     }
+    check ("textContent", got.note.contentType != wanted.note.contentType);
+    if (parameters.Contains ("customText") && !parameters.Contains ("textContent") && got.note.contentType != wanted.note.contentType) {
+        notKept += " customText";
+    }
     return notKept;
+}
+
+GS::UniString ReadAngleDimensionCustomText (const API_Guid& guid)
+{
+    bool savedAutoTextFlag = true;
+    if (ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) != NoError) {
+        return {};
+    }
+    bool offAutoTextFlag = false;
+    ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+    const GS::OnExit flagGuard ([&savedAutoTextFlag] () { ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag); });
+    GS::UniString content;
+    API_Element reread = {};
+    reread.header.guid = guid;
+    reread.angleDimension.note.contentUStr = &content;
+    if (ACAPI_Element_Get (&reread) != NoError) {
+        return {};
+    }
+    return GetLevelDimensionNoteContent (reread.angleDimension.note, content);
+}
+
+// The custom text given (customText) when Archicad keeps another one; empty when it kept it.
+static GS::UniString GetAngleDimensionCustomTextNotKept (const GS::ObjectState& parameters, const API_Guid& guid)
+{
+    GS::UniString given;
+    if (!parameters.Get ("customText", given)) {
+        return {};
+    }
+    return ReadAngleDimensionCustomText (guid) == given ? GS::UniString () : GS::UniString (" customText");
 }
 
 // The settings CreateAngleDimensions and ModifyAngleDimensions both take beside the geometry:
 // smallArc, pen, textHeight and textPen, and those of AngleDimensionSettingsSchemaProperties (#3133).
 // Sets their bits in mask when it is not nullptr.
-static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask)
+static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask, GS::UniString& customTextStorage)
 {
+    // The text content and custom text (note.contentType, contentUStr), as level dimensions take them.
+    bool contentTypeChanged = false;
+    bool textChanged = false;
+    const auto contentError = ApplyLevelDimensionNoteContent (parameters, "textContent", "customText", element.angleDimension.note, customTextStorage, contentTypeChanged, textChanged);
+    if (contentError.HasValue ()) {
+        return contentError;
+    }
+    if (mask != nullptr && contentTypeChanged) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.contentType);
+    }
+    if (mask != nullptr && textChanged) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.content);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.contentUStr);
+    }
+
     if (parameters.Get ("smallArc", element.angleDimension.smallArc) && mask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, smallArc);
     }
@@ -12948,7 +13015,8 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
         return layerError;
     }
 
-    return ApplyAngleDimensionSettings (parameters, element, nullptr);
+    customText.Clear ();
+    return ApplyAngleDimensionSettings (parameters, element, nullptr, customText);
 }
 
 // With a section or elevation window active, ACAPI_Element_Create of a dimension can report
@@ -12969,7 +13037,8 @@ GS::UniString CreateAngleDimensionsCommand::GetSettingsNotKept (const API_Elemen
     if (ACAPI_Element_Get (&created) != NoError) {
         return " (the new angle dimension could not be read back)";
     }
-    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false);
+    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false) +
+        GetAngleDimensionCustomTextNotKept (parameters, newElementGuid);
 }
 
 ModifyAngleDimensionsCommand::ModifyAngleDimensionsCommand () :
@@ -13089,13 +13158,30 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
 
-            const auto settingsError = ApplyAngleDimensionSettings (item, element, &mask);
+            GS::UniString customText;
+            const auto settingsError = ApplyAngleDimensionSettings (item, element, &mask, customText);
             if (settingsError.HasValue ()) {
                 executionResults (CreateFailedExecutionResult (settingsError.Get ()));
                 continue;
             }
 
+            // The custom text is written with the autotext flag off, as CreateAngleDimensions
+            // creates it, so its Autotext keys stay keys; the text as it was is kept for the put-back.
+            const bool textGiven = ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.contentUStr);
+            GS::UniString originalText;
+            if (textGiven) {
+                originalText = ReadAngleDimensionCustomText (element.header.guid);
+            }
+            bool savedAutoTextFlag = true;
+            const bool flagRead = ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) == NoError;
+            if (flagRead && textGiven) {
+                bool offAutoTextFlag = false;
+                ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+            }
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+            if (flagRead && textGiven) {
+                ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+            }
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the angle dimension.", err, element.header)));
                 continue;
@@ -13109,10 +13195,17 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                 executionResults (CreateFailedExecutionResult (err, "Failed to read the angle dimension back after the change."));
                 continue;
             }
-            const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true);
+            const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true) +
+                GetAngleDimensionCustomTextNotKept (item, element.header.guid);
             if (!notApplied.IsEmpty ()) {
-                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
-                    [&mask] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                API_Element putBack = original;
+                putBack.angleDimension.note.contentUStr = textGiven ? &originalText : nullptr;
+                if (flagRead && textGiven) {
+                    bool offAutoTextFlag = false;
+                    ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+                }
+                const GS::UniString notPutBack = PutElementBack (putBack, mask, nullptr, 0,
+                    [&mask, textGiven, &originalText] (const API_Element& before, const API_Element& after) -> GS::UniString {
                         const API_AngleDimensionType& b = before.angleDimension;
                         const API_AngleDimensionType& a = after.angleDimension;
                         GS::UniString differs;
@@ -13131,12 +13224,17 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                         add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
                         add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
                         add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        add ("textContent", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.contentType), b.note.contentType != a.note.contentType);
+                        add ("customText", textGiven, ReadAngleDimensionCustomText (after.header.guid) != originalText);
                         const GS::UniString note = CompareWrittenDimensionNoteFields (mask.angleDimension.note, b.note, a.note, "textBox");
                         if (!note.IsEmpty ()) {
                             differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
                         }
                         return differs;
                     });
+                if (flagRead && textGiven) {
+                    ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+                }
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "." +
                     (notPutBack.IsEmpty () ? GS::UniString (" The angle dimension was put back as it was.") : " The angle dimension was not put back as it was: " + notPutBack + ".")));
                 continue;

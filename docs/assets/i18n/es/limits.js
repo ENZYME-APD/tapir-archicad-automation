@@ -195,10 +195,6 @@
         'Definir la capa del texto, el texto predeterminado, los puntos de la línea de referencia o la posición 3D de una cota, o su valor medido',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         'El texto de una cota está en la capa de la cota: mueva la cota a otra capa (layerIndex de <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>). Escriba el texto propio de un punto con los comandos de cotas, y una línea de referencia donde Archicad la tiene (cotas lineales y angulares). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> responde con un error que nombra cada uno de estos campos, y la cota queda como estaba.',
-    'Set the original size, the colour depth or the MIME type of a picture':
-        'Definir el tamaño original, la profundidad de color o el tipo MIME de una imagen',
-    'Archicad takes them from the image: place another image with <a href="../archicad-addon/#CreatePictures">CreatePictures</a> or <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the picture reads back as it was.':
-        'Archicad los toma de la imagen: coloque otra imagen con <a href="../archicad-addon/#CreatePictures">CreatePictures</a> o <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> responde con un error que nombra cada uno, y la imagen queda como estaba.',
     'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
         'Definir la dirección Bézier de una cámara en su recorrido, o hacerla la cámara activa del recorrido',
     'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
@@ -343,8 +339,8 @@
         'Leer el estado en el Drawing Manager de un dibujo colocado en un layout maestro',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Compruébelo en el Drawing Manager de Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> sigue leyendo el origen y la ruta del dibujo, y omite su <code>status</code>.',
-    'Set the bounds, offset, page offset, original scale, sort index, stored-in-project or multi-page flag of a placed Drawing':
-        'Definir los límites, el desplazamiento, el desplazamiento de página, la escala original, el índice de orden, la marca de guardado en el proyecto o de varias páginas de un dibujo colocado',
+    'Set the bounds, page offset, sort index or multi-page flag of a placed Drawing':
+        'Definir los límites, el desplazamiento de página, el índice de orden o la marca de varias páginas de un dibujo colocado',
     'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
         'Archicad los calcula a partir del origen y la colocación del dibujo: defina la posición, el ángulo, la proporción y el polígono de recorte con <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> responde con un error que nombra cada uno, y el dibujo queda como estaba.',
 

@@ -180,9 +180,6 @@
         '设置尺寸标注文字的图层、默认文字、引线点或三维位置，或其测量值',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         '尺寸标注的文字位于尺寸标注的图层上：将尺寸标注移到另一个图层（SetDetailsOfElements 的 layerIndex）。用尺寸标注命令写入测量点自己的文字，在 Archicad 有引线的地方（线性和角度标注）写入引线。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名这些字段的错误，尺寸标注保持原样。',
-    'Set the original size, the colour depth or the MIME type of a picture': '设置图片的原始大小、颜色深度或 MIME 类型',
-    'Archicad takes them from the image: place another image with <a href="../archicad-addon/#CreatePictures">CreatePictures</a> or <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the picture reads back as it was.':
-        'Archicad 从图像中获取这些值：用 <a href="../archicad-addon/#CreatePictures">CreatePictures</a> 或 <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a> 放置另一张图像。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名每个字段的错误，图片保持原样。',
     'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
         '设置相机在其路径中的贝塞尔方向，或将其设为路径的活动相机',
     'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
@@ -318,8 +315,7 @@
     'Read the Drawing Manager status of a drawing placed on a master layout': '读取放置在主布局上的图纸在 Drawing Manager 中的状态',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         '请在 Archicad 的 Drawing Manager 中查看。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 仍会读取图纸的来源和路径，但不返回其 <code>status</code>。',
-    'Set the bounds, offset, page offset, original scale, sort index, stored-in-project or multi-page flag of a placed Drawing':
-        '设置已放置图纸的边界、偏移、页面偏移、原始比例、排序索引、存储在项目中或多页标志',
+    'Set the bounds, page offset, sort index or multi-page flag of a placed Drawing': '设置已放置图纸的边界、页面偏移、排序索引或多页标志',
     'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
         'Archicad 根据图纸的来源和放置计算这些值：用 <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> 设置位置、角度、比例和裁剪多边形。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名每个字段的错误，图纸保持原样。',
 
