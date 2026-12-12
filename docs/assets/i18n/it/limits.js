@@ -151,6 +151,10 @@
         'Creare, modificare o importare uno standard di quotatura (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         'Leggete gli standard di quotatura con <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (da Archicad 27) e createli a mano in Archicad. Una vista prende uno standard esistente per nome con <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        'Modificare il nome, l’ID o le impostazioni di un solo segmento di un Prospetto Interno di più segmenti',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Modificate il segmento nelle Impostazioni Prospetto Interno di Archicad. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> modifica il segmento di un Prospetto Interno di un solo segmento e le impostazioni del Prospetto Interno stesso.',
     'Make a 3D style the current one': 'Rendere corrente uno stile 3D',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Date lo stile 3D a una vista con <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) e aprite quella vista con <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, da Archicad 27).',
@@ -312,5 +316,13 @@
     'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
         'Dare al segmento predefinito di una ringhiera con linea di riferimento a destra uno scostamento laterale con il segno scritto',
     'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
-        'Scriva lo scostamento con il segno opposto: Archicad lo memorizza invertito con la linea di riferimento a destra. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> restituisce il valore memorizzato.'
+        'Scriva lo scostamento con il segno opposto: Archicad lo memorizza invertito con la linea di riferimento a destra. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> restituisce il valore memorizzato.',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        'Dare a una classe di pannelli di facciata continua i cui pannelli sono oggetti di libreria una superficie esterna, interna o di bordo',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        'Impostate le superfici nelle impostazioni dei pannelli della facciata continua in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> risponde con un errore che nomina la superficie che Archicad non ha mantenuto e rimette la facciata continua com\'era; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> riconosce una tale classe dal suo <code>hasLibraryPart</code>.',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        'Cambiare la penna, il font, la dimensione, la dimensione del testo o la visibilità del marcatore comune di un alzato interno',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        'Impostali nelle impostazioni dell\'alzato interno in Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> ne rifiuta la modifica e rimette l\'alzato interno com\'era.',
 });

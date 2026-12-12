@@ -21,5 +21,8 @@
     'Ask, report, test': 'पूछें, रिपोर्ट करें, टेस्ट करें',
     'Discord, bug reports and how to help.': 'Discord, bug रिपोर्टें और मदद करने के तरीके।',
     'Join in': 'जुड़ें',
-    'Go to the home page': 'होम पेज पर जाएँ'
+    'Go to the home page': 'होम पेज पर जाएँ',
+    // links between the pages (website link map)
+    'Tapir itself not working in Archicad? <a href="help/">Troubleshooting</a> has the checks.':
+        'Archicad में Tapir ख़ुद काम नहीं कर रहा? <a href="help/">समस्या निवारण</a> में जाँचें दी गई हैं।'
 });

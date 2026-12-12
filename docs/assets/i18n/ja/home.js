@@ -180,8 +180,8 @@
     // More
     'More': 'さらに',
     'Where to go <em>next.</em>': '<em>次に</em>進む。',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        '最初のスクリプト、リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
+        '最初のスクリプト、リファレンス、自作スクリプトの共有、そして <a href="about/">Tapir を作る人たち</a>。',
     'New here?': 'はじめての方へ',
     'Your first script in ten minutes': '10 分で最初のスクリプト',
     'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':

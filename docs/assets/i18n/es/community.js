@@ -233,5 +233,18 @@
     'The comment with the downloads':
         'El comentario con las descargas',
     '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
-        '<strong>El comentario con las descargas.</strong> Elige la de tu versión de Archicad y tu sistema, aquí Archicad 29 en Windows.'
+        '<strong>El comentario con las descargas.</strong> Elige la de tu versión de Archicad y tu sistema, aquí Archicad 29 en Windows.',
+    // links between the pages (website link map)
+    'The project': 'El proyecto',
+    'Coming next': 'Próximamente',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        'Lo que sale el lunes, lo que se está pidiendo y cómo pedir una función.',
+    'Every download': 'Todas las descargas',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'Los instaladores, y cuántas veces se descarga cada versión, cada archivo y cada versión de Archicad.',
+    'See the downloads': 'Ver las descargas',
+    'Where Tapir came from': 'De dónde viene Tapir',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'Por qué existe, cómo empezó, las personas que lo hacen y cómo apoyarlo.',
+    'Read the story': 'Leer la historia'
 });

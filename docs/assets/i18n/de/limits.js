@@ -158,6 +158,10 @@
         'Einen Bemaßungsstandard anlegen, ändern oder importieren (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         'Lesen Sie die Bemaßungsstandards mit <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (ab Archicad 27) und legen Sie sie in Archicad von Hand an. Eine Ansicht übernimmt einen vorhandenen Standard über seinen Namen mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        'Name, ID oder Einstellungen eines einzelnen Segments einer Innenansicht mit mehreren Segmenten ändern',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Ändern Sie das Segment in den Einstellungen der Innenansicht in Archicad. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> ändert das Segment einer Innenansicht mit nur einem Segment und die Einstellungen der Innenansicht selbst.',
     'Make a 3D style the current one': 'Einen 3D-Stil zum aktuellen machen',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Geben Sie einem Ausschnitt den 3D-Stil mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) und öffnen Sie diesen Ausschnitt mit <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, ab Archicad 27).',
@@ -311,5 +315,13 @@
     'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
         'Dem Standardsegment eines Geländers mit Referenzlinie rechts einen seitlichen Versatz mit dem geschriebenen Vorzeichen geben',
     'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
-        'Schreiben Sie den Versatz mit umgekehrtem Vorzeichen: Archicad speichert ihn bei Referenzlinie rechts negiert. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> meldet den gespeicherten Wert.'
+        'Schreiben Sie den Versatz mit umgekehrtem Vorzeichen: Archicad speichert ihn bei Referenzlinie rechts negiert. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> meldet den gespeicherten Wert.',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        'Einer Paneelklasse einer Fassade, deren Paneele Bibliothekselemente sind, eine äußere, innere oder Kanten-Oberfläche geben',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        'Legen Sie die Oberflächen in den Paneel-Einstellungen der Fassade in Archicad fest. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> antwortet mit einem Fehler, der die nicht behaltene Oberfläche nennt, und setzt die Fassade zurück, wie sie war; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> erkennt eine solche Klasse an <code>hasLibraryPart</code>.',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        'Stift, Schrift, Größe, Textgröße oder Sichtbarkeit der gemeinsamen Marke einer Innenansicht ändern',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        'Stellen Sie sie in den Einstellungen der Innenansicht in Archicad ein. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> lehnt eine Änderung ab und stellt die Innenansicht wieder her, wie sie war.',
 });
