@@ -7072,6 +7072,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
             bool contentChanged = false;
+            const GS::ObjectState* symbolStyleOS = nullptr;
 
             if (element.label.labelClass == APILblClass_Text) {
                 const GS::ObjectState* styleOS = item.Get ("style");
@@ -7123,7 +7124,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
 #endif
                 }
             } else {
-                const GS::ObjectState* symbolStyleOS = item.Get ("symbolStyle");
+                symbolStyleOS = item.Get ("symbolStyle");
                 if (symbolStyleOS != nullptr) {
                     auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, &mask);
                     if (symbolStyleErr.HasValue ()) {
@@ -7243,6 +7244,40 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 }
                 if (!notKept.IsEmpty ()) {
                     refuse (notKept, changed);
+                    continue;
+                }
+            }
+            if (err == NoError && symbolStyleOS != nullptr) {
+                // Read back: no success when Archicad did not keep a given symbolStyle field. A field
+                // the change did not keep is written once more with ACAPI_Element_ChangeParameters, the
+                // other write path; one that still reads back different fails the item, and the label
+                // is put back as it was and read back (every field written, PutElementBack).
+                const auto putBack = [&] () -> GS::UniString {
+                    return PutElementBack (labelAsRead, mask, nullptr, 0,
+                        [symbolStyleOS] (const API_Element& before, const API_Element& after) { return TextLabelDetails::LabelSymbolStylePutBackDifferences (*symbolStyleOS, before.label, after.label); });
+                };
+                const auto putBackText = [] (const GS::UniString& notPutBack) {
+                    return notPutBack.IsEmpty () ? GS::UniString ("The label was put back as it was.") : "The label was not put back as it was: " + notPutBack + ".";
+                };
+                API_Element changed = {};
+                changed.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&changed) != NoError) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The label could not be read back to check that Archicad kept its symbolStyle. " + putBackText (putBack ())));
+                    continue;
+                }
+                GS::UniString notKept = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, wantedLabel, changed.label);
+                if (!notKept.IsEmpty ()) {
+                    API_Element again = changed;
+                    again.label.u.symbol = wantedLabel.u.symbol;
+                    again.label.u.head = changed.label.u.head;
+                    API_Element reread = {};
+                    reread.header.guid = element.header.guid;
+                    if (ACAPI_Element_ChangeParameters ({ element.header.guid }, &again, nullptr, &mask) == NoError && ACAPI_Element_Get (&reread) == NoError) {
+                        notKept = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, wantedLabel, reread.label);
+                    }
+                }
+                if (!notKept.IsEmpty ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep these symbolStyle fields of the Label: " + notKept + ". " + putBackText (putBack ())));
                     continue;
                 }
             }
@@ -8928,11 +8963,11 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     },
                     "labelClass": {
                         "$ref": "#/LabelClass",
-                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the item fails instead of placing a label without content."
+                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName; when those are a Text label, it needs libraryPartName, and the symbol then starts from the Object tool's pens and attributes at the part's own size (without libraryPartName the item fails instead of placing a label without content)."
                     },
                     "libraryPartName": {
                         "type": "string",
-                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol', and the Label tool default or the favorite must be a Symbol label (its other settings are kept). To switch the part of an existing label, use ChangeLibraryPartOfElements."
+                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label its other settings are kept; when it is a Text label, the label's own settings (leader line, text direction, the font of symbolStyle) are taken from it and the symbol starts from the Object tool's pens and attributes at the part's own size, so a script can place a Symbol label in a project whose Label tool is set to Text labels. To switch the part of an existing label, use ChangeLibraryPartOfElements."
                     },
                     "text": {
                         "type": "string",
@@ -10282,6 +10317,44 @@ void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label
     os.Add ("effectSuperscript", (label.effectsBits & APIEffect_SuperScript) != 0);
     os.Add ("effectSubscript", (label.effectsBits & APIEffect_SubScript) != 0);
     os.Add ("effectProtected", (label.effectsBits & APIEffect_Protected) != 0);
+
+    // The symbol's own pens and attributes (API_ObjectType, "a symbol label" in its DevKit comment),
+    // with the keys an Object has for the same fields.
+    const API_ObjectType& symbol = label.u.symbol;
+    os.Add ("pen", (Int32) symbol.pen);
+    if (symbol.ltypeInd != APIInvalidAttributeIndex) {
+        os.Add ("lineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, symbol.ltypeInd)));
+    }
+    if (symbol.mat != APIInvalidAttributeIndex) {
+        os.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, symbol.mat)));
+    }
+    if (symbol.sectFill != APIInvalidAttributeIndex) {
+        os.Add ("sectionFillId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_FilltypeID, symbol.sectFill)));
+    }
+    os.Add ("sectionFillPen", (Int32) symbol.sectFillPen);
+    os.Add ("sectionFillBackgroundPen", (Int32) symbol.sectBGPen);
+    os.Add ("sectionContourPen", (Int32) symbol.sectContPen);
+    os.Add ("useObjectPens", symbol.useObjPens);
+    os.Add ("useObjectLineTypes", symbol.useObjLtypes);
+    os.Add ("useObjectMaterials", symbol.useObjMaterials);
+    os.Add ("useObjectSectionAttributes", symbol.useObjSectAttrs);
+
+    // The placement and size of the symbol itself, with the keys an Object has for the same fields.
+    os.Add ("reflected", symbol.reflected);
+    os.Add ("useFixSize", symbol.useXYFixSize);
+    os.Add ("fixPoint", (Int32) symbol.fixPoint);
+    os.Add ("angle", symbol.angle);
+    os.Add ("level", symbol.level);
+    os.Add ("xRatio", symbol.xRatio);
+    os.Add ("yRatio", symbol.yRatio);
+    os.Add ("offset", Create2DCoordinateObjectState (symbol.offset));
+    os.Add ("useFixedAngle", symbol.fixedAngle != 0);
+
+    // The symbol's story settings, with the keys an Object has for them.
+    os.Add ("visibility", CreateStoryVisibilityObjectState (symbol.visibility));
+    os.Add ("isAutoOnStoryVisibility", symbol.isAutoOnStoryVisibility);
+    os.Add ("linkToSettings", GS::ObjectState ("homeStoryDifference", (Int32) symbol.linkToSettings.homeStoryDifference, "newCreationMode", symbol.linkToSettings.newCreationMode));
+    os.Add ("lightIsOn", symbol.lightIsOn);
 }
 
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask)
@@ -10342,7 +10415,204 @@ GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::Ob
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, effectsBits);
     }
 
+    // The symbol's own pens and attributes, as CreateObjects / ModifyObjects write them on an Object.
+    API_ObjectType& symbol = label.u.symbol;
+    Int32 penValue = 0;
+    if (details.Get ("pen", penValue)) {
+        symbol.pen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pen);
+    }
+    const GS::ObjectState* lineTypeIdOS = details.Get ("lineTypeId");
+    if (lineTypeIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*lineTypeIdOS, API_LinetypeID, symbol.ltypeInd)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'lineTypeId' line type reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.ltypeInd);
+    }
+    const GS::ObjectState* surfaceIdOS = details.Get ("surfaceId");
+    if (surfaceIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*surfaceIdOS, API_MaterialID, symbol.mat)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'surfaceId' surface reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.mat);
+    }
+    const GS::ObjectState* sectionFillIdOS = details.Get ("sectionFillId");
+    if (sectionFillIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*sectionFillIdOS, API_FilltypeID, symbol.sectFill)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'sectionFillId' fill reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectFill);
+    }
+    if (details.Get ("sectionFillPen", penValue)) {
+        symbol.sectFillPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectFillPen);
+    }
+    if (details.Get ("sectionFillBackgroundPen", penValue)) {
+        symbol.sectBGPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectBGPen);
+    }
+    if (details.Get ("sectionContourPen", penValue)) {
+        symbol.sectContPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectContPen);
+    }
+    if (details.Get ("useObjectPens", symbol.useObjPens)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjPens);
+    }
+    if (details.Get ("useObjectLineTypes", symbol.useObjLtypes)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjLtypes);
+    }
+    if (details.Get ("useObjectMaterials", symbol.useObjMaterials)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjMaterials);
+    }
+    if (details.Get ("useObjectSectionAttributes", symbol.useObjSectAttrs)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjSectAttrs);
+    }
+
+    // The placement and size of the symbol, as CreateObjects / ModifyObjects write them on an Object.
+    if (details.Get ("reflected", symbol.reflected)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.reflected);
+    }
+    if (details.Get ("useFixSize", symbol.useXYFixSize)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useXYFixSize);
+    }
+    Int32 fixPointValue = 0;
+    if (details.Get ("fixPoint", fixPointValue)) {
+        symbol.fixPoint = (short) fixPointValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.fixPoint);
+    }
+    if (details.Get ("angle", symbol.angle)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.angle);
+    }
+    if (details.Get ("level", symbol.level)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.level);
+    }
+    if (details.Get ("xRatio", symbol.xRatio)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.xRatio);
+    }
+    if (details.Get ("yRatio", symbol.yRatio)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.yRatio);
+    }
+    const GS::ObjectState* offsetOS = details.Get ("offset");
+    if (offsetOS != nullptr) {
+        symbol.offset = Get2DCoordinateFromObjectState (*offsetOS);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.offset);
+    }
+    bool useFixedAngle = false;
+    if (details.Get ("useFixedAngle", useFixedAngle)) {
+        symbol.fixedAngle = useFixedAngle ? 1 : 0;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.fixedAngle);
+    }
+
+    // The symbol's story settings, as CreateObjects / ModifyObjects write them on an Object: each
+    // field masked on its own (ACAPI_ELEMENT_MASK_SET marks the first byte of what it names, #2821).
+    const GS::ObjectState* visibilityOS = details.Get ("visibility");
+    if (visibilityOS != nullptr) {
+        visibilityOS->Get ("showOnHome", symbol.visibility.showOnHome);
+        visibilityOS->Get ("showAllAbove", symbol.visibility.showAllAbove);
+        visibilityOS->Get ("showAllBelow", symbol.visibility.showAllBelow);
+        Int32 relValue = 0;
+        if (visibilityOS->Get ("showRelAbove", relValue)) {
+            symbol.visibility.showRelAbove = (short) relValue;
+        }
+        if (visibilityOS->Get ("showRelBelow", relValue)) {
+            symbol.visibility.showRelBelow = (short) relValue;
+        }
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showOnHome);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showAllAbove);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showAllBelow);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showRelAbove);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showRelBelow);
+        }
+    }
+    if (details.Get ("isAutoOnStoryVisibility", symbol.isAutoOnStoryVisibility)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.isAutoOnStoryVisibility);
+    }
+    const GS::ObjectState* linkOS = details.Get ("linkToSettings");
+    if (linkOS != nullptr) {
+        Int32 homeDiff = 0;
+        if (linkOS->Get ("homeStoryDifference", homeDiff)) {
+            symbol.linkToSettings.homeStoryDifference = (short) homeDiff;
+        }
+        linkOS->Get ("newCreationMode", symbol.linkToSettings.newCreationMode);
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.linkToSettings.homeStoryDifference);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.linkToSettings.newCreationMode);
+        }
+    }
+    if (details.Get ("lightIsOn", symbol.lightIsOn)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.lightIsOn);
+    }
+
     return {};
+}
+
+GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got)
+{
+    GS::UniString notApplied;
+    const auto check = [&] (const char* key, bool differs) {
+        if (symbolStyle.Contains (GS::String (key)) && differs) {
+            if (!notApplied.IsEmpty ()) {
+                notApplied += " ";
+            }
+            notApplied += GS::UniString (key);
+        }
+    };
+    check ("pen", got.u.symbol.pen != wanted.u.symbol.pen);
+    check ("lineTypeId", got.u.symbol.ltypeInd != wanted.u.symbol.ltypeInd);
+    check ("surfaceId", got.u.symbol.mat != wanted.u.symbol.mat);
+    check ("sectionFillId", got.u.symbol.sectFill != wanted.u.symbol.sectFill);
+    check ("sectionFillPen", got.u.symbol.sectFillPen != wanted.u.symbol.sectFillPen);
+    check ("sectionFillBackgroundPen", got.u.symbol.sectBGPen != wanted.u.symbol.sectBGPen);
+    check ("sectionContourPen", got.u.symbol.sectContPen != wanted.u.symbol.sectContPen);
+    check ("useObjectPens", got.u.symbol.useObjPens != wanted.u.symbol.useObjPens);
+    check ("useObjectLineTypes", got.u.symbol.useObjLtypes != wanted.u.symbol.useObjLtypes);
+    check ("useObjectMaterials", got.u.symbol.useObjMaterials != wanted.u.symbol.useObjMaterials);
+    check ("useObjectSectionAttributes", got.u.symbol.useObjSectAttrs != wanted.u.symbol.useObjSectAttrs);
+    const auto differ = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
+    check ("reflected", got.u.symbol.reflected != wanted.u.symbol.reflected);
+    check ("useFixSize", got.u.symbol.useXYFixSize != wanted.u.symbol.useXYFixSize);
+    check ("fixPoint", got.u.symbol.fixPoint != wanted.u.symbol.fixPoint);
+    check ("angle", differ (got.u.symbol.angle, wanted.u.symbol.angle));
+    check ("level", differ (got.u.symbol.level, wanted.u.symbol.level));
+    check ("xRatio", differ (got.u.symbol.xRatio, wanted.u.symbol.xRatio));
+    check ("yRatio", differ (got.u.symbol.yRatio, wanted.u.symbol.yRatio));
+    check ("offset", differ (got.u.symbol.offset.x, wanted.u.symbol.offset.x) || differ (got.u.symbol.offset.y, wanted.u.symbol.offset.y));
+    check ("useFixedAngle", (got.u.symbol.fixedAngle != 0) != (wanted.u.symbol.fixedAngle != 0));
+    const API_StoryVisibility& wv = wanted.u.symbol.visibility;
+    const API_StoryVisibility& gv = got.u.symbol.visibility;
+    check ("visibility", gv.showOnHome != wv.showOnHome || gv.showAllAbove != wv.showAllAbove || gv.showAllBelow != wv.showAllBelow ||
+        gv.showRelAbove != wv.showRelAbove || gv.showRelBelow != wv.showRelBelow);
+    check ("isAutoOnStoryVisibility", got.u.symbol.isAutoOnStoryVisibility != wanted.u.symbol.isAutoOnStoryVisibility);
+    check ("linkToSettings", got.u.symbol.linkToSettings.homeStoryDifference != wanted.u.symbol.linkToSettings.homeStoryDifference ||
+        got.u.symbol.linkToSettings.newCreationMode != wanted.u.symbol.linkToSettings.newCreationMode);
+    check ("lightIsOn", got.u.symbol.lightIsOn != wanted.u.symbol.lightIsOn);
+    return notApplied;
+}
+
+GS::UniString LabelSymbolStylePutBackDifferences (const GS::ObjectState& symbolStyle, const API_LabelType& before, const API_LabelType& after)
+{
+    GS::UniString differs = LabelSymbolStyleFieldsNotApplied (symbolStyle, before, after);
+    const auto check = [&] (const char* key, bool differ) {
+        if (symbolStyle.Contains (GS::String (key)) && differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (" ")) + GS::UniString (key);
+        }
+    };
+    check ("textWay", after.textWay != before.textWay);
+    check ("fontIndex", after.font != before.font);
+    check ("fontName", after.font != before.font);
+    check ("bold", after.faceBits != before.faceBits);
+    check ("italic", after.faceBits != before.faceBits);
+    check ("underline", after.faceBits != before.faceBits);
+    check ("flipEnabled", after.flipEnabled != before.flipEnabled);
+    check ("nonBreaking", after.nonBreaking != before.nonBreaking);
+    check ("textSize", std::abs (after.textSize - before.textSize) > 1e-6);
+    check ("useBackgroundFill", after.useBgFill != before.useBgFill);
+    check ("backgroundFillPenIndex", after.fillBgPen != before.fillBgPen);
+    for (const char* effect : { "effectStrikeout", "effectSuperscript", "effectSubscript", "effectProtected" }) {
+        check (effect, after.effectsBits != before.effectsBits);
+    }
+    return differs;
 }
 
 // API_LabelType::textWay is one field of the label, documented "for textual labels", and the
@@ -10745,23 +11015,48 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             return err;
         }
     } else {
+        // u.symbol shares its storage with u.text: when the defaults are a Text label, every u.symbol
+        // field (libInd, but also its pens, line type, surface and fill indices) holds bytes of the
+        // text settings, which may by chance be valid indices of something unrelated. Without a
+        // libraryPartName there is no symbol to place, so that is refused; with one, the symbol starts
+        // from the Object tool's settings (an API_ObjectType, as u.symbol is: "an object or a lamp, or a
+        // symbol label" in its DevKit comment) at the part's own size, never from those bytes (#3690).
+        if (defaultLabelClass != APILblClass_Symbol) {
+            if (!hasLibraryPartName) {
+                GS::UniString favoriteName;
+                const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs a library part, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label: give libraryPartName, or apply a Symbol label favorite (favoriteName).");
+            }
+            API_Element objectDefaults = {};
+#ifdef ServerMainVers_2600
+            objectDefaults.header.type = API_ObjectID;
+#else
+            objectDefaults.header.typeID = API_ObjectID;
+#endif
+            const GSErrCode defaultsErr = ACAPI_Element_GetDefaults (&objectDefaults, nullptr);
+            if (defaultsErr != NoError) {
+                return CreateErrorResponse (defaultsErr, "Failed to read the Object tool settings a Symbol label's symbol starts from when the Label tool default is a Text label.");
+            }
+            const API_Elem_Head labelHead = element.label.u.head;
+            element.label.u.symbol = objectDefaults.object;
+            element.label.u.head = labelHead;
+            element.label.u.symbol.reflected = false;
+            element.label.u.symbol.useXYFixSize = false;
+            element.label.u.symbol.xRatio = 1.0;
+            element.label.u.symbol.yRatio = 1.0;
+            element.label.u.symbol.angle = 0.0;
+            element.label.u.symbol.level = 0.0;
+            element.label.u.symbol.offset = {};
+            element.label.u.symbol.fixPoint = 0;
+            element.label.u.symbol.fixedAngle = 0;
+        }
+
         const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
         if (symbolStyleOS != nullptr) {
             auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, nullptr);
             if (symbolStyleErr.HasValue ()) {
                 return symbolStyleErr;
             }
-        }
-
-        // u.symbol shares its storage with u.text: when the defaults are a Text label, every u.symbol
-        // field (libInd, but also its pens, line type, surface and fill indices) holds bytes of the
-        // text settings, which may by chance be valid indices of something unrelated. Setting
-        // libInd alone from libraryPartName would leave the rest of them as that garbage, so refuse
-        // instead of placing a label from it (or nothing, as it did before).
-        if (defaultLabelClass != APILblClass_Symbol) {
-            GS::UniString favoriteName;
-            const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
-            return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs Symbol label settings to start from, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label - apply a Symbol label favorite (favoriteName) or set the Label tool to a symbol label first. libraryPartName then chooses the library part.");
         }
 
         if (hasLibraryPartName) {
@@ -10862,7 +11157,39 @@ static GSErrCode KeepLabelTextAnchorAndAngle (const API_Guid& labelGuid, const G
 GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
     if (requestedElement.label.labelClass != APILblClass_Text) {
-        return NoError;
+        // A symbolStyle field the create did not keep is written once more, with the mask of the
+        // given fields, as ModifyLabels does; GetSettingsNotKept then reads the label back.
+        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
+        if (symbolStyleOS == nullptr) {
+            return NoError;
+        }
+        API_Element created = {};
+        created.header.guid = newElementGuid;
+        GSErrCode err = ACAPI_Element_Get (&created);
+        if (err != NoError || TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, requestedElement.label, created.label).IsEmpty ()) {
+            return err;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        API_Element again = created;
+        if (TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, again.label, &mask).HasValue ()) {
+            return NoError;
+        }
+        // ACAPI_Element_Create left several of them (the section pens, reflected, level, fixPoint) as the
+        // defaults had them while ACAPI_Element_Change keeps them; ChangeParameters
+        // after it for what still reads back different.
+        err = ACAPI_Element_Change (&again, &mask, nullptr, 0, true);
+        if (err != NoError) {
+            return err;
+        }
+        API_Element reread = {};
+        reread.header.guid = newElementGuid;
+        err = ACAPI_Element_Get (&reread);
+        if (err != NoError || TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, requestedElement.label, reread.label).IsEmpty ()) {
+            return err;
+        }
+        again.label.u.head = reread.label.u.head;
+        return ACAPI_Element_ChangeParameters ({ newElementGuid }, &again, nullptr, &mask);
     }
     // The factors of the style, the favorite or the tool defaults: the create with the content memo leaves them at 1.
     GSErrCode err = TextLabelDetails::KeepTextFactors (newElementGuid, requestedElement.label.u.text.widthFactor, requestedElement.label.u.text.charSpaceFactor);
@@ -10881,8 +11208,21 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
 // the label is deleted again and the item fails, naming them.
 GS::UniString CreateLabelsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
+    if (requestedElement.label.labelClass != APILblClass_Text) {
+        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
+        if (symbolStyleOS == nullptr) {
+            return {};
+        }
+        API_Element created = {};
+        created.header.guid = newElementGuid;
+        if (ACAPI_Element_Get (&created) != NoError) {
+            return " symbolStyle (the new label could not be read back to check it).";
+        }
+        const GS::UniString notKept = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, requestedElement.label, created.label);
+        return notKept.IsEmpty () ? GS::UniString () : " symbolStyle " + notKept + ".";
+    }
     const GS::ObjectState* styleOS = parameters.Get ("style");
-    if (requestedElement.label.labelClass != APILblClass_Text || styleOS == nullptr) {
+    if (styleOS == nullptr) {
         return {};
     }
     API_Element element = {};

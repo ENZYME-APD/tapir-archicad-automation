@@ -84,6 +84,40 @@
             ],
             "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element",
             "note": "APIdefs_Elements.h (AC29, AC30), API_StairType: tread 'Default parameters of treads.', riser 'Default parameters of risers.', structure 'Default parameters of stair structures.', indexed by API_StairPartRoleNum (and API_StairStructureSideNum); API_StairTreadType / API_StairRiserType / API_StairStructureType: sequenceNumber 'The number of the step that the tread belongs to.', subElemId 'The subelement identifier of the tread.', role 'Role of the Stair subelement.' (the array's first index), side (the structure array's second index), isLanding 'True, if the structure is a landing.' (the landing role). libId, isCustom and zOffset are left open: a custom tread may be a setting (#3670)."
+        },
+        {
+            "struct": "API_LabelType",
+            "paths": [
+                "u.text.loc.*",
+                "u.symbol.pos.*"
+            ],
+            "reason": "where a label's text or symbol sits, which Archicad keeps at the end of its leader line (endC, the endCoordinate key)",
+            "note": "APIdefs_Elements.h (AC30): API_TextType::loc 'Coordinates of text anchor point.', API_ObjectType::pos 'Position of the origin of the object.', API_LabelType::endC 'End coordinate of the leader line.'. Measured in Archicad 30 INT (#3672): a Text label read u.text.loc equal to endC after CreateLabels and after ModifyLabels moved endCoordinate, and a Symbol label read u.symbol.pos equal to endC; SetElementFields of either moved endC with it instead of placing the text or symbol apart. CreateLabels and ModifyLabels place both with begCoordinate, midCoordinate and endCoordinate."
+        },
+        {
+            "struct": "API_LabelType",
+            "paths": [
+                "u.text.multiStyle"
+            ],
+            "reason": "an input flag of the content write, not a setting: Archicad reads it, it does not keep it",
+            "note": "APIdefs_Elements.h (AC30), API_TextType::multiStyle 'Multistyle text (input only).'. TextLabelDetails::ApplyTextContent sets it whenever CreateLabels or ModifyLabels write a label's text or runs; a Text label read it back false in Archicad 30 INT (#3672)."
+        },
+        {
+            "struct": "API_LabelType",
+            "paths": [
+                "u.symbol.lookId",
+                "u.symbol.ownerType.*"
+            ],
+            "reason": "values Archicad computes for a symbol label: an id of its 2D look and the type of its owner, not settings",
+            "note": "APIdefs_Elements.h (AC30), API_ObjectType: lookId 'Same number for similar-looking objects/lamps 2D draw.', ownerType 'Type of the owner (external object).' (owner, its guid, is read only in the field table). Measured in Archicad 30 INT (#3672): SetElementFields of lookId or ownerType.typeID on a Symbol label read back the old value, and lookId changed by itself when the symbol's pen changed."
+        },
+        {
+            "struct": "API_LabelType",
+            "paths": [
+                "u.symbol.lightColor.*"
+            ],
+            "reason": "a lamp's light colour; a label's symbol has no light",
+            "note": "APIdefs_Elements.h (AC30), API_ObjectType::lightColor 'Color of the light (for lamps only).'; API_LabelType::u.symbol is an API_ObjectType ('Represents an object or a lamp, or a symbol label.')."
         }
     ]
 }
