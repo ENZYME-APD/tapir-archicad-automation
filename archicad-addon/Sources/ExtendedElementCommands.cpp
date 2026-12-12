@@ -18242,6 +18242,8 @@ static GS::Optional<GS::UniString> PutOpeningBottomAt (const API_Guid& openingGu
     }
     return {};
 }
+
+static GS::Optional<GS::UniString> MakeOpeningRectangular (const API_Guid& openingGuid, double width, double height, GSErrCode& error);
 #endif
 
 // Reads the parent element, the home story and the anchor altitude of an Opening (API_OpeningID).
@@ -18476,9 +18478,12 @@ GS::ObjectState CreateOpeningsCommand::Execute (const GS::ObjectState& parameter
             }
             const API_Guid openingGuid = GSGuid2APIGuid (resultId.Unwrap ().GetGuid ());
             GSErrCode heightError = NoError;
-            const GS::Optional<GS::UniString> heightFailure = PutOpeningBottomAt (openingGuid, basePoint.z, height, stories, heightError);
+            GS::Optional<GS::UniString> heightFailure = MakeOpeningRectangular (openingGuid, width, height, heightError);
+            if (!heightFailure.HasValue ()) {
+                heightFailure = PutOpeningBottomAt (openingGuid, basePoint.z, height, stories, heightError);
+            }
             if (heightFailure.HasValue ()) {
-                // An opening at the wrong height is not what was asked for, so it is removed again.
+                // An opening of the wrong shape or at the wrong height is not what was asked for, so it is removed again.
                 GS::Array<API_Guid> createdOpening = { openingGuid };
                 ACAPI_Element_Delete (createdOpening);
                 elements.Push (CreateErrorResponse (heightError != NoError ? heightError : APIERR_GENERAL, heightFailure.Get ()));
@@ -19091,6 +19096,48 @@ static GS::Optional<GS::UniString> ApplyOpeningExtrusionParametersChange (ACAPI:
         extrusionParameters.SetOverriddenSurfaceAttributesLinked (flag);
     }
     return failure;
+}
+
+// CreateOpenings asks for a width and a height, a rectangle. Archicad 30 keeps the rectangle PlacePolygonal
+// was given as a Polygonal opening, which has no width or height: GetOpeningDetails could not read them and
+// SetOpeningDetails could not set them (#3947). Such an opening is made Rectangular of the requested size;
+// one Archicad already placed as a Rectangular opening of a width is left as it is.
+static GS::Optional<GS::UniString> MakeOpeningRectangular (const API_Guid& openingGuid, double width, double height, GSErrCode& error)
+{
+    using ACAPI::Element::Opening;
+
+    ACAPI::Result<Opening> opening = Opening::Get (ACAPI::UniqueID (APIGuid2GSGuid (openingGuid), ACAPI_GetToken ()));
+    if (opening.IsErr ()) {
+        error = opening.UnwrapErr ().kind;
+        return GS::UniString ("Failed to read back the created opening.");
+    }
+    const auto currentParameters = opening->GetExtrusionParameters ();
+    if (currentParameters.GetShapeType () == OpeningShapeType::Rectangular && currentParameters.GetWidth ().has_value ()) {
+        return {};
+    }
+
+    OpeningExtrusionParametersChange change;
+    change.shapeType = OpeningShapeType::Rectangular;
+    // While they are linked, setting the height would make the width the same (#3469).
+    if (std::abs (width - height) >= EPS) {
+        change.linkedStatus = OpeningLinkedStatus::NotLinked;
+    }
+    change.data.Add ("width", width);
+    change.data.Add ("height", height);
+
+    GS::Optional<GS::UniString> failure;
+    ACAPI::Result<void> modifyResult = opening->Modify ([&] (Opening::Modifier& modifier) {
+        auto&& extrusionParameters = modifier.GetExtrusionParameters ();
+        failure = ApplyOpeningExtrusionParametersChange (extrusionParameters, change, error);
+    }, "Create Openings");
+    if (failure.HasValue ()) {
+        return failure;
+    }
+    if (modifyResult.IsErr ()) {
+        error = modifyResult.UnwrapErr ().kind;
+        return GS::UniString ("Failed to make the created opening rectangular: ") + GS::UniString (modifyResult.UnwrapErr ().text.c_str ());
+    }
+    return {};
 }
 
 // Runs setOne on each item, returns their execution results, and reports the openings it
