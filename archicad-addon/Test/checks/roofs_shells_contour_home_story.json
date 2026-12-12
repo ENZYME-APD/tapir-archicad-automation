@@ -1,6 +1,6 @@
 {
   "title": "ModifyRoofs and ModifyShells name the contour's showOnHome that Archicad keeps on and put the element back (#3091)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Roof", "Shell" ],
   "steps": [
     {

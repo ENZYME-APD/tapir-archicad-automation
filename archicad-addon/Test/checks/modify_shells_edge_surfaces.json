@@ -1,6 +1,6 @@
 {
   "title": "ModifyShells reports that Archicad does not keep the custom surface of individual shell edges (#2433), refuses bad edge items, and puts the shell back when the item also gives the faces; GetDetailsOfElements reads the edges back unchanged",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
