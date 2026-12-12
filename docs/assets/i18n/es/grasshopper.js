@@ -23,6 +23,10 @@
         '<b>Proyecto</b><strong>El resto del archivo</strong><span>Plantas, atributos, vistas del navegador, layouts, incidencias, favoritos y bibliotecas.</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'Qué comandos de Tapir tienen un componente, y qué parámetros cubre cada uno, está en la página de <a href="../gh-coverage/">cobertura de Grasshopper</a>.',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        'Una entrada que espera una planta, una capa, un atributo, un favorito o una de unas pocas palabras fijas puede recibir una lista desplegable: haga clic derecho en el componente y elija <strong>Add options lists</strong>. Las listas del proyecto se leen de Archicad; un clic derecho en una lista la vuelve a leer.',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        'Un componente que cambia elementos, como MoveElements o SetClassifications, pasa los elementos recibidos por su última salida. Conéctela al siguiente componente que los cambia: Grasshopper ejecuta entonces los dos en ese orden.',
 
     // Tool components
     'Tool components': 'Componentes de herramienta',
@@ -43,6 +47,8 @@
         '<b>Create</b><strong>Crea elementos nuevos</strong><span>A partir de las entradas de geometría, partiendo de los valores por defecto de la herramienta o de un <code>FavoriteName</code>.</span>',
     'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
         'No se escribe nada en Archicad hasta que pulsas Execute o Create. Una salida JSON leída por Refresh puede volver directamente a la misma entrada. Cuando Tapir no tiene ningún comando para cambiar un elemento una vez colocado, Execute solo escribe el ID, la capa y el orden de visualización, como muestra la tabla.',
+    'Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool\'s settings dialog into one input per setting, named as in the dialog, and gives the JSON for that panel\'s input. Pick the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel\'s JSON output the same way.':
+        '¿Prefiere entradas sencillas al JSON? El componente <strong>Settings</strong> convierte un panel del cuadro de configuración de una herramienta en una entrada por ajuste, con el nombre del cuadro, y da el JSON para la entrada de ese panel. Elija la herramienta y el panel en su menú. <strong>Read Settings</strong> separa del mismo modo la salida JSON de un panel.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Nota</strong> Algunos componentes de herramienta, como Walls y Slabs, recuerdan los elementos que creó su Create, en el archivo <code>.gh</code>. El siguiente Create los actualiza en lugar de crear otros nuevos. Puedes desactivarlo, u olvidarlos, en el menú del componente.',
 

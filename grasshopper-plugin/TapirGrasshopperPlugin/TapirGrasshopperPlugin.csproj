@@ -55,6 +55,8 @@
   <ItemGroup>
     <!-- The Archicad tool settings tables the tool components are built from. -->
     <EmbeddedResource Include="ToolSettings\*.json" LogicalName="ToolSettings.%(Filename)%(Extension)" />
+    <!-- The fixed words of the commands' inputs, for the options lists (tools/generate_gh_input_options.py). -->
+    <EmbeddedResource Include="Resources\InputOptions.json" LogicalName="InputOptions.json" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="Properties\Resources.resx">

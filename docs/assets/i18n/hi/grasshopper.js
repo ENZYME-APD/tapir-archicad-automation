@@ -23,6 +23,10 @@
         '<b>प्रोजेक्ट</b><strong>फ़ाइल का बाक़ी हिस्सा</strong><span>Stories, attributes, navigator views, layouts, issues, favorites और libraries।</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'किन Tapir कमांड का component है, और हर एक कौन-सी settings cover करता है, यह <a href="../gh-coverage/">Grasshopper कवरेज</a> पेज पर है।',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        'जो input कोई story, layer, attribute, favorite या कुछ तय शब्दों में से एक लेता है, उसे चुनने के लिए एक drop-down मिल सकता है: component पर right-click करें और <strong>Add options lists</strong> चुनें। Project की lists Archicad से पढ़ी जाती हैं; किसी list पर right-click करके उसे फिर से पढ़ें।',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        'जो component elements बदलता है, जैसे MoveElements या SetClassifications, वह मिले हुए elements को अपने आख़िरी output से आगे देता है। उसे अगले component से जोड़ें जो उन्हें बदलता है: तब Grasshopper दोनों को इसी क्रम में चलाता है।',
 
     // Tool components
     'Tool components': 'Tool के components',
@@ -43,6 +47,8 @@
         '<b>Create</b><strong>नए elements बनाता है</strong><span>Geometry inputs से, tool के defaults या किसी <code>FavoriteName</code> से शुरू करके।</span>',
     'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
         'जब तक आप Execute या Create नहीं दबाते, Archicad में कुछ नहीं लिखा जाता। Refresh से पढ़ा गया JSON output सीधे उसी input में वापस दिया जा सकता है। जिस element को रखने के बाद बदलने का कोई कमांड Tapir में नहीं है, उसके लिए Execute सिर्फ़ ID, layer और draw order लिखता है, जैसा table में दिखाया गया है।',
+    'Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool\'s settings dialog into one input per setting, named as in the dialog, and gives the JSON for that panel\'s input. Pick the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel\'s JSON output the same way.':
+        'JSON की जगह सीधे inputs चाहिए? <strong>Settings</strong> component किसी tool के settings dialog के एक panel को हर setting के लिए एक input में बदल देता है, नाम dialog जैसे ही, और उस panel के input के लिए JSON देता है। Tool और panel उसके menu में चुनें। <strong>Read Settings</strong> किसी panel के JSON output को इसी तरह अलग-अलग करता है।',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> ध्यान दें</strong> कुछ tool components, जैसे Walls और Slabs, अपने Create से बने elements को <code>.gh</code> फ़ाइल में याद रखते हैं। अगला Create नए elements बनाने के बजाय उन्हीं को अपडेट करता है। इसे component के menu में बंद करें, या उन्हें भुला दें।',
 

@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Labels tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class ModifyLabelsComponent : ModifyElementsComponentBase
     {
         public override string CommandName => "ModifyLabels";
@@ -10,6 +14,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public ModifyLabelsComponent()
             : base(
                 "ModifyLabels",
+                "Replaced by the Labels component. " +
                 "Modify Label elements. Only the connected optional inputs are changed on the elements. " +
                 "The text inputs apply to text labels only; a change of the text, or of the pen, font, face or " +
                 "height, rebuilds the content as one paragraph, which makes the label auto-width. The leader line " +
@@ -19,6 +24,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementModification)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "labelsWithDetails";
 
