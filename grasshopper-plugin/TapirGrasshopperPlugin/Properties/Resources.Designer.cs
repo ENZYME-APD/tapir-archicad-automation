@@ -6826,5 +6826,13 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap ArchicadOptionsValueList
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ArchicadOptionsValueList", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }

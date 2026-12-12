@@ -23,6 +23,8 @@
         '<b>Progetto</b><strong>Il resto del file</strong><span>Piani, attributi, viste del navigatore, layout, segnalazioni, preferiti e librerie.</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'Quali comandi Tapir hanno un componente, e quali impostazioni copre ciascuno, è nella pagina <a href="../gh-coverage/">Copertura Grasshopper</a>.',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        'Un ingresso che prende un piano, un layer, un attributo, un preferito o una di poche parole fisse può avere un elenco a discesa: fai clic destro sul componente e scegli <strong>Add options lists</strong>. Gli elenchi del progetto vengono letti da Archicad; un clic destro su un elenco lo rilegge.',
 
     // Tool components
     'Tool components': 'Componenti strumento',
