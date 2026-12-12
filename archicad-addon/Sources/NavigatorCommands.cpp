@@ -2370,9 +2370,44 @@ GS::ObjectState SetActiveGraphicalOverrideCombinationCommand::Execute (const GS:
         return CreateFailedExecutionResult (APIERR_BADPARS, "Either combinationId or name is required.");
     }
 
+    // Applying the combination the window already has changes nothing and opens no dialog.
+    API_Guid actualGuid = APINULLGuid;
+    if (ACAPI_GraphicalOverride_GetActualOverrideCombination (actualGuid) == NoError && actualGuid == combinationGuid) {
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    // On a Layout, and on a viewpoint that is not Auto-rebuild Model, Archicad asks in a modal
+    // warning ("You are changing the Graphic Override Combination of a non Auto-rebuild viewpoint")
+    // that a JSON client cannot answer: the command waits until someone closes it by hand (#4038),
+    // as SetActiveRenovationFilter did (#3107). Such a window is refused instead.
+    API_WindowInfo windowInfo = {};
+    if (ACAPI_Window_GetCurrentWindow (&windowInfo) == NoError && (windowInfo.typeID == APIWind_LayoutID || windowInfo.typeID == APIWind_MasterLayoutID)) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD,
+            "The current window is a layout. Archicad would open a modal warning that a JSON command cannot answer, and wait for it. "
+            "Bring a floor plan, a 3D window or an auto-rebuild viewpoint to the front first (see ChangeWindow).");
+    }
+    const GS::Optional<GS::UniString> nonAutoRebuildViewpoint = GetNonAutoRebuildViewpointOfCurrentWindow ();
+    if (nonAutoRebuildViewpoint.HasValue ()) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD,
+            "The current window is a " + *nonAutoRebuildViewpoint + " that is not set to Auto-rebuild Model (it rebuilds manually or is a Drawing). "
+            "Archicad would open a modal warning that a JSON command cannot answer, and wait for it. "
+            "Bring a floor plan, a 3D window or an auto-rebuild viewpoint to the front first, or set the combination of this viewpoint in Archicad.");
+    }
+
     GSErrCode err = ACAPI_GraphicalOverride_SetActualOverrideCombination (combinationGuid);
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to apply the graphic override combination to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...) and the combination must exist.");
+    }
+
+    // Archicad answers NoError also when it did not apply the combination (a warning that was
+    // cancelled), so the window is read back.
+    actualGuid = APINULLGuid;
+    err = ACAPI_GraphicalOverride_GetActualOverrideCombination (actualGuid);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "The graphic override combination was applied, but the current window could not be read back to check it.");
+    }
+    if (actualGuid != combinationGuid) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the graphic override combination to the current window; it keeps its previous combination.");
     }
 
     return CreateSuccessfulExecutionResult ();

@@ -2892,7 +2892,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetActiveGraphicalOverrideCombinationCommand> (
             navigatorCommands, "1.7.2",
-            "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30."
+            "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). A layout, and a section, elevation, interior elevation or 3D document that is not set to Auto-rebuild Model, are refused, because Archicad would ask about it in a dialog a JSON command cannot answer. The combination is read back, and the call fails when Archicad did not apply it. To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30."
         );
         err |= RegisterCommand<GetRenovationFiltersCommand> (
             navigatorCommands, "1.8.0",
