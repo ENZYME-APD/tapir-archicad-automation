@@ -22382,6 +22382,22 @@
             "curtainWallId": {
                 "$ref": "#/ElementId",
                 "description": "The curtain wall the junction belongs to."
+            },
+            "pen": {
+                "type": "integer",
+                "description": "The pen of the junction (API_CWJunctionType::pen), which the DevKit marks for internal use. Read only."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "True when the junction is a GDL object, which it normally is (API_CWJunctionType::hasSymbol). Read only."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The object identifier of the junction's library part (API_CWJunctionType::symbolID); a null GUID when it has none. Read only."
+            },
+            "clampingFrameOrientationCount": {
+                "type": "integer",
+                "description": "The number of orientations Archicad keeps for the clamped frames, normally equal to clampingFrameCount (API_CWJunctionType::clampFrameOrientsNum). Read only."
             }
         },
         "additionalProperties": false,
@@ -22390,7 +22406,11 @@
             "flipped",
             "clampingFrameCount",
             "clampingPanelCount",
-            "curtainWallId"
+            "curtainWallId",
+            "pen",
+            "hasLibraryPart",
+            "libraryPartGuid",
+            "clampingFrameOrientationCount"
         ]
     },
     "CurtainWallAccessoryDetails": {
@@ -22411,6 +22431,18 @@
             "curtainWallId": {
                 "$ref": "#/ElementId",
                 "description": "The curtain wall the accessory belongs to."
+            },
+            "pen": {
+                "type": "integer",
+                "description": "The pen of the accessory (API_CWAccessoryType::pen), which the DevKit marks for internal use. Read only."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "True when the accessory is a GDL object, which it normally is (API_CWAccessoryType::hasSymbol). Read only."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The object identifier of the accessory's library part (API_CWAccessoryType::symbolID); a null GUID when it has none. Read only."
             }
         },
         "additionalProperties": false,
@@ -22418,7 +22450,10 @@
             "category",
             "flipped",
             "referenceFrameId",
-            "curtainWallId"
+            "curtainWallId",
+            "pen",
+            "hasLibraryPart",
+            "libraryPartGuid"
         ]
     },
     "CurtainWallPanelDetails": {
@@ -22560,11 +22595,15 @@
             },
             "useOwnSurface": {
                 "type": "boolean",
-                "description": "True when the frames use their own surface (the surfaceId of the frame info GetDetailsOfElements returns), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial)."
+                "description": "True when the frames use their own surface (surfaceId), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial)."
             },
             "buildingMaterialId": {
                 "$ref": "#/AttributeId",
                 "description": "The building material of the frames (API_CWFrameType::buildingMaterial)."
+            },
+            "surfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface written to the boundary frames but not one written to the corner frames: ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back (the corner frames kept none on Archicad 26, 28 and 30; see the limits page)."
             },
             "panelConnectionHole": {
                 "$ref": "#/CurtainWallFramePanelConnectionHoleUpdate"
@@ -22617,7 +22656,7 @@
             },
             "surfaceId": {
                 "$ref": "#/AttributeId",
-                "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Read only: ModifyCurtainWalls does not take it, as Archicad 26, 28 and 30 did not keep a surface written to a placed curtain wall's corner frames, with useOwnSurface true too, while it kept the building material written the same way (tested on PR #3677)."
+                "description": "The surface of the frames (API_CWFrameType::material), the same value as surfaceId of the frame settings, which ModifyCurtainWalls writes; kept here for the scripts that read it here. Omitted when Archicad reports none."
             },
             "classIndex": {
                 "type": "integer",

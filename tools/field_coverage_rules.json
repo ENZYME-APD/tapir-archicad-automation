@@ -86,13 +86,13 @@
             "note": "APIdefs_Elements.h (AC29, AC30), API_StairType: tread 'Default parameters of treads.', riser 'Default parameters of risers.', structure 'Default parameters of stair structures.', indexed by API_StairPartRoleNum (and API_StairStructureSideNum); API_StairTreadType / API_StairRiserType / API_StairStructureType: sequenceNumber 'The number of the step that the tread belongs to.', subElemId 'The subelement identifier of the tread.', role 'Role of the Stair subelement.' (the array's first index), side (the structure array's second index), isLanding 'True, if the structure is a landing.' (the landing role). libId, isCustom and zOffset are left open: a custom tread may be a setting (#3670)."
         },
         {
-            "struct": "API_RailingType",
+            "struct": "API_CWPanelType",
             "paths": [
-                "defSegment.defPattern.defPanel.frame.placeIndex",
-                "defSegment.defPattern.defBalusterSet.frame.placeIndex"
+                "deleteFlag",
+                "gridPolyIDsNum"
             ],
-            "reason": "which inner post of a placed pattern a panel or baluster set starts at; in the pattern model (defPattern) it is not a setting, and Archicad 30 INT keeps no other value written there",
-            "note": "APIdefs_Elements.h (AC30), API_RailingFrameData: placeIndex 'Index of the left Inner Post.' Written 1 through ModifyRailings (ACAPI_Element_Change with its mask byte) on defSegment.defPattern and on a segment's defPattern of a one-panel pattern, read back 0 (Archicad 30 INT build 3001)."
+            "reason": "an instruction for deleting a panel class, and the size of a table for internal use; not a setting of a placed panel",
+            "note": "APIdefs_Elements.h (AC30), API_CWPanelType: deleteFlag 'Flags a panel class for deletion. In this case, the panel's className should be the name of the class to substitute it with.' (an instruction read when the curtain wall's panel classes, cWallPanelDefaults, are changed, not something a placed panel keeps); gridPolyIDsNum 'Reserved for internal use.' (the number of grid cells the panel covers, whose identifiers Archicad gives in the cWallPanelGridIDTable memo)."
         },
         {
             "struct": "API_LabelType",
@@ -127,6 +127,15 @@
             ],
             "reason": "a lamp's light colour; a label's symbol has no light",
             "note": "APIdefs_Elements.h (AC30), API_ObjectType::lightColor 'Color of the light (for lamps only).'; API_LabelType::u.symbol is an API_ObjectType ('Represents an object or a lamp, or a symbol label.')."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defPattern.defPanel.frame.placeIndex",
+                "defSegment.defPattern.defBalusterSet.frame.placeIndex"
+            ],
+            "reason": "which inner post of a placed pattern a panel or baluster set starts at; in the pattern model (defPattern) it is not a setting, and Archicad 30 INT keeps no other value written there",
+            "note": "APIdefs_Elements.h (AC30), API_RailingFrameData: placeIndex 'Index of the left Inner Post.' Written 1 through ModifyRailings (ACAPI_Element_Change with its mask byte) on defSegment.defPattern and on a segment's defPattern of a one-panel pattern, read back 0 (Archicad 30 INT build 3001)."
         }
     ]
 }

@@ -77,6 +77,9 @@
     'Change the height of a slanted curtain wall': 'Die Höhe einer geneigten Vorhangfassade ändern',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         'Erstellen Sie sie mit <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> neu, mit ihrem <code>angle</code> und der neuen <code>height</code>.',
+    'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory': 'Die Oberfläche der Eckrahmen einer Vorhangfassade ändern oder ihr Standard-Verbindungselement und -Zubehör spiegeln',
+    'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Ändern Sie sie in den Einstellungen der Vorhangfassade in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',

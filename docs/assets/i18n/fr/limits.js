@@ -77,6 +77,9 @@
     'Change the height of a slanted curtain wall': 'Changer la hauteur d’un mur-rideau incliné',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         'Créez-le à nouveau avec <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, avec son <code>angle</code> et la nouvelle <code>height</code>.',
+    'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory': 'Changer la surface des cadres d’angle d’un mur-rideau, ou retourner sa jonction et son accessoire par défaut',
+    'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Changez-les dans les paramètres du mur-rideau dans Archicad ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> les lit.',
     'Move the lines or the arc of an angle dimension': 'Déplacer les lignes ou l’arc d’une cote angulaire',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Supprimez-la et créez-la à nouveau avec <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
