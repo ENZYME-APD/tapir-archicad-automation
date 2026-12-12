@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Add elements to a revision Change, or remove them from it",
+    "de": "Elemente zu einem Change der Revision hinzufügen oder aus ihm entfernen",
+    "es": "Añadir elementos a un Change de revisión, o quitarlos de él",
+    "fr": "Ajouter des éléments à un Change de révision, ou les en retirer",
+    "hi": "Revision Change में elements जोड़ना, या उसमें से हटाना",
+    "it": "Aggiungere elementi a un Change di revisione, o toglierli",
+    "ja": "リビジョンの Change に要素を追加する、または Change から取り除く",
+    "zh": "向修订 Change 添加元素，或从中移除元素"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Add them in Archicad&rsquo;s Change Manager; <a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.",
+    "de": "Fügen Sie sie im Change Manager von Archicad hinzu; <a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> liest aus, zu welchen Changes ein Element gehört.",
+    "es": "Añádalos en el Change Manager de Archicad; <a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> lee a qué Changes pertenece un elemento.",
+    "fr": "Ajoutez-les dans le Change Manager d’Archicad ; <a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> lit à quels Changes appartient un élément.",
+    "hi": "इन्हें Archicad के Change Manager में जोड़ें; <a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> पढ़ता है कि कोई element किन Changes से जुड़ा है।",
+    "it": "Aggiungeteli nel Change Manager di Archicad; <a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> legge a quali Change appartiene un elemento.",
+    "ja": "Archicad の Change Manager で追加してください。要素がどの Change に属しているかは <a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> で読み取れます。",
+    "zh": "请在 Archicad 的 Change Manager 中添加；<a href=\"../archicad-addon/#GetRevisionChangesOfElements\">GetRevisionChangesOfElements</a> 可以读取元素属于哪些 Change。"
+  },
+  "evidence": "<code>ACAPI_Revision_GetRVMElemChangeIds</code> (<code>APIDb_GetRVMElemChangeIdsID</code> in AC25&ndash;AC26) only reads the Changes of an element; no function writes them (AC25&ndash;AC30).",
+  "issues": [
+    2658
+  ]
+}

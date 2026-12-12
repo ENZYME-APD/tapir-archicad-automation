@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Make a 3D style the current one",
+    "de": "Einen 3D-Stil zum aktuellen machen",
+    "es": "Hacer que un estilo 3D sea el actual",
+    "fr": "Faire d’un style 3D le style courant",
+    "hi": "किसी 3D style को current style बनाना",
+    "it": "Rendere corrente uno stile 3D",
+    "ja": "3D スタイルを現在のスタイルにする",
+    "zh": "将某个 3D 样式设为当前样式"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Give a view the 3D style with <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).",
+    "de": "Geben Sie einem Ausschnitt den 3D-Stil mit <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> (<code>d3styleName</code>) und öffnen Sie diesen Ausschnitt mit <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> (<code>navigatorItemId</code>, ab Archicad 27).",
+    "es": "Asigne el estilo 3D a una vista con <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> (<code>d3styleName</code>) y abra esa vista con <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> (<code>navigatorItemId</code>, desde Archicad 27).",
+    "fr": "Donnez le style 3D à une vue avec <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> (<code>d3styleName</code>) et ouvrez cette vue avec <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> (<code>navigatorItemId</code>, à partir d’Archicad 27).",
+    "hi": "<a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> (<code>d3styleName</code>) से किसी view को वह 3D style दें और <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> (<code>navigatorItemId</code>, Archicad 27 से) से वह view खोलें।",
+    "it": "Date lo stile 3D a una vista con <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> (<code>d3styleName</code>) e aprite quella vista con <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> (<code>navigatorItemId</code>, da Archicad 27).",
+    "ja": "<a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>（<code>d3styleName</code>）でビューにその 3D スタイルを設定し、<a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a>（<code>navigatorItemId</code>、Archicad 27 以降）でそのビューを開いてください。",
+    "zh": "用 <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>（<code>d3styleName</code>）为某个视图指定该 3D 样式，再用 <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a>（<code>navigatorItemId</code>，Archicad 27 起）打开该视图。"
+  },
+  "evidence": "<code>ACAPI_View_SetCurrent3DStyle</code> (<code>ACAPI_Environment.h</code>, AC29 and AC30; <code>APIEnv_SetCurrent3DStyleID</code> in AC25) stops Archicad 29 with the ODB assertion &ldquo;can't open modification scope inside transaction&rdquo; when it is called from a JSON command, inside <code>ACAPI_CallUndoableCommand</code> or from <code>ACAPI_AddOnAddOnCommunication_CallFromEventLoop</code>, and an add-on menu command hits the same assertion. <code>API_NavigatorView::d3styleName</code> holds a view&rsquo;s 3D style: on Archicad 29, a view given a style with SetViewSettings and opened with ChangeWindow makes that style the current one. Archicad 30 is untested.",
+  "issues": []
+}

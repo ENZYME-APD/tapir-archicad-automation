@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Load a new add-on (.apx or .bundle) while Archicad runs, from an add-on or a script",
+    "de": "Ein neues Add-On (.apx oder .bundle) laden, während Archicad läuft, aus einem Add-On oder einem Skript heraus",
+    "es": "Cargar un add-on nuevo (.apx o .bundle) mientras Archicad está abierto, desde un add-on o un script",
+    "fr": "Charger un nouvel add-on (.apx ou .bundle) pendant qu’Archicad tourne, depuis un add-on ou un script",
+    "hi": "Archicad चलते समय, किसी add-on या script से नया add-on (.apx या .bundle) load करना",
+    "it": "Caricare un nuovo add-on (.apx o .bundle) mentre Archicad è in esecuzione, da un add-on o da uno script",
+    "ja": "Archicad の実行中に、アドオンやスクリプトから新しいアドオン（.apx または .bundle）を読み込む",
+    "zh": "在 Archicad 运行时，从插件或脚本中加载新的插件（.apx 或 .bundle）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Add it in Archicad's Add-On Manager (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). An add-on that is already loaded is replaced only after Archicad quits, as the Tapir Installer does when it updates Tapir.",
+    "de": "Fügen Sie es im Add-On Manager von Archicad hinzu (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). Ein bereits geladenes Add-On wird erst ersetzt, nachdem Archicad beendet wurde, so wie es der Tapir Installer tut, wenn er Tapir aktualisiert.",
+    "es": "Añádalo en el Add-On Manager de Archicad (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). Un add-on que ya está cargado solo se sustituye después de cerrar Archicad, como hace el Tapir Installer cuando actualiza Tapir.",
+    "fr": "Ajoutez-le dans l’Add-On Manager d’Archicad (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). Un add-on déjà chargé n’est remplacé qu’après la fermeture d’Archicad, comme le fait le Tapir Installer quand il met Tapir à jour.",
+    "hi": "इसे Archicad के Add-On Manager में जोड़ें (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add)। पहले से load हुआ add-on, Archicad बंद होने के बाद ही बदला जाता है, जैसा Tapir Installer Tapir को update करते समय करता है।",
+    "it": "Aggiungetelo nell’Add-On Manager di Archicad (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). Un add-on già caricato viene sostituito solo dopo la chiusura di Archicad, come fa il Tapir Installer quando aggiorna Tapir.",
+    "ja": "Archicad の Add-On Manager で追加してください（Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add）。すでに読み込まれているアドオンは、Archicad を終了した後でなければ置き換えられません。Tapir Installer も Tapir を更新するときにそうしています。",
+    "zh": "请在 Archicad 的 Add-On Manager 中添加（Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add）。已加载的插件只有在 Archicad 退出后才能被替换，Tapir Installer 更新 Tapir 时就是这样做的。"
+  },
+  "evidence": "Archicad loads an add-on itself and calls its <code>CheckEnvironment</code>, <code>RegisterInterface</code>, <code>Initialize</code> and <code>FreeData</code>; <code>API_AddonType</code> (<code>APIAddon_Normal</code>, <code>APIAddon_Preload</code>, <code>APIAddon_DontRegister</code>; <code>APIdefs_Registration.h</code>) and <code>ACAPI_KeepInMemory</code> (<code>ACAPinc.h</code>) only steer the add-on's own loading. No function loads, registers or reloads another add-on (AC25&ndash;AC30).",
+  "issues": [
+    2732
+  ]
+}

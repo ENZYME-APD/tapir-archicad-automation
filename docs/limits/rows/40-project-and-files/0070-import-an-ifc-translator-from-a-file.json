@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Import an IFC translator from a file into the project, or export one to a file",
+    "de": "Einen IFC-Übersetzer aus einer Datei ins Projekt importieren oder einen in eine Datei exportieren",
+    "es": "Importar un traductor IFC desde un archivo al proyecto, o exportar uno a un archivo",
+    "fr": "Importer un traducteur IFC d’un fichier dans le projet, ou en exporter un vers un fichier",
+    "hi": "किसी file से IFC translator को project में import करना, या उसे file में export करना",
+    "it": "Importare un traduttore IFC da un file nel progetto, o esportarne uno in un file",
+    "ja": "IFC トランスレータをファイルからプロジェクトに読み込む、またはファイルに書き出す",
+    "zh": "将 IFC 转换器从文件导入项目，或将其导出到文件"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Keep the office translator in the project template, so new projects have it, and bring it into older projects once with Import&hellip; in the IFC Translators dialog. A script can check that a project has it with <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> and export with it by name with <a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a>.",
+    "de": "Legen Sie den Übersetzer des Büros in der Projektvorlage ab, damit neue Projekte ihn haben, und holen Sie ihn einmal mit Import… im Dialog IFC Translators in ältere Projekte. Ein Skript kann mit <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> prüfen, ob ein Projekt ihn hat, und mit <a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a> über seinen Namen damit exportieren.",
+    "es": "Guarde el traductor de la oficina en la plantilla de proyecto, para que los proyectos nuevos lo tengan, y llévelo una vez a los proyectos antiguos con Import… en el cuadro de diálogo IFC Translators. Un script puede comprobar que un proyecto lo tiene con <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> y exportar con él, por su nombre, con <a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a>.",
+    "fr": "Gardez le traducteur du bureau dans le gabarit de projet, pour que les nouveaux projets l’aient, et importez-le une fois dans les projets plus anciens avec Import… dans la boîte de dialogue IFC Translators. Un script peut vérifier qu’un projet l’a avec <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> et exporter avec lui, par son nom, avec <a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a>.",
+    "hi": "Office का translator project template में रखें, ताकि नए projects में वह हो, और पुराने projects में उसे एक बार IFC Translators dialog के Import… से लाएँ। Script <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> से जाँच सकती है कि project में वह है, और <a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a> से उसके नाम से उसी के साथ export कर सकती है।",
+    "it": "Tenete il traduttore dello studio nel modello di progetto, così i nuovi progetti lo hanno, e portatelo una volta nei progetti più vecchi con Import… nella finestra IFC Translators. Uno script può verificare che un progetto lo abbia con <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> ed esportare con esso, per nome, con <a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a>.",
+    "ja": "事務所のトランスレータをプロジェクトテンプレートに入れておけば、新しいプロジェクトにはそれが入ります。古いプロジェクトには、IFC Translators ダイアログの Import… で一度だけ読み込んでください。スクリプトは <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> でプロジェクトにそれがあるかを確認し、<a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a> で名前を指定してそのトランスレータで書き出せます。",
+    "zh": "把事务所的转换器放在项目模板中，让新项目都带有它；对旧项目，在 IFC Translators 对话框中用 Import… 导入一次。脚本可以用 <a href=\"../archicad-addon/#GetIFCExportTranslators\">GetIFCExportTranslators</a> 检查项目中是否有它，并用 <a href=\"../archicad-addon/#IFCFileOperation\">IFCFileOperation</a> 按名称使用它导出。"
+  },
+  "evidence": "The IFC translator functions only list the export translators (<code>ACAPI_IFC_GetIFCExportTranslatorsList</code>, AC26&ndash;AC30; <code>APIAny_GetIFCExportTranslatorsListID</code> in AC25), read their relationship data (<code>ACAPI_IFC_GetIFCRelationshipData</code>) and open the export settings dialog (<code>ACAPI_IFC_InvokeIFCExportSettingsDlg</code>, AC28&ndash;AC30). <code>API_IFCTranslatorIdentifier</code> (<code>APIdefs_Automate.h</code>) has only an internal reference and a name. No function imports, exports, creates or deletes a translator, in <code>ACAPinc.h</code> or the <code>IFCInOutAPI</code> module (AC25&ndash;AC30).",
+  "issues": [
+    2944
+  ]
+}

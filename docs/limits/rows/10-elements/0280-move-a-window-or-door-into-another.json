@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Move a window or door into another wall",
+    "de": "Ein Fenster oder eine Tür in eine andere Wand verschieben",
+    "es": "Mover una ventana o una puerta a otro muro",
+    "fr": "Déplacer une fenêtre ou une porte dans un autre mur",
+    "hi": "किसी window या door को दूसरी wall में ले जाना",
+    "it": "Spostare una finestra o una porta in un altro muro",
+    "ja": "窓またはドアを別の壁に移動する",
+    "zh": "把窗或门移到另一面墙中"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Delete it and create it in the other wall with <a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> or <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.",
+    "de": "Löschen Sie das Element und erstellen Sie es mit <a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> oder <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a> in der anderen Wand neu; ein Favorit (<code>favoriteName</code>) gibt ihm dieselben Einstellungen.",
+    "es": "Bórrela y créela en el otro muro con <a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> o <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a>; un favorito (<code>favoriteName</code>) le da los mismos ajustes.",
+    "fr": "Supprimez-la et créez-la dans l’autre mur avec <a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> ou <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a> ; un favori (<code>favoriteName</code>) lui donne les mêmes réglages.",
+    "hi": "उसे हटाएँ और <a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> या <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a> से दूसरी wall में फिर से बनाएँ; एक favorite (<code>favoriteName</code>) उसे वही settings देता है।",
+    "it": "Eliminatela e createla nell’altro muro con <a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> o <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a>; un preferito (<code>favoriteName</code>) le dà le stesse impostazioni.",
+    "ja": "削除してから、<a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> または <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a> で別の壁に作成し直してください。お気に入り（<code>favoriteName</code>）で同じ設定にできます。",
+    "zh": "删除它，然后用 <a href=\"../archicad-addon/#CreateWindows\">CreateWindows</a> 或 <a href=\"../archicad-addon/#CreateDoors\">CreateDoors</a> 在另一面墙中重新创建；收藏夹（<code>favoriteName</code>）可赋予它相同的设置。"
+  },
+  "evidence": "<code>API_WindowType</code> (also <code>API_DoorType</code>) has <code>owner</code>, &ldquo;Reference to the container wall&rdquo; (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), but the <code>API_WindowID</code>/<code>API_DoorID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) lists only <code>objLoc</code>, <code>reflected</code>, <code>oSide</code>, <code>refSide</code>, <code>wallCutUsing</code> and <code>libInd</code> as editable fields. Archicad 29 keeps <code>owner</code> after <code>ACAPI_Element_Change</code> with it set in the mask, and no function moves an opening into another wall. Archicad 30 is untested.",
+  "issues": []
+}

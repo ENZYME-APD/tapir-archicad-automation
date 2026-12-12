@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Delete one offset modifier of a profile",
+    "de": "Einen einzelnen Versatz-Modifikator eines Profils löschen",
+    "es": "Borrar un solo modificador de desfase de un perfil",
+    "fr": "Supprimer un seul modificateur de décalage d’un profil",
+    "hi": "Profile का एक offset modifier delete करना",
+    "it": "Eliminare un solo modificatore di scostamento di un profilo",
+    "ja": "プロファイルのオフセット修正値を 1 つだけ削除する",
+    "zh": "删除轮廓的某一个偏移修改器"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Rebuild the profile with <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a>' <code>replaceSkins</code> and <code>newSkins</code>, which drops every modifier, then add the ones to keep again with <code>newProfileModifiers</code> (Archicad 27 and later).",
+    "de": "Bauen Sie das Profil mit <code>replaceSkins</code> und <code>newSkins</code> von <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> neu auf, was alle Modifikatoren entfernt, und fügen Sie die zu behaltenden danach mit <code>newProfileModifiers</code> wieder hinzu (ab Archicad 27).",
+    "es": "Reconstruya el perfil con <code>replaceSkins</code> y <code>newSkins</code> de <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a>, lo que quita todos los modificadores, y luego vuelva a añadir los que quiera conservar con <code>newProfileModifiers</code> (Archicad 27 y posteriores).",
+    "fr": "Reconstruisez le profil avec <code>replaceSkins</code> et <code>newSkins</code> de <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a>, ce qui supprime tous les modificateurs, puis ajoutez à nouveau ceux à garder avec <code>newProfileModifiers</code> (Archicad 27 et suivants).",
+    "hi": "<a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> के <code>replaceSkins</code> और <code>newSkins</code> से profile दोबारा बनाएँ, जो हर modifier हटा देता है, फिर जिन्हें रखना है उन्हें <code>newProfileModifiers</code> से फिर जोड़ें (Archicad 27 और बाद में)।",
+    "it": "Ricostruite il profilo con <code>replaceSkins</code> e <code>newSkins</code> di <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a>, che elimina tutti i modificatori, poi aggiungete di nuovo quelli da mantenere con <code>newProfileModifiers</code> (Archicad 27 e successivi).",
+    "ja": "<a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> の <code>replaceSkins</code> と <code>newSkins</code> でプロファイルを作り直し（すべての修正値が削除されます）、残したいものを <code>newProfileModifiers</code> で追加し直してください（Archicad 27 以降）。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> 的 <code>replaceSkins</code> 和 <code>newSkins</code> 重建轮廓（这会删除所有修改器），然后用 <code>newProfileModifiers</code> 重新添加要保留的修改器（Archicad 27 及以后）。"
+  },
+  "evidence": "<code>ProfileVectorImage</code> (<code>ProfileVectorImage.hpp</code>), <code>ProfileVectorImageOperations</code> and <code>VI::ProfileVectorImageBuilder</code> only add parameters, anchors and dimension control tools (<code>AddProfileParameter</code>, <code>AddOffsetParameter</code>, <code>AddOffsetParameterSetup</code>, <code>AddAnchor</code>, <code>AddDimControlTool</code>); none removes one, and <code>DisableControlViaParameter</code> only disables its control (AC25&ndash;AC30).",
+  "issues": [
+    2586
+  ]
+}

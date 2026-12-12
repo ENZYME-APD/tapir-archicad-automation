@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Create a revision Change without placing a Change Marker, or change the ID or description of an existing Change",
+    "de": "Einen Change der Revision anlegen, ohne einen Change Marker zu platzieren, oder die ID oder Beschreibung eines bestehenden Change ändern",
+    "es": "Crear un Change de revisión sin colocar un Change Marker, o cambiar el ID o la descripción de un Change existente",
+    "fr": "Créer un Change de révision sans placer de Change Marker, ou modifier l’ID ou la description d’un Change existant",
+    "hi": "Change Marker रखे बिना revision Change बनाना, या किसी मौजूदा Change का ID या description बदलना",
+    "it": "Creare un Change di revisione senza posizionare un Change Marker, o cambiare l’ID o la descrizione di un Change esistente",
+    "ja": "Change Marker を配置せずにリビジョンの Change を作成する、または既存の Change の ID や説明を変更する",
+    "zh": "在不放置 Change Marker 的情况下创建修订 Change，或更改现有 Change 的 ID 或说明"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Create the Change together with its first marker with <a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a> (createChange). To change an existing Change, use Archicad&rsquo;s Change Manager.",
+    "de": "Legen Sie den Change zusammen mit seinem ersten Marker mit <a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a> (createChange) an. Um einen bestehenden Change zu ändern, nutzen Sie den Change Manager von Archicad.",
+    "es": "Cree el Change junto con su primer marcador con <a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a> (createChange). Para cambiar un Change existente, use el Change Manager de Archicad.",
+    "fr": "Créez le Change avec son premier marqueur grâce à <a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a> (createChange). Pour modifier un Change existant, utilisez le Change Manager d’Archicad.",
+    "hi": "<a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a> (createChange) से Change को उसके पहले marker के साथ बनाएँ। किसी मौजूदा Change को बदलने के लिए Archicad का Change Manager इस्तेमाल करें।",
+    "it": "Create il Change insieme al suo primo marker con <a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a> (createChange). Per modificare un Change esistente, usate il Change Manager di Archicad.",
+    "ja": "<a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a>（createChange）で、最初のマーカーと一緒に Change を作成してください。既存の Change を変更するには、Archicad の Change Manager を使います。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateChangeMarkers\">CreateChangeMarkers</a>（createChange）在创建第一个标记的同时创建 Change。要更改现有的 Change，请使用 Archicad 的 Change Manager。"
+  },
+  "evidence": "The <code>ACAPI_Revision_*</code> functions (<code>ACAPI_Database.h</code>, AC27&ndash;AC30; <code>APIDb_*RVM*ID</code> in AC25&ndash;AC26) read Changes; the only one that writes, <code>ACAPI_Revision_ChangeRVMIssue</code>, changes an Issue. A Change is only created by <code>ACAPI_Element_Create</code>/<code>ACAPI_Element_CreateExt</code> of a Change Marker with <code>linkType</code> <code>APICMLT_CreateNewChange</code> (<code>API_ChangeMarkerType</code>, <code>APIdefs_Elements.h</code>).",
+  "issues": [
+    2658
+  ]
+}

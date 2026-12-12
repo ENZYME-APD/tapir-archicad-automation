@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Add an item to a publisher set",
+    "de": "Einem Publisher Set ein Element hinzufügen",
+    "es": "Añadir un elemento a un publisher set",
+    "fr": "Ajouter un élément à un publisher set",
+    "hi": "किसी publisher set में item जोड़ना",
+    "it": "Aggiungere un elemento a un publisher set",
+    "ja": "パブリッシャーセット（publisher set）に項目を追加する",
+    "zh": "向发布集（publisher set）添加项目"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Add the items in Archicad's Organizer, then publish the set with <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "de": "Fügen Sie die Elemente im Organizer von Archicad hinzu und veröffentlichen Sie das Set dann mit <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "es": "Añada los elementos en el Organizer de Archicad y luego publique el set con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "fr": "Ajoutez les éléments dans l’Organizer d’Archicad, puis publiez le set avec <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "hi": "Archicad के Organizer में items जोड़ें, फिर <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> से set को publish करें।",
+    "it": "Aggiungete gli elementi nell’Organizer di Archicad, poi pubblicate il set con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "ja": "Archicad の Organizer で項目を追加し、<a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> でそのセットをパブリッシュします。",
+    "zh": "在 Archicad 的 Organizer 中添加项目，然后用 <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> 发布该集。"
+  },
+  "evidence": "The <code>ACAPI_Navigator_*</code> functions (<code>ACAPI_Navigator.h</code>; <code>APINavigator_*ID</code> in AC25&ndash;AC26) create views and folders on the View Map (<code>ACAPI_Navigator_NewNavigatorView</code>, <code>ACAPI_Navigator_CloneProjectMapItemToViewMap</code>) and layouts (<code>ACAPI_Navigator_CreateLayout</code>); <code>ACAPI_Navigator_SetNavigatorItemPosition</code> moves items on the Layout Book and the View Maps only. None adds to a publisher set. Tried on Archicad 30 (build 3001): <code>ACAPI_Navigator_NewNavigatorView</code> with <code>mapId = API_PublisherSets</code> returns <code>APIERR_BADPARS</code> for a folder or a layout item, and crashes Archicad when given an <code>API_NavigatorView</code>; <code>ACAPI_Navigator_SetNavigatorItemPosition</code> and <code>ACAPI_Navigator_CloneProjectMapItemToViewMap</code> with a publisher folder as parent return errors. <code>ACAPI_Navigator_DeleteNavigatorView</code> is documented for views only (AC30), so removing a publisher item is not covered either.",
+  "issues": [
+    2836
+  ]
+}
