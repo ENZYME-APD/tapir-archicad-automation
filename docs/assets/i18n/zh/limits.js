@@ -293,6 +293,14 @@
         '将直墙或梯形墙变为多边形墙，或反过来',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
         '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。',
+    'Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen':
+        '给直线、圆弧、圆、样条曲线或多段线设置自己的笔宽，替代其画笔的笔宽',
+    'Give it a pen that has the weight wanted, with <code>linePenIndex</code> of <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> or of the commands that create it; the weight of each pen is set in the project’s pen set. <a href="../archicad-addon/#CreatePolylines">CreatePolylines</a> fails a polyline given a <code>penWeightMm</code> Archicad does not keep.':
+        '用 <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> 或创建它的命令的 <code>linePenIndex</code> 给它一支具有所需笔宽的画笔；每支画笔的笔宽在项目的画笔集中设置。<a href="../archicad-addon/#CreatePolylines">CreatePolylines</a> 会让 Archicad 不保留其 <code>penWeightMm</code> 的多段线失败。',
+    'Arrowheads on a circle':
+        '在圆上加箭头',
+    'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
+        '用 <a href="../archicad-addon/#CreateArcs">CreateArcs</a> 画带箭头的圆弧，或画多段线：圆没有端点。对 Archicad 没有保留其 <code>startArrow</code>, <code>endArrow</code> 或 <code>linkedArrowAttributes</code> 的圆，<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> 返回错误，并将圆恢复原样。',
     'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
         '为面板是库部件对象的幕墙面板类设置外侧、内侧或边缘表面',
     'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
