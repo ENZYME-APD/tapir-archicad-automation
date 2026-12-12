@@ -74,8 +74,10 @@ new parts in Light, Dark and High contrast, and at Text size 130 %.
   - `<!-- site-footer -->` … `<!-- /site-footer -->`: the title block (Project, Product, Docs,
     Community, Revision and Licence) and the fine print.
 - The head also has, in this order: `charset`, `viewport`, `<title data-i18n>`, the `description` meta
-  (with `data-i18n-attrs="content"`), the `canonical` link, the `BreadcrumbList` JSON-LD matching the
-  crumb, and the link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
+  (with `data-i18n-attrs="content"`), the `canonical` link, the two `alternate` links to the page's copies
+  for AI assistants (`index.md`, `type="text/markdown"`, and the site's `llms.txt`, `type="text/plain"`;
+  `tools/check_site_lists.py` checks them), the `BreadcrumbList` JSON-LD matching the crumb, and the
+  link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
   `og:description` equal to the description, `og:url` equal to the canonical URL, then the preview
   image: `og:image` (`https://archicad-api.com/assets/share/<card>.png`), `og:image:width` 1200,
   `og:image:height` 630, `og:image:alt` "Tapir: Automation for Archicad" with
