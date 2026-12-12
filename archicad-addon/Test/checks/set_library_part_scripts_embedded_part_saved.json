@@ -1,5 +1,5 @@
 {
-  "title": "SetLibraryPartScripts on a part of the embedded library: the new script is kept after the project is saved and opened again (#4010); the check saves the project to the temporary folder, opens it again and ends with NewProject",
+  "title": "SetLibraryPartScripts on a part of the embedded library of a saved project: the new script is kept after the project is saved in place and opened again (#4010); the check saves the project to the temporary folder, opens it again, changes the part, saves it in place, opens it again and ends with NewProject",
   "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
@@ -37,6 +37,50 @@
       "stopOnFail": true
     },
     {
+      "id": "save the project with the part to a file",
+      "command": "SaveProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "projectPath": "${tmp}/TapirCheckEmbeddedSaved.pln" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "saved" }
+      ]
+    },
+    {
+      "id": "another project, so the saved file is opened from disk",
+      "command": "NewProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "new project" }
+      ]
+    },
+    {
+      "id": "open the saved project",
+      "command": "OpenProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "projectFilePath": "${tmp}/TapirCheckEmbeddedSaved.pln" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "opened" }
+      ]
+    },
+    {
+      "id": "the part is in the opened project, with its old 3D script",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "libraryParts": [{ "libraryPartName": "TapirCheckEmbeddedSaved.gsm" }],
+        "scripts": ["2d", "3d"]
+      },
+      "expect": [
+        { "path": "libraryParts[0].scripts.2d.script", "contains": "RECT2", "name": "the embedded part was saved" },
+        { "path": "libraryParts[0].scripts.3d.script", "contains": "tapirCheckOldScript", "name": "the old 3D script before the change" }
+      ]
+    },
+    {
       "id": "new 3D script",
       "command": "SetLibraryPartScripts",
       "creates": false,
@@ -63,17 +107,17 @@
       ]
     },
     {
-      "id": "save the project to a file",
+      "id": "save the project in place",
       "command": "SaveProject",
       "creates": false,
       "stopOnFail": true,
-      "params": { "projectPath": "${tmp}/TapirCheckEmbeddedSaved.pln" },
+      "params": {},
       "expect": [
-        { "path": "success", "eq": true, "name": "saved" }
+        { "path": "success", "eq": true, "name": "saved in place" }
       ]
     },
     {
-      "id": "another project, so the saved file is opened from disk",
+      "id": "another project again, so the saved file is opened from disk",
       "command": "NewProject",
       "creates": false,
       "stopOnFail": true,
@@ -89,24 +133,11 @@
       "stopOnFail": true,
       "params": { "projectFilePath": "${tmp}/TapirCheckEmbeddedSaved.pln" },
       "expect": [
-        { "path": "success", "eq": true, "name": "opened" }
+        { "path": "success", "eq": true, "name": "opened again" }
       ]
     },
     {
-      "id": "the part is in the reopened project",
-      "command": "GetLibraryPartScripts",
-      "creates": false,
-      "stopOnFail": true,
-      "params": {
-        "libraryParts": [{ "libraryPartName": "TapirCheckEmbeddedSaved.gsm" }],
-        "scripts": ["2d"]
-      },
-      "expect": [
-        { "path": "libraryParts[0].scripts.2d.script", "contains": "RECT2", "name": "the embedded part was saved" }
-      ]
-    },
-    {
-      "id": "[3D script after the save and reopen]",
+      "id": "[3D script after the save in place and reopen]",
       "command": "GetLibraryPartScripts",
       "creates": false,
       "params": {
