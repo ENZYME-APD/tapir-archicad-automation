@@ -28548,9 +28548,37 @@ static GS::ObjectState CreateSectionMarkerReference (const API_CutPlaneType& cut
     return os;
 }
 
+// Checks the target of a link of a marker (markerReference.referredId) before it is written: Archicad
+// 30 quit when a Section marker was linked to a View by the guid of an element. A viewpoint is a
+// viewpoint item of the Project Map, a view an item of the View Map. A link to a Drawing is not
+// taken: it was never written and read back (no check places a Drawing on a layout for it).
+static GS::Optional<GS::UniString> CheckMarkerLinkTarget (API_ReferringLevel level, const API_Guid& guid)
+{
+    if (level == API_ReferringLevel::ReferredToDrawing) {
+        return GS::UniString ("markerReference: a link to a Drawing is not taken here; link the marker to the Drawing in the Marker Reference panel of its settings in Archicad.");
+    }
+    API_NavigatorItem item = {};
+    if (GetNavigatorItemOfGuid (guid, item) != NoError) {
+        return GS::UniString ("markerReference: referredId is not a navigator item (GetNavigatorItemTree's navigatorItemId).");
+    }
+    if (level == API_ReferringLevel::ReferredToViewPoint) {
+        const bool isViewpoint = item.mapId == API_ProjectMap &&
+            (item.itemType == API_StoryNavItem || item.itemType == API_SectionNavItem || item.itemType == API_ElevationNavItem ||
+             item.itemType == API_InteriorElevationNavItem || item.itemType == API_DetailDrawingNavItem ||
+             item.itemType == API_WorksheetDrawingNavItem || item.itemType == API_DocumentFrom3DNavItem);
+        if (!isViewpoint) {
+            return GS::UniString ("markerReference: referredId is not a viewpoint of the Project Map (a story, section, elevation, interior elevation, detail, worksheet or 3D document).");
+        }
+    } else if ((item.mapId != API_PublicViewMap && item.mapId != API_MyViewMap) || item.itemType == API_FolderNavItem || item.itemType == API_UndefinedNavItem) {
+        return GS::UniString ("markerReference: referredId is not a view of the View Map.");
+    }
+    return {};
+}
+
 // Applies markerReference of SectionElevationSettableDetails onto cutPlane.linkData. Only
-// SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker, and only to an
-// unlinked one: a link to a viewpoint, view or drawing is refused, as Archicad does not keep it.
+// SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker: to an unlinked one,
+// or a link to a viewpoint or a view (checked first, written and read back; a link to a drawing is
+// not taken).
 // CreateSections and CreateElevations make source markers and take only referToDrawing, which they
 // set after the element is made (KeepCreatedSectionReferToDrawing), as Archicad 30 refused to make
 // a section with it. A marker that is not a source marker cannot be made one, as only a new Section
@@ -28625,10 +28653,24 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
             cutPlane.linkData.referringLevel == level.Get () && GetSectionMarkerReferredGuid (cutPlane) == guid) {
             return {};
         }
-        // Archicad 28 and 30 did not keep a link written into linkData with ACAPI_Element_Change: a
-        // source marker stayed a source marker, and an unlinked one became linked to a viewpoint of
-        // its own instead of the view given (#3672). The DevKit has no other call that links a marker.
-        return GS::UniString ("markerReference: Archicad does not keep a link to a viewpoint, view or drawing written through its API, so a marker cannot be made a linked one or linked to something else here. Link it in the Marker Reference panel of the Section or Elevation settings in Archicad.");
+        // The link is written (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters) and read
+        // back; what Archicad does not keep fails the item, and the marker is put back. Archicad 30
+        // keeps a link of an unlinked or a linked marker to a viewpoint, and neither a link to a view
+        // (it reads back a link to a viewpoint without one) nor any link of a source marker (#3672).
+        const GS::Optional<GS::UniString> targetError = CheckMarkerLinkTarget (level.Get (), guid);
+        if (targetError.HasValue ()) {
+            return targetError;
+        }
+        cutPlane.linkData.sourceMarker = false;
+        cutPlane.linkData.customMarker = false;
+        cutPlane.linkData.referringLevel = level.Get ();
+        if (level.Get () == API_ReferringLevel::ReferredToViewPoint) {
+            cutPlane.linkData.referredPMViewPoint = guid;
+            ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredPMViewPoint);
+        } else {
+            cutPlane.linkData.referredView = guid;
+            ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredView);
+        }
     } else {
         return GS::UniString ("markerReference: markerType is Source, Linked or Unlinked.");
     }
@@ -28866,21 +28908,46 @@ void AddInteriorElevationDetails (const API_Element& elem, GS::ObjectState& os)
 // Applies every segment field present in 'details' (the keys of SectionElevationSettableDetails
 // apart from showOnStories, storyToShowOn and markerShowType, which are not in the segment) onto
 // seg. Returns an error for an attribute guid that does not name an attribute of the expected
-// type. When mask is non-null, seg is the segment of an API_CutPlaneType and the corresponding
-// ACAPI_ELEMENT_MASK_SET bit is set too (needed for ACAPI_Element_Change; not needed when
-// preparing a brand new element for ACAPI_Element_CreateExt, which always writes the full struct,
-// nor for an Interior Elevation segment, which is written through the memo).
-static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS::ObjectState& details, API_SectionSegment& seg, API_Element* mask)
+// type. When mask is non-null, it is the mask of seg (the segment of a Section, an Elevation or
+// an Interior Elevation), and the ACAPI_ELEMENT_MASK_SET bit of each field written is set in it
+// (needed for ACAPI_Element_Change and ACAPI_Element_ChangeParameters; not needed when preparing a
+// brand new element for ACAPI_Element_CreateExt, which always writes the full struct).
+// Applies the switches only an Interior Elevation segment has (the DevKit: "for interior elevations
+// only") onto seg, and sets their bits in segMask.
+static void ApplyInteriorElevationSegmentSwitches (const GS::ObjectState& details, API_SectionSegment& seg, API_SectionSegment& segMask)
+{
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (details.Get ("solidOperationsOnZones", seg.solidOperationsOnZones)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, segment.solidOperationsOnZones);
+    }
+    if (details.Get ("excludeViewBlockingWalls", seg.exclBlockWalls)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, segment.exclBlockWalls);
+    }
+    if (details.Get ("showCutElements", seg.showCutElements)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, segment.showCutElements);
+    }
+    if (details.Get ("detectByLimitLinesOnly", seg.byLimitLines)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, segment.byLimitLines);
+    }
+    const char* source = reinterpret_cast<const char*> (&mask.interiorElevation.segment);
+    char* target = reinterpret_cast<char*> (&segMask);
+    for (size_t i = 0; i < sizeof (API_SectionSegment); ++i) {
+        target[i] |= source[i];
+    }
+}
+
+static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS::ObjectState& details, API_SectionSegment& seg, API_SectionSegment* mask, bool interiorElevationSegment = false)
 {
     // The name and the reference ID are not among these settings: ACAPI_Element_Change reports
     // success for them but Archicad keeps the old values. CreateSections and CreateElevations
     // take them as 'name' and 'id', and ModifySections changes them on existing elements.
     GS::UniString strVal;
     if (details.Get ("linePenIndex", seg.linePen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.linePen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, linePen);
     }
     if (details.Get ("textPenIndex", seg.textPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.textPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, textPen);
     }
     {
         auto attrId = GetOptionalObjectState (details, "lineTypeId");
@@ -28888,74 +28955,74 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             if (!ResolveAttributeIndex (attrId.Get (), API_LinetypeID, seg.ltypeInd)) {
                 return GS::UniString ("Invalid attribute reference in 'lineTypeId'.");
             }
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.ltypeInd);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, ltypeInd);
         }
     }
     if (details.Get ("sectionLinePenIndex", seg.sectPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.sectPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, sectPen);
     }
     if (details.Get ("sectionFillPenIndex", seg.sectFillPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.sectFillPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, sectFillPen);
     }
     if (details.Get ("sectionFillBackgroundPenIndex", seg.sectFillBGPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.sectFillBGPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, sectFillBGPen);
     }
     if (details.Get ("horizontalRange", strVal)) {
         seg.horizRange = StringToHorizontalRange (strVal);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.horizRange);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, horizRange);
     }
     if (details.Get ("verticalRange", strVal)) {
         seg.vertRange = StringToVerticalRange (strVal);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.vertRange);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, vertRange);
     }
     {
         Int32 v;
         if (details.Get ("verticalRangeStoryBaseNumber", v)) {
             seg.verticalRangeStoryBaseNumber = static_cast<short> (v);
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.verticalRangeStoryBaseNumber);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, verticalRangeStoryBaseNumber);
         }
     }
     if (details.Get ("relativeToStory", seg.relativeToStory)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.relativeToStory);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, relativeToStory);
     }
     if (details.Get ("verticalRangeMin", seg.vertMin)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.vertMin);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, vertMin);
     }
     if (details.Get ("verticalRangeMax", seg.vertMax)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.vertMax);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, vertMax);
     }
     if (details.Get ("markerSize", seg.markerSize)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.markerSize);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, markerSize);
     }
     if (details.Get ("showMarkerAtBeginning", seg.begMark)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.begMark);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, begMark);
     }
     if (details.Get ("showMarkerAtEnd", seg.endMark)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.endMark);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, endMark);
     }
     if (details.Get ("useElementPens", seg.useElemPens)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.useElemPens);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, useElemPens);
     }
     if (details.Get ("showLineAtBeginning", seg.begLine)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.begLine);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, begLine);
     }
     if (details.Get ("showLineAtMiddle", seg.middleLine)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.middleLine);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, middleLine);
     }
     if (details.Get ("showLineAtEnd", seg.endLine)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.endLine);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, endLine);
     }
     if (details.Get ("lineLength", seg.lineLength)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.lineLength);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, lineLength);
     }
     if (details.Get ("textSize", seg.textSize)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.textSize);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, textSize);
     }
     {
         Int32 v;
         if (details.Get ("fontIndex", v)) {
             seg.font = static_cast<short> (v);
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.font);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, font);
         }
     }
     {
@@ -28968,7 +29035,7 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
         effectsChanged |= details.Get ("effectSunFrom3D", sunFrom3D);
         if (effectsChanged) {
             seg.effectBits = static_cast<short> ((hatch ? APICutPl_VectorHatch : 0) | (shadow ? APICutPl_VectorShadow : 0) | (sunFrom3D ? APICutPl_SunFrom3D : 0));
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.effectBits);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, effectBits);
         }
     }
     {
@@ -28977,14 +29044,14 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             if (!ResolveAttributeIndex (attrId.Get (), API_FilltypeID, seg.shadFill)) {
                 return GS::UniString ("Invalid attribute reference in 'shadowFillId'.");
             }
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shadFill);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shadFill);
         }
     }
     if (details.Get ("shadowFillPenIndex", seg.shadFillPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shadFillPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shadFillPen);
     }
     if (details.Get ("shadowFillBackgroundPenIndex", seg.shadFillBGPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shadFillBGPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shadFillBGPen);
     }
     {
         auto attrId = GetOptionalObjectState (details, "limitLineTypeId");
@@ -28992,63 +29059,86 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             if (!ResolveAttributeIndex (attrId.Get (), API_LinetypeID, seg.limitLtypeInd)) {
                 return GS::UniString ("Invalid attribute reference in 'limitLineTypeId'.");
             }
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.limitLtypeInd);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, limitLtypeInd);
         }
     }
     if (details.Get ("limitLinePenIndex", seg.limitLinePen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.limitLinePen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, limitLinePen);
     }
     if (details.Get ("continuous", seg.continuous)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.continuous);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, continuous);
     }
     if (details.Get ("sunAzimuth", seg.sunAngXY)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.sunAngXY);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, sunAngXY);
     }
     if (details.Get ("sunAltitude", seg.sunAngZ)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.sunAngZ);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, sunAngZ);
     }
     if (details.Get ("useOneModelPen", seg.modelUseElemPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.modelUseElemPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, modelUseElemPen);
     }
     if (details.Get ("modelPenIndex", seg.modelElemPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.modelElemPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, modelElemPen);
     }
     if (details.Get ("modelUncutSurfaceFillType", strVal)) {
         seg.modelUncutSurfFillType = StringToUncutSurfaceFillType (strVal);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.modelUncutSurfFillType);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, modelUncutSurfFillType);
     }
     if (details.Get ("modelUncutSurfaceFillBackgroundPenIndex", seg.modelUncutSurfBGPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.modelUncutSurfBGPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, modelUncutSurfBGPen);
     }
     if (details.Get ("useUncutSurfaceFill", seg.modelUseUncutSurfFill)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.modelUseUncutSurfFill);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, modelUseUncutSurfFill);
     }
     if (details.Get ("transparent", seg.transparency)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.transparency);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, transparency);
     }
     if (details.Get ("markedDistantArea", seg.markedDistArea)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.markedDistArea);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, markedDistArea);
     }
     if (details.Get ("useOneDistantAreaPen", seg.distAreaUseElemPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.distAreaUseElemPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaUseElemPen);
     }
     if (details.Get ("distantAreaPenIndex", seg.distAreaElemPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.distAreaElemPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaElemPen);
     }
-    // distAreaShadFill / distAreaShadFillPen / distAreaShadFillBGPen / distAreaUncutSurfFillType are
-    // deliberately NOT settable here: confirmed live on Archicad 27 that ACAPI_Element_CreateExt and
-    // ACAPI_Element_Change both silently ignore explicit values for these and instead mirror
-    // shadFill/shadFillPen/shadFillBGPen/PenColor - not a Tapir bug, an Archicad engine limitation.
-    // They are still exposed read-only in SectionElevationDetails (see AddSectionElevationDetails).
+    // The shadow fill and the uncut surface fill type of the marked distant area: on Archicad 27
+    // ACAPI_Element_CreateExt and ACAPI_Element_Change ignored them and mirrored shadFill,
+    // shadFillPen, shadFillBGPen and PenColor, so a new element does not take them; a change reads
+    // them back.
+    for (const char* changeOnlyKey : { "distantAreaShadowFillId", "distantAreaShadowFillPenIndex", "distantAreaShadowFillBackgroundPenIndex", "distantAreaUncutSurfaceFillType" }) {
+        if (mask == nullptr && details.Contains (changeOnlyKey)) {
+            return GS::UniString ("'") + changeOnlyKey + "' is not taken when the element is made: set it afterwards (SetSectionsAndElevationsDetails, SetInteriorElevationsDetails), which reads it back.";
+        }
+    }
+    {
+        auto attrId = GetOptionalObjectState (details, "distantAreaShadowFillId");
+        if (attrId.HasValue ()) {
+            if (!ResolveAttributeIndex (attrId.Get (), API_FilltypeID, seg.distAreaShadFill)) {
+                return GS::UniString ("Invalid attribute reference in 'distantAreaShadowFillId'.");
+            }
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaShadFill);
+        }
+    }
+    if (details.Get ("distantAreaShadowFillPenIndex", seg.distAreaShadFillPen)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaShadFillPen);
+    }
+    if (details.Get ("distantAreaShadowFillBackgroundPenIndex", seg.distAreaShadFillBGPen)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaShadFillBGPen);
+    }
+    if (details.Get ("distantAreaUncutSurfaceFillType", strVal)) {
+        seg.distAreaUncutSurfFillType = StringToUncutSurfaceFillType (strVal);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaUncutSurfFillType);
+    }
     if (details.Get ("distantAreaUncutSurfaceFillBackgroundPenIndex", seg.distAreaUncutSurfBGPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.distAreaUncutSurfBGPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaUncutSurfBGPen);
     }
     if (details.Get ("useUncutSurfaceFillInDistantArea", seg.distAreaUseUncutSurfFill)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.distAreaUseUncutSurfFill);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, distAreaUseUncutSurfFill);
     }
     if (details.Get ("storyHandleAppearance", strVal)) {
         seg.shAppearance = StringToStoryHandleAppearance (strVal);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shAppearance);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shAppearance);
     }
     {
         auto attrId = GetOptionalObjectState (details, "storyHandleLineTypeId");
@@ -29056,38 +29146,38 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             if (!ResolveAttributeIndex (attrId.Get (), API_LinetypeID, seg.shLineType)) {
                 return GS::UniString ("Invalid attribute reference in 'storyHandleLineTypeId'.");
             }
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shLineType);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shLineType);
         }
     }
     if (details.Get ("storyHandleLinePenIndex", seg.shLinePen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shLinePen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shLinePen);
     }
     if (details.Get ("storyHandleMarkerPenIndex", seg.shMarkerPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shMarkerPen);
     }
     if (details.Get ("storyHandleUseSymbolPens", seg.shUseSymbolPens)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shUseSymbolPens);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shUseSymbolPens);
     }
     if (details.Get ("storyHandleLeftMarkerVisible", seg.shLeftMarkerOn)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shLeftMarkerOn);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shLeftMarkerOn);
     }
     if (details.Get ("storyHandleRightMarkerVisible", seg.shRightMarkerOn)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shRightMarkerOn);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shRightMarkerOn);
     }
     if (details.Get ("storyHandleLineVisible", seg.shLineOn)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shLineOn);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shLineOn);
     }
     if (details.Get ("storyHandleLeftMarkerOffset", seg.shLeftMarkerOffset)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shLeftMarkerOffset);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shLeftMarkerOffset);
     }
     if (details.Get ("storyHandleRightMarkerOffset", seg.shRightMarkerOffset)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shRightMarkerOffset);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shRightMarkerOffset);
     }
     {
         Int32 v;
         if (details.Get ("storyHandleMarkerFontIndex", v)) {
             seg.shMarkerFont = static_cast<short> (v);
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerFont);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shMarkerFont);
         }
     }
     {
@@ -29103,21 +29193,21 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             const unsigned short styleBits = APIFace_Bold | APIFace_Italic | APIFace_Underline;
             seg.shMarkerFaceBits = static_cast<unsigned short> ((seg.shMarkerFaceBits & ~styleBits) |
                 (bold ? APIFace_Bold : 0) | (italic ? APIFace_Italic : 0) | (underline ? APIFace_Underline : 0));
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerFaceBits);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shMarkerFaceBits);
         }
     }
     if (details.Get ("storyHandleMarkerTextSize", seg.shMarkerTextSize)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerTextSize);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shMarkerTextSize);
     }
     if (details.Get ("storyHandleMarkerSize", seg.shMarkerSize)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerSize);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, shMarkerSize);
     }
     if (details.Get ("boundaryDisplayMode", strVal)) {
         seg.boundaryDisplay = StringToBoundaryDisplay (strVal);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.boundaryDisplay);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, boundaryDisplay);
     }
     if (details.Get ("boundaryPenIndex", seg.boundaryPen)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.boundaryPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, boundaryPen);
     }
     {
         auto attrId = GetOptionalObjectState (details, "boundaryLineTypeId");
@@ -29125,20 +29215,28 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             if (!ResolveAttributeIndex (attrId.Get (), API_LinetypeID, seg.boundaryLineType)) {
                 return GS::UniString ("Invalid attribute reference in 'boundaryLineTypeId'.");
             }
-            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.boundaryLineType);
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, boundaryLineType);
         }
     }
     if (details.Get ("intendedPlanConnectivity", strVal)) {
         seg.intPlanConn = StringToPlanConn (strVal);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.intPlanConn);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, intPlanConn);
     }
     // The Interior Elevation segment switches (solidOperationsOnZones, excludeViewBlockingWalls,
-    // showCutElements, detectByLimitLinesOnly) are read only: written through the segment memo with
-    // ACAPI_Element_ChangeExt, Archicad 27, 28 and 30 kept none of them (the testers' runs of #3679),
-    // so they are not in SectionElevationSettableDetails and are refused here too.
-    for (const char* readOnlyKey : { "solidOperationsOnZones", "excludeViewBlockingWalls", "showCutElements", "detectByLimitLinesOnly" }) {
-        if (details.Contains (readOnlyKey)) {
-            return GS::UniString ("'") + readOnlyKey + "' is read only: Archicad does not keep it when it is written through the API.";
+    // showCutElements, detectByLimitLinesOnly): the DevKit has them "for interior elevations only".
+    // Written through the segment memo with ACAPI_Element_ChangeExt, Archicad 27, 28 and 30 kept none
+    // of them (#3679); SetInteriorElevationsDetails writes them with ACAPI_Element_ChangeParameters
+    // and reads them back.
+    if (interiorElevationSegment) {
+        if (mask == nullptr) {
+            return GS::UniString ("The settings of an Interior Elevation segment need their mask.");
+        }
+        ApplyInteriorElevationSegmentSwitches (details, seg, *mask);
+    } else {
+        for (const char* interiorElevationKey : { "solidOperationsOnZones", "excludeViewBlockingWalls", "showCutElements", "detectByLimitLinesOnly" }) {
+            if (details.Contains (interiorElevationKey)) {
+                return GS::UniString ("'") + interiorElevationKey + "' is a setting of an Interior Elevation segment only (SetInteriorElevationsDetails).";
+            }
         }
     }
 
@@ -29149,7 +29247,7 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
 // an Elevation keeps outside it. See ApplySectionSegmentSettableDetails for the errors and the mask.
 static GS::Optional<GS::UniString> ApplySectionElevationSettableDetails (const GS::ObjectState& details, API_CutPlaneType& cutPlane, API_Element* mask)
 {
-    const GS::Optional<GS::UniString> segmentError = ApplySectionSegmentSettableDetails (details, cutPlane.segment, mask);
+    const GS::Optional<GS::UniString> segmentError = ApplySectionSegmentSettableDetails (details, cutPlane.segment, mask != nullptr ? &mask->cutPlane.segment : nullptr);
     if (segmentError.HasValue ()) {
         return segmentError;
     }
@@ -30491,6 +30589,27 @@ static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details,
     if (details.Get ("lineLength", lineLength) && std::abs (lineLength - seg.lineLength) > 1e-6) {
         notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + GS::UniString::Printf ("lineLength (stored %g)", seg.lineLength);
     }
+    // The shadow fill and the uncut surface fill type of the marked distant area (Archicad 27
+    // mirrored the shadow and model ones into them instead).
+    const auto checkPen = [&] (const char* key, short storedValue) {
+        Int32 wanted = 0;
+        if (details.Get (key, wanted) && wanted != storedValue) {
+            notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + GS::UniString::Printf ("%s (stored %d)", key, static_cast<int> (storedValue));
+        }
+    };
+    checkPen ("distantAreaShadowFillPenIndex", seg.distAreaShadFillPen);
+    checkPen ("distantAreaShadowFillBackgroundPenIndex", seg.distAreaShadFillBGPen);
+    {
+        auto attrId = GetOptionalObjectState (details, "distantAreaShadowFillId");
+        API_AttributeIndex wanted;
+        if (attrId.HasValue () && ResolveAttributeIndex (attrId.Get (), API_FilltypeID, wanted) && wanted != seg.distAreaShadFill) {
+            notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + "distantAreaShadowFillId";
+        }
+    }
+    GS::UniString fillType;
+    if (details.Get ("distantAreaUncutSurfaceFillType", fillType) && StringToUncutSurfaceFillType (fillType) != seg.distAreaUncutSurfFillType) {
+        notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + "distantAreaUncutSurfaceFillType (stored " + UncutSurfaceFillTypeToString (seg.distAreaUncutSurfFillType) + ")";
+    }
 
     // The marker reference (API_CutPlaneType::linkData) is read back too: whether Archicad changes
     // the kind of a placed marker or what it refers to is not documented.
@@ -30532,6 +30651,7 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
                 continue;
             }
 
+            const API_Element original = elem;
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             const GS::Optional<GS::UniString> detailsError = (typeID == API_CutPlaneID)
@@ -30548,10 +30668,47 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
                 continue;
             }
 
-            const GS::UniString notKept = GetSectionLineFlagsNotKept (*details, elem.header.guid, typeID);
-            results.Push (notKept.IsEmpty ()
-                ? CreateSuccessfulExecutionResult ()
-                : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
+            GS::UniString notKept = GetSectionLineFlagsNotKept (*details, elem.header.guid, typeID);
+            if (!notKept.IsEmpty ()) {
+                // The other way to write it: ACAPI_Element_ChangeParameters, read back again.
+                API_Element again = elem;
+                if (ACAPI_Element_ChangeParameters ({ elem.header.guid }, &again, nullptr, &mask) == NoError) {
+                    notKept = GetSectionLineFlagsNotKept (*details, elem.header.guid, typeID);
+                }
+            }
+            if (notKept.IsEmpty ()) {
+                results.Push (CreateSuccessfulExecutionResult ());
+                continue;
+            }
+            // Put the element back as it was, and read back every field the change wrote. A change of
+            // the marker reference puts back all of it: Archicad may link the marker to another
+            // viewpoint than the one written (#3672).
+            API_Element restoreMask = mask;
+            if (details->Contains ("markerReference")) {
+                memset (&restoreMask.cutPlane.linkData, -1, sizeof (API_MarkerLinkDataType));
+            }
+            const ElementCompare compareWritten = [&restoreMask] (const API_Element& before, const API_Element& after) {
+                const char* maskBytes = reinterpret_cast<const char*> (&restoreMask.cutPlane);
+                const char* a = reinterpret_cast<const char*> (&before.cutPlane);
+                const char* b = reinterpret_cast<const char*> (&after.cutPlane);
+                for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_CutPlaneType); ++i) {
+                    if (maskBytes[i] != 0 && a[i] != b[i]) {
+                        return GS::UniString ("the fields written");
+                    }
+                }
+                return GS::UniString ();
+            };
+            GS::UniString notPutBack = PutElementBack (original, restoreMask, nullptr, 0, compareWritten);
+            if (!notPutBack.IsEmpty ()) {
+                API_Element again = original;
+                API_Element back = {};
+                back.header.guid = original.header.guid;
+                if (ACAPI_Element_ChangeParameters ({ again.header.guid }, &again, nullptr, &restoreMask) == NoError && ACAPI_Element_Get (&back) == NoError) {
+                    notPutBack = compareWritten (original, back);
+                }
+            }
+            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." +
+                (notPutBack.IsEmpty () ? GS::UniString (" The element was put back as it was.") : " It could not be put back as it was: " + notPutBack + ".")));
         }
     });
 }
@@ -30630,18 +30787,6 @@ static void ApplyInteriorElevationSettableDetails (const GS::ObjectState& detail
     }
 }
 
-// The mask bits ApplySectionSegmentSettableDetails sets for the segment of an API_CutPlaneType,
-// added to a mask of one API_SectionSegment: both are the same struct, so a field's bit is at the
-// same place in either, and the segment of an API_InteriorElevationType takes the same mask.
-static void AddSectionSegmentMaskBits (const API_Element& cutPlaneMask, API_SectionSegment& segmentMask)
-{
-    const char* source = reinterpret_cast<const char*> (&cutPlaneMask.cutPlane.segment);
-    char* target = reinterpret_cast<char*> (&segmentMask);
-    for (size_t i = 0; i < sizeof (API_SectionSegment); ++i) {
-        target[i] |= source[i];
-    }
-}
-
 static GSSize CountSegments (const API_ElementMemo& memo)
 {
     return memo.intElevSegments != nullptr ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment) : 0;
@@ -30686,6 +30831,88 @@ static void MarkChangedSegmentBytes (const API_SectionSegment& before, const API
     }
 }
 
+// The settings of a segment by their key, to name the ones a change did not keep.
+struct SectionSegmentSetting {
+    size_t offset;
+    size_t size;
+    const char* key;
+};
+
+static const std::vector<SectionSegmentSetting>& SectionSegmentSettings ()
+{
+    static const std::vector<SectionSegmentSetting> settings = {
+        { offsetof (API_SectionSegment, linePen), sizeof (API_SectionSegment::linePen), "linePenIndex" },
+        { offsetof (API_SectionSegment, textPen), sizeof (API_SectionSegment::textPen), "textPenIndex" },
+        { offsetof (API_SectionSegment, ltypeInd), sizeof (API_SectionSegment::ltypeInd), "lineTypeId" },
+        { offsetof (API_SectionSegment, sectPen), sizeof (API_SectionSegment::sectPen), "sectionLinePenIndex" },
+        { offsetof (API_SectionSegment, sectFillPen), sizeof (API_SectionSegment::sectFillPen), "sectionFillPenIndex" },
+        { offsetof (API_SectionSegment, sectFillBGPen), sizeof (API_SectionSegment::sectFillBGPen), "sectionFillBackgroundPenIndex" },
+        { offsetof (API_SectionSegment, horizRange), sizeof (API_SectionSegment::horizRange), "horizontalRange" },
+        { offsetof (API_SectionSegment, vertRange), sizeof (API_SectionSegment::vertRange), "verticalRange" },
+        { offsetof (API_SectionSegment, verticalRangeStoryBaseNumber), sizeof (API_SectionSegment::verticalRangeStoryBaseNumber), "verticalRangeStoryBaseNumber" },
+        { offsetof (API_SectionSegment, relativeToStory), sizeof (API_SectionSegment::relativeToStory), "relativeToStory" },
+        { offsetof (API_SectionSegment, vertMin), sizeof (API_SectionSegment::vertMin), "verticalRangeMin" },
+        { offsetof (API_SectionSegment, vertMax), sizeof (API_SectionSegment::vertMax), "verticalRangeMax" },
+        { offsetof (API_SectionSegment, markerSize), sizeof (API_SectionSegment::markerSize), "markerSize" },
+        { offsetof (API_SectionSegment, begMark), sizeof (API_SectionSegment::begMark), "showMarkerAtBeginning" },
+        { offsetof (API_SectionSegment, endMark), sizeof (API_SectionSegment::endMark), "showMarkerAtEnd" },
+        { offsetof (API_SectionSegment, useElemPens), sizeof (API_SectionSegment::useElemPens), "useElementPens" },
+        { offsetof (API_SectionSegment, begLine), sizeof (API_SectionSegment::begLine), "showLineAtBeginning" },
+        { offsetof (API_SectionSegment, middleLine), sizeof (API_SectionSegment::middleLine), "showLineAtMiddle" },
+        { offsetof (API_SectionSegment, endLine), sizeof (API_SectionSegment::endLine), "showLineAtEnd" },
+        { offsetof (API_SectionSegment, lineLength), sizeof (API_SectionSegment::lineLength), "lineLength" },
+        { offsetof (API_SectionSegment, textSize), sizeof (API_SectionSegment::textSize), "textSize" },
+        { offsetof (API_SectionSegment, font), sizeof (API_SectionSegment::font), "fontIndex" },
+        { offsetof (API_SectionSegment, effectBits), sizeof (API_SectionSegment::effectBits), "effectVectorHatch/effectVectorShadow/effectSunFrom3D" },
+        { offsetof (API_SectionSegment, shadFill), sizeof (API_SectionSegment::shadFill), "shadowFillId" },
+        { offsetof (API_SectionSegment, shadFillPen), sizeof (API_SectionSegment::shadFillPen), "shadowFillPenIndex" },
+        { offsetof (API_SectionSegment, shadFillBGPen), sizeof (API_SectionSegment::shadFillBGPen), "shadowFillBackgroundPenIndex" },
+        { offsetof (API_SectionSegment, limitLtypeInd), sizeof (API_SectionSegment::limitLtypeInd), "limitLineTypeId" },
+        { offsetof (API_SectionSegment, limitLinePen), sizeof (API_SectionSegment::limitLinePen), "limitLinePenIndex" },
+        { offsetof (API_SectionSegment, continuous), sizeof (API_SectionSegment::continuous), "continuous" },
+        { offsetof (API_SectionSegment, sunAngXY), sizeof (API_SectionSegment::sunAngXY), "sunAzimuth" },
+        { offsetof (API_SectionSegment, sunAngZ), sizeof (API_SectionSegment::sunAngZ), "sunAltitude" },
+        { offsetof (API_SectionSegment, modelUseElemPen), sizeof (API_SectionSegment::modelUseElemPen), "useOneModelPen" },
+        { offsetof (API_SectionSegment, modelElemPen), sizeof (API_SectionSegment::modelElemPen), "modelPenIndex" },
+        { offsetof (API_SectionSegment, modelUncutSurfFillType), sizeof (API_SectionSegment::modelUncutSurfFillType), "modelUncutSurfaceFillType" },
+        { offsetof (API_SectionSegment, modelUncutSurfBGPen), sizeof (API_SectionSegment::modelUncutSurfBGPen), "modelUncutSurfaceFillBackgroundPenIndex" },
+        { offsetof (API_SectionSegment, modelUseUncutSurfFill), sizeof (API_SectionSegment::modelUseUncutSurfFill), "useUncutSurfaceFill" },
+        { offsetof (API_SectionSegment, transparency), sizeof (API_SectionSegment::transparency), "transparent" },
+        { offsetof (API_SectionSegment, markedDistArea), sizeof (API_SectionSegment::markedDistArea), "markedDistantArea" },
+        { offsetof (API_SectionSegment, distAreaUseElemPen), sizeof (API_SectionSegment::distAreaUseElemPen), "useOneDistantAreaPen" },
+        { offsetof (API_SectionSegment, distAreaElemPen), sizeof (API_SectionSegment::distAreaElemPen), "distantAreaPenIndex" },
+        { offsetof (API_SectionSegment, distAreaShadFill), sizeof (API_SectionSegment::distAreaShadFill), "distantAreaShadowFillId" },
+        { offsetof (API_SectionSegment, distAreaShadFillPen), sizeof (API_SectionSegment::distAreaShadFillPen), "distantAreaShadowFillPenIndex" },
+        { offsetof (API_SectionSegment, distAreaShadFillBGPen), sizeof (API_SectionSegment::distAreaShadFillBGPen), "distantAreaShadowFillBackgroundPenIndex" },
+        { offsetof (API_SectionSegment, distAreaUncutSurfFillType), sizeof (API_SectionSegment::distAreaUncutSurfFillType), "distantAreaUncutSurfaceFillType" },
+        { offsetof (API_SectionSegment, distAreaUncutSurfBGPen), sizeof (API_SectionSegment::distAreaUncutSurfBGPen), "distantAreaUncutSurfaceFillBackgroundPenIndex" },
+        { offsetof (API_SectionSegment, distAreaUseUncutSurfFill), sizeof (API_SectionSegment::distAreaUseUncutSurfFill), "useUncutSurfaceFillInDistantArea" },
+        { offsetof (API_SectionSegment, shAppearance), sizeof (API_SectionSegment::shAppearance), "storyHandleAppearance" },
+        { offsetof (API_SectionSegment, shLineType), sizeof (API_SectionSegment::shLineType), "storyHandleLineTypeId" },
+        { offsetof (API_SectionSegment, shLinePen), sizeof (API_SectionSegment::shLinePen), "storyHandleLinePenIndex" },
+        { offsetof (API_SectionSegment, shMarkerPen), sizeof (API_SectionSegment::shMarkerPen), "storyHandleMarkerPenIndex" },
+        { offsetof (API_SectionSegment, shUseSymbolPens), sizeof (API_SectionSegment::shUseSymbolPens), "storyHandleUseSymbolPens" },
+        { offsetof (API_SectionSegment, shLeftMarkerOn), sizeof (API_SectionSegment::shLeftMarkerOn), "storyHandleLeftMarkerVisible" },
+        { offsetof (API_SectionSegment, shRightMarkerOn), sizeof (API_SectionSegment::shRightMarkerOn), "storyHandleRightMarkerVisible" },
+        { offsetof (API_SectionSegment, shLineOn), sizeof (API_SectionSegment::shLineOn), "storyHandleLineVisible" },
+        { offsetof (API_SectionSegment, shLeftMarkerOffset), sizeof (API_SectionSegment::shLeftMarkerOffset), "storyHandleLeftMarkerOffset" },
+        { offsetof (API_SectionSegment, shRightMarkerOffset), sizeof (API_SectionSegment::shRightMarkerOffset), "storyHandleRightMarkerOffset" },
+        { offsetof (API_SectionSegment, shMarkerFont), sizeof (API_SectionSegment::shMarkerFont), "storyHandleMarkerFontIndex" },
+        { offsetof (API_SectionSegment, shMarkerFaceBits), sizeof (API_SectionSegment::shMarkerFaceBits), "storyHandleMarkerBold/Italic/Underline" },
+        { offsetof (API_SectionSegment, shMarkerTextSize), sizeof (API_SectionSegment::shMarkerTextSize), "storyHandleMarkerTextSize" },
+        { offsetof (API_SectionSegment, shMarkerSize), sizeof (API_SectionSegment::shMarkerSize), "storyHandleMarkerSize" },
+        { offsetof (API_SectionSegment, boundaryDisplay), sizeof (API_SectionSegment::boundaryDisplay), "boundaryDisplayMode" },
+        { offsetof (API_SectionSegment, boundaryPen), sizeof (API_SectionSegment::boundaryPen), "boundaryPenIndex" },
+        { offsetof (API_SectionSegment, boundaryLineType), sizeof (API_SectionSegment::boundaryLineType), "boundaryLineTypeId" },
+        { offsetof (API_SectionSegment, intPlanConn), sizeof (API_SectionSegment::intPlanConn), "intendedPlanConnectivity" },
+        { offsetof (API_SectionSegment, solidOperationsOnZones), sizeof (API_SectionSegment::solidOperationsOnZones), "solidOperationsOnZones" },
+        { offsetof (API_SectionSegment, exclBlockWalls), sizeof (API_SectionSegment::exclBlockWalls), "excludeViewBlockingWalls" },
+        { offsetof (API_SectionSegment, showCutElements), sizeof (API_SectionSegment::showCutElements), "showCutElements" },
+        { offsetof (API_SectionSegment, byLimitLines), sizeof (API_SectionSegment::byLimitLines), "detectByLimitLinesOnly" },
+    };
+    return settings;
+}
+
 // What differs between two segments: the name, the ID (with withTexts) and the settings in the
 // bytes a change asked to change. Empty when nothing does.
 static GS::UniString DescribeSegmentChange (const API_SectionSegment& before, const API_SectionSegment& after, const std::vector<bool>& changedBytes, bool withTexts = true)
@@ -30699,11 +30926,28 @@ static GS::UniString DescribeSegmentChange (const API_SectionSegment& before, co
     }
     const unsigned char* a = reinterpret_cast<const unsigned char*> (&before);
     const unsigned char* b = reinterpret_cast<const unsigned char*> (&after);
+    GS::Array<GS::UniString> settings;
+    bool other = false;
     for (size_t i = 0; i < sizeof (API_SectionSegment); ++i) {
-        if (changedBytes[i] && a[i] != b[i]) {
-            differ.Push ("settings");
-            break;
+        if (!changedBytes[i] || a[i] == b[i]) {
+            continue;
         }
+        bool named = false;
+        for (const SectionSegmentSetting& setting : SectionSegmentSettings ()) {
+            if (i >= setting.offset && i < setting.offset + setting.size) {
+                if (!settings.Contains (setting.key)) {
+                    settings.Push (setting.key);
+                }
+                named = true;
+                break;
+            }
+        }
+        other = other || !named;
+    }
+    if (other && settings.IsEmpty ()) {
+        differ.Push ("settings");
+    } else if (!settings.IsEmpty ()) {
+        differ.Push ("settings (" + JoinTexts (settings) + ")");
     }
     return JoinTexts (differ);
 }
@@ -30837,20 +31081,11 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                     if (segmentError.HasValue ()) {
                         break;
                     }
-                    // The settings are applied to a copy in a cut plane, so that
-                    // ApplySectionSegmentSettableDetails sets the mask bits of the fields it
-                    // changes; the copy then goes back into the memo.
-                    API_Element cutPlane = {};
-                    cutPlane.cutPlane.segment = seg;
-                    API_Element cutPlaneMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (cutPlaneMask);
-                    const GS::Optional<GS::UniString> settingsError = ApplySectionSegmentSettableDetails (*settings, cutPlane.cutPlane.segment, &cutPlaneMask);
+                    const GS::Optional<GS::UniString> settingsError = ApplySectionSegmentSettableDetails (*settings, seg, &segMask, true);
                     if (settingsError.HasValue ()) {
                         segmentError = GS::UniString::Printf ("segments[%u].settings: ", i) + settingsError.Get ();
                         break;
                     }
-                    seg = cutPlane.cutPlane.segment;
-                    AddSectionSegmentMaskBits (cutPlaneMask, segMask);
                 }
             }
             if (segmentError.HasValue ()) {
@@ -30948,8 +31183,9 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                         if (ACAPI_ELEMENT_MASK_CHECK (asked->second, API_SectionSegment, cutPlIdStr) && GS::UniString (got.cutPlIdStr) != GS::UniString (want.cutPlIdStr)) {
                             notApplied.Push (GS::UniString::Printf ("the id of segment %d", static_cast<int> (i)));
                         }
-                        if (!DescribeSegmentChange (want, got, changedBytes, false).IsEmpty ()) {
-                            notApplied.Push (GS::UniString::Printf ("the settings of segment %d", static_cast<int> (i)));
+                        const GS::UniString settingsNotKept = DescribeSegmentChange (want, got, changedBytes, false);
+                        if (!settingsNotKept.IsEmpty ()) {
+                            notApplied.Push (GS::UniString::Printf ("the settings of segment %d: ", static_cast<int> (i)) + settingsNotKept);
                         }
                     }
                 }
@@ -33364,6 +33600,106 @@ GS::ObjectState CreateWorksheetMarkersCommand::Execute (const GS::ObjectState& p
     return ExecuteCreateDetailMarkers (parameters, "worksheetMarkersData", API_WorksheetID, "Create Worksheet Markers");
 }
 
+// The marker reference of a Detail or a Worksheet marker (API_DetailType::linkData), as
+// markerReference of a Section (#/SectionMarkerReference): the kind of the marker and whether it
+// refers to the drawing. Applies it onto detail with its mask bits; answers an error for a
+// reference that cannot be asked for. A link is written like the other kinds and read back (see
+// DetailMarkerReferenceNotKept): what Archicad does not keep fails the item.
+static GS::Optional<GS::UniString> ApplyDetailMarkerReference (const GS::ObjectState& reference, API_DetailType& detail, API_Element& mask)
+{
+    bool referToDrawing = false;
+    if (reference.Get ("referToDrawing", referToDrawing)) {
+        detail.linkData.referToDrawing = referToDrawing;
+        ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.referToDrawing);
+    }
+    GS::UniString markerType;
+    reference.Get ("markerType", markerType);
+    GS::UniString levelStr;
+    reference.Get ("referringLevel", levelStr);
+    const GS::ObjectState* referredId = reference.Get ("referredId");
+    if (levelStr == "NotReferred" && referredId == nullptr) {
+        levelStr.Clear ();
+    }
+    if (markerType.IsEmpty () && levelStr.IsEmpty () && referredId == nullptr) {
+        return {};
+    }
+    if (markerType.IsEmpty ()) {
+        markerType = "Linked";
+    }
+    if (markerType == "Source") {
+        if (!detail.linkData.sourceMarker) {
+            return GS::UniString ("markerReference: a linked or an unlinked marker cannot be made a source marker, as only a new Detail or Worksheet gets a viewpoint of its own.");
+        }
+        if (!levelStr.IsEmpty () || referredId != nullptr) {
+            return GS::UniString ("markerReference: a source marker refers to its own viewpoint; referringLevel and referredId are for a linked marker.");
+        }
+        return {};
+    }
+    if (markerType == "Unlinked") {
+        if (!levelStr.IsEmpty () || referredId != nullptr) {
+            return GS::UniString ("markerReference: an unlinked marker refers to nothing; referringLevel and referredId are for a linked marker.");
+        }
+        detail.linkData.sourceMarker = false;
+        detail.linkData.customMarker = true;
+        detail.linkData.referringLevel = API_ReferringLevel::NotReferred;
+    } else if (markerType == "Linked") {
+        const GS::Optional<API_ReferringLevel> level = StringToReferringLevel (levelStr);
+        if (referredId == nullptr || !level.HasValue () || level.Get () == API_ReferringLevel::NotReferred) {
+            return GS::UniString ("markerReference: a linked marker needs referringLevel (Viewpoint, View or Drawing) and referredId.");
+        }
+        const API_Guid guid = GetGuidFromObjectState (*referredId);
+        if (guid == APINULLGuid) {
+            return GS::UniString ("markerReference: referredId is not a valid guid.");
+        }
+        const GS::Optional<GS::UniString> targetError = CheckMarkerLinkTarget (level.Get (), guid);
+        if (targetError.HasValue ()) {
+            return targetError;
+        }
+        detail.linkData.sourceMarker = false;
+        detail.linkData.customMarker = false;
+        detail.linkData.referringLevel = level.Get ();
+        if (level.Get () == API_ReferringLevel::ReferredToViewPoint) {
+            detail.linkData.referredPMViewPoint = guid;
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.referredPMViewPoint);
+        } else {
+            detail.linkData.referredView = guid;
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.referredView);
+        }
+    } else {
+        return GS::UniString ("markerReference: markerType is Source, Linked or Unlinked.");
+    }
+    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.sourceMarker);
+    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.customMarker);
+    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.referringLevel);
+    return {};
+}
+
+// Whether the marker reference of a Detail or a Worksheet marker read back is the one written.
+static bool IsSameDetailMarkerReference (const API_MarkerLinkDataType& wanted, const API_MarkerLinkDataType& got, const API_Element& mask)
+{
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_DetailType, linkData.referToDrawing) && wanted.referToDrawing != got.referToDrawing) {
+        return false;
+    }
+    if (!ACAPI_ELEMENT_MASK_CHECK (mask, API_DetailType, linkData.sourceMarker)) {
+        return true;
+    }
+    if (wanted.sourceMarker != got.sourceMarker || wanted.customMarker != got.customMarker) {
+        return false;
+    }
+    if (wanted.sourceMarker || wanted.customMarker) {
+        return true;
+    }
+    if (wanted.referringLevel != got.referringLevel) {
+        return false;
+    }
+    switch (wanted.referringLevel) {
+        case API_ReferringLevel::ReferredToViewPoint:   return wanted.referredPMViewPoint == got.referredPMViewPoint;
+        case API_ReferringLevel::ReferredToView:        return wanted.referredView == got.referredView;
+        case API_ReferringLevel::ReferredToDrawing:     return wanted.referredDrawing == got.referredDrawing;
+        default:                                        return true;
+    }
+}
+
 ModifyDetailMarkersCommand::ModifyDetailMarkersCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -33403,7 +33739,8 @@ GS::Optional<GS::UniString> ModifyDetailMarkersCommand::GetInputParametersSchema
                         "angle": { "type": "number", "description": "The new rotation of the marker symbol, in radians (API_DetailType::angle)." },
                         "isHorizontalMarker": { "type": "boolean", "description": "Whether the marker symbol is always horizontal (API_DetailType::horizontalMarker)." },
                         "constructionElementsOnly": { "type": "boolean", "description": "Copy construction elements only (API_DetailType::constructionElementsOnly), as GetDetailsOfElements returns it." },
-                        "markerPenIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)." }
+                        "markerPenIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)." },
+                        "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The new Marker Reference of the marker (API_DetailType::linkData), as for a Section: markerType Unlinked makes it an unlinked marker, referToDrawing whether it refers to the drawing; a source marker cannot be made again. GetDetailsOfElements reads it back as linkData. Everything is read back: what Archicad does not keep fails the item, and the marker is put back." }
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -33455,9 +33792,11 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
             const bool hasMarkerPen = item.Get ("markerPenIndex", markerPenIndex);
             bool constructionElementsOnly = false;
             const bool hasConstructionElementsOnly = item.Get ("constructionElementsOnly", constructionElementsOnly);
-            const bool hasSettings = hasPen || hasLineType || hasAngle || hasHorizontalMarker || hasConstructionElementsOnly;
+            const GS::ObjectState* markerReference = item.Get ("markerReference");
+            const bool hasMarkerReference = markerReference != nullptr;
+            const bool hasSettings = hasPen || hasLineType || hasAngle || hasHorizontalMarker || hasConstructionElementsOnly || hasMarkerReference;
             if (!hasName && !hasId && !hasClipPolygon && !hasSettings && !hasMarkerPen) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give 'name', 'id', 'clipPolygon', 'penIndex', 'lineTypeIndex', 'angle', 'isHorizontalMarker', 'constructionElementsOnly' or 'markerPenIndex'."));
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give 'name', 'id', 'clipPolygon', 'penIndex', 'lineTypeIndex', 'angle', 'isHorizontalMarker', 'constructionElementsOnly', 'markerReference' or 'markerPenIndex'."));
                 continue;
             }
             if ((hasPen && (penIndex < 1 || penIndex > 255)) || (hasMarkerPen && (markerPenIndex < 1 || markerPenIndex > 255))) {
@@ -33547,9 +33886,15 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                     }
                 }
                 if (settingsWritten) {
-                    const GS::UniString settingsBack = PutElementBack (original, settingsMask, hasClipPolygon ? &originalMemo : nullptr,
+                    // A change of the kind of the marker puts back all of its marker reference: Archicad
+                    // may link the marker to another viewpoint than the one written (#3672).
+                    API_Element restoreMask = settingsMask;
+                    if (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, linkData.sourceMarker)) {
+                        memset (&restoreMask.detail.linkData, -1, sizeof (API_MarkerLinkDataType));
+                    }
+                    const GS::UniString settingsBack = PutElementBack (original, restoreMask, hasClipPolygon ? &originalMemo : nullptr,
                         hasClipPolygon ? APIMemoMask_Polygon : 0,
-                        [&settingsMask] (const API_Element& before, const API_Element& after) {
+                        [&settingsMask, &restoreMask] (const API_Element& before, const API_Element& after) {
                             GS::UniString differs;
                             const auto field = [&differs] (bool masked, bool same, const char* name) {
                                 if (masked && !same) {
@@ -33562,6 +33907,7 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                             field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, horizontalMarker), before.detail.horizontalMarker == after.detail.horizontalMarker, "isHorizontalMarker");
                             field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, constructionElementsOnly), before.detail.constructionElementsOnly == after.detail.constructionElementsOnly, "constructionElementsOnly");
                             field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, poly), before.detail.poly.nCoords == after.detail.poly.nCoords, "clipPolygon");
+                            field (true, IsSameDetailMarkerReference (before.detail.linkData, after.detail.linkData, restoreMask), "markerReference");
                             return differs;
                         },
                         [] (const API_ElementMemo& before, const API_ElementMemo& after) {
@@ -33647,6 +33993,13 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                     element.detail.constructionElementsOnly = constructionElementsOnly;
                     ACAPI_ELEMENT_MASK_SET (settingsMask, API_DetailType, constructionElementsOnly);
                 }
+                if (hasMarkerReference) {
+                    const GS::Optional<GS::UniString> referenceError = ApplyDetailMarkerReference (*markerReference, element.detail, settingsMask);
+                    if (referenceError.HasValue ()) {
+                        refuse (APIERR_BADPARS, referenceError.Get ());
+                        continue;
+                    }
+                }
                 API_ElementMemo memo = {};
                 const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
                 if (hasClipPolygon) {
@@ -33659,8 +34012,17 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                 settingsWritten = true;
                 err = ACAPI_Element_Change (&element, &settingsMask, hasClipPolygon ? &memo : nullptr, hasClipPolygon ? APIMemoMask_Polygon : 0, true);
                 if (err != NoError) {
-                    refuse (err, "Failed to change the pen, line type, angle, marker orientation, 'Copy construction elements only' or clip polygon of the marker.");
+                    refuse (err, "Failed to change the pen, line type, angle, marker orientation, 'Copy construction elements only', marker reference or clip polygon of the marker.");
                     continue;
+                }
+                if (hasMarkerReference) {
+                    // The other way to write the marker reference when ACAPI_Element_Change did not keep it.
+                    API_Element stored = {};
+                    stored.header.guid = element.header.guid;
+                    if (ACAPI_Element_Get (&stored) == NoError && !IsSameDetailMarkerReference (element.detail.linkData, stored.detail.linkData, settingsMask)) {
+                        API_Element again = element;
+                        ACAPI_Element_ChangeParameters ({ element.header.guid }, &again, nullptr, &settingsMask);
+                    }
                 }
             }
 
@@ -33709,7 +34071,8 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                 { hasAngle && !changed.detail.horizontalMarker && !IsSameDirection (changed.detail.angle, angle), "angle" },
                 { hasHorizontalMarker && changed.detail.horizontalMarker != isHorizontalMarker, "isHorizontalMarker" },
                 { hasConstructionElementsOnly && changed.detail.constructionElementsOnly != constructionElementsOnly, "constructionElementsOnly" },
-                { hasMarkerPen && changedMarker.object.pen != markerPenIndex, "markerPenIndex" }
+                { hasMarkerPen && changedMarker.object.pen != markerPenIndex, "markerPenIndex" },
+                { hasMarkerReference && !IsSameDetailMarkerReference (element.detail.linkData, changed.detail.linkData, settingsMask), "markerReference" }
             };
             for (const auto& check : checks) {
                 if (check.first) {

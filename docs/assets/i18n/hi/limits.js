@@ -249,6 +249,10 @@
     'Make a 3D style the current one': 'किसी 3D style को current style बनाना',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) से किसी view को वह 3D style दें और <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, Archicad 27 से) से वह view खोलें।',
+    'Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation':
+        'किसी सेक्शन, एलिवेशन या इंटीरियर एलिवेशन के चिह्नित दूरस्थ क्षेत्र का शैडो फ़िल, उसके पेन या बिना कटी सतहों के फ़िल का प्रकार सेट करना',
+    'Set them in the Section, Elevation or Interior Elevation Settings in Archicad. <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> and <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was.':
+        'इन्हें Archicad में सेक्शन, एलिवेशन या इंटीरियर एलिवेशन सेटिंग्स में सेट करें। <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> और <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> इन्हें लिखते हैं, वापस पढ़ते हैं और अस्वीकार करते हैं, और एलिमेंट को पहले जैसा कर देते हैं।',
 
     // Project and files
     'Project and files': 'Project और files',

@@ -253,6 +253,10 @@
     'Make a 3D style the current one': 'Einen 3D-Stil zum aktuellen machen',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Geben Sie einem Ausschnitt den 3D-Stil mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) und öffnen Sie diesen Ausschnitt mit <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, ab Archicad 27).',
+    'Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation':
+        'Die Schattenschraffur, ihre Stifte oder die Art der Schraffur ungeschnittener Flächen im markierten Fernbereich eines Schnitts, einer Ansicht oder einer Innenansicht einstellen',
+    'Set them in the Section, Elevation or Interior Elevation Settings in Archicad. <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> and <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was.':
+        'Stellen Sie sie in den Einstellungen des Schnitts, der Ansicht oder der Innenansicht in Archicad ein. <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> und <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> schreiben sie, lesen sie zurück und lehnen sie ab, wobei das Element wiederhergestellt wird.',
 
     // Project and files
     'Project and files': 'Projekt und Dateien',

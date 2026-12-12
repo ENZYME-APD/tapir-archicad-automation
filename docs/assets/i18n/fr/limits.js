@@ -252,6 +252,10 @@
     'Make a 3D style the current one': 'Faire d’un style 3D le style courant',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Donnez le style 3D à une vue avec <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) et ouvrez cette vue avec <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, à partir d’Archicad 27).',
+    'Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation':
+        'Définir le motif d\'ombre, ses plumes ou le type de remplissage des surfaces non coupées de la zone éloignée marquée d\'une coupe, d\'une façade ou d\'une élévation intérieure',
+    'Set them in the Section, Elevation or Interior Elevation Settings in Archicad. <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> and <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was.':
+        'Définissez-les dans les paramètres de la coupe, de la façade ou de l\'élévation intérieure dans Archicad. <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> et <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> les écrivent, les relisent et les refusent, en remettant l\'élément tel qu\'il était.',
 
     // Project and files
     'Project and files': 'Projet et fichiers',
