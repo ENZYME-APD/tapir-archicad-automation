@@ -5035,9 +5035,9 @@ GS::Optional<GS::UniString> ApplyRoofStructure (
     }
 
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_RoofType, shellBase.modelElemStructureType);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_RoofType, shellBase.buildingMaterial);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_RoofType, shellBase.composite);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_RoofType, shellBase.modelElemStructureType);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_RoofType, shellBase.buildingMaterial);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_RoofType, shellBase.composite);
     }
     changed = true;
     return {};
@@ -5061,9 +5061,9 @@ GS::Optional<GS::UniString> ApplyShellStructure (
     }
 
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.modelElemStructureType);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.buildingMaterial);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.composite);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ShellType, shellBase.modelElemStructureType);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ShellType, shellBase.buildingMaterial);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ShellType, shellBase.composite);
     }
     changed = true;
     return {};
@@ -5136,7 +5136,7 @@ GS::Optional<GS::UniString> ApplyShellBaseSettings (API_ShellBaseType& base, API
 }
 
 // Writes the edgeTrim of item (checked by ApplyShellBaseSettings) with an ACAPI_Element_Change of its
-// own, without the memo, after the item's change. Archicad 30 kept it only with every byte of the
+// own, without the memo, after the item's change. Archicad kept it only with every byte of the
 // field marked in the mask, as SetElementFields marks a field; with the first byte of each member (and
 // of shellBase, its pen, written back as read) it kept nothing and reported no error. A roof does not
 // keep Horizontal. GetUnappliedShellBaseSettings reads it back and fails the item when it was not kept.

@@ -104,7 +104,7 @@ CHAIN = r'((?:\s*(?:\.|->)\s*' + IDENT + r'(?:\s*\[[^\]\n]*\])*)*)'
 ROW_RE = re.compile (r'\{\s*"([^"]+)",\s*TF_OFF\s*\(\s*(API_[A-Za-z0-9_]+)\s*,[^)]*\)\s*,\s*TF_SIZE\s*\([^)]*\)\s*,\s*FieldKind::(\w+)\s*,\s*(true|false)\s*,\s*(nullptr|"[^"]*")')
 TABLE_RE = re.compile (r'static const FieldTable table = \{\s*"(API_[A-Za-z0-9_]+)",\s*"(' + IDENT + r')"')
 STRUCT_START_RE = re.compile (r'\b(?:struct|union)\s+(API_[A-Za-z0-9_]+)\s*(?::[^{;]*)?\{')
-MASK_RE = re.compile (r'\bACAPI_ELEMENT_MASK_(SET|CHECK)\s*\(\s*(?:\([^()]*\)|[^,()])+,\s*(API_[A-Za-z0-9_]+)\s*,\s*([A-Za-z0-9_.\[\]]+)\s*\)')
+MASK_RE = re.compile (r'\bACAPI_ELEMENT_MASK_(SET|CHECK)\s*\(\s*[^,()]+,\s*(API_[A-Za-z0-9_]+)\s*,\s*([A-Za-z0-9_.\[\]]+)\s*\)')
 # #define NAME(param) ... with its continued lines: the macro's name, parameter and body.
 MASK_MACRO_RE = re.compile (r'#define\s+(' + IDENT + r')\s*\(\s*(' + IDENT + r')\s*\)((?:[^\n]*\\\n)*[^\n]*)')
 MAX_TYPED_OWNERS = 6
