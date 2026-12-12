@@ -123,6 +123,8 @@
 /* [ 38] */ "Esc to stop"
 /* [ 39] */ "Tapir scripts"
 /* [ 40] */ "(running)"
+/* [ 41] */ "Favourites"
+/* [ 42] */ "My scripts"
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {

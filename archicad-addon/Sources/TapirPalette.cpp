@@ -1089,10 +1089,9 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     };
 
     VisibleItemList items;
-    // A section and its separator. In the dropdown a separator follows a section only when it shows a script;
-    // otherwise, as every Tapir version did, when the section exists.
-    // A script of a subfolder of the custom-scripts folder follows a heading with the folder's name, which is shown
-    // before the first of its scripts in the custom-scripts section (#2963). The favourites section shows no headings.
+    // A section and its separator, in the layout older Tapir versions numbered the items by: a separator follows a
+    // section when it exists. A script of a subfolder of the custom-scripts folder follows a heading with the
+    // folder's name (#2963).
     const auto appendSection = [&] (const ScriptList& scripts, bool hasSeparator, bool withFolderHeadings) {
         GS::UniString currentFolderName;
         for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
@@ -1104,33 +1103,66 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
             currentFolderName = popUpItemData->customFolderName;
             items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
         }
-        if (forDropdown ? !scripts.IsEmpty () : hasSeparator) {
+        if (hasSeparator) {
             items.Push (VisibleItem (VisibleItem::Kind::Separator));
         }
     };
     if (forDropdown) {
-        appendSection (getSectionScripts (GetAllScripts (), true), true, false);
-    }
-    appendSection (getSectionScripts (addedScripts, false), hasAddedScript, false);
-    appendSection (getSectionScripts (customScripts, false), hasCustomScript, true);
-    const ScriptList listed = getSectionScripts (listedScripts, false);
-    // The dropdown lists the user's own scripts first, then Tapir's built-in ones under their heading.
-    ScriptList builtIn;
-    for (const GS::Ref<PopUpItemData>& popUpItemData : listed) {
-        if (forDropdown && popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
-            builtIn.Push (popUpItemData);
-            continue;
+        // The dropdown: each section under its heading, a section without scripts left out. The selection is kept
+        // by the script's path (palette.json), not by the item's number, so the headings move no saved choice.
+        const auto pushHeading = [&] (const GS::UniString& text) {
+            if (!items.IsEmpty () && items.GetLast ().kind != VisibleItem::Kind::Separator) {
+                items.Push (VisibleItem (VisibleItem::Kind::Separator));
+            }
+            VisibleItem heading (VisibleItem::Kind::Heading);
+            heading.headingText = text;
+            items.Push (heading);
+        };
+        // A subfolder of the custom-scripts folder is a subheading, indented under "My scripts" (#2963).
+        const auto pushScripts = [&] (const ScriptList& scripts) {
+            GS::UniString currentFolderName;
+            for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
+                if (!popUpItemData->customFolderName.IsEmpty () && popUpItemData->customFolderName != currentFolderName) {
+                    VisibleItem heading (VisibleItem::Kind::Heading);
+                    heading.headingText = "    " + popUpItemData->customFolderName;
+                    items.Push (heading);
+                }
+                currentFolderName = popUpItemData->customFolderName;
+                items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
+            }
+        };
+        const ScriptList favourites = getSectionScripts (GetAllScripts (), true);
+        if (!favourites.IsEmpty ()) {
+            pushHeading (PaletteText (ID_PALETTE_STRINGS_FAVOURITES));
+            for (const GS::Ref<PopUpItemData>& popUpItemData : favourites) {
+                items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
+            }
         }
-        items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
-    }
-    if (!builtIn.IsEmpty ()) {
-        if (!items.IsEmpty () && items.GetLast ().kind != VisibleItem::Kind::Separator) {
-            items.Push (VisibleItem (VisibleItem::Kind::Separator));
+        const ScriptList added = getSectionScripts (addedScripts, false);
+        const ScriptList custom = getSectionScripts (customScripts, false);
+        ScriptList own;
+        ScriptList builtIn;
+        for (const GS::Ref<PopUpItemData>& popUpItemData : getSectionScripts (listedScripts, false)) {
+            if (popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
+                builtIn.Push (popUpItemData);
+            } else {
+                own.Push (popUpItemData);
+            }
         }
-        VisibleItem heading (VisibleItem::Kind::Heading);
-        heading.headingText = PaletteText (ID_PALETTE_STRINGS_TAPIR_SCRIPTS);
-        items.Push (heading);
-        for (const GS::Ref<PopUpItemData>& popUpItemData : builtIn) {
+        if (!added.IsEmpty () || !custom.IsEmpty () || !own.IsEmpty ()) {
+            pushHeading (PaletteText (ID_PALETTE_STRINGS_MY_SCRIPTS));
+            pushScripts (added);
+            pushScripts (custom);
+            pushScripts (own);
+        }
+        if (!builtIn.IsEmpty ()) {
+            pushHeading (PaletteText (ID_PALETTE_STRINGS_TAPIR_SCRIPTS));
+            pushScripts (builtIn);
+        }
+    } else {
+        appendSection (getSectionScripts (addedScripts, false), hasAddedScript, false);
+        appendSection (getSectionScripts (customScripts, false), hasCustomScript, true);
+        for (const GS::Ref<PopUpItemData>& popUpItemData : getSectionScripts (listedScripts, false)) {
             items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
         }
     }

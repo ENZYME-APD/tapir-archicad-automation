@@ -168,6 +168,8 @@
 #define ID_PALETTE_STRINGS_ESC_TO_STOP           38
 #define ID_PALETTE_STRINGS_TAPIR_SCRIPTS         39
 #define ID_PALETTE_STRINGS_RUNNING_SUFFIX        40
+#define ID_PALETTE_STRINGS_FAVOURITES            41
+#define ID_PALETTE_STRINGS_MY_SCRIPTS            42
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
