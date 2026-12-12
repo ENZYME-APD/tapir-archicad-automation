@@ -443,7 +443,124 @@
      "visitors": 100
     }
    ]
+  },
+  {
+   "date": "2026-12-12",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 1205,
+     "visitors": 844
+    },
+    {
+     "site": "github.com",
+     "views": 885,
+     "visitors": 595
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 514,
+     "visitors": 349
+    },
+    {
+     "site": "youtube.com",
+     "views": 149,
+     "visitors": 114
+    },
+    {
+     "site": "Bing",
+     "views": 144,
+     "visitors": 110
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 69,
+     "visitors": 50
+    },
+    {
+     "site": "pypi.org",
+     "views": 67,
+     "visitors": 54
+    },
+    {
+     "site": "cadware.ro",
+     "views": 32,
+     "visitors": 10
+    },
+    {
+     "site": "yandex.ru",
+     "views": 27,
+     "visitors": 21
+    },
+    {
+     "site": "glama.ai",
+     "views": 25,
+     "visitors": 19
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3883,
+     "visitors": 2376
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2052,
+     "visitors": 1339
+    },
+    {
+     "path": "/releases/tag/2.0.1",
+     "title": "/releases/tag/2.0.1",
+     "views": 431,
+     "visitors": 286
+    },
+    {
+     "path": "/releases/tag/2.1.0",
+     "title": "/releases/tag/2.1.0",
+     "views": 307,
+     "visitors": 240
+    },
+    {
+     "path": "/releases/tag/2.0.2",
+     "title": "/releases/tag/2.0.2",
+     "views": 241,
+     "visitors": 187
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 221,
+     "visitors": 182
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 211,
+     "visitors": 82
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 185,
+     "visitors": 145
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 168,
+     "visitors": 46
+    },
+    {
+     "path": "/releases/tag/2.0.0",
+     "title": "/releases/tag/2.0.0",
+     "views": 148,
+     "visitors": 100
+    }
+   ]
   }
  ],
- "generatedAt": "2026-12-11T19:29:01Z"
+ "generatedAt": "2026-12-12T05:52:10Z"
 }

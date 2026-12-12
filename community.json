@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-11T19:28:25Z",
+ "generatedAt": "2026-12-12T05:51:32Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,39 +428,20 @@
   }
  ],
  "totals": {
-  "commits": 1802,
-  "discordMessages": 13173,
-  "discordMembers": 742,
+  "commits": 1836,
+  "discordMessages": 13174,
+  "discordMembers": 743,
   "discordMembersChange": {
-   "diff": 86,
+   "diff": 83,
    "days": 30
   },
   "participants": 618
  },
  "topContributors": [
   {
-   "name": "archispatialist",
-   "login": "archispatialist",
-   "commits": 249,
-   "reports": 299,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 5,
-   "commands": {
-    "asked": {
-     "count": 11,
-     "areas": [
-      "views, layouts and the Navigator",
-      "elements"
-     ]
-    }
-   },
-   "role": "contributor"
-  },
-  {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 305,
+   "commits": 339,
    "reports": 206,
    "tests": 33,
    "since": "2026-10",
@@ -515,10 +496,14 @@
     "website",
     "addon"
    ],
-   "assisted": 72,
+   "assisted": 69,
    "pulls": {
-    "count": 301,
+    "count": 312,
     "largest": [
+     {
+      "number": 4031,
+      "title": "Limits page: one file per row, generated page and translations, no more merge conflicts"
+     },
      {
       "number": 3555,
       "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
@@ -526,15 +511,30 @@
      {
       "number": 3446,
       "title": "Script Manager: My scripts and Get scripts"
-     },
-     {
-      "number": 3561,
-      "title": "Add a Downloads page with the release download counts and their daily history"
      }
     ]
    },
    "role": "maintainer",
    "maintainerSince": "2026-11"
+  },
+  {
+   "name": "archispatialist",
+   "login": "archispatialist",
+   "commits": 249,
+   "reports": 299,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 5,
+   "commands": {
+    "asked": {
+     "count": 11,
+     "areas": [
+      "views, layouts and the Navigator",
+      "elements"
+     ]
+    }
+   },
+   "role": "contributor"
   },
   {
    "name": "tlorantfy",
@@ -1896,6 +1896,10 @@
   {
    "date": "2026-12-11",
    "members": 742
+  },
+  {
+   "date": "2026-12-12",
+   "members": 743
   }
  ]
 }

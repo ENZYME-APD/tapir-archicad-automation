@@ -191,6 +191,58 @@
     {
      "text": "ExecuteCommands can create doors and windows, and a command of a batch can use an element an earlier command of the same batch created (resultOf), so a wall and its openings are one undo step.",
      "highlight": false
+    },
+    {
+     "text": "SetDetailsOfElements sets the title of a placed Drawing - its font, bold/italic/underline, text pen and size, pen, flip and preview mode - and GetDetailsOfElements reads them back.",
+     "highlight": false
+    },
+    {
+     "text": "CreateInteriorElevations sets how far each segment's depth line lies beyond its edge (horizontalOffset), and GetDetailsOfElements reads a linear dimension's 3D position, direction and plane normal and its arc base point.",
+     "highlight": false
+    },
+    {
+     "text": "CreateLabels and ModifyLabels set the pen, line type, surface and section fill of a Symbol label, and GetDetailsOfElements reads them in symbolStyle.",
+     "highlight": false
+    },
+    {
+     "text": "CreateLabels and ModifyLabels set a Symbol label's mirroring, angle, level, size, fixed hotspot, fixed angle and story visibility, and CreateLabels places a Symbol label of a named library part also when the Label tool is set to Text labels.",
+     "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements reads whether a Symbol label's light is on, and CreateLabels and ModifyLabels say so when Archicad does not keep a change to it.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWalls sets the surface of a curtain wall's boundary frames (boundaryFrame.surfaceId), and GetDetailsOfElements reads the pen and library part of curtain wall junctions and accessories.",
+     "highlight": false
+    },
+    {
+     "text": "CreateStairs and ModifyStairs set the library parts of a stair's treads, risers and structures (libraryPartGuid), and GetDetailsOfElements reads the hole defaults of beams, the default edge type and profile direction of shells, the contour line weight of hatches and the custom tread settings of stairs.",
+     "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements returns the lookId of objects and lamps, the number Archicad gives elements that look the same in 2D.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings and GetDetailsOfElements reach every rail end and rail connection model of a railing's nodes and default node, their visible post count and the default node's post and connection offsets.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings and GetDetailsOfElements reach the default segment of a railing and the top rail, handrail and rail models of its segments.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings and GetDetailsOfElements reach the pattern of a railing's default segment and the baluster of its baluster sets.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings fails a railing whose node or segment model values Archicad does not keep, names them and puts the railing back as it was.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings changes the library parts of a railing's posts, rail end finishes, top rail, handrail and rail models, and puts a railing back completely when Archicad does not keep a value.",
+     "highlight": false
     }
    ],
    "count": 4
@@ -287,7 +339,8 @@
   "GetDimensionData and GetDetailsOfElements return a witness point's custom text with its measured value autotext again, and ModifyAssociativeDimensions no longer replaces that autotext with its current value.",
   "GetDrawingPrimitivesOfElements returns the texts of a zone's stamp again in Archicad 29 and 30.",
   "ModifyShells now really flips an existing shell (isFlipped), keeping its GUID, instead of answering success while the shell stayed as it was.",
-  "CreateAssociativeDimensions creates dimensions on elements in Archicad 30 again, such as a wall's reference line end points, instead of failing with an error about wall faces."
+  "CreateAssociativeDimensions creates dimensions on elements in Archicad 30 again, such as a wall's reference line end points, instead of failing with an error about wall faces.",
+  "CreateLineElements, CreatePolylines, CreateArcs, CreateSplines and SetDetailsOfElements read arrowheads back and fail an item whose arrowhead (or polyline pen weight) Archicad did not keep, instead of answering success."
  ],
  "newScripts": [],
  "newCommands": [
