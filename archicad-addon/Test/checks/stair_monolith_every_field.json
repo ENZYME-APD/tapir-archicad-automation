@@ -1,5 +1,5 @@
 {
-  "title": "Stairs: CreateStairs and ModifyStairs write every field of the monolithic structure of the flight and the landing (thinning, building material, chained surfaces, surfaces, line types, pens, cut fill pens, drainings), two values each, and GetDetailsOfElements reads each back; Archicad keeps no side fill, surface or uniform drainings of the monolith's own, and a side structure stays a stringer, so ModifyStairs answers those as errors and puts the stair back (docs/limits, field coverage #3117)",
+  "title": "Stairs: CreateStairs and ModifyStairs write every field of the monolithic structure of the flight and the landing (thinning, building material, chained surfaces, surfaces, line types, pens, cut fill pens, drainings), two values each, and GetDetailsOfElements reads each back; Archicad keeps no side fill, surface, uniform drainings or bottom oversize of the monolith's own (CreateStairs fails such a stair), and a side structure stays a stringer, so ModifyStairs answers those as errors and puts the stair back (docs/limits, field coverage #3117)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -1280,6 +1280,68 @@
       ]
     },
     {
+      "id": "a bottom oversize of the monolith's own is not kept",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s}"
+            },
+            "structures": [
+              {
+                "role": "Run",
+                "side": "UnderSide",
+                "monolith": {
+                  "bottomOversize": 0.03
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "structures[Run UnderSide].monolith.bottomOversize is 0",
+          "name": "bottomOversize: the error names the field"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "bottomOversize: the stair is put back"
+        }
+      ]
+    },
+    {
+      "id": "the bottom oversize read back as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.structures[2].monolith.bottomOversize",
+          "approx": 0.0,
+          "tol": 1e-06,
+          "name": "bottom oversize kept 0"
+        }
+      ]
+    },
+    {
       "id": "a side structure cannot be monolithic: structureType Monolith alone is refused",
       "command": "ModifyStairs",
       "creates": false,
@@ -1376,6 +1438,124 @@
           "path": "detailsOfElements[0].details.structures[2].monolith.pen",
           "eq": 32,
           "name": "run monolith pen kept"
+        }
+      ]
+    },
+    {
+      "id": "CreateStairs keeps the monolith thickness of a thinned monolith",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 810.0,
+                "y": 780.0
+              },
+              {
+                "x": 816.0,
+                "y": 780.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "structures": [
+              {
+                "role": "Run",
+                "side": "UnderSide",
+                "structureType": "Monolith",
+                "monolith": {
+                  "thinning": true,
+                  "monolithThickness": 0.2
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "t": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "thinned stair created"
+        }
+      ]
+    },
+    {
+      "id": "the thickness of the thinned monolith read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.structures[2].monolith.thinning",
+          "eq": true,
+          "name": "thinning on"
+        },
+        {
+          "path": "detailsOfElements[0].details.structures[2].monolith.monolithThickness",
+          "approx": 0.2,
+          "tol": 1e-06,
+          "name": "monolith thickness 0.2"
+        }
+      ]
+    },
+    {
+      "id": "CreateStairs with a bottom oversize fails the item and makes no stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 820.0,
+                "y": 780.0
+              },
+              {
+                "x": 826.0,
+                "y": 780.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "structures": [
+              {
+                "role": "Run",
+                "side": "UnderSide",
+                "structureType": "Monolith",
+                "monolith": {
+                  "bottomOversize": 0.03
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "structures[Run UnderSide].monolith.bottomOversize is 0",
+          "name": "CreateStairs: the error names bottomOversize"
+        },
+        {
+          "path": "elements[0].elementId",
+          "exists": false,
+          "name": "CreateStairs: no stair made"
         }
       ]
     }

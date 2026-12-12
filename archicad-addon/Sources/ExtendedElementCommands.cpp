@@ -14860,6 +14860,9 @@ static GS::UniString CheckStairStructureVisibilityOnStoriesApplied (const API_El
 
 static GS::UniString CheckStairDisplayApplied (const API_Element& wanted, const API_Element& mask, StairReadBack& readBack);
 static GS::UniString CheckStairFlagsApplied (const API_Element& wanted, const API_Element& mask, StairReadBack& readBack);
+static GS::UniString CheckStairRulesApplied (const API_Element& wanted, const API_StairRulesData& givenRulesMask, StairReadBack& readBack);
+static GS::UniString CheckStairStructuresApplied (const API_Element& wanted, const API_Element& mask, StairReadBack& readBack);
+static GS::UniString CheckStairHeadroomApplied (const API_Element& wanted, const API_StairHeadroomData& givenHeadroomMask, StairReadBack& readBack);
 
 // A new stair that did not keep the given walking direction or walking line is deleted again and
 // the item fails, naming what Archicad made of it (#2940), as ModifyStairs reports it. The same for
@@ -14976,23 +14979,18 @@ GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& reques
     if (parameters.Contains ("structureVisibilityOnStories")) {
         notKept += CheckStairStructureVisibilityOnStoriesApplied (requestedElement, givenMask.stair, readBack);
     }
-    API_Element checkedMask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (checkedMask);
-    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, finishVisible)) {
-        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, finishVisible);
-    }
-    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, linkToSettings.homeStoryDifference)) {
-        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, linkToSettings.homeStoryDifference);
-    }
+    // Every setting given is read back, as ModifyStairs reads it back: Archicad 30 INT created a stair
+    // without the connectionLinePen of its own given to it (it took the connection detail line pen)
+    // and answered success. newCreationMode is an instruction for placing the stair, not stored, so
+    // it is left out.
+    API_Element checkedMask = givenMask;
+    *reinterpret_cast<char*> (&checkedMask.stair.linkToSettings.newCreationMode) = 0;
     notKept += CheckStairFlagsApplied (requestedElement, checkedMask, readBack);
-    ACAPI_ELEMENT_MASK_CLEAR (checkedMask);
-    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, rcpdLayout.showNumbering)) {
-        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, rcpdLayout.showNumbering);
-    }
-    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, rcpdLayout.showUpDownText)) {
-        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, rcpdLayout.showUpDownText);
-    }
     notKept += CheckStairDisplayApplied (requestedElement, checkedMask, readBack);
+    notKept += CheckStairRulesApplied (requestedElement, givenMask.stair.rules, readBack);
+    notKept += CheckStairStructureSymbolsApplied (requestedElement, givenMask.stair, readBack);
+    notKept += CheckStairStructuresApplied (requestedElement, givenMask, readBack);
+    notKept += CheckStairHeadroomApplied (requestedElement, givenMask.stair.stairHeadroomData, readBack);
     // The tread, riser and structure fields of #3693, written once more on the new stair when the
     // create did not keep them (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters).
     const API_Element partFields = GetStairPartLibraryFieldsMask (givenMask);

@@ -61,7 +61,7 @@
                 "uniformLeftRightSideSupports"
             ],
             "reason": "Archicad sets Uniform Stringers on Left and Right itself (off when one stringer changes alone) and keeps no value written there, true or false",
-            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface or uniform drainings of a monolithic structure",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
             "check": {
                 "file": "stair_uniform_stringers_not_kept.json",
                 "row": "flight: uniform stringers kept true"
@@ -74,7 +74,7 @@
                 "monolithStructureSymbolData.connectionLinePen"
             ],
             "reason": "Archicad draws the connection line of a monolithic structure symbol with the connection detail line pen: a connectionLinePen of its own reads back that pen",
-            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface or uniform drainings of a monolithic structure",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
             "check": {
                 "file": "stair_structure_symbols_every_item.json",
                 "row": "connectionLinePen: the error names the field and its value"
@@ -89,12 +89,38 @@
                 "structure.data.monolith.uniformDrainings"
             ],
             "reason": "Archicad keeps no side fill, surface or uniform drainings of a monolithic structure's own: each reads back its old value",
-            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface or uniform drainings of a monolithic structure",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
             "check": {
                 "file": "stair_monolith_every_field.json",
                 "row": "the error says: sideFillId is another fill"
             },
             "note": "Archicad 30 INT, checked in Archicad: ModifyStairs with each alone (own mask bytes) and SetElementFields of structure[0][2].data.monolith.sideFill, surfaceMaterial and uniformDrainings (true, also with both drainings enabled and equal) read back the old value (surfaceMaterial stays unset). The side structures' monolith data is the inactive variant: a side structure stays Side (stair_monolith_every_field.json)."
+        },
+        {
+            "struct": "API_StairType",
+            "paths": [
+                "structure.data.monolith.bottomOversize"
+            ],
+            "reason": "Archicad keeps no bottom oversize of a monolithic structure's own: it reads back 0",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
+            "check": {
+                "file": "stair_monolith_every_field.json",
+                "row": "bottomOversize: the error names the field"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: ModifyStairs (own mask bytes, with thinning off and on), SetElementFields of structure[0][2].data.monolith.bottomOversize and CreateStairs all read back 0."
+        },
+        {
+            "struct": "API_StairTreadType",
+            "paths": [
+                "isCustom"
+            ],
+            "reason": "Archicad keeps no custom flag written into a placed tread: it reads back false",
+            "limits": "Make the treads of a stair custom, or give them a custom vertical offset",
+            "check": {
+                "file": "stair_placed_part_visible.json",
+                "row": "placed tread isCustom kept false"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: SetElementFields of isCustom true on a placed StairTread read back false; the stair's own tread[].isCustom is refused the same way (limits row 0460)."
         }
     ]
 }

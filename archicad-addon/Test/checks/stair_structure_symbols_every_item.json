@@ -1606,6 +1606,50 @@
           "name": "connectionDetailLinePen kept"
         }
       ]
+    },
+    {
+      "id": "CreateStairs with a connection line pen of its own fails the item and makes no stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 810.0,
+                "y": 740.0
+              },
+              {
+                "x": 816.0,
+                "y": 740.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "monolithStructureSymbols": [
+              {
+                "view": "FloorPlan",
+                "part": "Visible",
+                "connectionLinePen": 7,
+                "connectionDetailLinePen": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "monolithStructureSymbols (FloorPlan, Visible).connectionLinePen is 8",
+          "name": "CreateStairs: the error names connectionLinePen"
+        },
+        {
+          "path": "elements[0].elementId",
+          "exists": false,
+          "name": "CreateStairs: no stair made"
+        }
+      ]
     }
   ]
 }
