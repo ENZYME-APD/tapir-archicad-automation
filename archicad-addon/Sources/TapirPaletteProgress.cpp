@@ -5,6 +5,7 @@
 // a timer turns the ring, and ends the spinner a moment after the last command.
 
 #include "TapirPalette.hpp"
+#include "SystemInput.hpp"
 #include "DGNativeContexts.hpp"
 #include "DGUtility.hpp"
 #include "ResourceIds.hpp"
@@ -33,12 +34,12 @@ struct Rgb {
 // Colours of Archicad's dark mode table (the DevKit's SVG_ColorChange_Darkmode.json), light and dark, as for the
 // palette's icons. The ring is the arc alone, the accent green #06A647 / #0CCA59: a grey track was too faint to see
 // (1.8:1), and the arc has 3.2:1 / 4.6:1 to the frame's fill. The Stop button is #FF4114 on the light bar (3.1:1) and
-// the orange #FD8014 on the dark one, where the red had 2.9:1; once clicked, #727677 / #B1B1B5.
+// the orange #FD8014 on the dark one, where the red had 2.9:1.
 struct ThemeColors {
-    Rgb arc, stop, stopped;
+    Rgb arc, stop;
 };
-constexpr ThemeColors LightColors { { 0x06, 0xA6, 0x47 }, { 0xFF, 0x41, 0x14 }, { 0x72, 0x76, 0x77 } };
-constexpr ThemeColors DarkColors { { 0x0C, 0xCA, 0x59 }, { 0xFD, 0x80, 0x14 }, { 0xB1, 0xB1, 0xB5 } };
+constexpr ThemeColors LightColors { { 0x06, 0xA6, 0x47 }, { 0xFF, 0x41, 0x14 } };
+constexpr ThemeColors DarkColors { { 0x0C, 0xCA, 0x59 }, { 0xFD, 0x80, 0x14 } };
 
 const ThemeColors& Colors ()
 {
@@ -181,7 +182,8 @@ protected:
             // The Stop button, a square where the Run button's triangle is.
             const float cx = palette.progressStopItem.GetClientWidth () / 2.0f;
             const float cy = palette.progressStopItem.GetClientHeight () / 2.0f;
-            const Rgb color = palette.ProgressStopped () ? Colors ().stopped : Colors ().stop;
+            // Always red: it shows only while a click stops something; once stopped, the ring turns red instead.
+            const Rgb color = Colors ().stop;
             context.FillRect (cx - 5.0f, cy - 5.0f, cx + 5.0f, cy + 5.0f, color.r, color.g, color.b);
             return;
         }
@@ -239,13 +241,11 @@ protected:
         DrawArc (context, cx, cy, RingRadius, turn, 0.7);
     }
 
-    // A click on the Stop button while no command that can be stopped runs: it asks the script to stop (the next
-    // ShowScriptProgress answers stopRequested), however long the script takes until that call. A second click on a
-    // progress already stopped that no script updated for a minute takes it away: it is left over from a script that
-    // ended without saying so. A click that waited in the queue while a command ran is not one on this button.
+    // A click on the Stop button while no command that can be stopped runs stops the script (RequestScriptStop).
+    // A click that waited in the queue while a command ran is not one on this button.
     virtual void UserItemMouseDown (const DG::UserItemMouseDownEvent& ev, bool* processed) override
     {
-        ProgressState& progress = palette.progress;
+        const ProgressState& progress = palette.progress;
         if (ev.GetSource () != &palette.progressStopItem || progress.commandStoppable || !progress.scriptShown) {
             return;
         }
@@ -255,14 +255,7 @@ protected:
         if (palette.IsJustAfterCommandProgress ()) {
             return;
         }
-        constexpr std::chrono::seconds LeftOver (60);
-        if (progress.scriptStopped && std::chrono::steady_clock::now () - progress.scriptUpdated > LeftOver) {
-            EndScriptProgress ();
-            return;
-        }
-        progress.scriptStopped = true;
-        palette.progressStopItem.Redraw ();
-        palette.progressTextItem.Redraw ();
+        palette.RequestScriptStop ();
     }
 
     // On the Mac the idle event turns the ring between commands.
@@ -401,9 +394,54 @@ void TapirPalette::TickProgress ()
         palette.StopProgressTimer ();
         return;
     }
+    ProgressState& progress = palette.progress;
+    if (progress.scriptShown && !progress.commandRunning) {
+        // Esc stops a script as the Stop button does; between its commands Archicad reads no key for Tapir.
+        if (!progress.scriptStopped && SystemInput::WasEscPressed ()) {
+            palette.RequestScriptStop ();
+        }
+        // A script that has not ended a second after Stop is ended by force, and the palette gives the buttons back.
+        constexpr std::chrono::seconds StopGrace (1);
+        if (progress.scriptStopped && std::chrono::steady_clock::now () - progress.scriptStopRequested >= StopGrace) {
+            palette.ForceScriptStop ();
+            return;
+        }
+    }
     // Between commands Archicad paints at once after this; while one runs (a timer only fires when the command
     // lets Archicad read its messages) Step repaints.
     palette.UpdateProgressDisplay (false);
+}
+
+// Stop, for a script showing its progress: the next ShowScriptProgress answers stopRequested, so a script that heeds
+// it ends by itself; one that has not ended within a second is ended by force (ForceScriptStop, from the timer).
+void TapirPalette::RequestScriptStop ()
+{
+    if (!progress.scriptShown || progress.scriptStopped) {
+        return;
+    }
+    progress.scriptStopped = true;
+    progress.scriptStopRequested = std::chrono::steady_clock::now ();
+    progressStopItem.Redraw ();
+    progressTextItem.Redraw ();
+}
+
+void TapirPalette::ForceScriptStop ()
+{
+    // The palette's script that shows the progress, when it is the only one running: a script started elsewhere
+    // (an MCP server, a terminal) is not the palette's to end, and of several the palette cannot tell which.
+    RunningScript* runningScript = nullptr;
+    int running = 0;
+    for (const std::unique_ptr<RunningScript>& script : runningScripts) {
+        if (!script->ended) {
+            runningScript = script.get ();
+            ++running;
+        }
+    }
+    if (running == 1) {
+        KillScript (*runningScript, false);
+    }
+    EndScriptProgress ();
+    SetRunButtonIcon ();
 }
 
 void TapirPalette::BeginCommandSpinner (const GS::UniString& commandName)
@@ -498,9 +536,9 @@ bool TapirPalette::ShowScriptProgress (const GS::UniString& text, bool& stopRequ
     if (!progress.scriptShown) {
         progress.scriptShown = true;
         progress.scriptStopped = false;
+        SystemInput::Reset ();   // only an Esc pressed from now on stops it
     }
     progress.scriptText = text;
-    progress.scriptUpdated = std::chrono::steady_clock::now ();
     // No command keeps the main thread between a script's commands, so a normal repaint follows at once.
     palette.UpdateProgressDisplay (false);
     return true;

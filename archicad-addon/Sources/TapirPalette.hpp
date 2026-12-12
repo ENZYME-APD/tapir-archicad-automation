@@ -224,7 +224,7 @@ private:
         bool          scriptShown = false;       // between ShowScriptProgress and EndScriptProgress
         GS::UniString scriptText;
         bool          scriptStopped = false;     // set by a click on the Stop button
-        std::chrono::steady_clock::time_point scriptUpdated;
+        std::chrono::steady_clock::time_point scriptStopRequested;   // when Stop or Esc asked the script to stop
         std::chrono::steady_clock::time_point graceUntil;    // the spinner keeps turning until then
         bool          displayed = false;         // the text item is shown in place of the pop-up
         bool          stopDisplayed = false;     // the Stop item is shown in place of Run
@@ -239,6 +239,8 @@ private:
     // Swaps the items to what progress asks for: covering items are shown before the ones under them are hidden,
     // so no gap flashes. paintNow: repaints at once (a command keeps the main thread).
     void UpdateProgressDisplay (bool paintNow);
+    void RequestScriptStop ();   // Stop or Esc for a script: asks it, and ends it a second later (ForceScriptStop)
+    void ForceScriptStop ();
     void StartProgressTimer ();
     void StopProgressTimer ();
     bool IsJustAfterCommandProgress () const;   // a click queued while the ring showed may still arrive
