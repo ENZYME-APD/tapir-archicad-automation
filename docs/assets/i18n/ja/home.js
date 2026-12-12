@@ -179,24 +179,23 @@
 
     // More
     'More': 'さらに',
-    'Where to go <em>next.</em>': '<em>次に</em>進む。',
-    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
-        '最初のスクリプト、リファレンス、自作スクリプトの共有、そして <a href="about/">Tapir を作る人たち</a>。',
+    'Try it on <em>your project.</em>': '<em>あなたのプロジェクト</em>で試す。',
+    'Ask an AI, run a script or follow a tutorial. Also here: <a href="docs/">the reference</a>, <a href="scripts/share/">sharing your own scripts</a> and <a href="about/">the people who build Tapir</a>.':
+        'AI に頼む、スクリプトを実行する、チュートリアルに沿って進める。ほかに <a href="docs/">リファレンス</a>、<a href="scripts/share/">自作スクリプトの共有</a>、<a href="about/">Tapir をつくる人たち</a> もあります。',
+    'Ask an AI to do it': 'AI に任せる',
+    'Ask in plain words; the AI reads and changes your project through the free Tapir MCP server and asks you before each step. No Collaborate or Max plan needed.':
+        'ふだんの言葉で頼むと、AI が無料の Tapir MCP サーバーを通じてプロジェクトを読み取り変更し、各ステップの前に確認します。Collaborate や Max のプランは不要です。',
+    'Run a ready-made script': '用意されたスクリプトを実行',
+    'Free scripts shared by architects, each checked to work in any office. Install them from the Script Manager in the Tapir palette.':
+        '建築家が共有した無料のスクリプトで、どの事務所でも動くよう一つずつ確認されています。Tapir パレットの Script Manager からインストールできます。',
+    'Automate a real task': '実際の作業を自動化',
+    'Step by step: export properties to Excel, number doors and windows by zone, rename views, connect Grasshopper.':
+        '手順を追って：プロパティを Excel に書き出す、ゾーンごとにドアと窓に番号を付ける、ビューの名前を変える、Grasshopper をつなぐ。',
+    'See the tutorials': 'チュートリアルを見る',
+    'Install Tapir': 'Tapir をインストール',
+    'The installer finds your Archicad versions and adds the Tapir palette. Your first script runs in ten minutes, with no programming.':
+        'インストーラーが Archicad のバージョンを見つけて Tapir パレットを追加します。最初のスクリプトは 10 分で、プログラミングなしで動きます。',
     'New here?': 'はじめての方へ',
-    'Your first script in ten minutes': '10 分で最初のスクリプト',
-    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
-        'Tapir をインストールし、Archicad で Tapir パレットを開いて、付属のスクリプトを実行します。プログラミングは不要です。',
-    'The reference': 'リファレンス',
-    'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
-        'すべてのコマンドのスキーマと例、Grasshopper ガイド、そして Tapir が Archicad API のどこまでをカバーしているか。',
-    'Open the docs': 'ドキュメントを開く',
-    'Send yours in': 'あなたのスクリプトを送る',
-    'Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.':
-        'Discord に投稿するか、pull request で送ってください。チェックされ、どの事務所でも使えるよう調整され、あなたの名前で掲載されます。GitHub アカウントは不要です。',
-    'How sharing works': '共有の仕組み',
-    'Ask, report, test': '質問、報告、テスト',
-    'Discord, the video series, and how a bug report becomes a fix.': 'Discord、動画シリーズ、そしてバグ報告が修正になるまで。',
-    'Join in': '参加する',
 
     // Before and after of the six jobs
     'Before': '変更前',
