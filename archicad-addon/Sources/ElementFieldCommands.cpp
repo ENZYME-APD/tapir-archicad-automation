@@ -1312,11 +1312,23 @@ GS::ObjectState SetElementFieldsCommand::Execute (const GS::ObjectState& paramet
             if (!p.ok) {
                 continue;
             }
-            const GSErrCode changeErr = ACAPI_Element_Change (&p.wanted, &p.mask, nullptr, 0, true);
+            GSErrCode changeErr = ACAPI_Element_Change (&p.wanted, &p.mask, nullptr, 0, true);
+            // ACAPI_Element_Change answers APIERR_BADID for every camera and picture (Archicad 30 INT),
+            // which ModifyCameras writes with ACAPI_Element_ChangeParameters instead; so do these, and
+            // the read-back below names what Archicad did not keep.
+            const API_ElemTypeID changeType = GetElemTypeId (p.wanted.header);
+            if (changeErr == APIERR_BADID && (changeType == API_CameraID || changeType == API_PictureID)) {
+                changeErr = ACAPI_Element_ChangeParameters ({ p.wanted.header.guid }, &p.wanted, nullptr, &p.mask);
+            }
             if (changeErr != NoError) {
                 p.ok = false;
                 const GS::UniString refusal = DescribeElementEditRefusal (changeErr, p.wanted.header);
-                GS::UniString message = GS::UniString ("Archicad refused the change") + (refusal.IsEmpty () ? GS::UniString (".") : GS::UniString (": ") + refusal + ".");
+                // The fields given, so the error names what Archicad refused.
+                GS::UniString given;
+                for (const FieldInfo* field : p.fields) {
+                    given += GS::UniString (given.IsEmpty () ? "" : ", ") + field->path;
+                }
+                GS::UniString message = GS::UniString ("Archicad refused the change of ") + given + (refusal.IsEmpty () ? GS::UniString (".") : GS::UniString (": ") + refusal + ".");
                 // The conditions known to make Archicad refuse the given values (#3054), checked on the
                 // element as it was to be written; not for a refusal whose reason is already known (a
                 // locked layer, a Teamwork reservation).

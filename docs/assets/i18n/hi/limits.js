@@ -188,6 +188,18 @@
     'Arrowheads on a circle': 'वृत्त पर तीर के सिरे',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'तीर के सिरों के साथ <a href="../archicad-addon/#CreateArcs">CreateArcs</a> से एक चाप, या एक पॉलीलाइन बनाएँ: वृत्त के कोई सिरे नहीं होते। <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> उस वृत्त के लिए त्रुटि देता है जिसके <code>startArrow</code>, <code>endArrow</code> या <code>linkedArrowAttributes</code> Archicad ने नहीं रखे, और वृत्त को पहले जैसा कर देता है।',
+    'Set the text layer, the default text, the leader line points or the 3D placement of a dimension, or its measured value':
+        'किसी आयाम की टेक्स्ट लेयर, डिफ़ॉल्ट टेक्स्ट, लीडर लाइन के बिंदु या 3D स्थिति, या उसका मापा गया मान सेट करना',
+    'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
+        'आयाम का टेक्स्ट आयाम की लेयर पर होता है: आयाम को दूसरी लेयर पर ले जाएँ (SetDetailsOfElements का layerIndex)। किसी विटनेस पॉइंट का अपना टेक्स्ट आयाम कमांड से लिखें, और लीडर लाइन वहाँ जहाँ Archicad में होती है (रेखीय और कोण आयाम)। <a href="../archicad-addon/#SetElementFields">SetElementFields</a> इन सभी फ़ील्ड का नाम लेकर त्रुटि देता है, और आयाम पहले जैसा रहता है।',
+    'Set the original size, the colour depth or the MIME type of a picture':
+        'किसी चित्र का मूल आकार, रंग गहराई या MIME प्रकार सेट करना',
+    'Archicad takes them from the image: place another image with <a href="../archicad-addon/#CreatePictures">CreatePictures</a> or <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the picture reads back as it was.':
+        'Archicad इन्हें छवि से लेता है: <a href="../archicad-addon/#CreatePictures">CreatePictures</a> या <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a> से दूसरी छवि रखें। <a href="../archicad-addon/#SetElementFields">SetElementFields</a> हर एक का नाम लेकर त्रुटि देता है, और चित्र पहले जैसा रहता है।',
+    'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
+        'किसी कैमरे की उसके पथ में बेज़ियर दिशा सेट करना, या उसे पथ का सक्रिय कैमरा बनाना',
+    'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
+        'Archicad बेज़ियर दिशा पथ के कैमरों से गणना करता है: <a href="../archicad-addon/#CreateCameras">CreateCameras</a> से कैमरे रखें, और <a href="../archicad-addon/#GetCameras">GetCameras</a> उसे पढ़ता है। <a href="../archicad-addon/#SetElementFields">SetElementFields</a> इन सभी फ़ील्ड का नाम लेकर त्रुटि देता है, और कैमरा पहले जैसा रहता है।',
 
     // Design options
     'Design options': 'Design options',
@@ -326,6 +338,10 @@
         'master layout पर रखी drawing का Drawing Manager status पढ़ना',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'इसे Archicad के Drawing Manager में देखें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> drawing का source और path फिर भी पढ़ता है, और उसका <code>status</code> छोड़ देता है।',
+    'Set the bounds, offset, page offset, original scale, sort index, stored-in-project or multi-page flag of a placed Drawing':
+        'रखी गई ड्रॉइंग की सीमा, ऑफ़सेट, पेज ऑफ़सेट, मूल स्केल, सॉर्ट इंडेक्स, प्रोजेक्ट में संग्रहीत या बहु-पृष्ठ फ़्लैग सेट करना',
+    'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
+        'Archicad इन्हें ड्रॉइंग के स्रोत और स्थान से गणना करता है: स्थिति, कोण, अनुपात और क्लिप पॉलीगॉन <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> से सेट करें। <a href="../archicad-addon/#SetElementFields">SetElementFields</a> हर एक का नाम लेकर त्रुटि देता है, और ड्रॉइंग पहले जैसी रहती है।',
 
     // Library parts and GDL
     'Library parts and GDL': 'Library parts और GDL',

@@ -4380,7 +4380,14 @@ GS::Optional<GS::ObjectState> CreatePicturesCommand::SetTypeSpecificParameters (
     parameters.Get ("mirrored", picture.mirrored);
     picture.transparent = false;
     parameters.Get ("transparent", picture.transparent);
-    GS::ucscpy (picture.pictName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
+    // The name, cut to what pictName holds and ended with 0 (the Figure's name, which ModifyPictures
+    // keeps or changes through this function too).
+    const USize nameLength = GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1);
+    const auto nameChars = name.ToUStr (0, nameLength);
+    for (USize i = 0; i < nameLength; ++i) {
+        picture.pictName[i] = nameChars.Get ()[i];
+    }
+    picture.pictName[nameLength] = 0;
 
     if (memo.pictHdl != nullptr) {
         BMKillHandle ((GSHandle*) &memo.pictHdl);
@@ -6710,7 +6717,14 @@ GS::ObjectState ModifyPicturesCommand::Execute (const GS::ObjectState& parameter
             GS::UniString name;
             if (item.Get ("name", name)) {
                 anyChange = anyChange || name != GS::UniString (picture.pictName);
-                GS::ucscpy (picture.pictName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
+                // The name, cut to what pictName holds and ended with 0 (the Figure's name, which ModifyPictures
+    // keeps or changes through this function too).
+    const USize nameLength = GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1);
+    const auto nameChars = name.ToUStr (0, nameLength);
+    for (USize i = 0; i < nameLength; ++i) {
+        picture.pictName[i] = nameChars.Get ()[i];
+    }
+    picture.pictName[nameLength] = 0;
             }
 
             if (!anyChange) {

@@ -191,6 +191,18 @@
     'Arrowheads on a circle': 'Des pointes de flèche sur un cercle',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Dessinez un arc avec <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, ou une polyligne, avec les pointes de flèche : un cercle n\'a pas d\'extrémités. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> répond par une erreur pour un cercle dont Archicad n\'a pas gardé <code>startArrow</code>, <code>endArrow</code> ou <code>linkedArrowAttributes</code>, et remet le cercle comme il était.',
+    'Set the text layer, the default text, the leader line points or the 3D placement of a dimension, or its measured value':
+        'Définir le calque du texte, le texte par défaut, les points de la ligne de rappel ou la position 3D d\'une cote, ou sa valeur mesurée',
+    'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
+        'Le texte d\'une cote est sur le calque de la cote : déplacez la cote sur un autre calque (layerIndex de <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>). Écrivez le texte propre d\'un point de cote avec les commandes de cotation, et une ligne de rappel là où Archicad en a une (cotes linéaires et angulaires). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> répond par une erreur qui nomme chacun de ces champs, et la cote reste comme elle était.',
+    'Set the original size, the colour depth or the MIME type of a picture':
+        'Définir la taille d\'origine, la profondeur de couleur ou le type MIME d\'une image',
+    'Archicad takes them from the image: place another image with <a href="../archicad-addon/#CreatePictures">CreatePictures</a> or <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the picture reads back as it was.':
+        'Archicad les prend de l\'image : placez une autre image avec <a href="../archicad-addon/#CreatePictures">CreatePictures</a> ou <a href="../archicad-addon/#ModifyPictures">ModifyPictures</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> répond par une erreur qui nomme chacun d\'eux, et l\'image reste comme elle était.',
+    'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
+        'Définir la direction de Bézier d\'une caméra dans son parcours, ou en faire la caméra active du parcours',
+    'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
+        'Archicad calcule la direction de Bézier à partir des caméras du parcours : placez les caméras avec <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, et <a href="../archicad-addon/#GetCameras">GetCameras</a> la lit. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> répond par une erreur qui nomme chacun de ces champs, et la caméra reste comme elle était.',
 
     // Design options
     'Design options': 'Options de conception',
@@ -330,6 +342,10 @@
         'Lire le statut dans le Drawing Manager d’un dessin placé sur une mise en page modèle',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Vérifiez-le dans le Drawing Manager d’Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lit toujours la source et le chemin du dessin, et omet son <code>status</code>.',
+    'Set the bounds, offset, page offset, original scale, sort index, stored-in-project or multi-page flag of a placed Drawing':
+        'Définir les limites, le décalage, le décalage de page, l\'échelle d\'origine, l\'index de tri, l\'indicateur stocké dans le projet ou multipage d\'un dessin placé',
+    'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
+        'Archicad les calcule à partir de la source et du placement du dessin : définissez la position, l\'angle, le rapport et le polygone de découpe avec <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> répond par une erreur qui nomme chacun d\'eux, et le dessin reste comme il était.',
 
     // Library parts and GDL
     'Library parts and GDL': 'Objets de bibliothèque et GDL',
