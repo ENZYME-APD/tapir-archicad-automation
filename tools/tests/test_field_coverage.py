@@ -510,11 +510,17 @@ class FieldCoverageTest (unittest.TestCase):
         status = self.run_on ('void F (API_Element& e) { e.wall.thickness = 1; }', rules)
         self.assertEqual (status[('API_WallType', 'contPen')], fc.REFUSED)
         self.assertEqual (rules[0]['matched'], 1)
-        # A key still wins over a refusal rule, which is then left unmatched.
+        # A refusal rule wins over a key that writes the field only to fail the item, as Archicad keeps nothing.
         rules[0]['matched'] = 0
         status = self.run_on ('void F (API_Element& e) { e.wall.contPen = 1; }', rules)
-        self.assertEqual (status[('API_WallType', 'contPen')], 'key, written')
-        self.assertEqual (rules[0]['matched'], 0)
+        self.assertEqual (status[('API_WallType', 'contPen')], fc.REFUSED)
+        self.assertEqual (rules[0]['matched'], 1)
+
+    def test_a_key_wins_over_a_not_needed_rule_but_a_read_key_does_not (self):
+        rules = self.rules (('API_WallType', ['thickness'], 'r'))
+        status = self.run_on ('void F (const API_Element& e) { double t = e.wall.thickness; }', rules)
+        self.assertEqual (status[('API_WallType', 'thickness')], 'not needed')
+        self.assertEqual (rules[0]['matched'], 1)
 
     def test_a_refusal_without_its_evidence_is_an_error (self):
         for changes, repo in (({'limits': 'a row the page does not have'}, {}), ({'limits': '#no-such-anchor'}, {}),
