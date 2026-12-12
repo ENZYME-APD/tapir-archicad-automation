@@ -67,6 +67,34 @@
                 "row": "flight: uniform stringers kept true"
             },
             "note": "Archicad 30 INT, checked in Archicad: SetElementFields of uniformLeftRightSideSupports[0] and [1] false on a stair with uniform stringers, and [0] true after Archicad turned it off, both refused and read back unchanged; ModifyStairs with its own mask bytes the same. stair_uniform_stringers_not_kept.json asserts both."
+        },
+        {
+            "struct": "API_StairType",
+            "paths": [
+                "monolithStructureSymbolData.connectionLinePen"
+            ],
+            "reason": "Archicad draws the connection line of a monolithic structure symbol with the connection detail line pen: a connectionLinePen of its own reads back that pen",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface or uniform drainings of a monolithic structure",
+            "check": {
+                "file": "stair_structure_symbols_every_item.json",
+                "row": "connectionLinePen: the error names the field and its value"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: ModifyStairs (own mask bytes) and SetElementFields of monolithStructureSymbolData[0][0].connectionLinePen alone read back the connectionDetailLinePen; giving connectionDetailLinePen changed both. CreateStairs kept none of its own either (read back the detail pen in all four items)."
+        },
+        {
+            "struct": "API_StairType",
+            "paths": [
+                "structure.data.monolith.sideFill",
+                "structure.data.monolith.surfaceMaterial",
+                "structure.data.monolith.uniformDrainings"
+            ],
+            "reason": "Archicad keeps no side fill, surface or uniform drainings of a monolithic structure's own: each reads back its old value",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface or uniform drainings of a monolithic structure",
+            "check": {
+                "file": "stair_monolith_every_field.json",
+                "row": "the error says: sideFillId is another fill"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: ModifyStairs with each alone (own mask bytes) and SetElementFields of structure[0][2].data.monolith.sideFill, surfaceMaterial and uniformDrainings (true, also with both drainings enabled and equal) read back the old value (surfaceMaterial stays unset). The side structures' monolith data is the inactive variant: a side structure stays Side (stair_monolith_every_field.json)."
         }
     ]
 }
