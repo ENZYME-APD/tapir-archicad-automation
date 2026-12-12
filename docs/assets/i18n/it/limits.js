@@ -73,6 +73,9 @@
     'Change the height of a slanted curtain wall': 'Cambiare l’altezza di una facciata continua inclinata',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         'Createla di nuovo con <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, con il suo <code>angle</code> e la nuova <code>height</code>.',
+    'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory': 'Cambiare la superficie dei telai d’angolo di una facciata continua, o ribaltarne il giunto e l’accessorio predefiniti',
+    'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Cambiateli nelle impostazioni della facciata continua in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge.',
     'Move the lines or the arc of an angle dimension': 'Spostare le linee o l’arco di una quota angolare',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Eliminatela e createla di nuovo con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',

@@ -287,6 +287,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Change the surface of a curtain wall&rsquo;s corner frames, or flip its default junction and accessory</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Change them in the curtain wall&rsquo;s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_CWFrameType::material</code> of the curtain wall&rsquo;s <code>cornerFrameData</code> and <code>flipped</code> of its <code>junctionData</code> and <code>accessoryData</code> (<code>APIdefs_Elements.h</code>) are not kept: on Archicad 30 neither <code>ACAPI_Element_Change</code> with the field&rsquo;s mask or with every mask bit nor <code>ACAPI_Element_ChangeParameters</code> with either mask changed them, read back from the stored curtain wall (the surface also with <code>useOwnMaterial</code> true), while the same write of <code>boundaryFrameData.material</code> is kept (<code>boundaryFrame.surfaceId</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>). Archicad 26 and 28 did not keep the corner frames&rsquo; surface either (#3677), nor Archicad 27 the flip (#3682).</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3772">#3772</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Move the lines or the arc of an angle dimension</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.</td>
