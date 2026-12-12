@@ -21,14 +21,33 @@ const GS::UniString& GetMenuText (const DG::CommandDescriptor& descriptor)
 #endif
 }
 
-// A menu item that opens a dialog ends its text with an ellipsis, on Windows and on macOS. Some add-ons put a
-// space after it ("New PARAM-O Object\u2026 ").
-bool OpensDialog (const GS::UniString& menuText)
+// A menu item that opens a dialog mostly ends its text with an ellipsis, on Windows and on macOS. Some add-ons put
+// a space after it ("New PARAM-O Object\u2026 ").
+bool EndsWithEllipsis (const GS::UniString& menuText)
 {
     static const GS::UniString ellipsis ("\xE2\x80\xA6", CC_UTF8);
     GS::UniString text = menuText;
     text.TrimRight ();
     return text.EndsWith (GS::UniString ("...")) || text.EndsWith (ellipsis);
+}
+
+// Archicad's own menu commands that open a modal dialog although their text has no ellipsis, in Archicad's menus
+// too. The command table has no flag for a dialog, so these are the ones found by running them (Archicad 29.2 and
+// 30.1, macOS). Edit > Element Settings > Tool Settings is "<Tool> Default Settings" or "<Tool> Selection
+// Settings" while a tool or a selection is current.
+bool OpensDialogWithoutEllipsis (const DG::Command& command)
+{
+    enum : ULong { ToolSettings = 797, ProjectPreviewInBIMx = 2828 };
+    if (command.GetDeveloperId () != 0 || command.GetProductId () != 0) {
+        return false;
+    }
+    const ULong commandId = command.GetCommandId ();
+    return commandId == ToolSettings || commandId == ProjectPreviewInBIMx;
+}
+
+bool OpensDialog (const DG::CommandDescriptor& descriptor)
+{
+    return EndsWithEllipsis (GetMenuText (descriptor)) || OpensDialogWithoutEllipsis (descriptor.GetCommand ());
 }
 
 // Archicad's own File menu commands that ask whether to save the project's changes, or open the Save dialog for an
@@ -142,7 +161,7 @@ GS::Optional<GS::UniString> GetAppCommandsCommand::GetRawResponseSchema () const
                         },
                         "opensDialog": {
                             "type": "boolean",
-                            "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
+                            "description": "The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected) and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
                         }
                     },
                     "additionalProperties": false,
@@ -204,7 +223,7 @@ GS::ObjectState GetAppCommandsCommand::Execute (const GS::ObjectState& parameter
         appCommand.Add ("category", descriptor->GetCategory ());
         appCommand.Add ("isEnabled", descriptor->IsEnabled ());
         appCommand.Add ("isChecked", descriptor->IsChecked ());
-        appCommand.Add ("opensDialog", OpensDialog (text));
+        appCommand.Add ("opensDialog", OpensDialog (*descriptor));
         appCommands (appCommand);
     }
     return response;
@@ -268,7 +287,7 @@ GS::ObjectState ExecuteAppCommandCommand::Execute (const GS::ObjectState& parame
     if (parameters.Get ("text", expectedText) && expectedText != text) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "The command's menu text is '" + text + "' now, not '" + expectedText + "'.");
     }
-    if (OpensDialog (text)) {
+    if (OpensDialog (**descriptor)) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' opens a dialog, which would stop Archicad answering until someone closes it.");
     }
     if (ClosesProjectTab (command)) {
