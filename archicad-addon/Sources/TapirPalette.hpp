@@ -363,6 +363,8 @@ private:
     void RunListedScript (const IO::Location& fileLocation);
     // The Script Manager's Stop: stops the script with the processes it started, as the bar's Run button does while it runs.
     void StopScript (const IO::Location& fileLocation);
+    GS::UniString GetDropdownLabel (const PopUpItemData& popUpData) const;   // the short name in the dropdown
+    GS::UniString ShortcutSuffix (const PopUpItemData& popUpData) const;     // "   [Shortcut N]" or empty
     GS::UniString GetScriptLabel (const PopUpItemData& popUpData) const;   // the label with the "[Shortcut N]" suffix
     bool IsPopUpContainsFile (const IO::Location& fileLocation) const;
     void SaveScriptsToPreferences ();   // also writes the selection to palette.json

@@ -1067,6 +1067,8 @@ bool TapirPalette::IsHiddenInDropdown (const PopUpItemData& popUpItemData) const
 }
 
 // The dropdown's sections: each list followed by its separator when shown, then "Reload scripts...".
+static bool IsBuiltInScriptsRepository (const Config::Repository& repo);
+
 TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown) const
 {
     // The scripts of the list that are shown in the section: the favourites only in their own section, and in the
@@ -1112,8 +1114,25 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     appendSection (getSectionScripts (addedScripts, false), hasAddedScript, false);
     appendSection (getSectionScripts (customScripts, false), hasCustomScript, true);
     const ScriptList listed = getSectionScripts (listedScripts, false);
+    // The dropdown lists the user's own scripts first, then Tapir's built-in ones under their heading.
+    ScriptList builtIn;
     for (const GS::Ref<PopUpItemData>& popUpItemData : listed) {
+        if (forDropdown && popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
+            builtIn.Push (popUpItemData);
+            continue;
+        }
         items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
+    }
+    if (!builtIn.IsEmpty ()) {
+        if (!items.IsEmpty () && items.GetLast ().kind != VisibleItem::Kind::Separator) {
+            items.Push (VisibleItem (VisibleItem::Kind::Separator));
+        }
+        VisibleItem heading (VisibleItem::Kind::Heading);
+        heading.headingText = PaletteText (ID_PALETTE_STRINGS_TAPIR_SCRIPTS);
+        items.Push (heading);
+        for (const GS::Ref<PopUpItemData>& popUpItemData : builtIn) {
+            items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
+        }
     }
     // The marketplace scripts last, after a separator and their "Marketplace" heading (#2408), so the items before
     // them keep the numbers older Tapir versions saved. The section is left out while it shows no script.
@@ -1164,6 +1183,45 @@ GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetSelectedScript () const
     return GetScriptOfPopUpItem (static_cast<short> (scriptSelectionPopUp.GetSelectedItem ()));
 }
 
+// The script's name in the dropdown: its file name without the extension ("BatchPublisher"), or a marketplace
+// script's name. Where two listed scripts would show the same name, both show their file name and where they come
+// from, as the Script Shortcuts dialog does. The pop-up's tooltip names the folder.
+GS::UniString TapirPalette::GetDropdownLabel (const PopUpItemData& popUpData) const
+{
+    const auto shortName = [] (const PopUpItemData& data) {
+        if (!data.marketplaceSlug.IsEmpty ()) {
+            return data.baseDisplayText;
+        }
+        IO::Name name;
+        data.fileLocation.GetLastLocalName (&name);
+        GS::UniString text = name.ToString ();
+        const UIndex dot = text.FindLast ('.');
+        if (dot != MaxUIndex && dot > 0) {
+            text = text.GetPrefix (dot);
+        }
+        return text;
+    };
+    const GS::UniString name = shortName (popUpData);
+    bool collides = false;
+    for (const VisibleItem& item : visibleItems) {
+        if (item.kind == VisibleItem::Kind::Script && item.script->fileLocation != popUpData.fileLocation && shortName (*item.script) == name) {
+            collides = true;
+            break;
+        }
+    }
+    return (collides ? popUpData.baseDisplayText : name) + ShortcutSuffix (popUpData);
+}
+
+GS::UniString TapirPalette::ShortcutSuffix (const PopUpItemData& popUpData) const
+{
+    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
+        if (!scriptShortcutSlots[slot].IsEmpty () && scriptShortcutSlots[slot] == popUpData.fileLocation) {
+            return "   " + GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_SUFFIX), (int) (slot + 1));
+        }
+    }
+    return GS::EmptyUniString;
+}
+
 GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) const
 {
     GS::UniString label = popUpData.baseDisplayText;
@@ -1184,7 +1242,7 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
         switch (visibleItem.kind) {
             case VisibleItem::Kind::Script:
                 scriptSelectionPopUp.AppendItem ();
-                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), GetScriptLabel (*visibleItem.script));
+                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), GetDropdownLabel (*visibleItem.script));
                 break;
             case VisibleItem::Kind::Reload:
                 scriptSelectionPopUp.AppendItem ();
@@ -1252,9 +1310,9 @@ void TapirPalette::RefreshRunningMarks ()
         if (visibleItem.kind != VisibleItem::Kind::Script) {
             continue;
         }
-        GS::UniString label = GetScriptLabel (*visibleItem.script);
+        GS::UniString label = GetDropdownLabel (*visibleItem.script);
         if (IsScriptRunning (visibleItem.script->fileLocation)) {
-            label += "  (running)";
+            label += "  " + PaletteText (ID_PALETTE_STRINGS_RUNNING_SUFFIX);
         }
         scriptSelectionPopUp.SetItemText (DG::PopUp::TopItem + i, label);
     }
@@ -1652,6 +1710,10 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
         return;
     }
 
+    if (toolTipText != nullptr && ev.GetSource () == &progressStopItem) {
+        *toolTipText = PaletteText (ID_PALETTE_STRINGS_STOP_TOOLTIP);
+        return;
+    }
     if (toolTipText != nullptr && ev.GetSource () == &progressTextItem) {
         *toolTipText = ProgressToolTip ();   // the command that runs
         return;
@@ -1688,8 +1750,15 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
             text += "\n\n" + pendingUpdateText;
         }
         *toolTipText = text;
-    } else if (!description.IsEmpty ()) {
-        *toolTipText = description;
+    } else if (popUpItemData != nullptr) {
+        // The script's description, and where it is: the names in the pop-up leave out the file's folder.
+        IO::Location folder = popUpItemData->fileLocation;
+        folder.DeleteLastLocalName ();
+        GS::UniString text = description;
+        if (!text.IsEmpty ()) {
+            text += "\n\n";
+        }
+        *toolTipText = text + folder.ToDisplayText ();
     }
 }
 

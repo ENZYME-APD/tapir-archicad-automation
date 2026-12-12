@@ -164,6 +164,10 @@
 #define ID_PALETTE_STRINGS_EXECUTE_UNEXPECTED    34
 #define ID_PALETTE_STRINGS_SHORTCUT_NO_KEY       35
 #define ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT      36
+#define ID_PALETTE_STRINGS_STOP_TOOLTIP          37
+#define ID_PALETTE_STRINGS_ESC_TO_STOP           38
+#define ID_PALETTE_STRINGS_TAPIR_SCRIPTS         39
+#define ID_PALETTE_STRINGS_RUNNING_SUFFIX        40
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111

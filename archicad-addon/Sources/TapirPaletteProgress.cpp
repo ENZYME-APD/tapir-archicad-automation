@@ -1,13 +1,14 @@
-// The Tapir Palette's spinner (#2193): shows whenever Archicad works through Tapir. The text over the script pop-up
-// says what runs and has a spinning ring at its right end; a red Stop button takes the Run button's place while what
+// The Tapir Palette's spinner (#2193): shows whenever Archicad works through Tapir. In place of the script pop-up, in
+// a frame like the pop-up's at rest, a text says what runs, with a spinning ring where the arrow was; a red Stop button takes the Run button's place while what
 // runs can be stopped. Nothing else moves. While a command keeps Archicad's main thread, the command's
 // CommandProgress::Step repaints the palette at once (DG::UserItem::Redraw with displayImmediately); between commands
 // a timer turns the ring, and ends the spinner a moment after the last command.
 
 #include "TapirPalette.hpp"
 #include "DGNativeContexts.hpp"
-#include "Font.hpp"
-#include "IParagraph.hpp"
+#include "DGUtility.hpp"
+#include "ResourceIds.hpp"
+#include "RS.hpp"
 #ifdef ServerMainVers_2900
 #include "AppearanceManager/DGAppearanceManager.hpp"
 #include "AppearanceManager/DGColorCatalog.hpp"
@@ -30,13 +31,14 @@ struct Rgb {
 };
 
 // Colours of Archicad's dark mode table (the DevKit's SVG_ColorChange_Darkmode.json), light and dark, as for the
-// palette's icons: the track #BFBFBF / #404040, the arc the accent green #06A647 / #0CCA59, the Stop button
-// #FF4114 and, once clicked, #A2A7AA in both.
+// palette's icons. The ring is the arc alone, the accent green #06A647 / #0CCA59: a grey track was too faint to see
+// (1.8:1), and the arc has 3.2:1 / 4.6:1 to the frame's fill. The Stop button is #FF4114 on the light bar (3.1:1) and
+// the orange #FD8014 on the dark one, where the red had 2.9:1; once clicked, #727677 / #B1B1B5.
 struct ThemeColors {
-    Rgb track, arc, stop, stopped;
+    Rgb arc, stop, stopped;
 };
-constexpr ThemeColors LightColors { { 0xBF, 0xBF, 0xBF }, { 0x06, 0xA6, 0x47 }, { 0xFF, 0x41, 0x14 }, { 0xA2, 0xA7, 0xAA } };
-constexpr ThemeColors DarkColors { { 0x40, 0x40, 0x40 }, { 0x0C, 0xCA, 0x59 }, { 0xFF, 0x41, 0x14 }, { 0xA2, 0xA7, 0xAA } };
+constexpr ThemeColors LightColors { { 0x06, 0xA6, 0x47 }, { 0xFF, 0x41, 0x14 }, { 0x72, 0x76, 0x77 } };
+constexpr ThemeColors DarkColors { { 0x0C, 0xCA, 0x59 }, { 0xFD, 0x80, 0x14 }, { 0xB1, 0xB1, 0xB5 } };
 
 const ThemeColors& Colors ()
 {
@@ -47,14 +49,37 @@ const ThemeColors& Colors ()
 #endif
 }
 
-// The colour of Archicad's labels, which follows its dark mode.
-Rgb LabelTextColor ()
+// The script pop-up's frame at rest, as Archicad draws it (measured on its screen): a 1 px border with corners of
+// one pixel cut, one pixel inside the control, the bottom edge darker. Light: fill #FDFDFD, border #D0D0D0,
+// bottom #BABABA. Dark: their counterparts in the dark mode table (#FAFAFA, #D0D0D0 and #BFBFBF become #424242,
+// #4B4B4B and #404040).
+struct FrameColors {
+    Rgb fill, border, bottom;
+};
+constexpr FrameColors LightFrame { { 0xFD, 0xFD, 0xFD }, { 0xD0, 0xD0, 0xD0 }, { 0xBA, 0xBA, 0xBA } };
+constexpr FrameColors DarkFrame { { 0x42, 0x42, 0x42 }, { 0x4B, 0x4B, 0x4B }, { 0x40, 0x40, 0x40 } };
+
+const FrameColors& Frame ()
 {
 #ifdef ServerMainVers_2900
-    const Gfx::Color color = DG::ColorCatalog::GetColor (DG::ColorId::ControlTextColor);
-    return { color.GetRed (), color.GetGreen (), color.GetBlue () };
+    return DG::IsDarkMode () ? DarkFrame : LightFrame;
 #else
-    return { 0, 0, 0 };
+    return LightFrame;
+#endif
+}
+
+GS::UniString PaletteString (Int32 index)
+{
+    return RSGetIndString (ID_PALETTE_STRINGS, index, ACAPI_GetOwnResModule ());
+}
+
+// The colour of Archicad's labels, which follows its dark mode.
+Gfx::Color LabelTextColor ()
+{
+#ifdef ServerMainVers_2900
+    return DG::ColorCatalog::GetColor (DG::ColorId::ControlTextColor);
+#else
+    return Gfx::Color (0, 0, 0);
 #endif
 }
 
@@ -105,8 +130,10 @@ GS::UniString CommandPhrase (const GS::UniString& commandName)
 
 constexpr double Pi = 3.14159265358979323846;
 constexpr double TurnsPerSecond = 1.0;
-constexpr float  RingRadius = 6.5f;
-constexpr float  RingRight = 12.0f;            // from the ring's centre to the text item's right edge
+constexpr float  RingRadius = 6.0f;
+constexpr float  RingRight = 13.0f;            // from the ring's centre to the text item's right edge, where the arrow was
+constexpr short  TextFont = DG_IS_LARGE | DG_IS_PLAIN;   // the pop-up's
+constexpr short  TextLeft = 6;                 // where the pop-up's text starts
 
 // The ring turns this often between commands, and Step repaints at most this often (CommandProgress).
 constexpr std::chrono::milliseconds TickInterval (33);
@@ -126,17 +153,6 @@ void DrawArc (NewDisplay::NativeContext& context, float cx, float cy, float radi
             context.LineTo (x, y);
         }
     }
-}
-
-TE::Font PaletteFont (double size, Int32 style)
-{
-    TE::Font font;
-#if defined (WINDOWS)
-    font.Set (size, style, "Segoe UI");
-#else
-    font.Set (size, style, "Helvetica Neue");
-#endif
-    return font;
 }
 
 #if defined (WINDOWS)
@@ -172,27 +188,55 @@ protected:
         if (ev.GetSource () != &palette.progressTextItem) {
             return;
         }
-        const float width = palette.progressTextItem.GetClientWidth ();
-        const float height = palette.progressTextItem.GetClientHeight ();
-        const Rgb textColor = LabelTextColor ();
-        context.SetForeColor (textColor.r, textColor.g, textColor.b);
-        context.DrawUIText (palette.ProgressText (), PaletteFont (11.0, TE::IFont::normal), TE::IParagraph::JustLeft,
-            6.0, 0.0, width - 2.0f * RingRight - 2.0f, height, true);
+        const short width = palette.progressTextItem.GetClientWidth ();
+        const short height = palette.progressTextItem.GetClientHeight ();
+        // The pop-up's frame as at rest, so the row keeps its shape: only what is inside changes.
+        // Pixel by pixel as the pop-up: its border one pixel inside the control, the corners cut by a pixel.
+        const FrameColors& frame = Frame ();
+        const auto fill = [&] (float left, float top, float right, float bottom, const Rgb& color) {
+            context.FillRect (left, top, right, bottom, color.r, color.g, color.b);
+        };
+        const float r = width - 2.0f;    // the right border's column
+        const float b = height - 2.0f;   // the bottom border's row
+        fill (2.0f, 2.0f, r, b, frame.fill);
+        fill (3.0f, 1.0f, r - 1.0f, 2.0f, frame.border);         // top
+        fill (1.0f, 3.0f, 2.0f, b - 1.0f, frame.border);         // left
+        fill (r, 3.0f, r + 1.0f, b - 1.0f, frame.border);        // right
+        fill (3.0f, b, r - 1.0f, b + 1.0f, frame.bottom);        // bottom, darker
+        fill (2.0f, 2.0f, 3.0f, 3.0f, frame.border);             // the corners
+        fill (r - 1.0f, 2.0f, r, 3.0f, frame.border);
+        fill (2.0f, b - 1.0f, 3.0f, b, frame.border);
+        fill (r - 1.0f, b - 1.0f, r, b, frame.border);
 
-        // The ring, where the pop-up's arrow is. Its angle comes from the time, so it turns at one speed however
-        // often it is repainted.
+        // What runs, and how to stop it when it can be stopped and the words fit; else the Stop button's tooltip
+        // says it.
+        const DG::Rect textRect (TextLeft, 1, width - static_cast<short> (2.0f * RingRight), height - 1);
+        GS::UniString text = palette.ProgressText ();
+        if (palette.progress.stopDisplayed && !palette.ProgressStopped ()) {
+            GS::UniString withHint = text + " ";
+            withHint.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x00B7)));   // the middle dot
+            withHint += " " + PaletteString (ID_PALETTE_STRINGS_ESC_TO_STOP);
+            const double scale = palette.progressTextItem.GetResolutionFactor ();
+            const DG::Rect needed = DG::Utils::GetTextDimensions (withHint, TextFont, 10000, height, scale, false);
+            if (needed.GetWidth () <= textRect.GetWidth ()) {
+                text = withHint;
+            }
+        }
+        const Gfx::Color textColor = LabelTextColor ();
+        DG::Utils::DrawText (context, textRect, text, TextFont, DG_IS_LEFT, true, &textColor);
+
+        // The ring, where the pop-up's arrow was: an arc alone. Its angle comes from the time, so it turns at one
+        // speed however often it is repainted.
         const float cx = width - RingRight;
         const float cy = height / 2.0f;
         const double seconds = std::chrono::duration<double> (std::chrono::steady_clock::now () - progress.spinStart).count ();
         const double turn = std::fmod (seconds * TurnsPerSecond, 1.0);
-        context.SetLineCap (NewDisplay::LCT_Round);
-        context.SetLineWidth (2.0f);
         const ThemeColors& colors = Colors ();
-        context.SetForeColor (colors.track.r, colors.track.g, colors.track.b);
-        DrawArc (context, cx, cy, RingRadius, 0.0, 1.0);
         const Rgb arcColor = palette.ProgressStopped () ? colors.stop : colors.arc;
+        context.SetLineCap (NewDisplay::LCT_Round);
+        context.SetLineWidth (2.2f);
         context.SetForeColor (arcColor.r, arcColor.g, arcColor.b);
-        DrawArc (context, cx, cy, RingRadius, turn, 0.3);
+        DrawArc (context, cx, cy, RingRadius, turn, 0.7);
     }
 
     // A click on the Stop button while no command that can be stopped runs: it asks the script to stop (the next

@@ -119,6 +119,10 @@
 /* [ 34] */ "Unexpected issue while executing %T"
 /* [ 35] */ "no key yet"
 /* [ 36] */ "Run Script Shortcut %d: %T"
+/* [ 37] */ "Stop (Esc)"
+/* [ 38] */ "Esc to stop"
+/* [ 39] */ "Tapir scripts"
+/* [ 40] */ "(running)"
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
