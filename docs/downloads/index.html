@@ -121,6 +121,15 @@
 <pre><code>sudo TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29</code></pre>
                     </div>
                     <p data-i18n>Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.</p>
+                    <p data-i18n>Or let a script do it: <a href="office/tapir-office-update.ps1" download>tapir-office-update.ps1</a> for Windows and <a href="office/tapir-office-update.sh" download>tapir-office-update.sh</a> for macOS download the installer only when a new release is out, wait while Archicad is open and try a failed install again the next day, so they may run as often as you like. They download a copy of the installer of their own, so the installs they make are counted apart below.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run as administrator in PowerShell</span><span>Windows</span></div>
+<pre><code>powershell -ExecutionPolicy Bypass -File tapir-office-update.ps1 -Versions 28,29</code></pre>
+                    </div>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in Terminal</span><span>macOS</span></div>
+<pre><code>sudo bash tapir-office-update.sh --versions 28,29</code></pre>
+                    </div>
                     <p data-i18n>Every option, and how to let your deployment decide when users update, is in the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office">README</a>.</p>
                 </details>
             </div>
@@ -235,6 +244,11 @@
                             <div class="dl-row"><span class="dl-name" data-i18n>Tapir Installer</span><span class="dl-count"></span></div>
                             <div class="dl-bar" aria-hidden="true"><i></i></div>
                             <p data-i18n>From this page, the README and the Add-On's own update, which runs the same installer.</p>
+                        </li>
+                        <li data-group="office" hidden>
+                            <div class="dl-row"><span class="dl-name" data-i18n>Installers for office scripts</span><span class="dl-count"></span></div>
+                            <div class="dl-bar" aria-hidden="true"><i></i></div>
+                            <p data-i18n>Downloaded only by the office update scripts, once per computer and release: the installs they made.</p>
                         </li>
                         <li data-group="versioned" hidden>
                             <div class="dl-row"><span class="dl-name" data-i18n>Installers from the release page</span><span class="dl-count"></span></div>
