@@ -485,6 +485,13 @@ python test_examples.py
   fails on a placeholder icon or a missing icon resource. `grasshopper_coverage_issues.yml` (see CI)
   hands the commands without one to the issue bot.
 
+- **Pass-through output:** a component whose name says it changes elements (`Set…`, `Modify…`, `Move…`,
+  `Rotate…`, `Apply…`, … in `Component.ChangesElements`) and that takes `ElementGuids`, `Elements` or
+  `ElementGuid` but gives none back gets a last output of the same name, which hands those elements on
+  unchanged (`Component.AddPassThroughOutput`, filled in `AfterSolveInstance`), so such components chain and run
+  in order. `Component.Read` reads a definition's outputs by their saved names, so one saved before an output
+  was added opens without Grasshopper's "Output parameter chunk is missing" message.
+
 ### Naming from the Archicad GUI
 
 Every Grasshopper component uses the names a user sees in Archicad, not the API names.
