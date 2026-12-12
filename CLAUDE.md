@@ -895,7 +895,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   section, and starts a `fix` run on a failed build,
   a blocking review or a conflict with `main`, at most
   `BOT_PR_MAX_FIX_ROUNDS` (default 6) times, on at most `BOT_PR_SWEEP_BATCH`
-  (default 15) PRs per sweep. Then
+  (default 15) PRs per sweep. A failed `schema_compare` or `devkits` counts as a failed
+  build. A review counts as running while one it dispatched runs, or one that a push to
+  the bot's branch in this repository started, never one a comment started (anyone can
+  comment); a run cancelled before any step ran (replaced in its queue) is no failure. Then
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
