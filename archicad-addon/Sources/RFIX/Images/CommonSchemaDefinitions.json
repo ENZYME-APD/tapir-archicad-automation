@@ -7847,6 +7847,71 @@
             "FromTopLeftToBottomRight"
         ]
     },
+    "CurtainWallLibraryPart": {
+        "type": "object",
+        "description": "The library part of a curtain wall frame (API_CWFrameType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep.",
+        "properties": {
+            "hasLibraryPart": { "type": "boolean", "description": "True when it is a GDL object (hasSymbol)." },
+            "libraryPartGuid": { "$ref": "#/Guid", "description": "The object identifier of the library part (symbolID)." },
+            "libraryPartIndex": { "type": "integer", "minimum": 0, "description": "The index of the library part in the loaded libraries (libInd)." }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallFrameClassFields": {
+        "type": "object",
+        "description": "The class fields of a curtain wall frame (API_CWFrameType): of the curtain wall's corner or boundary frames, or of a placed frame. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.",
+        "properties": {
+            "className": { "type": "string", "minLength": 1, "maxLength": 255, "description": "The name of the frame's class (className)." },
+            "deleteFlag": { "type": "boolean", "description": "The flag that marks a class for deletion (deleteFlag)." },
+            "isDefaultSubElement": { "type": "boolean", "description": "Whether it is the default frame of the curtain wall (defaultSubElem)." },
+            "libraryPart": { "$ref": "#/CurtainWallLibraryPart" }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallMemberType": {
+        "type": "object",
+        "description": "The category of a curtain wall's default junction or accessory (API_CWJunctionType or API_CWAccessoryType). When written, it is read back, and the item fails naming it when Archicad does not keep it, putting the curtain wall back. Their library part is not written (see the limits page).",
+        "properties": {
+            "category": { "type": "string", "enum": ["System", "Custom"], "description": "System or custom (category), as junctionInfo and accessoryInfo read it." }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallSegmentSettings": {
+        "type": "object",
+        "description": "The settings of a curtain wall segment (API_CWSegmentType): of the curtain wall's default segment data or of a placed segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.",
+        "properties": {
+            "pen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The pen index of the segment (pen)." },
+            "category": { "$ref": "#/CurtainWallSegmentCategory" },
+            "gridAngle": { "type": "number", "description": "The angle of the rows to the columns of the grid (gridAngle)." },
+            "segmentType": { "type": "string", "enum": ["Line", "Arc"], "description": "Whether the segment is straight or an arc (segmentType)." }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallSegmentGeometry": {
+        "type": "object",
+        "description": "The geometry of a placed curtain wall segment (API_CWSegmentType), under the names GetDetailsOfElements reads it with on the segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the segment back.",
+        "properties": {
+            "begCoordinate": { "$ref": "#/Coordinate3D", "description": "The start of the segment (begC)." },
+            "endCoordinate": { "$ref": "#/Coordinate3D", "description": "The end of the segment (endC)." },
+            "gridOrigin": { "$ref": "#/Coordinate3D", "description": "The origin of the grid (gridOrigin)." },
+            "arcOrigin": { "$ref": "#/Coordinate3D", "description": "The origin of the arc (arcOrigin)." },
+            "extrusionVector": { "$ref": "#/Coordinate3D", "description": "The extrusion of the segment (extrusion)." },
+            "isNegativeArc": { "type": "boolean", "description": "Whether the arc is clockwise (negArc)." }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallFrameGeometry": {
+        "type": "object",
+        "description": "The geometry of a placed curtain wall frame (API_CWFrameType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the frame back.",
+        "properties": {
+            "begCoordinate": { "$ref": "#/Coordinate3D", "description": "The first point of the frame's reference line (begC)." },
+            "endCoordinate": { "$ref": "#/Coordinate3D", "description": "The second point of the frame's reference line (endC)." },
+            "orientationVector": { "$ref": "#/Coordinate3D", "description": "The orientation of the frame (orientation)." },
+            "begRel": { "$ref": "#/Coordinate2D", "description": "The first point relative to its cell (begRel)." },
+            "endRel": { "$ref": "#/Coordinate2D", "description": "The second point relative to its cell (endRel)." }
+        },
+        "additionalProperties": false
+    },
     "CurtainWallJunctionPlacement": {
         "type": "string",
         "description": "Where the junctions of a curtain wall are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand.",
@@ -22083,7 +22148,7 @@
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings",
-                "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings). Read only: Archicad fills homeStoryDifference from the home story, and newCreationMode is an instruction for creating an element; ModifyCurtainWalls moves a curtain wall to another story with floorIndex."
+                "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings), as ModifyCurtainWalls takes it: homeStoryDifference is kept, newCreationMode is refused (see the limits page)."
             },
             "junctionPlacement": {
                 "$ref": "#/CurtainWallJunctionPlacement",
@@ -22091,7 +22156,7 @@
             },
             "segmentDefaults": {
                 "type": "object",
-                "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. Read only.",
+                "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. ModifyCurtainWalls takes it in segmentDefaults: pen and gridAngle are kept, category and segmentType are refused (see the limits page).",
                 "properties": {
                     "pen": {
                         "type": "integer",
@@ -22409,10 +22474,15 @@
             },
             "pen": {
                 "type": "integer",
-                "description": "The pen index of the segment (API_CWSegmentType::pen). Read only."
+                "description": "The pen index of the segment (API_CWSegmentType::pen), as the settings of segment of ModifyCurtainWalls take it."
             },
             "category": {
                 "$ref": "#/CurtainWallSegmentCategory"
+            },
+            "segmentType": {
+                "type": "string",
+                "enum": ["Line", "Arc"],
+                "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid."
             },
             "contourCount": {
                 "type": "integer",
@@ -22554,6 +22624,10 @@
             "isHidden": {
                 "type": "boolean",
                 "description": "Indicates if the panel is hidden (deleted panels remain in the database)."
+            },
+            "isDefaultSubElement": {
+                "type": "boolean",
+                "description": "Whether it is the default panel of the curtain wall (API_CWPanelType::defaultSubElem)."
             },
             "isDegenerate": {
                 "type": "boolean",
@@ -22898,6 +22972,14 @@
             "settings": {
                 "$ref": "#/CurtainWallFrameSettings",
                 "description": "The settings of the frame (its API_CWFrameType) as ModifyCurtainWallFrames takes them in settings, under the names of the curtain wall's cornerFrame and boundaryFrame."
+            },
+            "geometry": {
+                "$ref": "#/CurtainWallFrameGeometry",
+                "description": "The geometry of the frame as ModifyCurtainWallFrames takes it in geometry."
+            },
+            "classFields": {
+                "$ref": "#/CurtainWallFrameClassFields",
+                "description": "The class fields of the frame as ModifyCurtainWallFrames takes them in classFields."
             }
         },
         "additionalProperties": false,

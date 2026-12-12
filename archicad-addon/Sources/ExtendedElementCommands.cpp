@@ -22547,6 +22547,41 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                             "$ref": "#/CurtainWallBoundaryFramePosition",
                             "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition, the boundaryFramePosition value GetDetailsOfElements returns). Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back."
                         },
+                        "linkToSettings": {
+                            "$ref": "#/LinkToSettings",
+                            "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings), the linkToSettings GetDetailsOfElements returns. homeStoryDifference moves the curtain wall to the story that many stories above the current one. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
+                        },
+                        "segmentDefaults": {
+                            "$ref": "#/CurtainWallSegmentSettings",
+                            "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the segmentDefaults GetDetailsOfElements returns. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
+                        },
+                        "cornerFrameClass": {
+                            "$ref": "#/CurtainWallFrameClassFields",
+                            "description": "The class fields of the corner frames (cornerFrameData), as cornerFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
+                        },
+                        "boundaryFrameClass": {
+                            "$ref": "#/CurtainWallFrameClassFields",
+                            "description": "The class fields of the boundary frames (boundaryFrameData), as boundaryFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
+                        },
+                        "junctionType": {
+                            "$ref": "#/CurtainWallMemberType",
+                            "description": "The category of the default junction (junctionData), as junctionInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
+                        },
+                        "accessoryType": {
+                            "$ref": "#/CurtainWallMemberType",
+                            "description": "The category of the default accessory (accessoryData), as accessoryInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
+                        },
+                        "segment": {
+                            "type": "object",
+                            "description": "A segment of the curtain wall to change, an element of its own: its settings and geometry as GetDetailsOfElements reads them on the segment. Written alone: an item with segment holds no other key but elementId. Read back; the item fails naming what Archicad did not keep and the segment is put back.",
+                            "properties": {
+                                "segmentId": { "$ref": "#/ElementId", "description": "The segment (from GetSubelementsOfHierarchicalElements, cWallSegments)." },
+                                "settings": { "$ref": "#/CurtainWallSegmentSettings" },
+                                "geometry": { "$ref": "#/CurtainWallSegmentGeometry" }
+                            },
+                            "additionalProperties": false,
+                            "required": ["segmentId"]
+                        },
                         "junctionPlacement": {
                             "$ref": "#/CurtainWallJunctionPlacement",
                             "description": "Where the junctions are placed (API_CurtainWallType::placementMethod, the junctionPlacement value GetDetailsOfElements returns): at every grid point, or by hand. Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back."
@@ -23184,6 +23219,409 @@ GS::UniString CheckCurtainWallFrameSettings (const GS::ObjectState& settings, co
     return notApplied;
 }
 
+// The fields of a curtain wall and of its parts that ModifyCurtainWalls, ModifyCurtainWallFrames and
+// ModifyCurtainWallPanels write on their own (linkToSettings, segmentDefaults, cornerFrameClass,
+// boundaryFrameClass, junctionType, accessoryType, segment, a frame's geometry and classFields, a
+// panel's centroid and flags), under the names GetDetailsOfElements reads them with. Each is written
+// with ChangeFieldsAndReadBack (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, then the
+// whole element), read back, and the element is put back when Archicad did not keep one.
+
+// Marks a member in a mask (the first byte of the member is the flag Archicad reads).
+template <typename MemberType>
+static void MarkCurtainWallMask (MemberType& maskMember)
+{
+    *reinterpret_cast<char*> (&maskMember) = -1;
+}
+
+static bool GetCurtainWallCoord3D (const GS::ObjectState& os, const char* key, API_Coord3D& coord)
+{
+    const GS::ObjectState* c = os.Get (key);
+    if (c == nullptr) {
+        return false;
+    }
+    coord = Get3DCoordinateFromObjectState (*c);
+    return true;
+}
+
+static bool GetCurtainWallCoord2D (const GS::ObjectState& os, const char* key, API_Coord& coord)
+{
+    const GS::ObjectState* c = os.Get (key);
+    if (c == nullptr) {
+        return false;
+    }
+    coord = Get2DCoordinateFromObjectState (*c);
+    return true;
+}
+
+static bool SameCurtainWallCoord3D (const API_Coord3D& a, const API_Coord3D& b)
+{
+    return std::fabs (a.x - b.x) <= 1e-6 && std::fabs (a.y - b.y) <= 1e-6 && std::fabs (a.z - b.z) <= 1e-6;
+}
+
+static bool SameCurtainWallCoord2D (const API_Coord& a, const API_Coord& b)
+{
+    return std::fabs (a.x - b.x) <= 1e-6 && std::fabs (a.y - b.y) <= 1e-6;
+}
+
+// The library part of a frame, junction or accessory (symbolID, hasSymbol, libInd), as the
+// libraryPartGuid, hasLibraryPart and libraryPartIndex GetDetailsOfElements reads.
+template <typename MemberType>
+static GS::Optional<GS::UniString> ApplyCurtainWallLibraryPart (const GS::ObjectState& parent, const char* key, MemberType& member, MemberType& maskMember, bool& given)
+{
+    const GS::ObjectState* libraryPart = parent.Get ("libraryPart");
+    if (libraryPart == nullptr) {
+        return {};
+    }
+    const GS::ObjectState& os = *libraryPart;
+    bool hasLibraryPart = false;
+    if (os.Get ("hasLibraryPart", hasLibraryPart)) {
+        member.hasSymbol = hasLibraryPart;
+        MarkCurtainWallMask (maskMember.hasSymbol);
+        given = true;
+    }
+    GS::UniString guid;
+    if (os.Get ("libraryPartGuid", guid)) {
+        member.symbolID = APIGuidFromString (guid.ToCStr ().Get ());
+        MarkCurtainWallMask (maskMember.symbolID);
+        given = true;
+    }
+    Int32 index = 0;
+    if (os.Get ("libraryPartIndex", index)) {
+        if (index < 0) {
+            return GS::UniString::Printf ("'%s.libraryPart.libraryPartIndex' must not be negative.", key);
+        }
+        member.libInd = index;
+        MarkCurtainWallMask (maskMember.libInd);
+        given = true;
+    }
+    return {};
+}
+
+template <typename MemberType>
+static void CheckCurtainWallLibraryPart (const GS::ObjectState& parent, const char* key, const MemberType& wanted, const MemberType& got, GS::UniString& differs)
+{
+    const GS::ObjectState* libraryPart = parent.Get ("libraryPart");
+    if (libraryPart == nullptr) {
+        return;
+    }
+    const GS::ObjectState& os = *libraryPart;
+    if (os.Contains ("hasLibraryPart") && wanted.hasSymbol != got.hasSymbol)  differs += GS::UniString::Printf (" %s.libraryPart.hasLibraryPart", key);
+    if (os.Contains ("libraryPartGuid") && wanted.symbolID != got.symbolID)   differs += GS::UniString::Printf (" %s.libraryPart.libraryPartGuid", key);
+    if (os.Contains ("libraryPartIndex") && wanted.libInd != got.libInd)      differs += GS::UniString::Printf (" %s.libraryPart.libraryPartIndex", key);
+}
+
+// The class fields of a frame (a default frame of the curtain wall or a placed one): className,
+// deleteFlag, isDefaultSubElement and its library part.
+static GS::Optional<GS::UniString> ApplyCurtainWallFrameClassFields (const GS::ObjectState& os, const char* key, API_CWFrameType& frame, API_CWFrameType& maskFrame, bool& given)
+{
+    GS::UniString className;
+    if (os.Get ("className", className)) {
+        if (className.IsEmpty () || className.GetLength () > 255) {
+            return GS::UniString::Printf ("'%s.className' must have 1 to 255 characters.", key);
+        }
+        GS::ucscpy (frame.className, className.ToUStr ().Get ());
+        MarkCurtainWallMask (maskFrame.className);
+        given = true;
+    }
+    bool flag = false;
+    if (os.Get ("deleteFlag", flag)) {
+        frame.deleteFlag = flag;
+        MarkCurtainWallMask (maskFrame.deleteFlag);
+        given = true;
+    }
+    if (os.Get ("isDefaultSubElement", flag)) {
+        frame.defaultSubElem = flag;
+        MarkCurtainWallMask (maskFrame.defaultSubElem);
+        given = true;
+    }
+    return ApplyCurtainWallLibraryPart (os, key, frame, maskFrame, given);
+}
+
+static void CheckCurtainWallFrameClassFields (const GS::ObjectState& os, const char* key, const API_CWFrameType& wanted, const API_CWFrameType& got, GS::UniString& differs)
+{
+    if (os.Contains ("className") && GS::UniString (wanted.className) != GS::UniString (got.className)) differs += GS::UniString::Printf (" %s.className", key);
+    if (os.Contains ("deleteFlag") && wanted.deleteFlag != got.deleteFlag)                               differs += GS::UniString::Printf (" %s.deleteFlag", key);
+    if (os.Contains ("isDefaultSubElement") && wanted.defaultSubElem != got.defaultSubElem)              differs += GS::UniString::Printf (" %s.isDefaultSubElement", key);
+    CheckCurtainWallLibraryPart (os, key, wanted, got, differs);
+}
+
+// The settings of a segment (the curtain wall's default segment data or a placed segment).
+static GS::Optional<GS::UniString> ApplyCurtainWallSegmentSettings (const GS::ObjectState& os, const char* key, API_CWSegmentType& segment, API_CWSegmentType& maskSegment, bool& given)
+{
+    Int32 pen = 0;
+    if (os.Get ("pen", pen)) {
+        if (pen < 1 || pen > 255) {
+            return GS::UniString::Printf ("'%s.pen' must be a pen index between 1 and 255.", key);
+        }
+        segment.pen = static_cast<short> (pen);
+        MarkCurtainWallMask (maskSegment.pen);
+        given = true;
+    }
+    GS::UniString str;
+    if (os.Get ("category", str)) {
+        if (str == "System")       segment.category = APICWSeC_System;
+        else if (str == "Custom")  segment.category = APICWSeC_Custom;
+        else return GS::UniString::Printf ("Invalid '%s.category': use System or Custom.", key);
+        MarkCurtainWallMask (maskSegment.category);
+        given = true;
+    }
+    double gridAngle = 0.0;
+    if (os.Get ("gridAngle", gridAngle)) {
+        segment.gridAngle = gridAngle;
+        MarkCurtainWallMask (maskSegment.gridAngle);
+        given = true;
+    }
+    if (os.Get ("segmentType", str)) {
+        if (str == "Line")      segment.segmentType = APICWSeT_Line;
+        else if (str == "Arc")  segment.segmentType = APICWSeT_Arc;
+        else return GS::UniString::Printf ("Invalid '%s.segmentType': use Line or Arc.", key);
+        MarkCurtainWallMask (maskSegment.segmentType);
+        given = true;
+    }
+    return {};
+}
+
+static void CheckCurtainWallSegmentSettings (const GS::ObjectState& os, const char* key, const API_CWSegmentType& wanted, const API_CWSegmentType& got, GS::UniString& differs)
+{
+    if (os.Contains ("pen") && wanted.pen != got.pen)                                               differs += GS::UniString::Printf (" %s.pen", key);
+    if (os.Contains ("category") && wanted.category != got.category)                                differs += GS::UniString::Printf (" %s.category", key);
+    if (os.Contains ("gridAngle") && std::fabs (wanted.gridAngle - got.gridAngle) > 1e-6)           differs += GS::UniString::Printf (" %s.gridAngle", key);
+    if (os.Contains ("segmentType") && wanted.segmentType != got.segmentType)                       differs += GS::UniString::Printf (" %s.segmentType", key);
+}
+
+// The geometry of a placed segment, as GetDetailsOfElements reads it on the segment.
+static void ApplyCurtainWallSegmentGeometry (const GS::ObjectState& os, API_CWSegmentType& segment, API_CWSegmentType& maskSegment, bool& given)
+{
+    API_Coord3D coord = {};
+    if (GetCurtainWallCoord3D (os, "begCoordinate", coord))   { segment.begC = coord;       MarkCurtainWallMask (maskSegment.begC);       given = true; }
+    if (GetCurtainWallCoord3D (os, "endCoordinate", coord))   { segment.endC = coord;       MarkCurtainWallMask (maskSegment.endC);       given = true; }
+    if (GetCurtainWallCoord3D (os, "gridOrigin", coord))      { segment.gridOrigin = coord; MarkCurtainWallMask (maskSegment.gridOrigin); given = true; }
+    if (GetCurtainWallCoord3D (os, "arcOrigin", coord))       { segment.arcOrigin = coord;  MarkCurtainWallMask (maskSegment.arcOrigin);  given = true; }
+    if (GetCurtainWallCoord3D (os, "extrusionVector", coord)) {
+        segment.extrusion = { coord.x, coord.y, coord.z };
+        MarkCurtainWallMask (maskSegment.extrusion);
+        given = true;
+    }
+    bool negArc = false;
+    if (os.Get ("isNegativeArc", negArc)) {
+        segment.negArc = negArc;
+        MarkCurtainWallMask (maskSegment.negArc);
+        given = true;
+    }
+}
+
+static void CheckCurtainWallSegmentGeometry (const GS::ObjectState& os, const API_CWSegmentType& wanted, const API_CWSegmentType& got, GS::UniString& differs)
+{
+    if (os.Contains ("begCoordinate") && !SameCurtainWallCoord3D (wanted.begC, got.begC))             differs += " geometry.begCoordinate";
+    if (os.Contains ("endCoordinate") && !SameCurtainWallCoord3D (wanted.endC, got.endC))             differs += " geometry.endCoordinate";
+    if (os.Contains ("gridOrigin") && !SameCurtainWallCoord3D (wanted.gridOrigin, got.gridOrigin))    differs += " geometry.gridOrigin";
+    if (os.Contains ("arcOrigin") && !SameCurtainWallCoord3D (wanted.arcOrigin, got.arcOrigin))       differs += " geometry.arcOrigin";
+    if (os.Contains ("extrusionVector") && !SameCurtainWallCoord3D ({ wanted.extrusion.x, wanted.extrusion.y, wanted.extrusion.z }, { got.extrusion.x, got.extrusion.y, got.extrusion.z })) differs += " geometry.extrusionVector";
+    if (os.Contains ("isNegativeArc") && wanted.negArc != got.negArc)                                 differs += " geometry.isNegativeArc";
+}
+
+// The geometry of a placed frame, as GetDetailsOfElements reads it on the frame.
+static void ApplyCurtainWallFrameGeometry (const GS::ObjectState& os, API_CWFrameType& frame, API_CWFrameType& maskFrame, bool& given)
+{
+    API_Coord3D coord = {};
+    if (GetCurtainWallCoord3D (os, "begCoordinate", coord))     { frame.begC = coord;        MarkCurtainWallMask (maskFrame.begC);        given = true; }
+    if (GetCurtainWallCoord3D (os, "endCoordinate", coord))     { frame.endC = coord;        MarkCurtainWallMask (maskFrame.endC);        given = true; }
+    if (GetCurtainWallCoord3D (os, "orientationVector", coord)) { frame.orientation = coord; MarkCurtainWallMask (maskFrame.orientation); given = true; }
+    API_Coord rel = {};
+    if (GetCurtainWallCoord2D (os, "begRel", rel))              { frame.begRel = rel;        MarkCurtainWallMask (maskFrame.begRel);      given = true; }
+    if (GetCurtainWallCoord2D (os, "endRel", rel))              { frame.endRel = rel;        MarkCurtainWallMask (maskFrame.endRel);      given = true; }
+}
+
+static void CheckCurtainWallFrameGeometry (const GS::ObjectState& os, const API_CWFrameType& wanted, const API_CWFrameType& got, GS::UniString& differs)
+{
+    if (os.Contains ("begCoordinate") && !SameCurtainWallCoord3D (wanted.begC, got.begC))                     differs += " geometry.begCoordinate";
+    if (os.Contains ("endCoordinate") && !SameCurtainWallCoord3D (wanted.endC, got.endC))                     differs += " geometry.endCoordinate";
+    if (os.Contains ("orientationVector") && !SameCurtainWallCoord3D (wanted.orientation, got.orientation))   differs += " geometry.orientationVector";
+    if (os.Contains ("begRel") && !SameCurtainWallCoord2D (wanted.begRel, got.begRel))                        differs += " geometry.begRel";
+    if (os.Contains ("endRel") && !SameCurtainWallCoord2D (wanted.endRel, got.endRel))                        differs += " geometry.endRel";
+}
+
+// The category of the curtain wall's default junction or accessory. Their library part is not written:
+// Archicad 30 deleted the curtain wall when junctionData.libInd was set to the index of a library part
+// that is no junction, and Tapir cannot tell a junction or accessory library part from another.
+template <typename MemberType, typename CategoryType>
+static GS::Optional<GS::UniString> ApplyCurtainWallMemberType (const GS::ObjectState& os, const char* key, CategoryType system, CategoryType custom, MemberType& member, MemberType& maskMember, bool& given)
+{
+    GS::UniString str;
+    if (os.Get ("category", str)) {
+        if (str == "System")       member.category = system;
+        else if (str == "Custom")  member.category = custom;
+        else return GS::UniString::Printf ("Invalid '%s.category': use System or Custom.", key);
+        MarkCurtainWallMask (maskMember.category);
+        given = true;
+    }
+    return {};
+}
+
+template <typename MemberType>
+static void CheckCurtainWallMemberType (const GS::ObjectState& os, const char* key, const MemberType& wanted, const MemberType& got, GS::UniString& differs)
+{
+    if (os.Contains ("category") && wanted.category != got.category) differs += GS::UniString::Printf (" %s.category", key);
+}
+
+// The given keys of os, the members of its objects as key.member, for an error that names them.
+static GS::UniString CurtainWallGivenKeys (const GS::ObjectState& os, const GS::UniString& prefix = GS::UniString ())
+{
+    GS::UniString names;
+    os.EnumerateFields ([&] (const GS::String& name) {
+        const GS::UniString key = prefix + GS::UniString (name.ToCStr ());
+        if (key == "elementId" || key == "frameId" || key == "panelId" || key == "segment.segmentId") {
+            return;
+        }
+        const GS::ObjectState* child = os.Get (name);
+        const GS::UniString childNames = child != nullptr ? CurtainWallGivenKeys (*child, key + ".") : GS::UniString ();
+        names += (names.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + (childNames.IsEmpty () ? key : childNames);
+    });
+    return names;
+}
+
+// The answer of ChangeFieldsAndReadBack for an item: success when its text is empty; else the text,
+// naming the given keys when Archicad refused the change itself (then nothing was changed).
+static GS::ObjectState CurtainWallFieldsResult (const GS::UniString& text, GSErrCode err, const GS::ObjectState& item)
+{
+    if (text.IsEmpty ()) {
+        return CreateSuccessfulExecutionResult ();
+    }
+    if (text.BeginsWith ("Archicad refused the change")) {
+        return CreateFailedExecutionResult (err != NoError ? err : APIERR_REFUSEDPAR, "Archicad does not take " + CurtainWallGivenKeys (item) + ": " + text + " Nothing was changed.");
+    }
+    return CreateFailedExecutionResult (err != NoError ? err : APIERR_REFUSEDPAR, text);
+}
+
+// The keys ModifyCurtainWalls writes with ModifyCurtainWallFields, each in a change of its own.
+static const char* const CurtainWallFieldKeys[] = { "linkToSettings", "segmentDefaults", "cornerFrameClass", "boundaryFrameClass", "junctionType", "accessoryType", "segment" };
+
+static bool HasCurtainWallFieldKeys (const GS::ObjectState& item)
+{
+    for (const char* key : CurtainWallFieldKeys) {
+        if (item.Contains (key)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Writes the keys of CurtainWallFieldKeys of a ModifyCurtainWalls item, which holds no other key.
+GS::ObjectState ModifyCurtainWallFields (const GS::ObjectState& item, const API_Element& curtainWall)
+{
+    GS::Array<GS::UniString> otherKeys;
+    item.EnumerateFields ([&] (const GS::String& name) {
+        bool fieldKey = name == "elementId";
+        for (const char* key : CurtainWallFieldKeys) {
+            fieldKey = fieldKey || name == key;
+        }
+        if (!fieldKey) {
+            otherKeys.Push (GS::UniString (name.ToCStr ()));
+        }
+    });
+    if (!otherKeys.IsEmpty ()) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType, accessoryType and segment are written in a change of their own: give " +
+            otherKeys[0] + " in another item. Nothing was changed.");
+    }
+
+    // A segment is an element of its own: it is written alone.
+    const GS::ObjectState* segmentOS = item.Get ("segment");
+    if (segmentOS != nullptr) {
+        if (item.Contains ("linkToSettings") || item.Contains ("segmentDefaults") || item.Contains ("cornerFrameClass") ||
+            item.Contains ("boundaryFrameClass") || item.Contains ("junctionType") || item.Contains ("accessoryType")) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "segment is written in a change of its own: give the curtain wall's own fields in another item. Nothing was changed.");
+        }
+        if (segmentOS->Get ("segmentId") == nullptr) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "segment needs a segmentId (from GetSubelementsOfHierarchicalElements).");
+        }
+        API_Element segment = {};
+        segment.header.guid = GetGuidFromObjectState (*segmentOS->Get ("segmentId"));
+        GSErrCode err = ACAPI_Element_Get (&segment);
+        if (err != NoError || GetElemTypeId (segment.header) != API_CurtainWallSegmentID || segment.cwSegment.owner != curtainWall.header.guid) {
+            return CreateFailedExecutionResult (err != NoError ? err : APIERR_BADID, "segment.segmentId is not a segment of this curtain wall.");
+        }
+        API_Element wanted = segment;
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        bool given = false;
+        const GS::ObjectState* settings = segmentOS->Get ("settings");
+        const GS::ObjectState* geometry = segmentOS->Get ("geometry");
+        if (settings != nullptr) {
+            const auto error = ApplyCurtainWallSegmentSettings (*settings, "segment.settings", wanted.cwSegment, mask.cwSegment, given);
+            if (error.HasValue ()) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, error.Get ());
+            }
+        }
+        if (geometry != nullptr) {
+            ApplyCurtainWallSegmentGeometry (*geometry, wanted.cwSegment, mask.cwSegment, given);
+        }
+        if (!given) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "segment has no settings or geometry to change.");
+        }
+        const auto notKept = [&] (const API_Element& w, const API_Element& g) {
+            GS::UniString differs;
+            if (settings != nullptr) CheckCurtainWallSegmentSettings (*settings, "segment.settings", w.cwSegment, g.cwSegment, differs);
+            if (geometry != nullptr) CheckCurtainWallSegmentGeometry (*geometry, w.cwSegment, g.cwSegment, differs);
+            differs.Trim ();
+            return differs;
+        };
+        const GS::UniString text = ChangeFieldsAndReadBack (segment, wanted, mask, notKept, err);
+        return CurtainWallFieldsResult (text, err, item);
+    }
+
+    API_Element wanted = curtainWall;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    bool given = false;
+    const GS::ObjectState* link = item.Get ("linkToSettings");
+    if (link != nullptr) {
+        Int32 homeStoryDifference = 0;
+        if (link->Get ("homeStoryDifference", homeStoryDifference)) {
+            wanted.curtainWall.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
+            MarkCurtainWallMask (mask.curtainWall.linkToSettings.homeStoryDifference);
+            given = true;
+        }
+        bool newCreationMode = false;
+        if (link->Get ("newCreationMode", newCreationMode)) {
+            wanted.curtainWall.linkToSettings.newCreationMode = newCreationMode;
+            MarkCurtainWallMask (mask.curtainWall.linkToSettings.newCreationMode);
+            given = true;
+        }
+    }
+    const GS::ObjectState* segmentDefaults = item.Get ("segmentDefaults");
+    const GS::ObjectState* cornerFrameClass = item.Get ("cornerFrameClass");
+    const GS::ObjectState* boundaryFrameClass = item.Get ("boundaryFrameClass");
+    const GS::ObjectState* junctionType = item.Get ("junctionType");
+    const GS::ObjectState* accessoryType = item.Get ("accessoryType");
+    GS::Optional<GS::UniString> error;
+    if (!error.HasValue () && segmentDefaults != nullptr)    error = ApplyCurtainWallSegmentSettings (*segmentDefaults, "segmentDefaults", wanted.curtainWall.segmentData, mask.curtainWall.segmentData, given);
+    if (!error.HasValue () && cornerFrameClass != nullptr)   error = ApplyCurtainWallFrameClassFields (*cornerFrameClass, "cornerFrameClass", wanted.curtainWall.cornerFrameData, mask.curtainWall.cornerFrameData, given);
+    if (!error.HasValue () && boundaryFrameClass != nullptr) error = ApplyCurtainWallFrameClassFields (*boundaryFrameClass, "boundaryFrameClass", wanted.curtainWall.boundaryFrameData, mask.curtainWall.boundaryFrameData, given);
+    if (!error.HasValue () && junctionType != nullptr)       error = ApplyCurtainWallMemberType (*junctionType, "junctionType", APICWJunC_System, APICWJunC_Custom, wanted.curtainWall.junctionData, mask.curtainWall.junctionData, given);
+    if (!error.HasValue () && accessoryType != nullptr)      error = ApplyCurtainWallMemberType (*accessoryType, "accessoryType", APICWAccC_System, APICWAccC_Custom, wanted.curtainWall.accessoryData, mask.curtainWall.accessoryData, given);
+    if (error.HasValue ()) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, error.Get () + " Nothing was changed.");
+    }
+    if (!given) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: the given objects have none of their keys.");
+    }
+    const auto notKept = [&] (const API_Element& w, const API_Element& g) {
+        GS::UniString differs;
+        if (link != nullptr && link->Contains ("homeStoryDifference") && w.curtainWall.linkToSettings.homeStoryDifference != g.curtainWall.linkToSettings.homeStoryDifference) differs += " linkToSettings.homeStoryDifference";
+        if (link != nullptr && link->Contains ("newCreationMode") && w.curtainWall.linkToSettings.newCreationMode != g.curtainWall.linkToSettings.newCreationMode) differs += " linkToSettings.newCreationMode";
+        if (segmentDefaults != nullptr)    CheckCurtainWallSegmentSettings (*segmentDefaults, "segmentDefaults", w.curtainWall.segmentData, g.curtainWall.segmentData, differs);
+        if (cornerFrameClass != nullptr)   CheckCurtainWallFrameClassFields (*cornerFrameClass, "cornerFrameClass", w.curtainWall.cornerFrameData, g.curtainWall.cornerFrameData, differs);
+        if (boundaryFrameClass != nullptr) CheckCurtainWallFrameClassFields (*boundaryFrameClass, "boundaryFrameClass", w.curtainWall.boundaryFrameData, g.curtainWall.boundaryFrameData, differs);
+        if (junctionType != nullptr)       CheckCurtainWallMemberType (*junctionType, "junctionType", w.curtainWall.junctionData, g.curtainWall.junctionData, differs);
+        if (accessoryType != nullptr)      CheckCurtainWallMemberType (*accessoryType, "accessoryType", w.curtainWall.accessoryData, g.curtainWall.accessoryData, differs);
+        differs.Trim ();
+        return differs;
+    };
+    GSErrCode err = NoError;
+    const GS::UniString text = ChangeFieldsAndReadBack (curtainWall, wanted, mask, notKept, err);
+    return CurtainWallFieldsResult (text, err, item);
+}
+
 // The cut fill pens, the boundary frame position and the junction placement of a curtain wall, under
 // the names GetDetailsOfElements reads them with. Writes the given ones into element and their flags
 // into mask; returns an error text and leaves the curtain wall unchanged when one is not valid.
@@ -23270,6 +23708,9 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     }
     if (GetElemTypeId (element.header) != API_CurtainWallID) {
         return CreateFailedExecutionResult (APIERR_BADID, "Element is not a Curtain Wall.");
+    }
+    if (HasCurtainWallFieldKeys (item)) {
+        return ModifyCurtainWallFields (item, element);
     }
     // The curtain wall as it was, put back when Archicad did not keep a frame setting.
     const API_Element original = element;
@@ -23787,6 +24228,14 @@ GS::Optional<GS::UniString> ModifyCurtainWallFramesCommand::GetInputParametersSc
                             "type": "integer",
                             "description": "The frame class (classID) of the frame: 0 to 3 for the built-in classes, 4 and up for the frame classes of the owner curtain wall."
                         },
+                        "geometry": {
+                            "$ref": "#/CurtainWallFrameGeometry",
+                            "description": "The new geometry of the frame, as GetDetailsOfElements reads it in geometry. Written in a change of its own with classFields: not with frameContour, classIndex, type or settings."
+                        },
+                        "classFields": {
+                            "$ref": "#/CurtainWallFrameClassFields",
+                            "description": "The new class fields of the frame, as GetDetailsOfElements reads them in classFields. Written in a change of its own with geometry: not with frameContour, classIndex, type or settings."
+                        },
                         "settings": {
                             "$ref": "#/CurtainWallFrameSettings",
                             "description": "The new settings of the frame (its API_CWFrameType), under the names of the settings GetDetailsOfElements reads on the frame and of the cornerFrame and boundaryFrame of ModifyCurtainWalls. Only the given keys are changed; at least one must be given. A frame that does not take them as a frame of its class is made a customized frame (classIndex -1), unless classIndex is given. Read back; the item fails naming the keys Archicad did not keep, and the frame is put back. panelConnectionHole.d is refused before anything is written: Archicad sets the hole depth of a placed frame to 0 and does not take the old one back (see the limits page)."
@@ -23856,6 +24305,39 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
     }
     if (GetElemTypeId (frameElement.header) != API_CurtainWallFrameID) {
         return CreateFailedExecutionResult (APIERR_BADID, "Element is not a Curtain Wall Frame.");
+    }
+    // The geometry and class fields of the frame are written in a change of their own.
+    const GS::ObjectState* geometry = item.Get ("geometry");
+    const GS::ObjectState* classFields = item.Get ("classFields");
+    if (geometry != nullptr || classFields != nullptr) {
+        if (item.Contains ("frameContour") || item.Contains ("classIndex") || item.Contains ("type") || item.Contains ("settings")) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "geometry and classFields are written in a change of their own: give frameContour, classIndex, type and settings in another item. Nothing was changed.");
+        }
+        API_Element wanted = frameElement;
+        API_Element fieldMask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+        bool given = false;
+        if (geometry != nullptr) {
+            ApplyCurtainWallFrameGeometry (*geometry, wanted.cwFrame, fieldMask.cwFrame, given);
+        }
+        if (classFields != nullptr) {
+            const auto error = ApplyCurtainWallFrameClassFields (*classFields, "classFields", wanted.cwFrame, fieldMask.cwFrame, given);
+            if (error.HasValue ()) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, error.Get ());
+            }
+        }
+        if (!given) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: geometry and classFields have none of their keys.");
+        }
+        const auto notKept = [&] (const API_Element& w, const API_Element& g) {
+            GS::UniString differs;
+            if (geometry != nullptr)    CheckCurtainWallFrameGeometry (*geometry, w.cwFrame, g.cwFrame, differs);
+            if (classFields != nullptr) CheckCurtainWallFrameClassFields (*classFields, "classFields", w.cwFrame, g.cwFrame, differs);
+            differs.Trim ();
+            return differs;
+        };
+        const GS::UniString text = ChangeFieldsAndReadBack (frameElement, wanted, fieldMask, notKept, err);
+        return CurtainWallFieldsResult (text, err, item);
     }
 
     // Everything is validated before anything is written.
@@ -24117,7 +24599,11 @@ GS::Optional<GS::UniString> ModifyCurtainWallPanelsCommand::GetInputParametersSc
                             "type": "integer",
                             "minimum": 1,
                             "description": "The panel class to assign, numbered as Archicad numbers them (as in the cells of CreateCurtainWalls): 1 is the first panel class of the owner curtain wall (as listed in its Curtain Wall Settings), 2 the second and so on. The panel takes the settings of the class: its thickness, surfaces, building material, cut line and panel type (generic or GDL object). GetDetailsOfElements returns the classIndex and className of a panel."
-                        }
+                        },
+                        "centroid": { "$ref": "#/Coordinate3D", "description": "The centroid of the panel (API_CWPanelType::centroid), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back." },
+                        "isHidden": { "type": "boolean", "description": "Whether the panel is deleted (API_CWPanelType::hidden), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back." },
+                        "isDefaultSubElement": { "type": "boolean", "description": "Whether it is the default panel of the curtain wall (API_CWPanelType::defaultSubElem), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back." },
+                        "className": { "type": "string", "minLength": 1, "maxLength": 255, "description": "The name of the panel's class (API_CWPanelType::className), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back." }
                     },
                     "additionalProperties": false,
                     "required": ["panelId"]
@@ -24154,6 +24640,48 @@ GS::ObjectState ModifyCurtainWallPanel (const GS::ObjectState& item)
     }
     if (GetElemTypeId (panelElement.header) != API_CurtainWallPanelID) {
         return CreateFailedExecutionResult (APIERR_BADID, "Element is not a Curtain Wall Panel.");
+    }
+    // The centroid, the flags and the class name of the panel are written in a change of their own.
+    if (item.Contains ("centroid") || item.Contains ("isHidden") || item.Contains ("isDefaultSubElement") || item.Contains ("className")) {
+        if (item.Contains ("classIndex")) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "centroid, isHidden, isDefaultSubElement and className are written in a change of their own: give classIndex in another item. Nothing was changed.");
+        }
+        API_Element wanted = panelElement;
+        API_Element fieldMask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+        API_Coord3D centroid = {};
+        if (GetCurtainWallCoord3D (item, "centroid", centroid)) {
+            wanted.cwPanel.centroid = centroid;
+            ACAPI_ELEMENT_MASK_SET (fieldMask, API_CWPanelType, centroid);
+        }
+        bool flag = false;
+        if (item.Get ("isHidden", flag)) {
+            wanted.cwPanel.hidden = flag;
+            ACAPI_ELEMENT_MASK_SET (fieldMask, API_CWPanelType, hidden);
+        }
+        if (item.Get ("isDefaultSubElement", flag)) {
+            wanted.cwPanel.defaultSubElem = flag;
+            ACAPI_ELEMENT_MASK_SET (fieldMask, API_CWPanelType, defaultSubElem);
+        }
+        GS::UniString className;
+        if (item.Get ("className", className)) {
+            if (className.IsEmpty () || className.GetLength () > 255) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, "className must have 1 to 255 characters.");
+            }
+            GS::ucscpy (wanted.cwPanel.className, className.ToUStr ().Get ());
+            ACAPI_ELEMENT_MASK_SET (fieldMask, API_CWPanelType, className);
+        }
+        const auto notKept = [&] (const API_Element& w, const API_Element& g) {
+            GS::UniString differs;
+            if (item.Contains ("centroid") && !SameCurtainWallCoord3D (w.cwPanel.centroid, g.cwPanel.centroid)) differs += " centroid";
+            if (item.Contains ("isHidden") && w.cwPanel.hidden != g.cwPanel.hidden)                            differs += " isHidden";
+            if (item.Contains ("isDefaultSubElement") && w.cwPanel.defaultSubElem != g.cwPanel.defaultSubElem) differs += " isDefaultSubElement";
+            if (item.Contains ("className") && GS::UniString (w.cwPanel.className) != GS::UniString (g.cwPanel.className)) differs += " className";
+            differs.Trim ();
+            return differs;
+        };
+        const GS::UniString text = ChangeFieldsAndReadBack (panelElement, wanted, fieldMask, notKept, err);
+        return CurtainWallFieldsResult (text, err, item);
     }
 
     Int32 classIndex = 0;

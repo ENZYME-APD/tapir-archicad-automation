@@ -195,6 +195,10 @@
     'Arrowheads on a circle': 'Des pointes de flèche sur un cercle',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Dessinez un arc avec <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, ou une polyligne, avec les pointes de flèche : un cercle n\'a pas d\'extrémités. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> répond par une erreur pour un cercle dont Archicad n\'a pas gardé <code>startArrow</code>, <code>endArrow</code> ou <code>linkedArrowAttributes</code>, et remet le cercle comme il était.',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
+        'Déplacer ou remodeler un à un les cadres, panneaux ou segments d’un mur-rideau, renommer leurs classes, changer leurs indicateurs ou leur élément de bibliothèque, ou faire d’un segment un arc',
+    'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Changez la ligne de référence, les trames et les classes du mur-rideau (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) ou modifiez-les dans Archicad ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> les lit.',
 
     // Design options
     'Design options': 'Options de conception',
