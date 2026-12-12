@@ -1,5 +1,5 @@
 {
-  "title": "ModifyRoofs and ModifyShells name the contour's showOnHome that Archicad keeps on, and apply the rest (#3091)",
+  "title": "ModifyRoofs and ModifyShells name the contour's showOnHome that Archicad keeps on and put the element back (#3091)",
   "minTapir": "2.1.1",
   "requiresEmpty": [ "Roof", "Shell" ],
   "steps": [
@@ -57,6 +57,21 @@
       ]
     },
     {
+      "id": "the story visibilities before the refused items",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } }, { "elementId": { "guid": "${s1}" } } ] },
+      "save": {
+        "rAuto": "detailsOfElements[0].details.isAutoOnStoryVisibility", "rHome": "detailsOfElements[0].details.visibility.showOnHome", "rAbove": "detailsOfElements[0].details.visibility.showRelAbove",
+        "rFillHome": "detailsOfElements[0].details.fillVisibility.showOnHome", "rFillAbove": "detailsOfElements[0].details.fillVisibility.showRelAbove",
+        "sAuto": "detailsOfElements[1].details.isAutoOnStoryVisibility", "sHome": "detailsOfElements[1].details.visibility.showOnHome", "sAbove": "detailsOfElements[1].details.visibility.showRelAbove",
+        "sFillHome": "detailsOfElements[1].details.fillVisibility.showOnHome", "sFillAbove": "detailsOfElements[1].details.fillVisibility.showRelAbove"
+      },
+      "expect": [
+        { "path": "detailsOfElements", "len": 2, "name": "both read" }
+      ]
+    },
+    {
       "id": "the request of the issue on the roof",
       "command": "ModifyRoofs",
       "creates": false,
@@ -97,21 +112,21 @@
       ]
     },
     {
-      "id": "the rest was applied",
+      "id": "the refused items were put back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r1}" } }, { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.isAutoOnStoryVisibility", "eq": false, "name": "roof: automatic visibility off" },
-        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "roof: contour still on the home story" },
-        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 1, "name": "roof: contour one story above" },
-        { "path": "detailsOfElements[0].details.fillVisibility.showOnHome", "eq": false, "name": "roof: fill off the home story" },
-        { "path": "detailsOfElements[0].details.fillVisibility.showRelAbove", "eq": 1, "name": "roof: fill one story above" },
-        { "path": "detailsOfElements[1].details.isAutoOnStoryVisibility", "eq": false, "name": "shell: automatic visibility off" },
-        { "path": "detailsOfElements[1].details.visibility.showOnHome", "eq": true, "name": "shell: contour still on the home story" },
-        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "eq": 1, "name": "shell: contour one story above" },
-        { "path": "detailsOfElements[1].details.fillVisibility.showOnHome", "eq": false, "name": "shell: fill off the home story" },
-        { "path": "detailsOfElements[1].details.fillVisibility.showRelAbove", "eq": 1, "name": "shell: fill one story above" }
+        { "path": "detailsOfElements[0].details.isAutoOnStoryVisibility", "eq": "${rAuto}", "name": "roof: automatic visibility as before" },
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": "${rHome}", "name": "roof: contour on the home story as before" },
+        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": "${rAbove}", "name": "roof: contour stories above as before" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showOnHome", "eq": "${rFillHome}", "name": "roof: fill on the home story as before" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showRelAbove", "eq": "${rFillAbove}", "name": "roof: fill stories above as before" },
+        { "path": "detailsOfElements[1].details.isAutoOnStoryVisibility", "eq": "${sAuto}", "name": "shell: automatic visibility as before" },
+        { "path": "detailsOfElements[1].details.visibility.showOnHome", "eq": "${sHome}", "name": "shell: contour on the home story as before" },
+        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "eq": "${sAbove}", "name": "shell: contour stories above as before" },
+        { "path": "detailsOfElements[1].details.fillVisibility.showOnHome", "eq": "${sFillHome}", "name": "shell: fill on the home story as before" },
+        { "path": "detailsOfElements[1].details.fillVisibility.showRelAbove", "eq": "${sFillAbove}", "name": "shell: fill stories above as before" }
       ]
     },
     {
@@ -149,13 +164,13 @@
       ]
     },
     {
-      "id": "the contour is not stored as hidden on the home story",
+      "id": "the refused contour items left the contour as it was",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r1}" } }, { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "roof: read back as shown, as Archicad draws it" },
-        { "path": "detailsOfElements[1].details.visibility.showOnHome", "eq": true, "name": "shell: read back as shown, as Archicad draws it" }
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": "${rHome}", "name": "roof: contour on the home story as before the refused items" },
+        { "path": "detailsOfElements[1].details.visibility.showOnHome", "eq": "${sHome}", "name": "shell: contour on the home story as before the refused items" }
       ]
     },
     {

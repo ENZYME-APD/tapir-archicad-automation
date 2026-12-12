@@ -1,5 +1,5 @@
 {
-  "title": "ModifyRoofs and ModifyShells write junctionOrder, linkToSettings.homeStoryDifference and edgeTrim of shellBase; CreateShells keeps plane tilts and edge trims",
+  "title": "ModifyRoofs and ModifyShells write junctionOrder, linkToSettings, edgeTrim, level and distortionDirection and put the element back when Archicad drops a field; CreateShells keeps slant, tilts and edge trims",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -112,7 +112,8 @@
             "endSideEdgeTrim": {
               "trimType": "CustomAngle",
               "angle": 0.9
-            }
+            },
+            "slantAngle": 0.3
           },
           {
             "shellClass": "Extruded",
@@ -165,7 +166,8 @@
             },
             "endSideEdgeTrim": {
               "trimType": "Vertical"
-            }
+            },
+            "slantAngle": 0.2
           }
         ]
       },
@@ -377,6 +379,11 @@
           "path": "detailsOfElements[0].details.endSideEdgeTrim.angle",
           "approx": 0.9,
           "name": "extruded 1 endSideEdgeTrim angle"
+        },
+        {
+          "path": "detailsOfElements[0].details.slantAngle",
+          "approx": 0.3,
+          "name": "slantAngle 0.3 kept at the create"
         }
       ]
     },
@@ -433,6 +440,11 @@
           "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType",
           "eq": "Vertical",
           "name": "extruded 2 endSideEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.slantAngle",
+          "approx": 0.2,
+          "name": "slantAngle 0.2 kept at the create"
         }
       ]
     },
@@ -675,7 +687,7 @@
       ]
     },
     {
-      "id": "ModifyRoofs refuses linkToSettings.newCreationMode",
+      "id": "ModifyRoofs writes, reads back and refuses linkToSettings.newCreationMode",
       "command": "ModifyRoofs",
       "creates": false,
       "params": {
@@ -701,6 +713,11 @@
           "path": "executionResults[0].error.message",
           "contains": "newCreationMode",
           "name": "roof: the refusal names newCreationMode"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "roof: put back and read back"
         }
       ]
     },
@@ -727,6 +744,726 @@
           "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
           "eq": 0,
           "name": "roof: home story link as before"
+        }
+      ]
+    },
+    {
+      "id": "the roof's cover fill before the refused orientations",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.type",
+          "exists": true,
+          "name": "roof orientation read"
+        }
+      ],
+      "save": {
+        "r1OType": "detailsOfElements[0].details.floorFill.orientation.type",
+        "r1M00": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+        "r1M01": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+        "r1M10": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+        "r1M11": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+        "r1IR": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+        "r1Pen": "detailsOfElements[0].details.floorFill.foregroundPen",
+        "r1J": "detailsOfElements[0].details.junctionOrder"
+      }
+    },
+    {
+      "id": "ModifyRoofs refuses the cover fill matrix00 and puts the roof back (1)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            },
+            "junctionOrder": 5555,
+            "floorFill": {
+              "foregroundPen": 7,
+              "orientation": {
+                "type": "Distorted",
+                "matrix00": 2.0,
+                "matrix01": 0.3,
+                "matrix10": 0.2,
+                "matrix11": 0.5
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "roof: matrix00 not reported as applied"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "matrix00",
+          "name": "roof: the refusal names matrix00"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "roof: put back and read back (1)"
+        }
+      ]
+    },
+    {
+      "id": "the roof is as before the refused orientation (1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.type",
+          "eq": "${r1OType}",
+          "name": "roof: orientation type as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+          "approx": "${r1M00}",
+          "name": "roof: matrix00 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+          "approx": "${r1M01}",
+          "name": "roof: matrix01 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+          "approx": "${r1M10}",
+          "name": "roof: matrix10 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+          "approx": "${r1M11}",
+          "name": "roof: matrix11 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+          "approx": "${r1IR}",
+          "name": "roof: innerRadius as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.foregroundPen",
+          "eq": "${r1Pen}",
+          "name": "roof: cover fill pen of the refused item put back (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": "${r1J}",
+          "name": "roof: junctionOrder of the refused item put back (1)"
+        }
+      ]
+    },
+    {
+      "id": "ModifyRoofs refuses the cover fill innerRadius and puts the roof back (2)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            },
+            "junctionOrder": 5555,
+            "floorFill": {
+              "foregroundPen": 7,
+              "orientation": {
+                "type": "Centered",
+                "innerRadius": 0.4
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "roof: innerRadius not reported as applied"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "innerRadius",
+          "name": "roof: the refusal names innerRadius"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "roof: put back and read back (2)"
+        }
+      ]
+    },
+    {
+      "id": "the roof is as before the refused orientation (2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.type",
+          "eq": "${r1OType}",
+          "name": "roof: orientation type as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+          "approx": "${r1M00}",
+          "name": "roof: matrix00 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+          "approx": "${r1M01}",
+          "name": "roof: matrix01 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+          "approx": "${r1M10}",
+          "name": "roof: matrix10 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+          "approx": "${r1M11}",
+          "name": "roof: matrix11 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+          "approx": "${r1IR}",
+          "name": "roof: innerRadius as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.foregroundPen",
+          "eq": "${r1Pen}",
+          "name": "roof: cover fill pen of the refused item put back (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": "${r1J}",
+          "name": "roof: junctionOrder of the refused item put back (2)"
+        }
+      ]
+    },
+    {
+      "id": "the shell's cover fill before the refused orientations",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.type",
+          "exists": true,
+          "name": "shell orientation read"
+        }
+      ],
+      "save": {
+        "s1OType": "detailsOfElements[0].details.floorFill.orientation.type",
+        "s1M00": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+        "s1M01": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+        "s1M10": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+        "s1M11": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+        "s1IR": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+        "s1Pen": "detailsOfElements[0].details.floorFill.foregroundPen",
+        "s1J": "detailsOfElements[0].details.junctionOrder"
+      }
+    },
+    {
+      "id": "ModifyShells refuses the cover fill matrix00 and puts the shell back (1)",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            },
+            "junctionOrder": 5555,
+            "floorFill": {
+              "foregroundPen": 7,
+              "orientation": {
+                "type": "Distorted",
+                "matrix00": 2.0,
+                "matrix01": 0.3,
+                "matrix10": 0.2,
+                "matrix11": 0.5
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "shell: matrix00 not reported as applied"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "matrix00",
+          "name": "shell: the refusal names matrix00"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "shell: put back and read back (1)"
+        }
+      ]
+    },
+    {
+      "id": "the shell is as before the refused orientation (1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.type",
+          "eq": "${s1OType}",
+          "name": "shell: orientation type as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+          "approx": "${s1M00}",
+          "name": "shell: matrix00 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+          "approx": "${s1M01}",
+          "name": "shell: matrix01 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+          "approx": "${s1M10}",
+          "name": "shell: matrix10 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+          "approx": "${s1M11}",
+          "name": "shell: matrix11 as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+          "approx": "${s1IR}",
+          "name": "shell: innerRadius as before (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.foregroundPen",
+          "eq": "${s1Pen}",
+          "name": "shell: cover fill pen of the refused item put back (1)"
+        },
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": "${s1J}",
+          "name": "shell: junctionOrder of the refused item put back (1)"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells refuses the cover fill innerRadius and puts the shell back (2)",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            },
+            "junctionOrder": 5555,
+            "floorFill": {
+              "foregroundPen": 7,
+              "orientation": {
+                "type": "Centered",
+                "innerRadius": 0.4
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "shell: innerRadius not reported as applied"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "innerRadius",
+          "name": "shell: the refusal names innerRadius"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "shell: put back and read back (2)"
+        }
+      ]
+    },
+    {
+      "id": "the shell is as before the refused orientation (2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.type",
+          "eq": "${s1OType}",
+          "name": "shell: orientation type as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+          "approx": "${s1M00}",
+          "name": "shell: matrix00 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+          "approx": "${s1M01}",
+          "name": "shell: matrix01 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+          "approx": "${s1M10}",
+          "name": "shell: matrix10 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+          "approx": "${s1M11}",
+          "name": "shell: matrix11 as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+          "approx": "${s1IR}",
+          "name": "shell: innerRadius as before (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.floorFill.foregroundPen",
+          "eq": "${s1Pen}",
+          "name": "shell: cover fill pen of the refused item put back (2)"
+        },
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": "${s1J}",
+          "name": "shell: junctionOrder of the refused item put back (2)"
+        }
+      ]
+    },
+    {
+      "id": "a surface for the edges",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface"
+      },
+      "save": {
+        "surf": "attributes[0].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributes[0].attributeId.guid",
+          "exists": true,
+          "name": "a surface exists"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells refuses an edge surface and puts the shell back",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            },
+            "junctionOrder": 5555,
+            "edgeMaterials": {
+              "begShapeEdge": {
+                "overridden": true,
+                "attributeId": {
+                  "guid": "${surf}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "edge surface not reported as applied"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "edgeMaterials",
+          "name": "the refusal names edgeMaterials"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "shell put back after the refused edge surface"
+        }
+      ]
+    },
+    {
+      "id": "the shell is as before the refused edge surface",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden",
+          "eq": false,
+          "name": "edge surface as before: not overridden"
+        },
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": "${s1J}",
+          "name": "junctionOrder of the refused edge item put back"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells sets level 0.3",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s2}"
+            },
+            "level": 0.3
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "level 0.3 written"
+        }
+      ]
+    },
+    {
+      "id": "the shell's level 0.3",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.level",
+          "approx": 0.3,
+          "name": "level 0.3 kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells sets level 0.1",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s2}"
+            },
+            "level": 0.1
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "level 0.1 written"
+        }
+      ]
+    },
+    {
+      "id": "the shell's level 0.1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.level",
+          "approx": 0.1,
+          "name": "level 0.1 kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells sets distortionDirection 0.6, 0.8",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${rev}"
+            },
+            "distortionDirection": {
+              "x": 0.6,
+              "y": 0.8
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "distortionDirection 0.6, 0.8 written"
+        }
+      ]
+    },
+    {
+      "id": "the revolved shell's distortionDirection 0.6, 0.8",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rev}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.distortionDirection.x",
+          "approx": 0.6,
+          "name": "distortion x 0.6 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.distortionDirection.y",
+          "approx": 0.8,
+          "name": "distortion y 0.8 kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells sets distortionDirection 0.0, 0.5",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${rev}"
+            },
+            "distortionDirection": {
+              "x": 0.0,
+              "y": 0.5
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "distortionDirection 0.0, 0.5 written"
+        }
+      ]
+    },
+    {
+      "id": "the revolved shell's distortionDirection 0.0, 0.5",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rev}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.distortionDirection.x",
+          "approx": 0.0,
+          "name": "distortion x 0.0 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.distortionDirection.y",
+          "approx": 0.5,
+          "name": "distortion y 0.5 kept"
         }
       ]
     },
@@ -911,7 +1648,7 @@
       ]
     },
     {
-      "id": "ModifyShells refuses linkToSettings.newCreationMode",
+      "id": "ModifyShells writes, reads back and refuses linkToSettings.newCreationMode",
       "command": "ModifyShells",
       "creates": false,
       "params": {
@@ -937,6 +1674,11 @@
           "path": "executionResults[0].error.message",
           "contains": "newCreationMode",
           "name": "shell: the refusal names newCreationMode"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "shell: put back and read back"
         }
       ]
     },

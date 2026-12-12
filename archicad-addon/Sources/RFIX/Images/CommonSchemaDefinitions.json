@@ -17349,6 +17349,10 @@
             "thickness": {
                 "type": "number"
             },
+            "level": {
+                "type": "number",
+                "description": "The base level of the shell (API_ShellBaseType::level), in meters: how far the whole shell is lifted above its base plane. ModifyShells takes the same key."
+            },
             "isFlipped": {
                 "type": "boolean",
                 "description": "The side of the shell's reference surface the thickness is applied to (API_ShellType::isFlipped), as CreateShells and ModifyShells take it."
@@ -17471,7 +17475,7 @@
             },
             "distortionDirection": {
                 "$ref": "#/Coordinate2D",
-                "description": "Revolved only: the direction of the shear in the XY plane of axis (API_RevolvedShellData::distortionVector), which Archicad keeps with distortionAngle. Read only."
+                "description": "Revolved only: the shear as Archicad keeps it (API_RevolvedShellData::distortionVector): its direction in the XY plane of axis, and its length the cotangent of distortionAngle. ModifyShells takes the same key."
             },
             "segmentType": {
                 "$ref": "#/ShellSegmentType"
