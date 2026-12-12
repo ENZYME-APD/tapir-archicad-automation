@@ -34289,6 +34289,66 @@ GS::Optional<GS::UniString> ReadRailingSegmentModelsChange (const GS::ObjectStat
     return GS::NoValue;
 }
 
+// Writes a handrail model change (handrailModel, handrailsModel) into a handrail model of a segment and sets
+// the changed fields in its mask.
+void ApplyRailingHandrailModelChange (API_RailingHandrailType& model, API_RailingHandrailType& modelMask, const GS::Optional<RailingRailModelChange>& modelChange)
+{
+    if (!modelChange.HasValue ()) {
+        return;
+    }
+    const RailingRailModelChange& c = modelChange.Get ();
+    if (c.symbolId.HasValue ()) {
+        model.symbID = c.symbolId.Get ();
+        MaskWholeMember (modelMask.symbID);
+    }
+    if (c.visible.HasValue ()) {
+        model.visible = c.visible.Get ();
+        MaskWholeMember (modelMask.visible);
+    }
+    if (c.flag.HasValue ()) {
+        model.doubleHandrail = c.flag.Get ();
+        MaskWholeMember (modelMask.doubleHandrail);
+    }
+    if (c.horizontalOffset.HasValue ()) {
+        model.horizontalOffset = c.horizontalOffset.Get ();
+        MaskWholeMember (modelMask.horizontalOffset);
+    }
+    if (c.height.HasValue ()) {
+        model.height = c.height.Get ();
+        MaskWholeMember (modelMask.height);
+    }
+}
+
+// Writes a rail model change (railModel, railsModel) into a rail model of a segment and sets the changed
+// fields in its mask.
+void ApplyRailingRailModelChange (API_RailingRailType& model, API_RailingRailType& modelMask, const GS::Optional<RailingRailModelChange>& modelChange)
+{
+    if (!modelChange.HasValue ()) {
+        return;
+    }
+    const RailingRailModelChange& c = modelChange.Get ();
+    if (c.symbolId.HasValue ()) {
+        model.symbID = c.symbolId.Get ();
+        MaskWholeMember (modelMask.symbID);
+    }
+    if (c.visible.HasValue ()) {
+        model.visible = c.visible.Get ();
+        MaskWholeMember (modelMask.visible);
+    }
+    if (c.flag.HasValue ()) {
+        model.relative = c.flag.Get ();
+        MaskWholeMember (modelMask.relative);
+    }
+    if (c.horizontalOffset.HasValue ()) {
+        model.horizontalOffset = c.horizontalOffset.Get ();
+        MaskWholeMember (modelMask.horizontalOffset);
+    }
+    if (c.height.HasValue ()) {
+        model.height = c.height.Get ();
+        MaskWholeMember (modelMask.height);
+    }
+}
+
 // Writes the model changes into a segment (the default segment of a railing or a segment subelement) and sets
 // the changed fields in its mask.
 void ApplyRailingSegmentModelsChange (API_RailingSegmentType& segment, API_RailingSegmentType& mask, const RailingSegmentModelsChange& change)
@@ -34301,62 +34361,10 @@ void ApplyRailingSegmentModelsChange (API_RailingSegmentType& segment, API_Raili
         segment.defToprail.symbID = change.toprailSymbol.Get ();
         MaskWholeMember (mask.defToprail.symbID);
     }
-    const auto applyHandrail = [] (API_RailingHandrailType& model, API_RailingHandrailType& modelMask, const GS::Optional<RailingRailModelChange>& modelChange) {
-        if (!modelChange.HasValue ()) {
-            return;
-        }
-        const RailingRailModelChange& c = modelChange.Get ();
-        if (c.symbolId.HasValue ()) {
-            model.symbID = c.symbolId.Get ();
-            MaskWholeMember (modelMask.symbID);
-        }
-        if (c.visible.HasValue ()) {
-            model.visible = c.visible.Get ();
-            MaskWholeMember (modelMask.visible);
-        }
-        if (c.flag.HasValue ()) {
-            model.doubleHandrail = c.flag.Get ();
-            MaskWholeMember (modelMask.doubleHandrail);
-        }
-        if (c.horizontalOffset.HasValue ()) {
-            model.horizontalOffset = c.horizontalOffset.Get ();
-            MaskWholeMember (modelMask.horizontalOffset);
-        }
-        if (c.height.HasValue ()) {
-            model.height = c.height.Get ();
-            MaskWholeMember (modelMask.height);
-        }
-    };
-    const auto applyRail = [] (API_RailingRailType& model, API_RailingRailType& modelMask, const GS::Optional<RailingRailModelChange>& modelChange) {
-        if (!modelChange.HasValue ()) {
-            return;
-        }
-        const RailingRailModelChange& c = modelChange.Get ();
-        if (c.symbolId.HasValue ()) {
-            model.symbID = c.symbolId.Get ();
-            MaskWholeMember (modelMask.symbID);
-        }
-        if (c.visible.HasValue ()) {
-            model.visible = c.visible.Get ();
-            MaskWholeMember (modelMask.visible);
-        }
-        if (c.flag.HasValue ()) {
-            model.relative = c.flag.Get ();
-            MaskWholeMember (modelMask.relative);
-        }
-        if (c.horizontalOffset.HasValue ()) {
-            model.horizontalOffset = c.horizontalOffset.Get ();
-            MaskWholeMember (modelMask.horizontalOffset);
-        }
-        if (c.height.HasValue ()) {
-            model.height = c.height.Get ();
-            MaskWholeMember (modelMask.height);
-        }
-    };
-    applyHandrail (segment.defDefaultHandrail, mask.defDefaultHandrail, change.handrail);
-    applyHandrail (segment.defHandrails, mask.defHandrails, change.handrails);
-    applyRail (segment.defDefaultRail, mask.defDefaultRail, change.rail);
-    applyRail (segment.defRails, mask.defRails, change.rails);
+    ApplyRailingHandrailModelChange (segment.defDefaultHandrail, mask.defDefaultHandrail, change.handrail);
+    ApplyRailingHandrailModelChange (segment.defHandrails, mask.defHandrails, change.handrails);
+    ApplyRailingRailModelChange (segment.defDefaultRail, mask.defDefaultRail, change.rail);
+    ApplyRailingRailModelChange (segment.defRails, mask.defRails, change.rails);
 }
 
 // Compares the models of a segment read back after the command with the change asked for, and appends what
@@ -34486,8 +34494,12 @@ struct RailingRailEndChange {
 };
 
 // A change to a rail connection model of a railing's default node (#3669) or of one of its nodes
-// (API_RailingRailConnectionType). lengths holds the values of RailConnectionLengths, in its order.
-constexpr UIndex RailConnectionLengthCount = 9;
+// (API_RailingRailConnectionType). lengths holds the values of RailConnectionLengths, in its order, which is
+// the order of RailConnectionLengthIndex.
+enum RailConnectionLengthIndex : UIndex {
+    RailEndOffsetIndex, RailEndFilletIndex, FirstExtrusionLengthIndex, SecondExtrusionLengthIndex, HorizontalFilletIndex,
+    GooseneckFilletIndex, GooseneckOffsetIndex, VerticalBottomFilletIndex, DirectFilletIndex, RailConnectionLengthCount
+};
 struct RailingRailConnectionChange {
     GS::Optional<API_RailConnectionTypeID>      type;
     GS::Optional<API_RailBaseBaseConnectionID>  baseConnection;
@@ -35246,6 +35258,82 @@ void CopyRailingModelMask (API_Element& holderMask, size_t modelOffset, const AP
     }
 }
 
+// Sets the first byte of a struct member in a mask, the way ACAPI_ELEMENT_MASK_SET sets it: Archicad reads the
+// mask of a member on its first byte only.
+template <typename T>
+void MarkRailingMaskStruct (T& structMask)
+{
+    *reinterpret_cast<char*> (&structMask) = static_cast<char> (0xFF);
+}
+
+// Writes the frame fields of a pattern part change into the frame of a part model of a segment's pattern (its
+// panel or baluster set: API_RailingPanelType, API_RailingBalusterSetType) and sets them in its mask.
+template <typename PartModel>
+void ApplyRailingPatternFrameChange (PartModel& model, PartModel& modelMask, const RailingPartChange& part)
+{
+    if (part.lateralOffset.HasValue () || part.topOffset.HasValue () || part.bottomOffset.HasValue () || part.beginOffset.HasValue () ||
+        part.endOffset.HasValue () || part.bottomRailIndex.HasValue () || part.topRailIndex.HasValue ()) {
+        MarkRailingMaskStruct (modelMask.frame);
+    }
+    if (part.bottomRailIndex.HasValue () || part.topRailIndex.HasValue ()) {
+        MarkRailingMaskStruct (modelMask.frame.verticalPosition);
+    }
+    if (part.lateralOffset.HasValue ()) {
+        model.frame.yOffset = part.lateralOffset.Get ();
+        MaskWholeMember (modelMask.frame.yOffset);
+    }
+    if (part.topOffset.HasValue ()) {
+        model.frame.zTopOffset = part.topOffset.Get ();
+        MaskWholeMember (modelMask.frame.zTopOffset);
+    }
+    if (part.bottomOffset.HasValue ()) {
+        model.frame.zBottomOffset = part.bottomOffset.Get ();
+        MaskWholeMember (modelMask.frame.zBottomOffset);
+    }
+    if (part.beginOffset.HasValue ()) {
+        model.frame.xBeginOffset = part.beginOffset.Get ();
+        MaskWholeMember (modelMask.frame.xBeginOffset);
+    }
+    if (part.endOffset.HasValue ()) {
+        model.frame.xEndOffset = part.endOffset.Get ();
+        MaskWholeMember (modelMask.frame.xEndOffset);
+    }
+    if (part.bottomRailIndex.HasValue ()) {
+        model.frame.verticalPosition.bottomRailIndex = part.bottomRailIndex.Get ();
+        MaskWholeMember (modelMask.frame.verticalPosition.bottomRailIndex);
+    }
+    if (part.topRailIndex.HasValue ()) {
+        model.frame.verticalPosition.topRailIndex = part.topRailIndex.Get ();
+        MaskWholeMember (modelMask.frame.verticalPosition.topRailIndex);
+    }
+}
+
+// Writes the distribution fields of a pattern part change into the distribution of a segment's pattern model or
+// of its baluster set model (API_RailingPatternType, API_RailingBalusterSetType) and sets them in its mask.
+template <typename DistributionHolder>
+void ApplyRailingPatternDistributionChange (DistributionHolder& holder, DistributionHolder& holderMask, const RailingPartChange& part)
+{
+    if (part.distributionType.HasValue () || part.distributionAlignment.HasValue () || part.distributionLength.HasValue () || part.patternAmount.HasValue ()) {
+        MarkRailingMaskStruct (holderMask.distribution);
+    }
+    if (part.distributionType.HasValue ()) {
+        holder.distribution.type = part.distributionType.Get ();
+        MaskWholeMember (holderMask.distribution.type);
+    }
+    if (part.distributionAlignment.HasValue ()) {
+        holder.distribution.alignment = part.distributionAlignment.Get ();
+        MaskWholeMember (holderMask.distribution.alignment);
+    }
+    if (part.distributionLength.HasValue ()) {
+        holder.distribution.length = part.distributionLength.Get ();
+        MaskWholeMember (holderMask.distribution.length);
+    }
+    if (part.patternAmount.HasValue ()) {
+        holder.distribution.patternAmount = part.patternAmount.Get ();
+        MaskWholeMember (holderMask.distribution.patternAmount);
+    }
+}
+
 // Writes a pattern change into the pattern of a segment (API_RailingSegmentType::defPattern), of the
 // railing's default segment or of one of its segments, and sets every changed field in mask. Archicad
 // reads the mask of a member on its first byte only, so defPattern, the model and every struct a
@@ -35253,68 +35341,6 @@ void CopyRailingModelMask (API_Element& holderMask, size_t modelOffset, const AP
 void ApplyRailingPatternChange (API_RailingSegmentType& segment, API_RailingSegmentType& mask, const GS::Array<RailingPartChange>& parts, const GS::Optional<RailingPartChange>& distribution)
 {
     ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern);
-    // The first byte of a struct member, the way ACAPI_ELEMENT_MASK_SET sets it.
-    const auto markStruct = [] (auto& structMask) {
-        *reinterpret_cast<char*> (&structMask) = static_cast<char> (0xFF);
-    };
-    const auto setFrame = [&markStruct] (API_RailingFrameData& frame, API_RailingFrameData& frameMask, const RailingPartChange& part) {
-        if (part.lateralOffset.HasValue () || part.topOffset.HasValue () || part.bottomOffset.HasValue () || part.beginOffset.HasValue () ||
-            part.endOffset.HasValue () || part.bottomRailIndex.HasValue () || part.topRailIndex.HasValue ()) {
-            markStruct (frameMask);
-        }
-        if (part.bottomRailIndex.HasValue () || part.topRailIndex.HasValue ()) {
-            markStruct (frameMask.verticalPosition);
-        }
-        if (part.lateralOffset.HasValue ()) {
-            frame.yOffset = part.lateralOffset.Get ();
-            MaskWholeMember (frameMask.yOffset);
-        }
-        if (part.topOffset.HasValue ()) {
-            frame.zTopOffset = part.topOffset.Get ();
-            MaskWholeMember (frameMask.zTopOffset);
-        }
-        if (part.bottomOffset.HasValue ()) {
-            frame.zBottomOffset = part.bottomOffset.Get ();
-            MaskWholeMember (frameMask.zBottomOffset);
-        }
-        if (part.beginOffset.HasValue ()) {
-            frame.xBeginOffset = part.beginOffset.Get ();
-            MaskWholeMember (frameMask.xBeginOffset);
-        }
-        if (part.endOffset.HasValue ()) {
-            frame.xEndOffset = part.endOffset.Get ();
-            MaskWholeMember (frameMask.xEndOffset);
-        }
-        if (part.bottomRailIndex.HasValue ()) {
-            frame.verticalPosition.bottomRailIndex = part.bottomRailIndex.Get ();
-            MaskWholeMember (frameMask.verticalPosition.bottomRailIndex);
-        }
-        if (part.topRailIndex.HasValue ()) {
-            frame.verticalPosition.topRailIndex = part.topRailIndex.Get ();
-            MaskWholeMember (frameMask.verticalPosition.topRailIndex);
-        }
-    };
-    const auto setDistribution = [&markStruct] (API_RailingDistributionData& target, API_RailingDistributionData& targetMask, const RailingPartChange& part) {
-        if (part.distributionType.HasValue () || part.distributionAlignment.HasValue () || part.distributionLength.HasValue () || part.patternAmount.HasValue ()) {
-            markStruct (targetMask);
-        }
-        if (part.distributionType.HasValue ()) {
-            target.type = part.distributionType.Get ();
-            MaskWholeMember (targetMask.type);
-        }
-        if (part.distributionAlignment.HasValue ()) {
-            target.alignment = part.distributionAlignment.Get ();
-            MaskWholeMember (targetMask.alignment);
-        }
-        if (part.distributionLength.HasValue ()) {
-            target.length = part.distributionLength.Get ();
-            MaskWholeMember (targetMask.length);
-        }
-        if (part.patternAmount.HasValue ()) {
-            target.patternAmount = part.patternAmount.Get ();
-            MaskWholeMember (targetMask.patternAmount);
-        }
-    };
     for (const RailingPartChange& part : parts) {
         switch (part.kind) {
             case RailingPartKind::InnerPost:
@@ -35364,7 +35390,7 @@ void ApplyRailingPatternChange (API_RailingSegmentType& segment, API_RailingSegm
                     segment.defPattern.defPanel.visible = part.visible.Get ();
                     MaskWholeMember (mask.defPattern.defPanel.visible);
                 }
-                setFrame (segment.defPattern.defPanel.frame, mask.defPattern.defPanel.frame, part);
+                ApplyRailingPatternFrameChange (segment.defPattern.defPanel, mask.defPattern.defPanel, part);
                 break;
             case RailingPartKind::BalusterSet:
                 ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defBalusterSet);
@@ -35374,8 +35400,8 @@ void ApplyRailingPatternChange (API_RailingSegmentType& segment, API_RailingSegm
                 if (part.balusterPosition.HasValue () || part.balusterIsStretchable.HasValue ()) {
                     ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defBalusterSet.defBaluster.horizontalPosition);
                 }
-                setFrame (segment.defPattern.defBalusterSet.frame, mask.defPattern.defBalusterSet.frame, part);
-                setDistribution (segment.defPattern.defBalusterSet.distribution, mask.defPattern.defBalusterSet.distribution, part);
+                ApplyRailingPatternFrameChange (segment.defPattern.defBalusterSet, mask.defPattern.defBalusterSet, part);
+                ApplyRailingPatternDistributionChange (segment.defPattern.defBalusterSet, mask.defPattern.defBalusterSet, part);
                 if (part.balusterSymbolId.HasValue ()) {
                     segment.defPattern.defBalusterSet.defBaluster.symbID = part.balusterSymbolId.Get ();
                     MaskWholeMember (mask.defPattern.defBalusterSet.defBaluster.symbID);
@@ -35394,7 +35420,7 @@ void ApplyRailingPatternChange (API_RailingSegmentType& segment, API_RailingSegm
         }
     }
     if (distribution.HasValue ()) {
-        setDistribution (segment.defPattern.distribution, mask.defPattern.distribution, distribution.Get ());
+        ApplyRailingPatternDistributionChange (segment.defPattern, mask.defPattern, distribution.Get ());
     }
 }
 
@@ -36336,6 +36362,7 @@ const RailingEnumName<API_RailConnectionTypeID> RailConnectionTypeNames[] = {
 const RailingEnumName<API_RailBaseBaseConnectionID> RailConnectionBaseConnectionNames[] = {
     { APIBB_Horizontal, "Horizontal" }, { APIBB_Tangential, "Tangential" }
 };
+// The keys of the lengths of a rail connection, in the order of RailConnectionLengthIndex.
 const std::pair<const char*, double API_RailingRailConnectionType::*> RailConnectionLengths[RailConnectionLengthCount] = {
     { "railEndOffset", &API_RailingRailConnectionType::railEndOffset },
     { "railEndFillet", &API_RailingRailConnectionType::railEndFillet },
@@ -36390,11 +36417,41 @@ void ApplyRailingRailConnectionChange (API_RailingRailConnectionType& connection
         connection.baseConnection = change.baseConnection.Get ();
         MaskWholeMember (mask.baseConnection);
     }
-    for (UIndex i = 0; i < RailConnectionLengthCount; ++i) {
-        if (change.lengths[i].HasValue ()) {
-            connection.*RailConnectionLengths[i].second = change.lengths[i].Get ();
-            MaskWholeMember (mask.*RailConnectionLengths[i].second);
-        }
+    if (change.lengths[RailEndOffsetIndex].HasValue ()) {
+        connection.railEndOffset = change.lengths[RailEndOffsetIndex].Get ();
+        MaskWholeMember (mask.railEndOffset);
+    }
+    if (change.lengths[RailEndFilletIndex].HasValue ()) {
+        connection.railEndFillet = change.lengths[RailEndFilletIndex].Get ();
+        MaskWholeMember (mask.railEndFillet);
+    }
+    if (change.lengths[FirstExtrusionLengthIndex].HasValue ()) {
+        connection.firstExtrusionLength = change.lengths[FirstExtrusionLengthIndex].Get ();
+        MaskWholeMember (mask.firstExtrusionLength);
+    }
+    if (change.lengths[SecondExtrusionLengthIndex].HasValue ()) {
+        connection.secondExtrusionLength = change.lengths[SecondExtrusionLengthIndex].Get ();
+        MaskWholeMember (mask.secondExtrusionLength);
+    }
+    if (change.lengths[HorizontalFilletIndex].HasValue ()) {
+        connection.horizontalFillet = change.lengths[HorizontalFilletIndex].Get ();
+        MaskWholeMember (mask.horizontalFillet);
+    }
+    if (change.lengths[GooseneckFilletIndex].HasValue ()) {
+        connection.gooseneckFillet = change.lengths[GooseneckFilletIndex].Get ();
+        MaskWholeMember (mask.gooseneckFillet);
+    }
+    if (change.lengths[GooseneckOffsetIndex].HasValue ()) {
+        connection.gooseneckOffset = change.lengths[GooseneckOffsetIndex].Get ();
+        MaskWholeMember (mask.gooseneckOffset);
+    }
+    if (change.lengths[VerticalBottomFilletIndex].HasValue ()) {
+        connection.verticalBottomFillet = change.lengths[VerticalBottomFilletIndex].Get ();
+        MaskWholeMember (mask.verticalBottomFillet);
+    }
+    if (change.lengths[DirectFilletIndex].HasValue ()) {
+        connection.directFillet = change.lengths[DirectFilletIndex].Get ();
+        MaskWholeMember (mask.directFillet);
     }
 }
 
