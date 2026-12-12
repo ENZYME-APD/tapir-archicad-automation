@@ -294,7 +294,8 @@ by hand.
 6. Docs at <https://archicad-api.com/...> are generated from the registered
    descriptions and schemas by `python tools/generate_addon_docs.py` (no Archicad
    needed; same output as the `GenerateDocumentation` developer command). The weekly
-   release regenerates them automatically; run it yourself to update them earlier.
+   release regenerates them automatically; run it yourself to see them, never to commit them (see
+   *Conventions & tips for changes*).
 7. Bump the version consistently (see Versioning below) when releasing.
 
 ### Command design: expose what the API call gives, and fail when it can't
@@ -765,7 +766,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   that holds every command's schemas, Grasshopper components and example, each page as
   `index.md`, `sitemap.xml`, `robots.txt`; a failure there only
   warns), and pushes them to `main` when they changed (never hand-edit those docs).
-  Run the three scripts yourself to update them earlier; `--check` reports stale files.
+  Run the scripts yourself only to see their output, never to commit it; `--check` reports stale files.
   A release that stops on a failed build job (not a runner that never started)
   opens one `release-failure` issue for its version, with the failed jobs and
   their error lines, and starts the issue bot on it (`request_fix` job;
@@ -1316,6 +1317,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
 - A file a tool writes (never by hand) is listed in [.gitattributes](.gitattributes) as
   `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
   language statistics. Add a new generator's output there.
+- **Never commit or push what a workflow generates on its own schedule.** The weekly release writes
+  the command reference (`docs/archicad-addon/`), the Grasshopper component reference
+  (`docs/grasshopper-components/`), the Scripts page's plain list of scripts and the copies for AI
+  assistants (`llms.txt`, `llms-full.txt`, `commands.json`/`.md`, `docs/commands/`, each page's
+  `index.md`, `sitemap.xml`, `robots.txt`); `site_data.yml` and `api_coverage.yml` write the
+  `site-data` and `api-coverage` branches. Running their generators to look at the result is fine;
+  then put the files back (`git checkout -- <files>`, and `git clean` for new ones) before committing.
+  A change to a generator goes in without its output, which the next scheduled run writes, and
+  "the generated files are out of date" is no reason for a pull request.
 - A change to a website page or stylesheet under `docs/` follows
   [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the look and modes every page must keep
   working, the colour, type and spacing scales, the page structure, the components, numbering,
