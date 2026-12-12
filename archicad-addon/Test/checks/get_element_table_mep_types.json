@@ -1,0 +1,103 @@
+{
+  "title": "GetElementTable's ElementType column and GetDetailsOfElements' type name an MEP route, its rigid segment and elbow and a terminal by their MEP type, as GetMEPElements does, instead of Unknown (#4036)",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    },
+    {
+      "id": "a wall, which keeps its type",
+      "command": "CreateWalls",
+      "params": {"wallsData": [
+        {"begCoordinate": {"x": 830, "y": -830}, "endCoordinate": {"x": 834, "y": -830}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]},
+      "save": {"wall": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "an L duct 0.3 x 0.2 at z 3",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {"domain": "Ventilation", "crossSectionShape": "Rectangular", "crossSectionWidth": 0.3, "crossSectionHeight": 0.2,
+           "nodeCoordinates": [{"x": 830.0, "y": -840.0, "z": 3.0}, {"x": 834.0, "y": -840.0, "z": 3.0}, {"x": 834.0, "y": -837.0, "z": 3.0}]}
+        ]
+      },
+      "save": {"route": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "its rigid segment and elbow",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${route}"}}]},
+      "save": {
+        "rigid": "routingElements[0].segments[0].rigidSegments[0].elementId.guid",
+        "elbow": "routingElements[0].nodes[1].elbows[0].elementId.guid"
+      },
+      "expect": [
+        {"path": "routingElements[0].segments[0].rigidSegments[0].elementId.guid", "exists": true},
+        {"path": "routingElements[0].nodes[1].elbows[0].elementId.guid", "exists": true}
+      ]
+    },
+    {
+      "id": "an air terminal",
+      "command": "CreateMEPElements",
+      "params": {
+        "elementsData": [
+          {"type": "Terminal", "domain": "Ventilation", "position": {"x": 838.0, "y": -840.0, "z": 2.5}}
+        ]
+      },
+      "save": {"terminal": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "terminal created"}]
+    },
+    {
+      "id": "the ElementType column of [wall, route, rigid segment, elbow, terminal]",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {
+        "columns": [{"field": "ElementType"}],
+        "elements": [
+          {"elementId": {"guid": "${wall}"}},
+          {"elementId": {"guid": "${route}"}},
+          {"elementId": {"guid": "${rigid}"}},
+          {"elementId": {"guid": "${elbow}"}},
+          {"elementId": {"guid": "${terminal}"}}
+        ]
+      },
+      "expect": [
+        {"path": "rows", "len": 5},
+        {"path": "rows[0][1]", "eq": "Wall", "name": "a wall is still a Wall"},
+        {"path": "rows[1][1]", "eq": "RoutingElement", "name": "the route is a RoutingElement"},
+        {"path": "rows[2][1]", "eq": "RigidSegment", "name": "the rigid segment is a RigidSegment"},
+        {"path": "rows[3][1]", "eq": "Elbow", "name": "the elbow is an Elbow"},
+        {"path": "rows[4][1]", "eq": "Terminal", "name": "the terminal is a Terminal"}
+      ]
+    },
+    {
+      "id": "the type GetDetailsOfElements gives [wall, route, rigid segment, elbow, terminal]",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {"elementId": {"guid": "${wall}"}},
+          {"elementId": {"guid": "${route}"}},
+          {"elementId": {"guid": "${rigid}"}},
+          {"elementId": {"guid": "${elbow}"}},
+          {"elementId": {"guid": "${terminal}"}}
+        ],
+        "fields": ["type"]
+      },
+      "expect": [
+        {"path": "detailsOfElements[0].type", "eq": "Wall"},
+        {"path": "detailsOfElements[1].type", "eq": "RoutingElement"},
+        {"path": "detailsOfElements[2].type", "eq": "RigidSegment"},
+        {"path": "detailsOfElements[3].type", "eq": "Elbow"},
+        {"path": "detailsOfElements[4].type", "eq": "Terminal"}
+      ]
+    }
+  ]
+}

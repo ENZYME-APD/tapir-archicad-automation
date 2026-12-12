@@ -2279,6 +2279,21 @@ GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
     }
 }
 
+GS::UniString GetElementTypeNonLocalizedName (const API_Elem_Head& header, API_ElemTypeID typeID)
+{
+#ifdef ServerMainVers_2800
+    if (typeID == API_ExternalElemID) {
+        const GS::UniString mepTypeName = GetMEPElementTypeNameOfClassId (header.type.classID);
+        if (!mepTypeName.IsEmpty ()) {
+            return mepTypeName;
+        }
+    }
+#else
+    UNUSED_PARAMETER (header);
+#endif
+    return GetElementTypeNonLocalizedName (typeID);
+}
+
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr)
 {
     if (typeStr == "Wall") return API_WallID;

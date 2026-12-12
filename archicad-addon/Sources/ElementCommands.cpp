@@ -2800,7 +2800,7 @@ static GS::Array<GS::UniString> CreateElementTableRow (const API_Guid& elemGuid,
                 GetElementId (elemGuid, value);
                 break;
             case ElementTableField::ElementType:
-                value = GetElementTypeNonLocalizedName (GetElemTypeId (header));
+                value = GetElementTypeNonLocalizedName (header, GetElemTypeId (header));
                 break;
             case ElementTableField::Layer: {
                 const Int32 layerKey = GetAttributeIndex (header.layer);
@@ -2869,7 +2869,7 @@ GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () 
                             "properties": {
                                 "field": {
                                     "type": "string",
-                                    "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
+                                    "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it; for an MEP element its MEP type, as GetMEPElements gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
                                     "enum": [
                                         "ElementID",
                                         "ElementType",
@@ -5208,7 +5208,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     detailsOfElement.Add ("elementId", CreateElementIdObjectState (header.guid));
                 }
                 if (isFieldRequested ("type")) {
-                    detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (GetElemTypeId (header)));
+                    detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (header, GetElemTypeId (header)));
                 }
                 if (isFieldRequested ("floorIndex")) {
                     detailsOfElement.Add ("floorIndex", header.floorInd);
@@ -5251,7 +5251,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             detailsOfElement.Add ("elementId", CreateElementIdObjectState (elem.header.guid));
         }
         if (isFieldRequested ("type")) {
-            detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (typeID));
+            detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (elem.header, typeID));
         }
         if (isFieldRequested ("floorIndex")) {
             detailsOfElement.Add ("floorIndex", elem.header.floorInd);
