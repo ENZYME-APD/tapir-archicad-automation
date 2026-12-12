@@ -33832,6 +33832,7 @@ struct RailingRailChange {
     GS::Optional<bool>      relative;
     GS::Optional<double>    horizontalOffset;
     GS::Optional<double>    height;
+    GS::Optional<API_Guid>  symbolId;   // only of a top rail (segments[].toprail.symbolId)
 };
 
 enum class RailingPartKind { Post, InnerPost, Panel, BalusterSet };
@@ -34412,7 +34413,11 @@ struct RailingSegmentChange {
     GS::Optional<API_RailingRefLineLocationID>  referenceLineLocation;
     GS::Optional<bool>                          visible;
     GS::Optional<double>                        verticalOffset;
+    GS::Optional<double>                        slantAngle;
+    GS::Optional<double>                        skewAngle;
+    GS::Optional<bool>                          relativeSkewingAngle;
     GS::Optional<bool>                          toprailVisible;
+    GS::Optional<API_Guid>                      toprailSymbolId;   // the library part of the top rail (API_RailingToprailType::symbID)
     GS::Array<RailingRailChange>                rails;
     GS::Array<RailingRailChange>                handrails;
     GS::Array<RailingPartChange>                parts;      // inner posts, panels and baluster sets, in that order
@@ -34425,10 +34430,15 @@ struct RailingSegmentChange {
         return !patternParts.IsEmpty () || patternDistribution.HasValue ();
     }
 
+    bool HasToprailFields () const
+    {
+        return toprailVisible.HasValue () || toprailSymbolId.HasValue ();
+    }
+
     bool HasSegmentFields () const
     {
         return height.HasValue () || lateralOffset.HasValue () || referenceLineLocation.HasValue () || visible.HasValue () || verticalOffset.HasValue () ||
-            models.HasFields ();
+            slantAngle.HasValue () || skewAngle.HasValue () || relativeSkewingAngle.HasValue () || models.HasFields ();
     }
 };
 
@@ -34597,13 +34607,30 @@ GS::Optional<GS::UniString> ReadRailingSegmentChanges (const GS::ObjectState& it
         if (entry.Get ("verticalOffset", value)) {
             change.verticalOffset = value;
         }
+        if (entry.Get ("slantAngle", value)) {
+            change.slantAngle = value;
+        }
+        if (entry.Get ("skewAngle", value)) {
+            change.skewAngle = value;
+        }
+        bool relativeSkewingAngle = false;
+        if (entry.Get ("relativeSkewingAngle", relativeSkewingAngle)) {
+            change.relativeSkewingAngle = relativeSkewingAngle;
+        }
         GS::ObjectState toprail;
         if (entry.Get ("toprail", toprail)) {
             bool visible = false;
-            if (!toprail.Get ("visible", visible)) {
-                return GS::UniString::Printf ("segments: the toprail of segment %d needs visible.", static_cast<int> (index));
+            if (toprail.Get ("visible", visible)) {
+                change.toprailVisible = visible;
             }
-            change.toprailVisible = visible;
+            GS::Optional<GS::UniString> toprailError = ReadRailingSymbolOfSubtype (toprail, "symbolId", "Railing Rail Component",
+                GS::UniString::Printf ("segments: the toprail of segment %d: ", static_cast<int> (index)), change.toprailSymbolId);
+            if (toprailError.HasValue ()) {
+                return toprailError;
+            }
+            if (!change.HasToprailFields ()) {
+                return GS::UniString::Printf ("segments: the toprail of segment %d needs visible or symbolId.", static_cast<int> (index));
+            }
         }
         GS::Optional<GS::UniString> railError = ReadRailingRailChanges (entry, "rails", "relative", index, change.rails);
         if (!railError.HasValue ()) {
@@ -34623,7 +34650,7 @@ GS::Optional<GS::UniString> ReadRailingSegmentChanges (const GS::ObjectState& it
         if (railError.HasValue ()) {
             return railError;
         }
-        if (!change.HasSegmentFields () && !change.toprailVisible.HasValue () && change.rails.IsEmpty () && change.handrails.IsEmpty () && change.parts.IsEmpty () &&
+        if (!change.HasSegmentFields () && !change.HasToprailFields () && change.rails.IsEmpty () && change.handrails.IsEmpty () && change.parts.IsEmpty () &&
             !change.HasPatternFields ()) {
             return GS::UniString::Printf ("segments: no fields to modify for segment %d.", static_cast<int> (index));
         }
@@ -34754,6 +34781,18 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
     if (change.verticalOffset.HasValue ()) {
         segment.railingSegment.zOffset = change.verticalOffset.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, zOffset);
+    }
+    if (change.slantAngle.HasValue ()) {
+        segment.railingSegment.slantAngle = change.slantAngle.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, slantAngle);
+    }
+    if (change.skewAngle.HasValue ()) {
+        segment.railingSegment.skewAngle = change.skewAngle.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, skewAngle);
+    }
+    if (change.relativeSkewingAngle.HasValue ()) {
+        segment.railingSegment.relativeSkewingAngle = change.relativeSkewingAngle.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, relativeSkewingAngle);
     }
     ApplyRailingSegmentModelsChange (segment.railingSegment, mask.railingSegment, change.models);
     API_Element original = {};
@@ -35668,7 +35707,9 @@ GSErrCode ChangeRailingNodePost (const API_Guid& railingGuid, UInt32 nodeIndex, 
     ACAPI_ELEMENT_MASK_CLEAR (modelMask);
     model.railingPost = node.railingNode.defPost;
     ApplyRailingPartChange (model, modelMask, postModel);
-    node.railingNode.defPost = model.railingPost;
+    // A post change writes the vertical position of the post (ApplyRailingPartChange, RailingPartKind::Post).
+    node.railingNode.defPost.verticalPosition.bottomRailIndex = model.railingPost.verticalPosition.bottomRailIndex;
+    node.railingNode.defPost.verticalPosition.topRailIndex = model.railingPost.verticalPosition.topRailIndex;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     ACAPI_ELEMENT_MASK_SET (mask, API_RailingNodeType, defPost);
@@ -35778,7 +35819,7 @@ GS::Optional<GS::UniString> CheckRailingComponentIndices (const API_Guid& railin
 {
     bool needsMemo = false;
     for (const RailingSegmentChange& change : changes) {
-        needsMemo = needsMemo || change.toprailVisible.HasValue () || !change.rails.IsEmpty () || !change.handrails.IsEmpty ();
+        needsMemo = needsMemo || change.HasToprailFields () || !change.rails.IsEmpty () || !change.handrails.IsEmpty ();
     }
     if (!needsMemo) {
         return GS::NoValue;
@@ -35793,7 +35834,7 @@ GS::Optional<GS::UniString> CheckRailingComponentIndices (const API_Guid& railin
             continue;
         }
         const API_Guid& segmentGuid = memo.railingSegments[change.index].head.guid;
-        if (change.toprailVisible.HasValue () && CountRailingSegmentComponents (memo.railingToprails, segmentGuid) == 0) {
+        if (change.HasToprailFields () && CountRailingSegmentComponents (memo.railingToprails, segmentGuid) == 0) {
             return GS::UniString::Printf ("segments: segment %u has no top rail.", static_cast<unsigned> (change.index));
         }
         const UInt32 nRails = CountRailingSegmentComponents (memo.railingRails, segmentGuid);
@@ -36001,6 +36042,10 @@ GSErrCode ChangeRailingComponent (const API_Guid& railingGuid, UInt32 segmentInd
         if (change.visible.HasValue ()) {
             component.railingToprail.visible = change.visible.Get ();
             ACAPI_ELEMENT_MASK_SET (mask, API_RailingToprailType, visible);
+        }
+        if (change.symbolId.HasValue ()) {
+            component.railingToprail.symbID = change.symbolId.Get ();
+            ACAPI_ELEMENT_MASK_SET (mask, API_RailingToprailType, symbID);
         }
     } else if (kind == RailingComponentKind::Rail) {
         if (change.visible.HasValue ()) {
@@ -37287,9 +37332,10 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                             break;
                         }
                     }
-                    if (change.toprailVisible.HasValue ()) {
+                    if (change.HasToprailFields ()) {
                         RailingRailChange toprailChange;
-                        toprailChange.visible = change.toprailVisible.Get ();
+                        toprailChange.visible = change.toprailVisible;
+                        toprailChange.symbolId = change.toprailSymbolId;
                         err = ChangeRailingComponent (element.header.guid, change.index, RailingComponentKind::Toprail, toprailChange, writes);
                         if (err != NoError) {
                             subelementError = GS::UniString::Printf ("Failed to modify the top rail of segment %u of the railing.", static_cast<unsigned> (change.index));
@@ -37562,6 +37608,15 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     if (change.verticalOffset.HasValue ()) {
                         checkValue ("Segment", "verticalOffset", change.index, present, present ? memo.railingSegments[change.index].zOffset : 0.0, change.verticalOffset.Get ());
                     }
+                    if (change.slantAngle.HasValue ()) {
+                        checkValue ("Segment", "slantAngle", change.index, present, present ? memo.railingSegments[change.index].slantAngle : 0.0, change.slantAngle.Get ());
+                    }
+                    if (change.skewAngle.HasValue ()) {
+                        checkValue ("Segment", "skewAngle", change.index, present, present ? memo.railingSegments[change.index].skewAngle : 0.0, change.skewAngle.Get ());
+                    }
+                    if (change.relativeSkewingAngle.HasValue ()) {
+                        checkFlag ("Segment", "relativeSkewingAngle", change.index, present, present && memo.railingSegments[change.index].relativeSkewingAngle, change.relativeSkewingAngle.Get ());
+                    }
                     if (present) {
                         AppendRailingSegmentModelsNotApplied (notApplied, GS::UniString::Printf ("segment %u", static_cast<unsigned> (change.index)), change.models, memo.railingSegments[change.index], tolerance);
                     }
@@ -37589,7 +37644,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                 // The top rail, rails and handrails, found again by their segment and index, and
                 // compared with every change given for them.
                 for (const RailingSegmentChange& change : check.segmentChanges) {
-                    if (!change.toprailVisible.HasValue () && change.rails.IsEmpty () && change.handrails.IsEmpty ()) {
+                    if (!change.HasToprailFields () && change.rails.IsEmpty () && change.handrails.IsEmpty ()) {
                         continue;
                     }
                     if (!hasSegment (change.index)) {
@@ -37606,6 +37661,14 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                             notApplied += GS::UniString::Printf (" The top rail of segment %u is gone.", static_cast<unsigned> (change.index));
                         } else if (toprail->visible != change.toprailVisible.Get ()) {
                             notApplied += GS::UniString::Printf (" visible of the top rail of segment %u is %s.", static_cast<unsigned> (change.index), toprail->visible ? "true" : "false");
+                        }
+                    }
+                    if (change.toprailSymbolId.HasValue ()) {
+                        const API_RailingToprailType* toprail = FindRailingSegmentComponent (memo.railingToprails, segmentGuid, 0);
+                        if (toprail == nullptr) {
+                            notApplied += GS::UniString::Printf (" The top rail of segment %u is gone.", static_cast<unsigned> (change.index));
+                        } else if (toprail->symbID != change.toprailSymbolId.Get ()) {
+                            notApplied += GS::UniString::Printf (" symbolId of the top rail of segment %u is ", static_cast<unsigned> (change.index)) + APIGuidToString (toprail->symbID) + ".";
                         }
                     }
                     for (const RailingRailChange& railChange : change.rails) {
