@@ -41,6 +41,7 @@ Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
 #ifdef ServerMainVers_2800
 #include "File.hpp"
 #include "FileSystem.hpp"
+#include "Folder.hpp"
 #include "GSGuid.hpp"
 
 #include <string>
@@ -232,6 +233,45 @@ void LibraryPartFileChanges::Changed (const FileIndex& fileIndex, UIndex resultI
     }
 }
 
+// Puts the changed copy back as a new item of the embedded library: the old item is deleted, and the copy is
+// added into its folder. An overwrite with ACAPI_LibraryManagement_CopyFilesIntoLibrary keeps the library
+// item, and Archicad does not save its new content in the project file: after a save and reopen the part
+// had its old script and revision again, while a part deleted and added again, as AddFilesToEmbeddedLibrary
+// does with overwriteExisting, kept its change (#4010). The copy keeps the main GUID, so the elements placed
+// from the part keep it. Returns the error text for the execution results, empty on success.
+static GS::UniString PutCopyBackIntoEmbeddedLibrary (const IO::Location& partLocation, const IO::Location& copyLocation, GSErrCode& err)
+{
+    IO::Location libraryFolder = partLocation;
+    err = libraryFolder.DeleteLastLocalName ();
+    if (err != NoError) {
+        return "The library part was changed in a temporary copy, but the folder of the part in the embedded library could not be found, so the part is unchanged.";
+    }
+
+    const bool keepGSMFile = false;
+    const bool silentMode = true;
+    err = ACAPI_LibraryManagement_DeleteEmbeddedLibItem (&partLocation, keepGSMFile, silentMode);
+    if (err != NoError) {
+        return "The library part was changed in a temporary copy, but the old part could not be taken out of the embedded library to put the copy in its place (ACAPI_LibraryManagement_DeleteEmbeddedLibItem), so the part is unchanged. In a Teamwork project, reserve the embedded library first.";
+    }
+
+    const GS::UniString lostText = " The old part was already taken out of the embedded library, so the part is missing now: add it again, for example with AddFilesToEmbeddedLibrary.";
+    if (IO::Folder (libraryFolder).GetStatus () != NoError) {
+        err = ACAPI_LibraryManagement_CreateFolderInLibrary (&libraryFolder);
+        if (err != NoError) {
+            return "The library part was changed in a temporary copy, but the folder of the part could not be made again in the embedded library (ACAPI_LibraryManagement_CreateFolderInLibrary)." + lostText;
+        }
+    }
+
+    GS::Array<IO::Location> filesToCopy;
+    filesToCopy.Push (copyLocation);
+    const bool overwriteIfExists = true;
+    err = ACAPI_LibraryManagement_CopyFilesIntoLibrary (&libraryFolder, &filesToCopy, &overwriteIfExists);
+    if (err != NoError) {
+        return "The library part was changed in a temporary copy, but the copy could not be added into the embedded library (ACAPI_LibraryManagement_CopyFilesIntoLibrary)." + lostText;
+    }
+    return GS::UniString ();
+}
+
 void LibraryPartFileChanges::Finish (GS::Array<GS::ObjectState>& executionResults)
 {
     bool changedAFile = false;
@@ -240,20 +280,16 @@ void LibraryPartFileChanges::Finish (GS::Array<GS::ObjectState>& executionResult
             continue;
         }
         if (file.isTemporaryCopy) {
-            IO::Location libraryFolder = file.partLocation;
-            GS::Array<IO::Location> filesToCopy;
-            filesToCopy.Push (file.temporaryCopyLocation);
-            const bool overwriteIfExists = true;
-            GSErrCode err = libraryFolder.DeleteLastLocalName ();
-            if (err == NoError) {
-                err = ACAPI_LibraryManagement_CopyFilesIntoLibrary (&libraryFolder, &filesToCopy, &overwriteIfExists);
-            }
-            if (err != NoError) {
+            GSErrCode err = NoError;
+            const GS::UniString errorText = PutCopyBackIntoEmbeddedLibrary (file.partLocation, file.temporaryCopyLocation, err);
+            if (!errorText.IsEmpty ()) {
                 for (UIndex resultIndex : file.changedResults) {
                     if (resultIndex < executionResults.GetSize ()) {
-                        executionResults[resultIndex] = CreateFailedExecutionResult (err, "The library part was changed in a temporary copy, but the copy could not be put back into the embedded library (ACAPI_LibraryManagement_CopyFilesIntoLibrary), so the part is unchanged. In a Teamwork project, reserve the embedded library first.");
+                        executionResults[resultIndex] = CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, errorText);
                     }
                 }
+                // The part may be gone from the loaded library, which the reload below shows.
+                changedAFile = true;
                 continue;
             }
         }
