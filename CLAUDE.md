@@ -578,7 +578,7 @@ build check runs it on every pull request); `tools/generate_catalogue.py` lists 
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
 A version's `url` in the catalogue is its entry file on jsDelivr's CDN at its commit
 (`cdn.jsdelivr.net/gh/<repo>@<commit>/...`), where the Script Manager installs it from (with the README
-and screenshots it shows), so jsDelivr's public per-file statistics count the downloads without
+and screenshots it shows; from raw.githubusercontent.com at the same commit when jsDelivr cannot be reached, #4054), so jsDelivr's public per-file statistics count the downloads without
 Tapir seeing anyone: `tools/generate_script_downloads.py` adds each script's `downloads` to the
 catalogue, and the Scripts page opens most downloaded first. Keep the address on a CDN that
 publishes counts, and the README's "Privacy" section naming every host the add-on contacts.

@@ -323,6 +323,53 @@ static bool SplitUrl (const GS::UniString& url, GS::UniString& origin, GS::UniSt
     return true;
 }
 
+static const char* const JsDelivrGitHubPrefix = "https://cdn.jsdelivr.net/gh/";
+static const char* const RawGitHubPrefix = "https://raw.githubusercontent.com/";
+
+// The same file of a GitHub repository on the other of the two hosts that serve it, for when one of them cannot be
+// reached (#4054: a network that blocks cdn.jsdelivr.net; others reach raw.githubusercontent.com only slowly or not
+// at all): https://cdn.jsdelivr.net/gh/<owner>/<repo>@<ref>/<path> is https://raw.githubusercontent.com/<owner>/<repo>/<ref>/<path>,
+// and the other way round. Empty for any other address. Both serve the file of that commit or branch as it is, and a
+// script's code is checked against its SHA-256 from the catalogue whichever host it came from.
+static GS::UniString MirrorUrl (const GS::UniString& url)
+{
+    const std::string text = url.ToCStr (CC_UTF8).Get ();
+    const std::string jsDelivr = JsDelivrGitHubPrefix;
+    const std::string raw = RawGitHubPrefix;
+    if (text.compare (0, jsDelivr.size (), jsDelivr) == 0) {
+        // <owner>/<repo>@<ref>/<path>
+        const std::string rest = text.substr (jsDelivr.size ());
+        const size_t ownerEnd = rest.find ('/');
+        const size_t at = rest.find ('@');
+        if (ownerEnd == std::string::npos || at == std::string::npos || at < ownerEnd + 2) {
+            return GS::EmptyUniString;
+        }
+        const size_t refEnd = rest.find ('/', at);
+        if (refEnd == std::string::npos || refEnd == at + 1 || refEnd + 1 >= rest.size () || rest.find ('/', ownerEnd + 1) < at) {
+            return GS::EmptyUniString;
+        }
+        return GS::UniString ((raw + rest.substr (0, at) + "/" + rest.substr (at + 1)).c_str (), CC_UTF8);
+    }
+    if (text.compare (0, raw.size (), raw) == 0) {
+        // <owner>/<repo>/<ref>/<path>
+        const std::string rest = text.substr (raw.size ());
+        const size_t ownerEnd = rest.find ('/');
+        if (ownerEnd == std::string::npos || ownerEnd == 0) {
+            return GS::EmptyUniString;
+        }
+        const size_t repoEnd = rest.find ('/', ownerEnd + 1);
+        if (repoEnd == std::string::npos || repoEnd == ownerEnd + 1 || rest.find ('@') != std::string::npos) {
+            return GS::EmptyUniString;
+        }
+        const size_t refEnd = rest.find ('/', repoEnd + 1);
+        if (refEnd == std::string::npos || refEnd == repoEnd + 1 || refEnd + 1 >= rest.size ()) {
+            return GS::EmptyUniString;
+        }
+        return GS::UniString ((jsDelivr + rest.substr (0, repoEnd) + "@" + rest.substr (repoEnd + 1)).c_str (), CC_UTF8);
+    }
+    return GS::EmptyUniString;
+}
+
 enum class FetchResult {
     Answered,             // statusCode and body are the answer's
     InvalidUrl,
@@ -366,9 +413,9 @@ static FetchResult FetchUrl (const GS::UniString& url, std::vector<char>& body, 
     }
 }
 
-// Downloads the body of url (FetchUrl). error: why it failed. An empty body is an error unless allowEmpty: a helper
-// file may be empty (utilities/__init__.py is, #3045).
-static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+// Downloads the body of url (FetchUrl) from that address only. error: why it failed. An empty body is an error
+// unless allowEmpty: a helper file may be empty (utilities/__init__.py is, #3045).
+static bool DownloadBytesFrom (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty)
 {
     int statusCode = 0;
     GS::UniString exceptionText;
@@ -397,6 +444,27 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
         return false;
     }
     return true;
+}
+
+// Downloads the body of url (DownloadBytesFrom), and when that fails, the same file from the other host that serves
+// it (MirrorUrl), so a network that blocks jsDelivr or GitHub's raw files still installs scripts (#4054). error: why
+// it failed, from both hosts when both were tried.
+static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+{
+    if (DownloadBytesFrom (url, body, error, allowEmpty)) {
+        return true;
+    }
+    const GS::UniString mirror = MirrorUrl (url);
+    if (mirror.IsEmpty ()) {
+        return false;
+    }
+    GS::UniString mirrorError;
+    if (DownloadBytesFrom (mirror, body, mirrorError, allowEmpty)) {
+        error = GS::EmptyUniString;
+        return true;
+    }
+    error = error + GS::UniString ("; ") + mirrorError;
+    return false;
 }
 
 // The last good catalogue, kept as {"fetchedAt": <seconds since 1970>, "catalogue": <the catalogue as fetched>}.
@@ -637,8 +705,8 @@ static std::string ToJavaScriptString (const GS::UniString& text)
 
 // The folder of a version's entry file on the web: its url up to the last slash, which tools/generate_catalogue.py
 // writes as https://cdn.jsdelivr.net/gh/<repo>@<commit>/marketplace/<slug>/<entry> (on raw.githubusercontent.com
-// before). The README.md and the screenshots/ of the script are in the same folder at the same commit. Empty when
-// the url is not https.
+// before). The README.md and the screenshots/ of the script are in the same folder at the same commit (and on the
+// other host, MirrorUrl). Empty when the url is not https.
 static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& version)
 {
     if (!version.url.BeginsWith (GS::UniString ("https://"))) {
@@ -806,6 +874,13 @@ function renderReadme (target, markdown) {
 
 static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
 {
+    // The same folder on the other host (MirrorUrl, which needs a file's address), where the page reads the README and
+    // each screenshot from when the first host fails (#4054). Empty when there is none.
+    const GS::UniString readmeName ("/README.md");
+    const GS::UniString mirrorReadme = MirrorUrl (folder + readmeName);
+    const GS::UniString mirrorFolder = mirrorReadme.IsEmpty () ? GS::EmptyUniString :
+        GS::UniString (mirrorReadme.GetSubstring (0, mirrorReadme.GetLength () - readmeName.GetLength ()));
+
     std::string shots = "[";
     for (UIndex i = 0; i < screenshots.GetSize (); ++i) {
         if (i > 0) {
@@ -837,19 +912,24 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         + std::string (ReadmeRenderer) +
         "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
+        "var mirror = " + ToJavaScriptString (mirrorFolder) + ";"
         "var screenshots = " + shots + ";"
         "var readme = document.getElementById ('readme');"
         "readme.textContent = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_LOADING)) + ";"
         "var failed = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_FAILED)) + ";"
-        "var request = new XMLHttpRequest ();"
-        "request.onload = function () {"
-        "  if (request.status !== 200) { readme.textContent = failed; return; }"
-        "  readme.textContent = '';"
-        "  try { renderReadme (readme, request.responseText); } catch (error) { readme.textContent = request.responseText; }"
+        "var load = function (base, next) {"
+        "  var request = new XMLHttpRequest ();"
+        "  var fail = function () { if (next !== '') { load (next, ''); } else { readme.textContent = failed; } };"
+        "  request.onload = function () {"
+        "    if (request.status !== 200) { fail (); return; }"
+        "    readme.textContent = '';"
+        "    try { renderReadme (readme, request.responseText); } catch (error) { readme.textContent = request.responseText; }"
+        "  };"
+        "  request.onerror = fail;"
+        "  request.open ('GET', base + '/README.md');"
+        "  request.send ();"
         "};"
-        "request.onerror = function () { readme.textContent = failed; };"
-        "request.open ('GET', folder + '/README.md');"
-        "request.send ();"
+        "load (folder, mirror);"
         "var shotsElement = document.getElementById ('shots');"
         "if (screenshots.length > 0) {"
         "  var heading = document.createElement ('h4');"
@@ -859,6 +939,11 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         "for (var i = 0; i < screenshots.length; ++i) {"
         "  var image = document.createElement ('img');"
         "  image.alt = screenshots[i];"
+        "  image.onerror = function () {"
+        "    var fallback = this.getAttribute ('data-mirror');"
+        "    if (fallback !== null && fallback !== '') { this.setAttribute ('data-mirror', ''); this.src = fallback; }"
+        "  };"
+        "  if (mirror !== '') { image.setAttribute ('data-mirror', mirror + '/screenshots/' + encodeURIComponent (screenshots[i])); }"
         "  image.src = folder + '/screenshots/' + encodeURIComponent (screenshots[i]);"
         "  shotsElement.appendChild (image);"
         "}"
@@ -1377,9 +1462,16 @@ GS::UniString ScriptManager::CatalogueUrl ()
 
 bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue)
 {
-    int statusCode = 0;
-    GS::UniString exceptionText;
-    return FetchUrl (url, catalogue, statusCode, exceptionText) == FetchResult::Answered && statusCode == 200 && !catalogue.empty ();
+    // Not DownloadBytes, whose error texts are resources: from the other host when the first fails (#4054).
+    const GS::UniString urls[] = { url, MirrorUrl (url) };
+    for (const GS::UniString& from : urls) {
+        int statusCode = 0;
+        GS::UniString exceptionText;
+        if (!from.IsEmpty () && FetchUrl (from, catalogue, statusCode, exceptionText) == FetchResult::Answered && statusCode == 200 && !catalogue.empty ()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
