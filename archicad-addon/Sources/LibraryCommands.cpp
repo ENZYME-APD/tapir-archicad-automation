@@ -5888,6 +5888,39 @@ GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::O
     return response;
 }
 
+// Whether the whole name matches the pattern, case-insensitively; * stands for any run of characters.
+static bool NameMatchesWildcardPattern (const GS::UniString& name, const GS::UniString& pattern)
+{
+    const GS::UniString text = name.ToLowerCase ();
+    const GS::UniString pat = pattern.ToLowerCase ();
+    const UIndex textLength = text.GetLength ();
+    const UIndex patLength = pat.GetLength ();
+    UIndex t = 0;
+    UIndex p = 0;
+    bool hasStar = false;
+    UIndex starP = 0;
+    UIndex starT = 0;
+    while (t < textLength) {
+        if (p < patLength && pat[p] == '*') {
+            hasStar = true;
+            starP = ++p;
+            starT = t;
+        } else if (p < patLength && pat[p] == text[t]) {
+            ++p;
+            ++t;
+        } else if (hasStar) {
+            p = starP;
+            t = ++starT;
+        } else {
+            return false;
+        }
+    }
+    while (p < patLength && pat[p] == '*') {
+        ++p;
+    }
+    return p == patLength;
+}
+
 SearchLibraryPartsCommand::SearchLibraryPartsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -5960,28 +5993,74 @@ GS::ObjectState SearchLibraryPartsCommand::Execute (const GS::ObjectState& param
     constexpr Int32 maxResults = 50;
     API_LibPart results[maxResults] = {};
     Int32 numFound = 0;
-    const GSErrCode err = ACAPI_LibraryPart_PatternSearch (&ancestor, pattern, results, &numFound);
+    GSErrCode err = ACAPI_LibraryPart_PatternSearch (&ancestor, pattern, results, &numFound);
+    if (err != NoError) {
+        numFound = 0;
+        if (err != APIERR_BADID) {
+            for (API_LibPart& libPart : results) {
+                delete libPart.location;
+                libPart.location = nullptr;
+            }
+            return CreateErrorResponse (err, "Failed to search the library parts derived from " + ancestorUnId + ".");
+        }
+    }
 
     GS::ObjectState response;
     const auto& libraryParts = response.AddList<GS::ObjectState> ("libraryParts");
-    if (err == NoError) {
-        for (Int32 i = 0; i < numFound && i < maxResults; ++i) {
-            const API_LibPart& libPart = results[i];
-            GS::ObjectState libraryPart;
-            libraryPart.Add ("index", static_cast<Int32> (libPart.index));
-            libraryPart.Add ("name", GS::UniString (libPart.docu_UName));
-            libraryPart.Add ("fileName", GS::UniString (libPart.file_UName));
-            libraryPart.Add ("unId", GS::UniString (libPart.ownUnID));
-            libraryPart.Add ("parentUnId", GS::UniString (libPart.parentUnID));
-            libraryPart.Add ("typeId", LibPartTypeIdToString (libPart.typeID));
-            libraryParts (libraryPart);
-        }
+    GS::HashSet<Int32> foundIndices;
+    const auto addLibraryPart = [&] (const API_LibPart& libPart) {
+        foundIndices.Add (static_cast<Int32> (libPart.index));
+        GS::ObjectState libraryPart;
+        libraryPart.Add ("index", static_cast<Int32> (libPart.index));
+        libraryPart.Add ("name", GS::UniString (libPart.docu_UName));
+        libraryPart.Add ("fileName", GS::UniString (libPart.file_UName));
+        libraryPart.Add ("unId", GS::UniString (libPart.ownUnID));
+        libraryPart.Add ("parentUnId", GS::UniString (libPart.parentUnID));
+        libraryPart.Add ("typeId", LibPartTypeIdToString (libPart.typeID));
+        libraryParts (libraryPart);
+    };
+    for (Int32 i = 0; i < numFound && i < maxResults; ++i) {
+        addLibraryPart (results[i]);
     }
 
     // The results were zero-initialised, so a location the API did not allocate is nullptr.
     for (API_LibPart& libPart : results) {
         delete libPart.location;
         libPart.location = nullptr;
+    }
+
+    // Archicad's pattern search does not know the library parts saved in this session (#4066: in Archicad 30 it
+    // found neither a new part below the Model Element nor its new child), while the loaded libraries do. So the
+    // loaded parts derived from the ancestor whose name matches the pattern are added, up to the same limit.
+    Int32 partCount = 0;
+    if (foundIndices.GetSize () < static_cast<USize> (maxResults) && ACAPI_LibraryPart_GetNum (&partCount) == NoError) {
+        bool ancestorKnown = (err == NoError);
+        for (Int32 i = 1; i <= partCount && foundIndices.GetSize () < static_cast<USize> (maxResults); ++i) {
+            API_LibPart libPart = {};
+            libPart.index = i;
+            if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+                continue;
+            }
+            delete libPart.location;
+            libPart.location = nullptr;
+            if (!ancestorKnown) {
+                std::string partMainGuid;
+                std::string partRevisionGuid;
+                ancestorKnown = SplitLibPartUnId (libPart.ownUnID, partMainGuid, partRevisionGuid) &&
+                    APIGuidFromString (partMainGuid.c_str ()) == APIGuidFromString (mainGuid.c_str ());
+            }
+            if (foundIndices.Contains (i) || !NameMatchesWildcardPattern (GS::UniString (libPart.docu_UName), pattern)) {
+                continue;
+            }
+            // NoError: the ancestor is a strict ancestor of the part, so the ancestor itself is not found.
+            if (ACAPI_LibraryPart_CheckLibPartSubtypeOf (libPart.ownUnID, ancestor.ownUnID) == NoError) {
+                ancestorKnown = true;
+                addLibraryPart (libPart);
+            }
+        }
+        if (ancestorKnown) {
+            err = NoError;
+        }
     }
 
     if (err != NoError) {
