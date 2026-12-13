@@ -48,6 +48,8 @@
         'सिर्फ़ वही script शेयर करें जो आपने लिखी हो, या जिसके लेखक ने उसे शेयर करने की सहमति दी हो।',
     'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
         'Adapt होने से पहले script, जैसी आपने भेजी, एक public GitHub issue में डाली जाती है, जिसे कोई भी पढ़ सकता है। पहले सारी गोपनीय जानकारी हटा दें: client, प्रोजेक्ट और ऑफ़िस के नाम, trademarks, आंतरिक paths और codes।',
+    'Sharing from Archicad means agreeing to the <a class="inline" href="terms/">sharing terms</a>.':
+        'Archicad से शेयर करने का मतलब है <a class="inline" href="terms/">शेयर करने की शर्तों</a> से सहमत होना।',
 
     // What the AI changes
     'What the AI changes': 'AI क्या बदलता है',

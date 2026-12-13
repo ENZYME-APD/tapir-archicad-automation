@@ -16,7 +16,7 @@ bool UpdateConfigFile (const std::function<void (JSON::ObjectValue&)>& change);
 // The "Share a script" dialog: shows the whole file that will be sent, asks only, and optionally, for the name it is
 // credited under (a name, or @ and a GitHub username; empty shares it anonymously), says that the file is posted as it is in
 // a public GitHub issue before it is adapted, and sends it to the project's share service once the person confirmed
-// that it holds nothing confidential and may be published under the MIT licence. While the service does not answer, it opens the website's
+// that it holds nothing confidential and agreed to the sharing terms (on archicad-api.com, opened by Read the Terms). While the service does not answer, it opens the website's
 // share page instead and stores nothing.
 class ShareDialog : public DG::ModalDialog,
     public DG::ButtonItemObserver,
@@ -51,6 +51,7 @@ private:
     DG::Button        openIssueButton;
     DG::Button        yourSharesButton;
     DG::CheckBox      confidentialCheck;
+    DG::Button        termsButton;
     DG::MultiLineEdit contentEdit;
 
     GS::UniString     issueUrl;

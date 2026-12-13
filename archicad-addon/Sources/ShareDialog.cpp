@@ -32,6 +32,11 @@ static const char* ServiceAddressOrigin = "https://archicad-api.com";
 static const char* ServiceAddressPath = "/scripts/share/service.json";
 // Opened when the share service does not answer: it explains sharing on Discord and by pull request.
 static const char* ShareWebsiteUrl = "https://archicad-api.com/scripts/share/";
+// The sharing terms the Share dialog asks to agree to, and their version, which is sent with the share and recorded in
+// its issue. Raise the version with the terms' page (docs/scripts/share/terms/) and TERMS_VERSION in
+// tools/share-service/worker.js.
+static const char* SharingTermsUrl = "https://archicad-api.com/scripts/share/terms/";
+static constexpr Int32 SharingTermsVersion = 1;
 // Only links to the project's issues are opened from the service's answer.
 static const char* IssueUrlPrefix = "https://github.com/ENZYME-APD/tapir-archicad-automation/issues/";
 
@@ -436,7 +441,8 @@ static bool SendShare (const GS::UniString& requestBody, ShareAnswer& answer)
         !answer.shareId.IsEmpty () && !answer.key.IsEmpty ();
 }
 
-// What is sent: the file, the name it is credited under (empty: shared anonymously) and the versions, nothing else.
+// What is sent: the file, the name it is credited under (empty: shared anonymously), the version of the sharing terms
+// that was agreed to and the versions, nothing else.
 static GS::UniString BuildShareRequestBody (const GS::UniString& fileName, const GS::UniString& content, const GS::UniString& creditName)
 {
     JSON::ObjectValueRef file (new JSON::ObjectValue ());
@@ -447,6 +453,7 @@ static GS::UniString BuildShareRequestBody (const GS::UniString& fileName, const
     body->Add ("version", static_cast<Int32> (1));
     body->AddValue ("file", file);
     body->Add ("creditName", creditName);
+    body->Add ("termsVersion", SharingTermsVersion);
     body->Add ("archicadVersion", static_cast<Int32> (VersionChecker::ArchicadMainVersion ()));
     body->Add ("tapirVersion", GS::UniString (ADDON_VERSION));
 #if defined (WINDOWS)
@@ -517,6 +524,7 @@ ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& con
     , openIssueButton (GetReference (), ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON)
     , yourSharesButton (GetReference (), ID_SHARE_DIALOG_YOUR_SHARES_BUTTON)
     , confidentialCheck (GetReference (), ID_SHARE_DIALOG_CONFIDENTIAL_CHECK)
+    , termsButton (GetReference (), ID_SHARE_DIALOG_TERMS_BUTTON)
     , contentEdit (GetReference (), DG::Rect (10, 32, 630, 330), DG::MultiLineEdit::VScroll,
         DG::EditControl::Frame, DG::EditControl::Update, DG::EditControl::ReadOnly)
 {
@@ -534,6 +542,7 @@ ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& con
     openIssueButton.Attach (*this);
     yourSharesButton.Attach (*this);
     confidentialCheck.Attach (*this);
+    termsButton.Attach (*this);
 
     UpdateShareButton ();
 }
@@ -545,6 +554,7 @@ ShareDialog::~ShareDialog ()
     openIssueButton.Detach (*this);
     yourSharesButton.Detach (*this);
     confidentialCheck.Detach (*this);
+    termsButton.Detach (*this);
 }
 
 void ShareDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
@@ -557,6 +567,8 @@ void ShareDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
         OpenUrl (issueUrl);
     } else if (ev.GetSource () == &yourSharesButton) {
         YourSharesDialog::Open ();
+    } else if (ev.GetSource () == &termsButton) {
+        OpenUrl (SharingTermsUrl);
     }
 }
 
@@ -566,7 +578,8 @@ void ShareDialog::CheckItemChanged (const DG::CheckItemChangeEvent&)
 }
 
 // Share needs no name, only the confirmation that the file holds nothing confidential, because it is posted as it is
-// in a public issue before the bot adapts it; it is off once the script was shared.
+// in a public issue before the bot adapts it, and the agreement to the sharing terms; it is off once the script was
+// shared.
 void ShareDialog::UpdateShareButton ()
 {
     if (!shared && confidentialCheck.IsChecked ()) {
