@@ -42,6 +42,18 @@ class AutoSaveTest(unittest.TestCase):
         self.assertEqual(r.autosave_folders(self.ac), [first, second])
         self.assertEqual(r.autosave_folders(dict(self.ac, version="3")), [])
 
+    def test_finds_the_folders_archicad_30_names_with_archicad_in_them(self):
+        # Archicad 30 on Windows writes AutoSave-Archicad-30, -1 ... (#3850)
+        first = folder_with_file(self.graphisoft / "AutoSave-Archicad-30")
+        second = folder_with_file(self.graphisoft / "AutoSave-Archicad-30-1")
+        folder_with_file(self.graphisoft / "AutoSave-Archicad-29")  # another Archicad
+        folder_with_file(self.graphisoft / "AutoSave-Archicad-300")
+        folder_with_file(self.graphisoft / "AutoSave-Archicad30")
+        (self.graphisoft / "AutoSave-Archicad-30-2").mkdir()  # emptied by a normal quit
+        self.assertEqual(r.autosave_folders(self.ac), [first, second])
+        moved = folder_with_file(self.home / "Elsewhere" / "AutoSave-Archicad-30")
+        self.assertEqual(r.autosave_folders(dict(self.ac, autoSaveFolder=[str(moved)])), [moved])
+
     def test_a_moved_autosave_folder_is_found_through_the_configuration(self):
         moved = folder_with_file(self.home / "Elsewhere" / "AutoSave-30")
         self.assertEqual(r.autosave_folders(self.ac), [])

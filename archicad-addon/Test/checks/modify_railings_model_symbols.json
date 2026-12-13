@@ -1,0 +1,695 @@
+{
+  "title": "ModifyRailings sets the library parts of the post, rail end finish, top rail, handrail and rail models to the check's own library parts, reads them back and restores them, and fails and puts the railing back for the symbols Archicad does not keep",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the check's own post library part, under Railing Post Component",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Railing Symbol post",
+            "parentName": "Railing Post Component",
+            "path": "TapirCheckRailingSymbols/Tapir Check Railing Symbol post.gsm",
+            "script3D": "BLOCK 0.04, 0.04, 0.9"
+          }
+        ]
+      },
+      "save": {
+        "post": "libraryParts[0].guid"
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].guid",
+          "exists": true,
+          "name": "post library part created"
+        }
+      ]
+    },
+    {
+      "id": "the check's own finish library part, under Railing End Component",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Railing Symbol finish",
+            "parentName": "Railing End Component",
+            "path": "TapirCheckRailingSymbols/Tapir Check Railing Symbol finish.gsm",
+            "script3D": "BLOCK 0.04, 0.04, 0.9"
+          }
+        ]
+      },
+      "save": {
+        "finish": "libraryParts[0].guid"
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].guid",
+          "exists": true,
+          "name": "finish library part created"
+        }
+      ]
+    },
+    {
+      "id": "the check's own rail library part, under Railing Rail Component",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Railing Symbol rail",
+            "parentName": "Railing Rail Component",
+            "path": "TapirCheckRailingSymbols/Tapir Check Railing Symbol rail.gsm",
+            "script3D": "BLOCK 0.04, 0.04, 0.9"
+          }
+        ]
+      },
+      "save": {
+        "rail": "libraryParts[0].guid"
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].guid",
+          "exists": true,
+          "name": "rail library part created"
+        }
+      ]
+    },
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 680.0,
+                "y": 800.0
+              },
+              {
+                "x": 684.0,
+                "y": 800.0
+              },
+              {
+                "x": 684.0,
+                "y": 803.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "r": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing created"
+        }
+      ]
+    },
+    {
+      "id": "the symbols before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].post.symbolId",
+          "exists": true,
+          "name": "node 1 post symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].toprailModel.symbolId",
+          "exists": true,
+          "name": "segment 0 top rail model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railEnd.finishSymbolId",
+          "exists": false,
+          "name": "node 1 rail end model has no finish"
+        }
+      ],
+      "save": {
+        "n1Post": "detailsOfElements[0].details.nodes[1].post.symbolId",
+        "dnPost": "detailsOfElements[0].details.defaultNode.post.symbolId",
+        "s0Toprail": "detailsOfElements[0].details.segments[0].toprailModel.symbolId",
+        "s0Handrail": "detailsOfElements[0].details.segments[0].handrailModel.symbolId",
+        "s0Rail": "detailsOfElements[0].details.segments[0].railModel.symbolId",
+        "s0Handrails": "detailsOfElements[0].details.segments[0].handrailsModel.symbolId",
+        "s0Rails": "detailsOfElements[0].details.segments[0].railsModel.symbolId",
+        "dsToprail": "detailsOfElements[0].details.defaultSegment.toprailModel.symbolId",
+        "dsRail": "detailsOfElements[0].details.defaultSegment.railModel.symbolId",
+        "s0RailHeight": "detailsOfElements[0].details.segments[0].railModel.height"
+      }
+    },
+    {
+      "id": "the added handrails and rails models alone do not keep a symbol",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "handrailsModel": {
+                  "symbolId": "${rail}"
+                },
+                "railsModel": {
+                  "symbolId": "${rail}"
+                },
+                "railModel": {
+                  "height": 0.44
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the added handrails and rails models do not keep a symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the added handrails model of segment 0",
+          "name": "the error names the added handrails symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the added rails model of segment 0",
+          "name": "the error names the added rails symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "the added models put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailsModel.symbolId",
+          "eq": "${s0Handrails}",
+          "name": "added handrails symbol unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railsModel.symbolId",
+          "eq": "${s0Rails}",
+          "name": "added rails symbol unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railModel.height",
+          "approx": "${s0RailHeight}",
+          "name": "rail model height put back"
+        }
+      ]
+    },
+    {
+      "id": "the check's own symbols on the post, finish, top rail, handrail and rail models, the added ones with the default ones",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "post": {
+                  "symbolId": "${post}"
+                },
+                "railEnd": {
+                  "finishSymbolId": "${finish}"
+                }
+              }
+            ],
+            "defaultNode": {
+              "post": {
+                "symbolId": "${post}"
+              }
+            },
+            "segments": [
+              {
+                "index": 0,
+                "toprailModel": {
+                  "symbolId": "${rail}"
+                },
+                "handrailModel": {
+                  "symbolId": "${rail}"
+                },
+                "railModel": {
+                  "symbolId": "${rail}"
+                },
+                "handrailsModel": {
+                  "symbolId": "${rail}"
+                },
+                "railsModel": {
+                  "symbolId": "${rail}"
+                }
+              }
+            ],
+            "defaultSegment": {
+              "toprailModel": {
+                "symbolId": "${rail}"
+              },
+              "railModel": {
+                "symbolId": "${rail}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the check's own symbols on the post, finish, top rail, handrail and rail models"
+        }
+      ]
+    },
+    {
+      "id": "Archicad keeps them",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].post.symbolId",
+          "eq": "${post}",
+          "name": "node 1 post model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.post.symbolId",
+          "eq": "${post}",
+          "name": "default node post model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railEnd.finishSymbolId",
+          "eq": "${finish}",
+          "name": "node 1 rail end model finish symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].toprailModel.symbolId",
+          "eq": "${rail}",
+          "name": "segment 0 top rail model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailModel.symbolId",
+          "eq": "${rail}",
+          "name": "segment 0 handrail model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railModel.symbolId",
+          "eq": "${rail}",
+          "name": "segment 0 rail model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.toprailModel.symbolId",
+          "eq": "${rail}",
+          "name": "default segment top rail model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.symbolId",
+          "eq": "${rail}",
+          "name": "default segment rail model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailsModel.symbolId",
+          "eq": "${rail}",
+          "name": "segment 0 added handrails model symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railsModel.symbolId",
+          "eq": "${rail}",
+          "name": "segment 0 added rails model symbol"
+        }
+      ],
+      "save": {
+        "n1TopConn": "detailsOfElements[0].details.nodes[1].toprailConnection.symbolId",
+        "n1HandConn": "detailsOfElements[0].details.nodes[1].handrailConnections[0].symbolId"
+      }
+    },
+    {
+      "id": "the top rail connection model does not keep the check's own symbol",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "toprailConnection": {
+                  "symbolId": "${finish}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the top rail connection model of node 1",
+          "name": "the error names the top rail connection symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "the top rail connection model put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].toprailConnection.symbolId",
+          "eq": "${n1TopConn}",
+          "name": "top rail connection symbol unchanged"
+        }
+      ]
+    },
+    {
+      "id": "a handrail connection model does not keep the check's own symbol",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "handrailConnections": [
+                  {
+                    "index": 0,
+                    "settings": {
+                      "symbolId": "${rail}"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the top rail and handrail connection models do not keep the check's own symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of handrail connection model 0 of node 1",
+          "name": "the error names the handrail connection symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "the handrail connection model put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].symbolId",
+          "eq": "${n1HandConn}",
+          "name": "handrail connection symbol unchanged"
+        }
+      ]
+    },
+    {
+      "id": "restore the symbols",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "post": {
+                  "symbolId": "${n1Post}"
+                }
+              }
+            ],
+            "defaultNode": {
+              "post": {
+                "symbolId": "${dnPost}"
+              }
+            },
+            "segments": [
+              {
+                "index": 0,
+                "toprailModel": {
+                  "symbolId": "${s0Toprail}"
+                },
+                "handrailModel": {
+                  "symbolId": "${s0Handrail}"
+                },
+                "railModel": {
+                  "symbolId": "${s0Rail}"
+                }
+              }
+            ],
+            "defaultSegment": {
+              "toprailModel": {
+                "symbolId": "${dsToprail}"
+              },
+              "railModel": {
+                "symbolId": "${dsRail}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "restore the symbols"
+        }
+      ]
+    },
+    {
+      "id": "the symbols are restored",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].post.symbolId",
+          "eq": "${n1Post}",
+          "name": "node 1 post symbol restored"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.post.symbolId",
+          "eq": "${dnPost}",
+          "name": "default node post symbol restored"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].toprailModel.symbolId",
+          "eq": "${s0Toprail}",
+          "name": "top rail model symbol restored"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railModel.symbolId",
+          "eq": "${s0Rail}",
+          "name": "rail model symbol restored"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.symbolId",
+          "eq": "${dsRail}",
+          "name": "default segment rail model symbol restored"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailsModel.symbolId",
+          "eq": "${s0Handrails}",
+          "name": "added handrails model symbol restored"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railsModel.symbolId",
+          "eq": "${s0Rails}",
+          "name": "added rails model symbol restored"
+        }
+      ]
+    },
+    {
+      "id": "a GUID that is no railing post library part is refused before anything changes",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "post": {
+                  "symbolId": "${rail}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "rail part as post refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "Railing Post Component",
+          "name": "the refusal names the subtype"
+        }
+      ]
+    },
+    {
+      "id": "delete the railing",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "railing deleted"
+        }
+      ]
+    },
+    {
+      "id": "delete the check's own library parts",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "params": {
+        "embeddedLibraryItems": [
+          {
+            "path": "TapirCheckRailingSymbols/Tapir Check Railing Symbol post.gsm"
+          },
+          {
+            "path": "TapirCheckRailingSymbols/Tapir Check Railing Symbol finish.gsm"
+          },
+          {
+            "path": "TapirCheckRailingSymbols/Tapir Check Railing Symbol rail.gsm"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "post part deleted"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "finish part deleted"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "rail part deleted"
+        }
+      ]
+    }
+  ]
+}

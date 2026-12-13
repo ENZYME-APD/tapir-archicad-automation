@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Read the Drawing Manager status of a drawing placed on a master layout",
+    "de": "Den Status einer auf einem Master-Layout platzierten Zeichnung im Drawing Manager auslesen",
+    "es": "Leer el estado en el Drawing Manager de un dibujo colocado en un layout maestro",
+    "fr": "Lire le statut dans le Drawing Manager d’un dessin placé sur une mise en page modèle",
+    "hi": "master layout पर रखी drawing का Drawing Manager status पढ़ना",
+    "it": "Leggere lo stato nel Drawing Manager di un disegno posizionato su un layout master",
+    "ja": "マスタレイアウトに配置された図面の Drawing Manager のステータスを読む",
+    "zh": "读取放置在主布局上的图纸在 Drawing Manager 中的状态"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Check it in the Drawing Manager of Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.",
+    "de": "Prüfen Sie ihn im Drawing Manager von Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> liest weiterhin Quelle und Pfad der Zeichnung und lässt ihren <code>status</code> weg.",
+    "es": "Compruébelo en el Drawing Manager de Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> sigue leyendo el origen y la ruta del dibujo, y omite su <code>status</code>.",
+    "fr": "Vérifiez-le dans le Drawing Manager d’Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> lit toujours la source et le chemin du dessin, et omet son <code>status</code>.",
+    "hi": "इसे Archicad के Drawing Manager में देखें। <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> drawing का source और path फिर भी पढ़ता है, और उसका <code>status</code> छोड़ देता है।",
+    "it": "Controllalo nel Drawing Manager di Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> legge comunque l’origine e il percorso del disegno, e ne omette lo <code>status</code>.",
+    "ja": "Archicad の Drawing Manager で確認してください。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。",
+    "zh": "请在 Archicad 的 Drawing Manager 中查看。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 仍会读取图纸的来源和路径，但不返回其 <code>status</code>。"
+  },
+  "evidence": "The only status function, <code>ACAPI_Drawing_CheckDrawingStatus</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30), returns <code>APIERR_BADINDEX</code> when &ldquo;the drawing comes from a master layout&rdquo;. In AC25&ndash;AC26 it is <code>APIDb_CheckDrawingStatusID</code> (<code>APIdefs_Database.h</code>), whose errors those headers do not list. <code>ACAPI_Drawing_GetDrawingLink</code> gives no status.",
+  "issues": [
+    3359
+  ]
+}

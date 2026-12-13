@@ -30,7 +30,7 @@
       "command": "CreateSkylights",
       "params": {
         "skylightsData": [
-          { "ownerId": { "guid": "${r1}" }, "anchorPosition": { "x": 2004, "y": 1003 }, "width": 0.9, "height": 1.1, "pen": 5, "displayOption": "CutAll", "id": "CHK-RECREATE-SKY" }
+          { "ownerId": { "guid": "${r1}" }, "anchorPosition": { "x": 2004, "y": 1003 }, "width": 0.9, "height": 1.1, "pen": 5, "displayOption": "StandardWithAbstract", "id": "CHK-RECREATE-SKY" }
         ]
       },
       "save": { "s": "elements[0].elementId.guid" },

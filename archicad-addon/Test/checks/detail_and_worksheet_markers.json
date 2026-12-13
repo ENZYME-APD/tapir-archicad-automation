@@ -43,7 +43,10 @@
         { "path": "detailsOfElements[0].details.detailIdStr", "eq": "TDM-1" },
         { "path": "detailsOfElements[0].details.clipPolygon", "len": 5, "name": "four corners, closed" },
         { "path": "detailsOfElements[0].details.basePoint.x", "approx": 902.0, "name": "base point at the polygon's center" },
-        { "path": "detailsOfElements[0].details.basePoint.y", "approx": 901.5, "name": "base point at the polygon's center" }
+        { "path": "detailsOfElements[0].details.basePoint.y", "approx": 901.5, "name": "base point at the polygon's center" },
+        { "path": "detailsOfElements[0].details.linkData.sourceMarker", "eq": true, "name": "a source marker" },
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "not an unlinked marker" },
+        { "path": "detailsOfElements[0].details.linkData.referToDrawing", "exists": true, "name": "refers-to-drawing read" }
       ]
     },
     {
@@ -77,7 +80,9 @@
         { "path": "detailsOfElements[0].details.detailIdStr", "eq": "TWM-1" },
         { "path": "detailsOfElements[0].details.clipPolygon", "len": 4, "name": "three corners, closed" },
         { "path": "detailsOfElements[0].details.basePoint.x", "approx": 912.0, "name": "base point at the polygon's center" },
-        { "path": "detailsOfElements[0].details.basePoint.y", "approx": 901.5, "name": "base point at the polygon's center" }
+        { "path": "detailsOfElements[0].details.basePoint.y", "approx": 901.5, "name": "base point at the polygon's center" },
+        { "path": "detailsOfElements[0].details.linkData.sourceMarker", "eq": true, "name": "a source marker" },
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "not an unlinked marker" }
       ]
     },
     {

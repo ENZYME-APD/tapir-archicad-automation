@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements reads the structures of a stair, with the monolith data, and a StairStructure subelement with the same keys (#2866)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "create a straight stair with a monolithic run structure",
@@ -66,7 +66,11 @@
         { "path": "detailsOfElements[0].details.role", "exists": true, "name": "it names its role" },
         { "path": "detailsOfElements[0].details.side", "exists": true, "name": "it names its side" },
         { "path": "detailsOfElements[0].details.structureType", "exists": true, "name": "it names its type" },
-        { "path": "detailsOfElements[0].details.thickness", "exists": true, "name": "it gives its thickness" }
+        { "path": "detailsOfElements[0].details.thickness", "exists": true, "name": "it gives its thickness" },
+        { "path": "detailsOfElements[0].details.libraryPartGuid", "exists": true, "name": "it names its library part" },
+        { "path": "detailsOfElements[0].details.stepNumber", "exists": true, "name": "it gives its step number" },
+        { "path": "detailsOfElements[0].details.subelementId", "exists": true, "name": "it gives its subelement id" },
+        { "path": "detailsOfElements[0].details.isLanding", "exists": true, "name": "it says whether it is a landing structure" }
       ]
     }
   ]

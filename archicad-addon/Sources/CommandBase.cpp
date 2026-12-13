@@ -3,8 +3,11 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "MissingIndices.hpp"
 
 #include <cmath>
+#include <cstring>
+#include <functional>
 
 constexpr double EPS = 0.001;
 constexpr const char* CommandNamespace = "TapirCommand";
@@ -248,6 +251,45 @@ void FreeNavigatorView (API_NavigatorView& navigatorView)
     BMKillPtr ((GSPtr*) &navigatorView.dimPrefs);
 }
 
+// The state of UndoableBatchScope. Commands run on Archicad's main thread, one at a time.
+static int  undoableBatchDepth = 0;
+static bool undoableBatchBodyFailed = false;
+
+UndoableBatchScope::UndoableBatchScope ()
+{
+    if (undoableBatchDepth == 0) {
+        undoableBatchBodyFailed = false;
+    }
+    ++undoableBatchDepth;
+}
+
+UndoableBatchScope::~UndoableBatchScope ()
+{
+    --undoableBatchDepth;
+}
+
+bool UndoableBatchScope::BodyFailed () const
+{
+    return undoableBatchBodyFailed;
+}
+
+bool UndoableBatchScope::IsOpen ()
+{
+    return undoableBatchDepth > 0;
+}
+
+GSErrCode CallUndoableCommand (const GS::UniString& undoString, const std::function<GSErrCode ()>& body)
+{
+    if (!UndoableBatchScope::IsOpen ()) {
+        return ACAPI_CallUndoableCommand (undoString, body);
+    }
+    const GSErrCode err = body ();
+    if (err != NoError) {
+        undoableBatchBodyFailed = true;
+    }
+    return err;
+}
+
 bool IsDryRun (const GS::ObjectState& parameters)
 {
     bool dryRun = false;
@@ -260,7 +302,7 @@ GSErrCode CallUndoableCommandUnlessDryRun (bool dryRun, const GS::UniString& und
     if (dryRun) {
         return NoError;
     }
-    return ACAPI_CallUndoableCommand (undoString, write);
+    return CallUndoableCommand (undoString, write);
 }
 
 void AddDryRunField (GS::ObjectState& response, bool dryRun)
@@ -282,7 +324,7 @@ GSErrCode CallUndoableCommandOrDryRun (bool dryRun, const GS::UniString& undoStr
     if (dryRun) {
         return body ();
     }
-    return ACAPI_CallUndoableCommand (undoString, body);
+    return CallUndoableCommand (undoString, body);
 }
 
 GS::ObjectState CreateWouldChangeExecutionResult (const GS::ObjectState& wouldChange)
@@ -374,16 +416,37 @@ GS::UniString DescribeElementEditRefusal (GSErrCode err, const API_Elem_Head& el
     if (err == APIERR_HIDDENLAY) {
         return "its layer is hidden";
     }
-    if (err == APIERR_LOCKEDLAY) {
-        return "its layer is locked";
-    }
     if (err == APIERR_NOTMINE || err == APIERR_NOACCESSRIGHT) {
         return "it is not reserved by you in the Teamwork project";
     }
-    if (!ACAPI_Element_Filter (elemHead.guid, APIFilt_IsEditable)) {
-        return "it is not editable (locked with Edit > Locking, or not reserved by you in a Teamwork project)";
+    // Archicad answers APIERR_LOCKEDLAY also for an element locked with Edit > Locking (#3456).
+    // Neither its layer nor the target layer is locked here, so the element itself is.
+    if (err == APIERR_LOCKEDLAY || !ACAPI_Element_Filter (elemHead.guid, APIFilt_IsEditable)) {
+        return DescribeNotEditableElement ();
     }
     return {};
+}
+
+GS::UniString DescribeNotEditableElement ()
+{
+    API_ProjectInfo projectInfo = {};
+    if (ACAPI_ProjectOperation_Project (&projectInfo) == NoError && projectInfo.teamwork) {
+        return "the element itself is locked (Edit > Locking; UnlockElements unlocks it) or not reserved by you in the Teamwork project";
+    }
+    return "the element itself is locked (Edit > Locking; UnlockElements unlocks it)";
+}
+
+GS::UniString AddElementEditRefusal (const GS::UniString& message, GSErrCode err, const API_Elem_Head& elemHead)
+{
+    const GS::UniString refusal = DescribeElementEditRefusal (err, elemHead);
+    if (refusal.IsEmpty ()) {
+        return message;
+    }
+    GS::UniString start = message;
+    if (start.EndsWith (GS::UniString ("."))) {
+        start.DeleteLast ();
+    }
+    return start + ", because " + refusal + ".";
 }
 
 API_Guid GetGuidFromObjectState (const GS::ObjectState& os)
@@ -431,6 +494,16 @@ bool   IsSame2DCoordinate (const API_Coord& c1, const API_Coord& c2)
 bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2)
 {
     return IsSame2DCoordinate (Get2DCoordinateFromObjectState (o1), Get2DCoordinateFromObjectState (o2));
+}
+
+// Archicad may store an angle normalized to another full turn, so angles are compared modulo 2 pi.
+bool IsSameDirection (double angle1, double angle2)
+{
+    const double fullTurn = 2.0 * 3.14159265358979323846;
+    double diff = std::fmod (angle1 - angle2, fullTurn);
+    if (diff < 0.0)
+        diff += fullTurn;
+    return diff < 1e-6 || fullTurn - diff < 1e-6;
 }
 
 API_Coord Get2DCoordinateFromObjectState (const GS::ObjectState& objectState)
@@ -600,6 +673,32 @@ API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID default
     return defaultValue;
 }
 
+// True for a zone relation ZoneRelFromString knows in this Archicad version (SubtractFromZone from
+// Archicad 27 on), so a command can refuse the others instead of writing the default.
+bool IsKnownZoneRel (const GS::UniString& str)
+{
+    if (str == "Boundary" || str == "ReduceArea" || str == "None") {
+        return true;
+    }
+#ifdef ServerMainVers_2700
+    return str == "SubtractFromZone";
+#else
+    return false;
+#endif
+}
+
+// The boundary frame position of a curtain wall (API_CurtainWallType::boundaryFramePosition), under the
+// names of the CurtainWallBoundaryFramePosition definition; nothing for APICW_Boundary_Unknown.
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position)
+{
+    switch (position) {
+        case APICW_Boundary_OutSide: return GS::UniString ("Outside");
+        case APICW_Boundary_Center:  return GS::UniString ("Center");
+        case APICW_Boundary_Inside:  return GS::UniString ("Inside");
+        default:                     return {};
+    }
+}
+
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility)
 {
     return GS::ObjectState (
@@ -707,6 +806,28 @@ API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os)
         pen = APINullValue;
     }
     return pen;
+}
+
+API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name)
+{
+    if (head.guid != APINULLGuid) {
+        return head.guid;
+    }
+
+    API_ModelViewOptions_Head searchHead = {};
+    searchHead.index = head.index;
+    CHTruncate (name.ToCStr (CC_UTF8).Get (), searchHead.name, sizeof (searchHead.name));
+    if (ACAPI_Navigator_ModelViewOptions_Search (&searchHead) != NoError || searchHead.index != head.index) {
+        return APINULLGuid;
+    }
+    return searchHead.guid;
+}
+
+void AddModelViewOptionId (GS::ObjectState& os, const API_Guid& guid)
+{
+    if (guid != APINULLGuid) {
+        os.Add ("modelViewOptionId", CreateGuidObjectState (guid));
+    }
 }
 #endif
 
@@ -857,6 +978,36 @@ bool HatchFillCategoryFromString (const GS::UniString& str, short& determination
     return false;
 }
 
+GS::UniString LineCategoryToString (short determination)
+{
+    switch (determination) {
+        case APILine_DetContourLine: return "Cut";
+        case APILine_DetInnerLine:   return "SkinSeparator";
+        case APILine_DetOrigin:
+        default:                     return "Drafting";
+    }
+}
+
+bool LineCategoryFromString (const GS::UniString& str, short& determination)
+{
+    if (str == "Drafting")      { determination = APILine_DetOrigin;      return true; }
+    if (str == "Cut")          { determination = APILine_DetContourLine; return true; }
+    if (str == "SkinSeparator") { determination = APILine_DetInnerLine;   return true; }
+    return false;
+}
+
+short GetLineFamilyDetermination (const API_Element& elem)
+{
+    switch (GetElemTypeId (elem.header)) {
+        case API_LineID:     return elem.line.determination;
+        case API_PolyLineID: return elem.polyLine.determination;
+        case API_ArcID:
+        case API_CircleID:   return elem.arc.determination;
+        case API_SplineID:   return elem.spline.determination;
+        default:             return APILine_DetOrigin;
+    }
+}
+
 GS::UniString DrawingNameTypeToString (API_NameTypeValues nameType)
 {
     switch (nameType) {
@@ -900,6 +1051,151 @@ void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const 
             "width", hole.width,
             "height", hole.height));
     }
+}
+
+GS::ObjectState CreateBeamHoleDefaultsObjectState (const API_BeamType& beam)
+{
+    return GS::ObjectState (
+        "type", beam.holeType == APIBHole_Circular ? GS::UniString ("Circular") : GS::UniString ("Rectangular"),
+        "showContour", beam.holeContureOn,
+        "width", beam.holeWidth,
+        "height", beam.holeHeight,
+        "level", beam.holeLevel);
+}
+
+bool ApplyBeamHoleDefaults (const GS::ObjectState& holeDefaults, API_Element& element, API_Element& mask)
+{
+    bool given = false;
+    GS::UniString type;
+    if (holeDefaults.Get ("type", type)) {
+        element.beam.holeType = (type == "Circular") ? APIBHole_Circular : APIBHole_Rectangular;
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeType);
+        given = true;
+    }
+    if (holeDefaults.Get ("showContour", element.beam.holeContureOn)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeContureOn);
+        given = true;
+    }
+    if (holeDefaults.Get ("width", element.beam.holeWidth)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeWidth);
+        given = true;
+    }
+    if (holeDefaults.Get ("height", element.beam.holeHeight)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeHeight);
+        given = true;
+    }
+    if (holeDefaults.Get ("level", element.beam.holeLevel)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeLevel);
+        given = true;
+    }
+    return given;
+}
+
+GS::UniString BeamHoleDefaultsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    GS::UniString notKept;
+    const auto add = [&notKept] (const GS::UniString& text) {
+        notKept += notKept.IsEmpty () ? text : ", " + text;
+    };
+    const API_BeamType& w = wanted.beam;
+    const API_BeamType& g = got.beam;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeType) && g.holeType != w.holeType) {
+        add (GS::UniString ("holeDefaults.type (read back ") + (g.holeType == APIBHole_Circular ? "Circular" : "Rectangular") + ")");
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeContureOn) && g.holeContureOn != w.holeContureOn) {
+        add (GS::UniString ("holeDefaults.showContour (read back ") + (g.holeContureOn ? "true" : "false") + ")");
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeWidth) && std::fabs (g.holeWidth - w.holeWidth) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.width (read back %g)", g.holeWidth));
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeHeight) && std::fabs (g.holeHeight - w.holeHeight) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.height (read back %g)", g.holeHeight));
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeLevel) && std::fabs (g.holeLevel - w.holeLevel) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.level (read back %g)", g.holeLevel));
+    }
+    return notKept;
+}
+
+static const struct { API_ShellBaseContourEdgeTypeID type; const char* name; } ShellContourEdgeTypeNames[] = {
+    { APIShellBaseContour_Undefined, "Undefined" },
+    { APIShellBaseContour_Ridge, "Ridge" },
+    { APIShellBaseContour_Valley, "Valley" },
+    { APIShellBaseContour_Gable, "Gable" },
+    { APIShellBaseContour_Hip, "Hip" },
+    { APIShellBaseContour_Eaves, "Eaves" },
+    { APIShellBaseContour_Peak, "Peak" },
+    { APIShellBaseContour_SideWall, "SideWall" },
+    { APIShellBaseContour_EndWall, "EndWall" },
+    { APIShellBaseContour_RTDome, "RoofTransitionDome" },
+    { APIShellBaseContour_RTHollow, "RoofTransitionHollow" }
+};
+
+GS::UniString ShellContourEdgeTypeToString (API_ShellBaseContourEdgeTypeID edgeType)
+{
+    for (const auto& entry : ShellContourEdgeTypeNames) {
+        if (entry.type == edgeType) {
+            return entry.name;
+        }
+    }
+    return "Undefined";
+}
+
+bool ShellContourEdgeTypeFromString (const GS::UniString& name, API_ShellBaseContourEdgeTypeID& edgeType)
+{
+    for (const auto& entry : ShellContourEdgeTypeNames) {
+        if (name == entry.name) {
+            edgeType = entry.type;
+            return true;
+        }
+    }
+    return false;
+}
+
+GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::ObjectState& details, API_Element& element, API_Element& mask, bool& given)
+{
+    given = false;
+    GS::UniString edgeTypeName;
+    if (details.Get ("defaultEdgeType", edgeTypeName)) {
+        if (!ShellContourEdgeTypeFromString (edgeTypeName, element.shell.defEdgeType)) {
+            return GS::UniString ("Invalid defaultEdgeType.");
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, defEdgeType);
+        given = true;
+    }
+    const GS::ObjectState* direction = details.Get ("shapeDirection");
+    if (direction != nullptr) {
+        if (element.shell.shellClass != API_ExtrudedShellID) {
+            return GS::UniString ("'shapeDirection' can only be given for an Extruded shell.");
+        }
+        double x = 0.0;
+        double y = 0.0;
+        if (!direction->Get ("x", x) || !direction->Get ("y", y)) {
+            return GS::UniString ("'shapeDirection' needs x and y.");
+        }
+        element.shell.u.extrudedShell.shapeDirection.x = x;
+        element.shell.u.extrudedShell.shapeDirection.y = y;
+        ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, u.extrudedShell.shapeDirection);
+        given = true;
+    }
+    return {};
+}
+
+GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    GS::UniString notKept;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_ShellType, defEdgeType) && got.shell.defEdgeType != wanted.shell.defEdgeType) {
+        notKept = "defaultEdgeType (read back " + ShellContourEdgeTypeToString (got.shell.defEdgeType) + ")";
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_ShellType, u.extrudedShell.shapeDirection)) {
+        const API_Vector& w = wanted.shell.u.extrudedShell.shapeDirection;
+        const API_Vector& g = got.shell.u.extrudedShell.shapeDirection;
+        if (std::fabs (g.x - w.x) > 1e-6 || std::fabs (g.y - w.y) > 1e-6) {
+            const GS::UniString text = GS::UniString::Printf ("shapeDirection (read back %g, %g)", g.x, g.y);
+            notKept += notKept.IsEmpty () ? text : ", " + text;
+        }
+    }
+    return notKept;
 }
 
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
@@ -1218,12 +1514,39 @@ API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState)
     return coordinate;
 }
 
+// Archicad keeps a color component as a 16-bit integer, converting the double by truncating
+// component * 65535 to unsigned short: a value outside 0...1 wraps around (1.2 became 0.2), and
+// k / 65535, which Archicad itself returns, became k - 1 whenever the product came out a hair below k,
+// so every write of what a Get read lowered it by 1/65535 (#3429). The value is clamped to 0...1 and
+// sent as the nearest 16-bit step plus a quarter step, which truncating and rounding both turn into
+// that step; 0 and 1 are sent exactly.
+static double ToArchicadColorComponent (double value)
+{
+    if (!(value > 0.0)) {
+        return 0.0;
+    }
+    if (value >= 1.0) {
+        return 1.0;
+    }
+    const double step = std::round (value * 65535.0);
+    if (step <= 0.0) {
+        return 0.0;
+    }
+    if (step >= 65535.0) {
+        return 1.0;
+    }
+    return (step + 0.25) / 65535.0;
+}
+
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState)
 {
     API_RGBColor color = {};
     objectState.Get ("red", color.f_red);
     objectState.Get ("green", color.f_green);
     objectState.Get ("blue", color.f_blue);
+    color.f_red = ToArchicadColorComponent (color.f_red);
+    color.f_green = ToArchicadColorComponent (color.f_green);
+    color.f_blue = ToArchicadColorComponent (color.f_blue);
     return color;
 }
 
@@ -1630,26 +1953,252 @@ GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, 
     return {};
 }
 
-void SetLineArrowsMask (const LineArrows& maskArrows)
+void SetLineArrowsMask (API_LineType& mask)
 {
-    // ACAPI_ELEMENT_MASK_SET marks a member by its first byte, so each member is marked by itself.
-    const auto mark = [] (auto& member) { *reinterpret_cast<char*> (&member) = -1; };
 #ifdef ServerMainVers_2900
-    for (API_ArrowData* data : { &maskArrows.start, &maskArrows.end }) {
-        mark (data->arrowType);
-        mark (data->arrowVisibility);
-        mark (data->arrowPen);
-        mark (data->arrowSize);
-    }
-    mark (maskArrows.linked);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, linkedArrowAttributes);
 #else
-    mark (maskArrows.data.arrowType);
-    mark (maskArrows.data.begArrow);
-    mark (maskArrows.data.endArrow);
-    mark (maskArrows.data.arrowPen);
-    mark (maskArrows.data.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowSize);
 #endif
 }
+
+void SetLineArrowsMask (API_PolyLineType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowSize);
+#endif
+}
+
+void SetLineArrowsMask (API_ArcType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowSize);
+#endif
+}
+
+void SetLineArrowsMask (API_SplineType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowSize);
+#endif
+}
+
+namespace {
+
+// Which of the "startArrow"/"endArrow" members and "linkedArrowAttributes" the parameters give.
+struct GivenLineArrows {
+    struct End {
+        bool visible = false;
+        bool type = false;
+        bool size = false;
+        bool pen = false;
+    };
+    End  start;
+    End  end;
+    bool linked = false;
+};
+
+}
+
+static GivenLineArrows GetGivenLineArrows (const GS::ObjectState& parameters)
+{
+    GivenLineArrows given;
+    const auto readEnd = [&parameters] (const char* key, GivenLineArrows::End& end) {
+        const GS::ObjectState* arrow = parameters.Get (key);
+        if (arrow != nullptr) {
+            // A given arrow object shows its arrowhead unless visible is false.
+            end.visible = true;
+            end.type = arrow->Contains ("type");
+            end.size = arrow->Contains ("size");
+            end.pen = arrow->Contains ("pen");
+        }
+    };
+    readEnd ("startArrow", given.start);
+    readEnd ("endArrow", given.end);
+    given.linked = parameters.Contains ("linkedArrowAttributes");
+    return given;
+}
+
+// The given arrowhead members of two Line, PolyLine, Arc or Spline structs that differ (T as for
+// GetLineArrows). Archicad clears the type, size and pen of an end whose arrowhead is hidden, so
+// those are compared only for a shown one (before Archicad 29, when either end is shown).
+template <typename T>
+static GS::UniString CompareLineArrowMembers (const GivenLineArrows& given, const T& wanted, const T& kept)
+{
+    GS::UniString differ;
+    const auto add = [&differ] (bool isGiven, const char* name, double wantedValue, double keptValue) {
+        if (isGiven && std::abs (wantedValue - keptValue) > 1e-6) {
+            differ += GS::UniString::Printf ("%s%s is %g, not %g", differ.IsEmpty () ? "" : "; ", name, keptValue, wantedValue);
+        }
+    };
+#ifdef ServerMainVers_2900
+    const auto addEnd = [&add] (const GivenLineArrows::End& givenEnd, const char* visible, const char* type, const char* size, const char* pen, const API_ArrowData& wantedData, const API_ArrowData& keptData) {
+        add (givenEnd.visible, visible, wantedData.arrowVisibility, keptData.arrowVisibility);
+        if (wantedData.arrowVisibility) {
+            add (givenEnd.type, type, wantedData.arrowType, keptData.arrowType);
+            add (givenEnd.size, size, wantedData.arrowSize, keptData.arrowSize);
+            add (givenEnd.pen, pen, wantedData.arrowPen, keptData.arrowPen);
+        }
+    };
+    addEnd (given.start, "startArrow.visible", "startArrow.type", "startArrow.size", "startArrow.pen", wanted.startArrowData, kept.startArrowData);
+    addEnd (given.end, "endArrow.visible", "endArrow.type", "endArrow.size", "endArrow.pen", wanted.endArrowData, kept.endArrowData);
+    add (given.linked, "linkedArrowAttributes", wanted.linkedArrowAttributes, kept.linkedArrowAttributes);
+#else
+    add (given.start.visible, "startArrow.visible", wanted.arrowData.begArrow, kept.arrowData.begArrow);
+    add (given.end.visible, "endArrow.visible", wanted.arrowData.endArrow, kept.arrowData.endArrow);
+    if (wanted.arrowData.begArrow || wanted.arrowData.endArrow) {
+        add (given.start.type || given.end.type, "arrowhead type", wanted.arrowData.arrowType, kept.arrowData.arrowType);
+        add (given.start.size || given.end.size, "arrowhead size", wanted.arrowData.arrowSize, kept.arrowData.arrowSize);
+        add (given.start.pen || given.end.pen, "arrowhead pen", wanted.arrowData.arrowPen, kept.arrowData.arrowPen);
+    }
+#endif
+    return differ;
+}
+
+GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_Element& wanted, const API_Element& kept)
+{
+    const GivenLineArrows given = GetGivenLineArrows (parameters);
+    switch (GetElemTypeId (wanted.header)) {
+        case API_LineID:     return CompareLineArrowMembers (given, wanted.line, kept.line);
+        case API_PolyLineID: return CompareLineArrowMembers (given, wanted.polyLine, kept.polyLine);
+        case API_ArcID:
+        case API_CircleID:   return CompareLineArrowMembers (given, wanted.arc, kept.arc);
+        case API_SplineID:   return CompareLineArrowMembers (given, wanted.spline, kept.spline);
+        default:             return {};
+    }
+}
+
+size_t LineFamilyTypeSize (const API_Elem_Head& head)
+{
+    switch (GetElemTypeId (head)) {
+        case API_LineID:     return sizeof (API_LineType);
+        case API_PolyLineID: return sizeof (API_PolyLineType);
+        case API_ArcID:
+        case API_CircleID:   return sizeof (API_ArcType);
+        case API_SplineID:   return sizeof (API_SplineType);
+        default:             return 0;
+    }
+}
+
+GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,
+                              const API_ElementMemo* originalMemo, UInt64 memoMask,
+                              const ElementCompare& compare, const ElementMemoCompare& compareMemo)
+{
+    API_Element restored = original;
+    API_ElementMemo memoCopy = {};
+    if (originalMemo != nullptr) {
+        memoCopy = *originalMemo;
+    }
+    GSErrCode err = ACAPI_Element_Change (&restored, const_cast<API_Element*> (&mask),
+                                          originalMemo != nullptr ? &memoCopy : nullptr,
+                                          originalMemo != nullptr ? memoMask : 0, true);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Archicad refused to put it back (error %d)", static_cast<int> (err));
+    }
+    API_Element readBack = {};
+    readBack.header.guid = original.header.guid;
+    err = ACAPI_Element_Get (&readBack);
+    if (err != NoError) {
+        return GS::UniString::Printf ("it could not be read back after it was put back (error %d)", static_cast<int> (err));
+    }
+    GS::UniString differs;
+    if (readBack.header.layer != original.header.layer) {
+        differs += "layer";
+    }
+    if (readBack.header.floorInd != original.header.floorInd) {
+        differs += differs.IsEmpty () ? "story" : ", story";
+    }
+    if (compare != nullptr) {
+        const GS::UniString fields = compare (original, readBack);
+        if (!fields.IsEmpty ()) {
+            differs += differs.IsEmpty () ? fields : ", " + fields;
+        }
+    }
+    if (originalMemo != nullptr && memoMask != 0 && compareMemo != nullptr) {
+        API_ElementMemo memoBack = {};
+        err = ACAPI_Element_GetMemo (original.header.guid, &memoBack, memoMask);
+        if (err != NoError) {
+            ACAPI_DisposeElemMemoHdls (&memoBack);
+            return GS::UniString::Printf ("its memo could not be read back after it was put back (error %d)", static_cast<int> (err));
+        }
+        const GS::UniString memoFields = compareMemo (*originalMemo, memoBack);
+        ACAPI_DisposeElemMemoHdls (&memoBack);
+        if (!memoFields.IsEmpty ()) {
+            differs += differs.IsEmpty () ? memoFields : ", " + memoFields;
+        }
+    }
+    if (!differs.IsEmpty ()) {
+        return "it read back different from before after it was put back (" + differs + ")";
+    }
+    return {};
+}
+
+GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& after, size_t typeSize)
+{
+    const size_t headSize = sizeof (API_Elem_Head);
+    if (typeSize <= headSize) {
+        return {};
+    }
+    return std::memcmp (reinterpret_cast<const char*> (&after) + headSize,
+                        reinterpret_cast<const char*> (&before) + headSize, typeSize - headSize) == 0
+        ? GS::UniString () : GS::UniString ("its settings");
+}
+
+
 
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
 {
@@ -2208,7 +2757,7 @@ GS::ObjectState ExecuteForEachIdInList (
     if (dryRun) {
         forEachItem ();
     } else {
-        const GSErrCode err = ACAPI_CallUndoableCommand (undoName, forEachItem);
+        const GSErrCode err = CallUndoableCommand (undoName, forEachItem);
         if (err != NoError && !itemsVisited) {
             // Archicad did not start the undoable command, so no item was handled: an empty
             // executionResults list would read as if nothing had been asked.
@@ -2315,6 +2864,33 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     return false;
 }
 
+void OpenDatabasesIfNeverOpened (const GS::Array<API_Guid>& databaseIds)
+{
+    API_WindowInfo startingWindow = {};
+    const bool hasStartingWindow = ACAPI_Window_GetCurrentWindow (&startingWindow) == NoError;
+    bool openedWindow = false;
+    for (const API_Guid& databaseId : databaseIds) {
+        openedWindow = OpenDatabaseIfNeverOpened (databaseId) || openedWindow;
+    }
+    if (openedWindow && hasStartingWindow) {
+        ACAPI_Database_ChangeCurrentDatabase (&startingWindow);
+        ACAPI_Window_ChangeWindow (&startingWindow);
+    }
+}
+
+bool ChangeToScannedDatabase (const API_DatabaseInfo& database, GS::Array<GS::UniString>& warnings)
+{
+    API_DatabaseInfo current = database;
+    const GSErrCode err = ACAPI_Database_ChangeCurrentDatabase (&current);
+    if (err == NoError) {
+        return true;
+    }
+    if (err != APIERR_BADDATABASE) {
+        warnings.Push (GS::UniString::Printf ("The view or layout database '%T' could not be opened (error %d), so its elements were not checked.", GS::UniString (database.name).ToPrintf (), (int) err));
+    }
+    return false;
+}
+
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader)
 {
     elementHeader = {};
@@ -2348,6 +2924,32 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
         return APIERR_HIDDENLAY;
     }
     return NoError;
+}
+
+GS::Optional<GS::ObjectState> GetMissingDefaultLayerError (const API_Elem_Head& header, const GS::ObjectState* item, bool takesLayerIndex)
+{
+    Int32 requestedLayer = 0;
+    if (takesLayerIndex && item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
+        return GS::NoValue;
+    }
+    // Layer 0 is no layer: some defaults leave it so (windows and doors before they are placed),
+    // and Archicad then picks the layer itself, as it did before #3738.
+    const Int32 layer = GetAttributeIndex (header.layer);
+    if (layer == 0 || AttributeIndexExists (API_LayerID, layer)) {
+        return GS::NoValue;
+    }
+    const GS::UniString typeName = GetElementTypeNonLocalizedName (GetElemTypeId (header));
+    GS::UniString favoriteName;
+    const bool hasFavorite = item != nullptr && item->Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
+    const GS::UniString source = hasFavorite ? "the favorite '" + favoriteName + "'" : "the " + typeName + " tool defaults";
+    GS::UniString message = "Failed to create new " + typeName + GS::UniString::Printf (": its layer %d (header.layer, from ", static_cast<int> (layer)) +
+        source + ") is not in this project, so it was not created.";
+    if (takesLayerIndex) {
+        message += " Pass layerIndex to place it on a layer of the project.";
+    } else {
+        message += " Put " + source + " on a layer of the project (SetLayerOfElementDefaults for the tool defaults).";
+    }
+    return CreateErrorResponse (APIERR_BADINDEX, message);
 }
 
 
@@ -2535,4 +3137,74 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
         }
     }
     return NoError;
+}
+
+ModelDatabaseScope::ModelDatabaseScope ()
+{
+    API_DatabaseInfo currentDatabase = {};
+    if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
+        currentDatabase.typeID != APIWind_3DModelID)
+    {
+        error = SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+    }
+}
+
+ModelDatabaseScope::~ModelDatabaseScope ()
+{
+    if (switched) {
+        ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+    }
+}
+
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
+}
+
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
+{
+    GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
+
+    API_EditPars editPars = {};
+    editPars.typeID = APIEdit_Drag;
+    editPars.endC = moveVector;
+    editPars.withDelete = !withCopy;
+
+    return ACAPI_Element_Edit (&elementsToEdit, editPars);
+}
+
+// The name of every story by its index.
+std::map<short, GS::UniString> GetStoryNames ()
+{
+    std::map<short, GS::UniString> names;
+    API_StoryInfo storyInfo = {};
+    if (ACAPI_ProjectSetting_GetStorySettings (&storyInfo) == NoError && storyInfo.data != nullptr) {
+        const short storyCount = storyInfo.lastStory - storyInfo.firstStory + 1;
+        for (short i = 0; i < storyCount; ++i) {
+            const API_StoryType& story = (*storyInfo.data)[i];
+            names[story.index] = GS::UniString (story.uName);
+        }
+    }
+    BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
+    return names;
+}
+
+// The renovation status as the commands name it (#/RenovationStatus).
+const char* RenovationStatusToString (API_RenovationStatusType status)
+{
+    switch (status) {
+        case API_ExistingStatus:   return "Existing";
+        case API_NewStatus:        return "New";
+        case API_DemolishedStatus: return "Demolished";
+        default:                   return "Undefined";
+    }
 }

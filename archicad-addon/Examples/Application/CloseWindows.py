@@ -1,6 +1,8 @@
-"""Opens the first layout, goes back to the floor plan and closes the layout's window with CloseWindows.
+"""Opens the first layout, goes back to the floor plan and asks CloseWindows to close the layout's window.
 
-Needs at least one Layout. Requires Archicad 27 or later.
+The Archicad API only closes the text and drawing windows an add-on opened itself, so for a
+layout, like any other Archicad window, the execution result is a failure that says so; close
+such a window in Archicad. Needs at least one Layout. Requires Archicad 27 or later.
 """
 import aclib
 

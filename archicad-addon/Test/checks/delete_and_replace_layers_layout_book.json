@@ -1,0 +1,207 @@
+{
+  "title": "DeleteAndReplaceAttributes moves a layout's element off a layer hidden only in the Layout Book, deletes the layer and hides the replacement there again (#3967)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "start on the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "layers A and B",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "TapirCheck Layer 3967 A", "isHidden": false, "isLocked": false },
+          { "name": "TapirCheck Layer 3967 B", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layerA": "attributeIds[0].attributeId.guid", "layerB": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer A created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "layer B created" }
+      ]
+    },
+    {
+      "id": "indices of A and B",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layerA}" } }, { "attributeId": { "guid": "${layerB}" } } ],
+        "fields": [ "isHidden" ]
+      },
+      "save": { "indexA": "layers[0].index", "indexB": "layers[1].index" },
+      "expect": [
+        { "path": "layers[0].index", "exists": true, "name": "A has an index" },
+        { "path": "layers[1].index", "exists": true, "name": "B has an index" }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": { "subsetsData": [ { "name": "Tapir check 3967 subset" } ] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "subset created" }
+      ]
+    },
+    {
+      "id": "layout in the subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check 3967 layout",
+            "masterLayoutName": "Tapir check 3967 master",
+            "parentNavigatorItemId": { "guid": "${subset}" },
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": { "layoutDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "layout created" }
+      ]
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
+      "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid" }
+    },
+    {
+      "id": "polyline on layer A on the layout",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": { "guid": "${layoutDb}" },
+        "polylinesData": [
+          { "coordinates": [ { "x": 0.05, "y": 0.05 }, { "x": 0.15, "y": 0.05 } ], "layerIndex": "${indexA}" }
+        ]
+      },
+      "save": { "polyline": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "open the layout",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "databaseId": { "guid": "${layoutDb}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "layout window open" }
+      ]
+    },
+    {
+      "id": "hide A and B in the Layout Book",
+      "command": "ModifyLayers",
+      "creates": false,
+      "params": {
+        "layers": [
+          { "attributeId": { "guid": "${layerA}" }, "isHidden": true },
+          { "attributeId": { "guid": "${layerB}" }, "isHidden": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "A hidden" },
+        { "path": "executionResults[1].success", "eq": true, "name": "B hidden" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "replace layer A by B, dry run",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Layer",
+        "dryRun": true,
+        "attributes": [ { "attributeId": { "guid": "${layerA}" }, "replacementAttributeId": { "guid": "${layerB}" } } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].wouldDelete", "eq": true, "name": "would delete A" },
+        { "path": "attributes[0].elements", "len": 1, "name": "lists the polyline" },
+        { "path": "attributes[0].elements[0].elementId.guid", "eq": "${polyline}", "name": "the polyline" }
+      ]
+    },
+    {
+      "id": "replace layer A by B from the floor plan (the reported case)",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Layer",
+        "attributes": [ { "attributeId": { "guid": "${layerA}" }, "replacementAttributeId": { "guid": "${layerB}" } } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error: the polyline was moved although A is hidden in the Layout Book" },
+        { "path": "attributes[0].elements", "len": 1, "name": "moved the polyline" }
+      ]
+    },
+    {
+      "id": "the polyline is on B",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${polyline}" } } ],
+        "readFromOtherDatabases": true
+      },
+      "save": { "polylineLayer": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "path": "detailsOfElements[0].error", "exists": false, "name": "the polyline was not deleted with A" },
+        { "expr": "${polylineLayer} - ${indexB}", "approx": 0, "name": "on B" }
+      ]
+    },
+    {
+      "id": "open the layout again",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${layoutDb}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "layout window open" }
+      ]
+    },
+    {
+      "id": "[A, B] in the Layout Book after the replacement",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layerA}" } }, { "attributeId": { "guid": "${layerB}" } } ],
+        "fields": [ "isHidden" ]
+      },
+      "expect": [
+        { "path": "layers[0].error", "exists": true, "name": "A deleted" },
+        { "path": "layers[1].error", "exists": false, "name": "B kept" },
+        { "path": "layers[1].isHidden", "eq": true, "name": "B hidden in the Layout Book again" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerB}" } } } ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerA}" } } } ] }
+    }
+  ]
+}

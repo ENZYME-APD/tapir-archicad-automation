@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Tell a clone folder of the View Map from a normal folder",
+    "de": "Einen Klonordner der View Map von einem normalen Ordner unterscheiden",
+    "es": "Distinguir una carpeta clon del View Map de una carpeta normal",
+    "fr": "Distinguer un dossier clone de la View Map d’un dossier normal",
+    "hi": "View Map के clone folder को सामान्य folder से अलग पहचानना",
+    "it": "Distinguere una cartella clone della View Map da una cartella normale",
+    "ja": "View Map のクローンフォルダを通常のフォルダと見分ける",
+    "zh": "区分 View Map 中的克隆文件夹和普通文件夹"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Read the View Map with <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.",
+    "de": "Lesen Sie die View Map mit <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a>: Ein Klonordner ist ein Element vom Typ <code>UndefinedItem</code> mit einer <code>sourceNavigatorItemId</code>, dem Ordner der Project Map, den er klont. Normale Ordner sind <code>FolderItem</code>. Archicad hat dafür kein Kennzeichen; diese Regel beruht auf dem, was Archicad meldet, nicht auf der API.",
+    "es": "Lea el View Map con <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a>: una carpeta clon es un elemento de tipo <code>UndefinedItem</code> que tiene un <code>sourceNavigatorItemId</code>, la carpeta del Project Map que clona. Las carpetas normales son <code>FolderItem</code>. Archicad no tiene un indicador para ello, así que esta regla se basa en lo que Archicad devuelve, no en la API.",
+    "fr": "Lisez la View Map avec <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> : un dossier clone est un élément de type <code>UndefinedItem</code> qui a un <code>sourceNavigatorItemId</code>, le dossier de la Project Map qu’il clone. Les dossiers normaux sont <code>FolderItem</code>. Archicad n’a pas d’indicateur pour cela : cette règle vient de ce que renvoie Archicad, pas de l’API.",
+    "hi": "<a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> से View Map पढ़ें: clone folder वह item है जिसका type <code>UndefinedItem</code> है और जिसमें <code>sourceNavigatorItemId</code> है, यानी Project Map का वह folder जिसे वह clone करता है। सामान्य folders <code>FolderItem</code> होते हैं। Archicad में इसके लिए कोई flag नहीं है, इसलिए यह नियम Archicad जो लौटाता है उससे आता है, API से नहीं।",
+    "it": "Leggete la View Map con <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a>: una cartella clone è un elemento di tipo <code>UndefinedItem</code> che ha un <code>sourceNavigatorItemId</code>, la cartella della Project Map che clona. Le cartelle normali sono <code>FolderItem</code>. Archicad non ha un indicatore per questo, quindi la regola deriva da ciò che Archicad restituisce, non dall’API.",
+    "ja": "<a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> で View Map を読み取ってください。クローンフォルダは、タイプが <code>UndefinedItem</code> で <code>sourceNavigatorItemId</code>（クローン元の Project Map フォルダ）を持つ項目です。通常のフォルダは <code>FolderItem</code> です。Archicad にはこれを示すフラグがないため、このルールは API ではなく Archicad が返す内容に基づいています。",
+    "zh": "用 <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> 读取 View Map：克隆文件夹是类型为 <code>UndefinedItem</code> 且带有 <code>sourceNavigatorItemId</code>（它所克隆的 Project Map 文件夹）的项目。普通文件夹为 <code>FolderItem</code>。Archicad 没有对应的标志，因此这条规则来自 Archicad 返回的内容，而非 API。"
+  },
+  "evidence": "<code>API_NavigatorItem</code> (<code>APIdefs_Navigator.h</code>, AC25&ndash;AC30) has no clone flag, and <code>API_NavigatorItemTypeID</code> has no clone folder type; Archicad 29 reports a clone folder as <code>API_UndefinedNavItem</code>, like a Project Map folder, and <code>ACAPI_Navigator.h</code> has no function that reads one. Checked on Archicad 30 (a template with 29 clone folders) and Archicad 27 (the default template: 24 clone folders, 29 folders): each clone folder has its <code>sourceGuid</code> set to the Project Map folder it clones, Project Map items never have one, and normal View Map folders are <code>API_FolderNavItem</code>.",
+  "issues": [
+    2701
+  ]
+}

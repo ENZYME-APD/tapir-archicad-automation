@@ -56,15 +56,24 @@ def tapir_line(info: dict, busy: bool, number: int | None = None) -> str:
 
 
 def shown(row: dict, every: bool) -> bool:
-    """A row is listed unless its details say it has no checks of its own and every check is not run;
-    one labelled to try by hand is always listed."""
-    return every or bool(row.get("try")) or row.get("checks") != 0
+    """A row is listed unless its details say it has no checks to run (none of its own, none related, not
+    every check); one labelled to try by hand is always listed."""
+    return every or bool(row.get("try")) or bool(row.get("every")) or bool(row.get("related")) or row.get("checks") != 0
+
+
+def last_text(row: dict) -> str:
+    """The Last column: what is due again first ("try again: new commit ..."), then the last results, each
+    marked "(older commit)" when it is for an earlier commit than the one to test now."""
+    return "; ".join(x for x in ([row["again"]] if row.get("again") else []) + row["last"]) or "-"
 
 
 def checks_text(row: dict) -> str:
-    """The Checks column: how many checks, and 'try' when the change is to be tried by hand."""
-    return ", ".join(x for x in (str(row["checks"]) if row.get("checks") or not row.get("try") else "",
-                                 "try" if row.get("try") else "") if x)
+    """The Checks column: how many checks (its own + the related ones, or all), and 'try' when the change is
+    to be tried by hand."""
+    own, related = row.get("checks"), row.get("related") or 0
+    count = "all" if row.get("every") else f"{own} + {related} related" if related \
+        else str(own) if own or not row.get("try") else ""
+    return ", ".join(x for x in (count, "try" if row.get("try") else "") if x)
 
 
 class RunnerWindow:
@@ -88,6 +97,10 @@ class RunnerWindow:
         self.post = tk.BooleanVar(value=True)
         self.every = tk.BooleanVar(value=False)
         self.next_pass = time.monotonic() + 5
+        # When the runner next asks GitHub whether main has a newer one (check_runner_version), and
+        # whether it found one to put in place once no test runs (pump).
+        self.next_update_check = time.monotonic() + r.UPDATE_CHECK_HOURS * 3600
+        self.update_waiting = False
         versions = ", ".join("AC" + str(a["version"]) for a in cfg["archicads"]) or "no Archicad configured"
 
         root.title(f"Tapir test runner {r.runner_version()}")
@@ -116,6 +129,7 @@ class RunnerWindow:
             self.table.heading(name, text=name.capitalize() if name != "pr" else "PR")
             self.table.column(name, width=width, stretch=name in ("title", "last"))
         self.table.tag_configure("untestable", foreground="gray")
+        self.table.tag_configure("again", foreground="#b54708")  # a new commit since it was tested or tried
         self.table.pack(side="left", fill="both", expand=True)
         bar = ttk.Scrollbar(frame, orient="vertical", command=self.table.yview)
         bar.pack(side="right", fill="y")
@@ -231,7 +245,14 @@ class RunnerWindow:
                     self.log(f"the window could not show '{kind}' ({type(exc).__name__}: {exc}); please report this")
             if self.busy and self.progress:
                 self.progress_text.configure(text=self.progress_line())
-            if not self.busy:
+            if not self.busy and not self.trying and time.monotonic() >= self.next_update_check:
+                self.next_update_check = time.monotonic() + r.UPDATE_CHECK_HOURS * 3600
+                self.check_runner_version()
+            if not self.busy and not self.trying and not self.paused.get() and self.update_waiting:
+                # Not while paused: the tester paused for a reason, and a new runner starts unpaused.
+                self.update_waiting = False
+                self.update_runner(automatic=True)
+            elif not self.busy:
                 if self.trying:
                     self.status.configure(text="Trying a change by hand: automatic testing waits")
                     self.next_pass = max(self.next_pass, time.monotonic() + 60)
@@ -278,8 +299,15 @@ class RunnerWindow:
         elif kind == "tapir":
             self.show_tapir(value)
         elif kind == "update":
-            self.update_button.pack(side="right", padx=(0, 12))
-            self.log(value)
+            if r.auto_update_on(self.cfg):
+                if not self.update_waiting:
+                    self.log("A newer version of this runner is on GitHub: it updates itself and starts again "
+                             + ("once nothing is running." if self.busy or self.trying
+                                else "when you resume automatic testing." if self.paused.get() else "now."))
+                self.update_waiting = True  # pump starts it once no test runs and no change is tried by hand
+            else:
+                self.update_button.pack(side="right", padx=(0, 12))
+                self.log(value)
         elif kind == "updated":
             self.after_update(value)
         elif kind == "try":
@@ -412,9 +440,9 @@ class RunnerWindow:
         if p["builds"] is None:
             checks, builds, last = "...", "...", "..."
         else:
-            checks, builds, last = checks_text(p), r.builds_text(p), "; ".join(p["last"]) or "-"
+            checks, builds, last = checks_text(p), r.builds_text(p), last_text(p)
         values = (f"#{p['number']}", p["title"], p["branch"], checks, builds, last)
-        tags = () if p["testable"] else ("untestable",)
+        tags = ("untestable",) if not p["testable"] else ("again",) if p.get("again") else ()
         if self.table.exists(iid):
             self.table.item(iid, values=values, tags=tags)
         else:
@@ -439,6 +467,10 @@ class RunnerWindow:
                 + ("" if due else " - automatic testing has nothing to do until a developer marks one"
                    " (you can still select a row and click Test selected)"))
         tries = [p for p in rows if p.get("try")]
+        again = [p for p in tries if "try again" in p.get("again", "")]
+        if again:
+            text += (f". {len(again)} tried before got a new commit since, and a try counts only for its own commit:"
+                     f" try again (#{', #'.join(str(p['number']) for p in again[:5])})")
         if tries:
             text += (f". {len(tries)} marked '{self.cfg.get('tryLabel', 'needs-try')}' to try by hand "
                      f"(#{', #'.join(str(p['number']) for p in tries[:5])}): select one and click Try selected by hand")
@@ -451,38 +483,48 @@ class RunnerWindow:
         return text + "."
 
     def check_runner_version(self) -> None:
-        """Shows 'Update the runner' when main has a newer runner (r.runner_update_notice); next to the
-        worker, so it never holds up a test, and silent when GitHub cannot be asked."""
+        """Asks whether main has a newer runner (r.runner_update_notice), at start and every
+        r.UPDATE_CHECK_HOURS; next to the worker, so it never holds up a test, and silent when GitHub
+        cannot be asked. A newer one is put in place by itself between tests (see handle, "update"),
+        or, with "autoUpdate": false, shows 'Update the runner'."""
         def job():
+            if r.refresh_skill(self.cfg):
+                self.events.put(("log", "updated the Claude Code skill (tapir-pr-test) to main's"))
             if r.runner_update_notice(self.cfg):
                 self.events.put(("update", "A newer version of this runner is on GitHub: click 'Update the runner' "
                                            "at the top to get it."))
         threading.Thread(target=job, daemon=True).start()
 
-    def update_runner(self) -> None:
+    def update_runner(self, automatic: bool = False) -> None:
+        """The update: by the button (asks first), or by itself between tests (automatic), which then
+        starts the new runner without asking, as nobody may be at the window."""
         if self.busy:
             self.log("busy - update the runner when the current test has finished")
             return
-        if not self.ask("Update the runner?",
-                        "The runner downloads the files that changed on GitHub (main), checks each one, "
-                        "and replaces them in this folder. Your settings and token stay as they are.\n\n"
-                        "Update now?", parent=self.root):
+        if not automatic and not self.ask(
+                "Update the runner?",
+                "The runner downloads the files that changed on GitHub (main), checks each one, "
+                "and replaces them in this folder. Your settings and token stay as they are.\n\n"
+                "Update now?", parent=self.root):
             return
 
         def job():
             names = r.update_runner(self.cfg)
-            self.events.put(("updated", names))
+            self.events.put(("updated", (names, automatic)))
         self.work("Updating the runner ...", job)
 
-    def after_update(self, names: list[str]) -> None:
+    def after_update(self, value) -> None:
+        names, automatic = value
         if not names:
             self.log("the runner is already up to date")
             self.update_button.pack_forget()
             return
         self.log("updated: " + ", ".join(names))
         self.update_button.pack_forget()
-        if self.ask("Runner updated", "The new version is in place. Restart the runner now to use it?",
-                    parent=self.root):
+        if automatic or self.ask("Runner updated", "The new version is in place. Restart the runner now to use it?",
+                                 parent=self.root):
+            if automatic:
+                self.log("starting the new runner")
             subprocess.Popen([sys.executable, str(Path(r.__file__).resolve()), "gui", "--config", self.cfg["_path"]],
                              cwd=str(Path(r.__file__).resolve().parent))
             self.root.quit()  # ends mainloop; destroying the window here would leave pump() scheduling on it
@@ -548,7 +590,7 @@ class RunnerWindow:
             return
 
         def job():
-            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg), self.cfg.get("neverPost"))
             pull = gh.pull(numbers[0])
             built = gh.built_versions(pull["head"]["sha"])
             self.events.put(("try", {"pull": pull, "built": built, "login": gh.login()}))
@@ -568,7 +610,7 @@ class RunnerWindow:
         self.control = control
 
         def job():
-            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg), self.cfg.get("neverPost"))
             try:
                 result = r.try_pull(gh, self.cfg, pull, ac, control, on_ready=lambda label, version: self.events.put(
                     ("log", f"#{pull['number']}: Archicad {label} is ready with Tapir {version}. Try the change, "
@@ -584,7 +626,7 @@ class RunnerWindow:
 
     def post_try(self, result: dict, works: bool, note: str, login: str) -> None:
         def job():
-            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg), self.cfg.get("neverPost"))
             r.post_try(gh, result, works, note, login)
             self.events.put(("log", f"#{result['number']}: posted what you found. Thank you!"))
             self.rows = self.read_rows()

@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Remove the clipping contour of a shell"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Give a contour that encloses the whole shell with contour in <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>, or remove the contour in Archicad. The holes can be replaced or removed with holes."
+  },
+  "evidence": "The contour is only <code>API_ShellType::hasContour</code> with the first record of <code>API_ElementMemo::shellContours</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and no other function removes it; the <code>API_ShellID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) calls <code>shellContours</code> optional. Archicad 30 (with a null <code>shellContours</code>) and Archicad 26 (with a non-null one) kept the contour after <code>ACAPI_Element_Change</code> with <code>hasContour</code> false and <code>hasContour</code>, <code>numHoles</code> in the mask.",
+  "issues": [
+    2431
+  ],
+  "untranslated": true
+}

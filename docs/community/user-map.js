@@ -220,9 +220,10 @@
     }
 
     function start () {
-        fetch (MAP_URL, { cache: 'no-cache' }).then (function (response) {
+        // Through site.js's reader (TapirData), which turns to jsDelivr's copy when GitHub is slow.
+        (window.TapirData ? window.TapirData.read (MAP_URL, 'json') : fetch (MAP_URL, { cache: 'no-cache' }).then (function (response) {
             return response.ok ? response.json () : null;
-        }).then (function (data) {
+        })).then (function (data) {
             if (data && typeof data === 'object') {
                 draw (data);
             }

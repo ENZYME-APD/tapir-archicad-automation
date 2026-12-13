@@ -42,5 +42,8 @@ if unIds:
     })
     print (response)
 
-response = aclib.RunTapirCommand ('GetLastValidEmbeddedLibraryPartName', {}, debug = False)
-print (response)
+if libraryParts and libraryParts[0].get ('documentName'):
+    response = aclib.RunTapirCommand ('GetLastValidEmbeddedLibraryPartName', {
+        'name': libraryParts[0]['documentName']
+    }, debug = False)
+    print (response)

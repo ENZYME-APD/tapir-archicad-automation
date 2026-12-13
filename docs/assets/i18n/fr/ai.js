@@ -2,9 +2,10 @@
    The two prompts are translated too (an AI tool understands them in any language), the Python
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Control Archicad with AI assistants (MCP) | Tapir': 'Piloter Archicad avec des assistants IA (MCP) | Tapir',
-    'Control Archicad with Claude, Antigravity, Codex or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
-        'Piloter Archicad avec Claude, Antigravity, Codex ou un modèle local (LM Studio, Ollama) grâce à Tapir : installer le serveur MCP pour Tapir pas à pas, un prompt pour commencer, et comment faire écrire un script à une IA.',
+    'Free Archicad MCP server: no Collaborate or Max plan | Tapir':
+        'Serveur MCP Archicad gratuit, sans abonnement Collaborate ou Max | Tapir',
+    'Free, open-source Archicad MCP server for any Archicad licence, no Collaborate or Max plan. Connect Claude, ChatGPT or a local model to 800+ commands.':
+        'Serveur MCP Archicad gratuit et open source, pour toute licence Archicad, sans abonnement Collaborate ou Max. Connecter Claude, ChatGPT ou un modèle local à plus de 800 commandes.',
     '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / IA',
     'Tapir and <em>AI.</em>': 'Tapir et l\'<em>IA.</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -82,8 +83,8 @@
     'OpenAI: Codex and ChatGPT': 'OpenAI : Codex et ChatGPT',
     '<strong>Codex</strong>, OpenAI\'s agent, starts the Tapir server on your computer: its app, the <span class="mono">codex</span> command and its editor extension all read the same settings file, <span class="mono">~/.codex/config.toml</span>. Run the command in the first box once in a terminal, or paste the second box into that file.':
         '<strong>Codex</strong>, l\'agent d\'OpenAI, lance le serveur Tapir sur votre ordinateur : son application, la commande <span class="mono">codex</span> et son extension d\'éditeur lisent toutes le même fichier de réglages, <span class="mono">~/.codex/config.toml</span>. Lancez une fois la commande du premier cadre dans un terminal, ou collez le second cadre dans ce fichier.',
-    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
-        '<strong>Les conversations dans ChatGPT</strong> n\'atteignent que des serveurs MCP sur Internet, pas celui de votre ordinateur. Là, faites plutôt <a href="#scripts">écrire un script</a> à ChatGPT.',
+    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="../ai/#scripts">write a script</a> instead.':
+        '<strong>Les conversations dans ChatGPT</strong> n\'atteignent que des serveurs MCP sur Internet, pas celui de votre ordinateur. Là, faites plutôt <a href="../ai/#scripts">écrire un script</a> à ChatGPT.',
     'Google: Antigravity': 'Google : Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         'Dans le panneau Agent d\'<strong>Antigravity</strong>, cliquez sur <em>…</em> en haut, puis sur <em>MCP Servers</em>, <em>Manage MCP Servers</em> et <em>View raw config</em>. Cela ouvre le fichier <span class="mono">mcp_config.json</span> : collez le texte du cadre (le même qu\'à l\'étape 2) et enregistrez. Si le fichier contient déjà d\'autres serveurs, gardez-les, comme à l\'étape 2.',
@@ -243,5 +244,42 @@
     'Type in a new chat': 'Saisir dans une nouvelle conversation',
     'Type in the chat': 'Saisir dans la conversation',
     'Add to your message in the chat': 'Ajouter à votre message dans la conversation',
-    'Attach to your message, as tapir_example.py': 'Joindre à votre message, sous le nom tapir_example.py'
+    'Attach to your message, as tapir_example.py': 'Joindre à votre message, sous le nom tapir_example.py',
+
+    // Graphisoft's own AI (Archicad 30): the comparison with Tapir
+    'Graphisoft’s own AI': 'L\'IA de Graphisoft',
+    'Graphisoft’s own <em>AI.</em>': 'L\'IA de <em>Graphisoft.</em>',
+    'Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.':
+        'Archicad 30 apporte la prise en charge MCP de Graphisoft, en bêta : un AI Assistant dans Archicad, et un serveur auquel se connectent les applications d\'IA de bureau. Elle fonctionne à côté de Tapir, pas à sa place.',
+    'Graphisoft’s Archicad MCP and Tapir': 'Archicad MCP de Graphisoft et Tapir',
+    'Topic': 'Sujet',
+    'Graphisoft’s Archicad MCP (Beta)': 'Archicad MCP de Graphisoft (bêta)',
+    'Tapir with an MCP server': 'Tapir avec un serveur MCP',
+    'Archicad versions': 'Versions d\'Archicad',
+    'What it costs': 'Ce que ça coûte',
+    'An Archicad Collaborate or Max subscription, and AI credits':
+        'Un abonnement Archicad Collaborate ou Max, et des crédits IA',
+    'Free and open source: no plan or credits needed': 'Gratuit et open source : ni abonnement ni crédits',
+    'AI apps': 'Applications d\'IA',
+    'Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model':
+        'L\'AI Assistant d\'Archicad, ou Claude Desktop, Cursor et d\'autres applications MCP, ou un modèle local',
+    'Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model':
+        'Claude, Codex, Antigravity, Cursor et d\'autres applications MCP, ou un modèle local',
+    'What the AI can do': 'Ce que l\'IA peut faire',
+    'Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits.':
+        'Lire les éléments, et modifier leurs propriétés, paramètres et attributs après un aperçu. Graphisoft cite les paramètres des portes, fenêtres et objets parmi ses limites.',
+    'More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues.':
+        'Plus de 800 commandes : créer des murs, dalles, zones et objets, modifier les réglages, propriétés et classifications des éléments, et travailler avec les vues, mises en page et issues.',
+    'Status': 'Statut',
+    'Beta': 'Bêta',
+    'A new release every week': 'Une nouvelle version chaque semaine',
+    '<strong>Use both.</strong> An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.':
+        '<strong>Utilisez les deux.</strong> Une application d\'IA peut se connecter en même temps au serveur de Graphisoft et à un serveur MCP pour Tapir, et utiliser celui qui a la commande voulue.',
+    'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
+        'D\'après la page <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> de Graphisoft et l\'<a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">aide d\'Archicad 30</a>, décembre 2026. Les deux sont en bêta et peuvent changer.',
+    'Discord': 'Discord',
+    'Every Archicad version Tapir supports': 'Toutes les versions d\'Archicad que Tapir prend en charge',
+    'AI in Archicad: MCP server or AI-written scripts | Tapir': 'L\'IA dans Archicad : serveur MCP ou scripts écrits par l\'IA | Tapir',
+    'Ask the AI to check the names it takes from your words before it uses them: <a href="../mcp/#names">check names, don\'t guess</a> works for scripts too.': 'Demandez à l\'IA de vérifier les noms tirés de vos mots avant de les utiliser : <a href="../mcp/#names">vérifier les noms, ne pas deviner</a> vaut aussi pour les scripts.',
+    'Two ways to use Claude, ChatGPT or a local model with Archicad through Tapir: the Tapir Archicad MCP server, which the AI uses while you chat, or a Python script the AI writes and you run.': 'Deux façons d\'utiliser Claude, ChatGPT ou un modèle local avec Archicad grâce à Tapir : le serveur MCP Tapir Archicad, que l\'IA utilise pendant que vous discutez, ou un script Python que l\'IA écrit et que vous lancez.'
 });

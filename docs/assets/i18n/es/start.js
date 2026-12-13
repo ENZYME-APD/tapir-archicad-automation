@@ -26,6 +26,8 @@
         '<strong>¿Prefieres instalarlo a mano?</strong> Descarga el archivo <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> o <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> de tu versión de Archicad desde la <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">última versión publicada</a>, y luego en Archicad: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, busca el archivo y haz clic en <em>OK</em>.',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir se mantiene actualizado solo: te avisa cuando sale una nueva versión y la instala por ti.',
+    'No <em>Tapir</em> menu after a restart, or the installer blocked? <a href="../help/">Troubleshooting</a> walks through the checks.':
+        '¿No aparece el menú <em>Tapir</em> tras reiniciar, o el instalador está bloqueado? <a href="../help/">Solución de problemas</a> te guía por las comprobaciones.',
     'Uninstall or remove Tapir': 'Desinstalar o quitar Tapir',
     'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
         'Cierra Archicad, vuelve a ejecutar el instalador, selecciona las versiones de Archicad y haz clic en <em>Desinstalar</em>. Si Tapir se instaló para todos los usuarios del ordenador, elige primero esa opción (requiere derechos de administrador).',
@@ -47,8 +49,8 @@
         'Si el archivo ya tiene otros servidores, consérvalos: añade solo la entrada <span class="mono">ArchicadTapir</span> dentro de <span class="mono">mcpServers</span>, con una coma después de la entrada anterior.',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Con un proyecto abierto en Archicad, pregúntale: «¿Qué proyectos de Archicad tengo abiertos?» Un asistente de IA también puede cambiar el modelo, así que prueba los cambios primero en una copia de tu proyecto.',
-    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
-        '<a href="../ai/#mcp-servers">La configuración completa para Claude, Antigravity, Codex y modelos locales, y qué hacer si no funciona</a>',
+    '<a href="../mcp/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../mcp/#mcp-servers">La configuración completa para Claude, Antigravity, Codex y modelos locales, y qué hacer si no funciona</a>',
 
     // 4. More scripts
     'Add more scripts': 'Añade más scripts',
@@ -113,18 +115,18 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> pone hasta seis scripts en el menú Tapir, como <em>Run Script Shortcut 1</em> a <em>6</em>.',
     'Show the text to paste':
         'Mostrar el texto que hay que pegar',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        'La página <a href="../scripts/">Scripts</a> reúne scripts compartidos por la comunidad, cada uno revisado antes de publicarse. Instálalos desde Archicad: elige <em>Tapir &gt; Script Manager...</em>, abre la pestaña <em>Available</em>, elige un script y haz clic en <em>Install</em>. Después aparece en la lista de la paleta, bajo <em>Marketplace</em>.',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        'La página <a href="../scripts/">Scripts</a> reúne scripts compartidos por la comunidad, cada uno revisado antes de publicarse. Instálalos desde Archicad: elige <em>Tapir &gt; Script Manager...</em>, abre la pestaña <em>Get scripts</em>, elige un script y haz clic en <em>Install</em>. Después aparece en la lista de la paleta, bajo <em>Marketplace</em>.',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         '¿Tu Tapir aún no tiene <em>Script Manager...</em>? Llegó con Tapir 2.0.1: elige <em>Check for Updates...</em> en el menú <em>Tapir</em>.',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>Instálalo.</strong> En <em>Tapir &gt; Script Manager...</em>, la pestaña <em>Available</em> lista los scripts de la página Scripts. Elige uno y haz clic en <em>Install</em>.',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Instálalo.</strong> En <em>Tapir &gt; Script Manager...</em>, la pestaña <em>Get scripts</em> lista los scripts de la página Scripts. Elige uno y haz clic en <em>Install</em>.',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>Ejecútalo desde la paleta.</strong> El script está en la lista de la paleta, bajo <em>Marketplace</em>.',
     'A script from somewhere else, or a folder of your own':
         'Un script de otro sitio o una carpeta propia',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'Un script que has descargado o escrito tú: ponlo en la carpeta <code>Documents/Tapir/custom-scripts</code> de tu carpeta de usuario (<em>Scripts folder</em> en el Script Manager la abre) y elige <em>Reload scripts...</em> al final de la lista de la paleta.',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'Un script que has descargado o escrito tú: ponlo en la carpeta <code>Documents/Tapir/custom-scripts</code> de tu carpeta de usuario (<em>Add scripts... &gt; Open my scripts folder</em> en el Script Manager la abre) y elige <em>Reload scripts...</em> al final de la lista de la paleta.',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'Una carpeta en otro sitio, como una que comparte tu estudio: indícasela a Tapir en su archivo de configuración, <code>Documents/Tapir/config.json</code> en tu carpeta de usuario (Tapir lo escribe la primera vez que se ejecuta). Añade la carpeta a su lista <code>localFolders</code>, dejando el resto del archivo como está:',
 

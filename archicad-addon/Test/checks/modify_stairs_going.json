@@ -35,7 +35,7 @@
     },
     {
       "id": "the going as created",
-      "command": "GetPropertyValuesOfElements",
+      "command": "GetTypedPropertyValuesOfElements",
       "creates": false,
       "params": {
         "elements": [ { "elementId": { "guid": "${s}" } } ],
@@ -58,7 +58,7 @@
     },
     {
       "id": "the going after ModifyStairs",
-      "command": "GetPropertyValuesOfElements",
+      "command": "GetTypedPropertyValuesOfElements",
       "creates": false,
       "params": {
         "elements": [ { "elementId": { "guid": "${s}" } } ],

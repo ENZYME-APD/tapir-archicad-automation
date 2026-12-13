@@ -245,6 +245,10 @@ div.teaser.dark .ctas { margin-top: 8px }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
 .two > * { min-width: 0 }
 .two > .term { align-self: start } /* a code box keeps its own height next to longer text */
+/* Cards of very different heights (Roadmap's "Coming on Monday"): they flow down two columns, each card
+   under the one before it, instead of rows as high as their tallest card. */
+.two.cascade { display: block; columns: 2; column-gap: 20px }
+.two.cascade > * { break-inside: avoid; margin-bottom: 20px }
 
 /* ---------- code panel ---------- */
 .term { background: var(--charcoal); color: var(--cream); border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-term); min-width: 0; --focus: var(--ochre-light) }
@@ -413,6 +417,12 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .ui-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-small) }
 .ui-icon svg { width: 16px; height: 16px }
 .ui-icon.on { background: var(--ochre); color: var(--charcoal) }
+/* The add-on's icons (archicad-addon/Sources/RFIX/Images): its green in the accent, its white in the surface;
+   on the pressed button the accent is the button, so the green part takes its text colour. */
+.ui-icon .paper { fill: var(--surface) }
+.ui-icon .acc { fill: var(--link); stroke: var(--link) }
+.ui-icon .acc-line { stroke: var(--link) }
+.ui-icon.on .acc { fill: currentColor; stroke: currentColor }
 .ui-pop {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border-strong);
     border-radius: var(--radius-small); white-space: nowrap }
@@ -683,6 +693,7 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 
 @media (max-width: 900px) {
     .two, .detail { grid-template-columns: 1fr }
+    .two.cascade { columns: 1 }
     .ways, .ways.four, .comm, .teasers, .teasers.four, .doc-grid, .share-steps ol, .uses, .videos { grid-template-columns: 1fr }
     .uses-grid, .uses-grid.three { grid-template-columns: repeat(2, 1fr) }
     .sec-head { grid-template-columns: 1fr }
@@ -1155,6 +1166,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
     .page-head h1, .page-head .h1 { font-size: 2.25rem }
     .page-head p { font-size: 1rem }
     .ways, .comm, .teasers, .doc-grid, .two, .share-steps ol, .uses, .videos { gap: 16px }
+    .two.cascade > * { margin-bottom: 16px }
     .detail { gap: 24px }
     .detail > div { gap: 16px }
     .way, .teaser { padding: 18px; gap: 10px }

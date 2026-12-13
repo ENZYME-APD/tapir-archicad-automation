@@ -1,0 +1,74 @@
+{
+  "title": "GetStoryControlPrimitives draws the story levels of a section just made by CreateSections, whose window has never been opened (#3472)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "CutPlane", "Wall" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1250.0, "y": 1260.0 }, "endCoordinate": { "x": 1258.0, "y": 1260.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "section through the wall, its window not opened",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1254.0, "y": 1255.0 }, "endCoordinate": { "x": 1254.0, "y": 1265.0 }, "depth": 3.0, "name": "TapirCheck unopened section story levels", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "story levels of the never opened section",
+      "command": "GetStoryControlPrimitives",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "expect": [
+        { "path": "primitives[0]", "exists": true, "name": "story levels drawn, not an empty list (#3472)" }
+      ]
+    },
+    {
+      "id": "the floor plan is still the current window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan", "name": "the starting window is brought back" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    }
+  ]
+}

@@ -33,8 +33,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / API coverage': '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / API 覆盖率',
     'Archicad API <em>coverage.</em>': 'Archicad API <em>覆盖率。</em>',
     'What Tapir covers of Graphisoft\'s Archicad API, item by item.': 'Tapir 覆盖了 Graphisoft 的 Archicad API 的哪些内容，逐项列出。',
-    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated within minutes of every issue and push to main, and within the hour of every pull request. See also the <a href="../archicad-addon/">command reference</a>.':
-        '<a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir 插件</a>使用了 Archicad API（<span id="archicad-range">每个受支持的 Archicad 版本</span>：C 函数及其旧名称和命令 ID，以及 C++ API）的哪些部分。每个 issue 和对 main 的 push 后几分钟内更新，每个 pull request 后一小时内更新。另请参阅<a href="../archicad-addon/">命令参考</a>。',
+    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated several times a day and on every release. See also the <a href="../archicad-addon/">command reference</a>.':
+        '<a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir 插件</a>使用了 Archicad API（<span id="archicad-range">每个受支持的 Archicad 版本</span>：C 函数及其旧名称和命令 ID，以及 C++ API）的哪些部分。每天更新数次，每次发布时也会更新。另请参阅<a href="../archicad-addon/">命令参考</a>。',
     'By part of the API': '按 API 部分',
 
     // The Grasshopper coverage (gh-coverage/)
@@ -45,8 +45,8 @@
     'Grasshopper <em>coverage.</em>': 'Grasshopper <em>覆盖率。</em>',
     'Which Tapir commands the Grasshopper components call, and the parameters they still miss.':
         'Grasshopper 运算器调用了哪些 Tapir 命令，以及它们还缺少哪些参数。',
-    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated within minutes of every issue and push to main, and within the hour of every pull request. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
-        'Tapir Grasshopper 插件的运算器调用了 <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir 插件</a>的哪些 JSON 命令，以及这些运算器是否覆盖了命令的参数。每个 issue 和对 main 的 push 后几分钟内更新，每个 pull request 后一小时内更新。这是对插件代码的静态检查：它显示运算器写出了哪些参数，而不保证每个参数都能正常工作。另请参阅<a href="../archicad-addon/">命令参考</a>和 <a href="../api-coverage/">Archicad API 覆盖率</a>。',
+    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated several times a day and on every release. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
+        'Tapir Grasshopper 插件的运算器调用了 <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir 插件</a>的哪些 JSON 命令，以及这些运算器是否覆盖了命令的参数。每天更新数次，每次发布时也会更新。这是对插件代码的静态检查：它显示运算器写出了哪些参数，而不保证每个参数都能正常工作。另请参阅<a href="../archicad-addon/">命令参考</a>和 <a href="../api-coverage/">Archicad API 覆盖率</a>。',
     'Parameters of the used commands': '已使用命令的参数',
 
     // The field coverage (field-coverage/), and its block on the API coverage page

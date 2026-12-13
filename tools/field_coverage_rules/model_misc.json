@@ -1,0 +1,45 @@
+{
+    "_comment": "Field coverage rules of the other model elements; see README.md in this folder.",
+    "notNeeded": [
+        {
+            "struct": "API_SlabType",
+            "paths": [
+                "hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_MorphType",
+            "paths": [
+                "coverFillOrientation.version"
+            ],
+            "reason": "the version stamp of the cover fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_RoofType",
+            "paths": [
+                "shellBase.hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_ShellType",
+            "paths": [
+                "shellBase.hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_ExternalElemType",
+            "paths": [
+                "externalElemData"
+            ],
+            "reason": "serialized data by which the add-on behind an external element (the analytical elements) identifies it; their settings are read and written through that add-on's own functions",
+            "note": "APIdefs_Elements.h (AC26-AC30), API_ExternalElemType: externalElemData 'Serialized data identifying the element.' (char[API_ExternalElemDataSize], 1024 bytes); the struct's remarks: 'In version 26 the Analytical element types were replaced by the externalElem member. The former structures (e.g. API_AnalyticalLinkType) can be obtained by the appropriate functions (e.g. ACAPI_Analytical_GetLinkFromElement).' Tapir's analytical commands read and write those structures."
+        }
+    ]
+}

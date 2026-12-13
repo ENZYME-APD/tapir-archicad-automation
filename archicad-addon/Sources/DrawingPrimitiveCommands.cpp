@@ -73,16 +73,6 @@ static const char* PrimitiveTypeToString (API_PrimTypeID typeID)
     }
 }
 
-static const char* RenovationStatusToString (API_RenovationStatusType status)
-{
-    switch (status) {
-        case API_ExistingStatus:   return "Existing";
-        case API_NewStatus:        return "New";
-        case API_DemolishedStatus: return "Demolished";
-        default:                   return "Undefined";
-    }
-}
-
 static GS::ObjectState CreatePrimitiveHeadObjectState (const API_Prim_Head& head, DrawingPrimitiveCollectorContext& ctx)
 {
     GS::ObjectState os ("type", PrimitiveTypeToString (head.typeID));
@@ -294,10 +284,38 @@ static GSErrCode GetDrawingPrimitives (const API_Elem_Head& elemHead, DrawingPri
     params.polygon    = nullptr;
 
 #if defined(ServerMainVers_2700)
-    return ACAPI_DrawingPrimitive_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
+    GSErrCode err = ACAPI_DrawingPrimitive_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
 #else
-    return ACAPI_Element_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
+    GSErrCode err = ACAPI_Element_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
 #endif
+    if (err != NoError || GetElemTypeId (elemHead) != API_ZoneID || !ctx.texts.IsEmpty ()) {
+        return err;
+    }
+
+    // Archicad 25 and 26 draw a zone with its stamp. Archicad 29 and 30 draw only the zone's fills and
+    // lines, with no text primitive (also in German Archicad 30, #3759 and #3814), and the stamp object
+    // (stampGuid) draws nothing of its own. The stamp's library part, drawn with the zone's parameters
+    // as on the floor plan, gives its texts with their values filled in (#2803), so they are added to
+    // the texts list. Its primitives are not added: Archicad gives them in the coordinates of the
+    // library part, not of the floor plan. A zone has no texts other than its stamp's, so the stamp is
+    // drawn only when the zone's own drawing had none.
+    API_Element zone = {};
+    zone.header.guid = elemHead.guid;
+    err = ACAPI_Element_Get (&zone);
+    if (err != NoError || zone.zone.libInd <= 0) {
+        return err;
+    }
+    DrawingPrimitiveCollectorContext stampCtx;
+    tl_drawingPrimitiveCtx = &stampCtx;
+#if defined(ServerMainVers_2700)
+    err = ACAPI_LibraryPart_ShapePrims (zone.zone.libInd, elemHead.guid, APIGdl_FromFloor, CollectDrawingPrimitives);
+#else
+    err = ACAPI_LibPart_ShapePrims (zone.zone.libInd, elemHead.guid, APIGdl_FromFloor, CollectDrawingPrimitives);
+#endif
+    if (err == NoError) {
+        ctx.texts.Append (stampCtx.texts);
+    }
+    return err;
 }
 
 static GSErrCode GetStoryControlPrimitives (API_DatabaseUnId& databaseUnId, DrawingPrimitiveCollectorContext& ctx)
@@ -481,6 +499,10 @@ GS::ObjectState GetStoryControlPrimitivesCommand::Execute (const GS::ObjectState
     if (databaseId == nullptr) {
         return CreateErrorResponse (APIERR_BADPARS, "Missing parameter: databaseId.");
     }
+
+    // #3472: a section just made by CreateSections has no story levels drawn, so an empty list came
+    // back, until its window was opened once.
+    OpenDatabasesIfNeverOpened (GS::Array<API_Guid> { GetGuidFromObjectState (*databaseId) });
 
     API_DatabaseInfo database = DatabaseIdResolver::Instance ().GetDatabaseWithId (GetGuidFromObjectState (*databaseId));
     GSErrCode err = ACAPI_Window_GetDatabaseInfo (&database);

@@ -14,10 +14,10 @@ name: Grasshopper Coverage Issues
 # part. The steward, the review and auto-merge carry them like any bot pull
 # request, so they have the week until the next release to get in.
 #
-# After the release and not before it: a bot pull request waits
-# BOT_AUTO_MERGE_DELAY_HOURS (72) after its review, so it cannot make a release
-# a few hours away, and the commands that just shipped are the ones still
-# without a component. The release's own schedule starts its runs hours after
+# After the release and not before it: a Grasshopper pull request has no check a
+# tester's runner can run, so a person merges it, which a release a few hours
+# away would not leave time for, and the commands that just shipped are the
+# ones still without a component. The release's own schedule starts its runs hours after
 # 06:00 UTC, so this follows the release's run (workflow_run), not a time.
 # A release run that released nothing (nothing changed, a dry run) still
 # starts it: the open commands are the same.
@@ -51,7 +51,8 @@ jobs:
     # succeeds (or to a dispatch); its fix is the issue bot's first job.
     if: >-
       ${{ vars.GRASSHOPPER_COVERAGE_ISSUES != 'false' &&
-          (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+          (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success'
+            && !startsWith(github.event.workflow_run.display_title, 'Release rehearsal'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

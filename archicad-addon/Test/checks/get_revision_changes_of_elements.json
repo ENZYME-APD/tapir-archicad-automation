@@ -1,0 +1,54 @@
+{
+  "title": "GetRevisionChangesOfElements reports the Change a Change Marker is linked to (#3528)",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "marker that creates a Change",
+      "command": "CreateChangeMarkers",
+      "params": {
+        "changeMarkersData": [
+          {
+            "polygon": [{"x": 800, "y": 800}, {"x": 804, "y": 800}, {"x": 804, "y": 803}, {"x": 800, "y": 803}],
+            "markerPosition": {"x": 805, "y": 804},
+            "changeId": "TAPIR-CHECK-3528",
+            "createChange": true,
+            "changeDescription": "Tapir check change 3528"
+          }
+        ]
+      },
+      "save": {"m1": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements", "len": 1, "name": "one result"},
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "created"}
+      ]
+    },
+    {
+      "id": "unlinked marker",
+      "command": "CreateChangeMarkers",
+      "params": {
+        "changeMarkersData": [
+          {
+            "polygon": [{"x": 810, "y": 800}, {"x": 814, "y": 800}, {"x": 814, "y": 803}, {"x": 810, "y": 803}]
+          }
+        ]
+      },
+      "save": {"m2": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "created"}
+      ]
+    },
+    {
+      "id": "changes of the markers",
+      "command": "GetRevisionChangesOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${m1}"}}, {"elementId": {"guid": "${m2}"}}]},
+      "expect": [
+        {"path": "revisionChangesOfElements", "len": 2, "name": "one result per element"},
+        {"path": "revisionChangesOfElements[0].revisionChanges", "len": 1, "name": "the linked marker has its Change"},
+        {"path": "revisionChangesOfElements[0].revisionChanges[0].id", "eq": "TAPIR-CHECK-3528", "name": "the Change it is linked to"},
+        {"path": "revisionChangesOfElements[0].revisionChanges[0].description", "eq": "Tapir check change 3528"},
+        {"path": "revisionChangesOfElements[1].revisionChanges", "len": 0, "name": "the unlinked marker has none"}
+      ]
+    }
+  ]
+}

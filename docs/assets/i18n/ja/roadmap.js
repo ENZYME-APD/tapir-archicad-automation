@@ -45,6 +45,29 @@
         'すべてのリリースと、そのノートとダウンロード。<span class="nowrap">コマンドリファレンス</span>には、各コマンドが追加されたバージョンが載っています。',
     'See the releases': 'リリースを見る',
 
+    // Coming next (next-release.js)
+    'Coming next': '近日公開',
+    'Coming <em>on Monday.</em>': '<em>月曜日</em>に公開。',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'バージョン {version} 以降に取り込まれ、{date} のリリースに含まれます。各行はリリースノートの記載そのもので、英語です。',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'バージョン {version} 以降、{date} のリリースに載る変更はまだありません。変更は取り込まれてから 1 時間以内に、リリースノートの記載とともにここに表示されます。',
+    'Version {next}: merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'バージョン {next}：バージョン {version} 以降に取り込まれ、{date} のリリースに含まれます。各行はリリースノートの記載そのもので、英語です。',
+    'Nothing merged since version {version} is listed for version {next}, the release on {date}, yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'バージョン {version} 以降、{date} のリリース（バージョン {next}）に載る変更はまだありません。変更は取り込まれてから 1 時間以内に、リリースノートの記載とともにここに表示されます。',
+    'For scripts and AI assistants': 'スクリプトと AI アシスタント向け',
+    'Fixed': '修正',
+    'What changes': '変わること',
+    '1 new script': '新しいスクリプト 1 件',
+    '{count} new scripts': '新しいスクリプト {count} 件',
+    '1 new component': '新しいコンポーネント 1 個',
+    '{count} new components': '新しいコンポーネント {count} 個',
+    '1 new command': '新しいコマンド 1 個',
+    '{count} new commands': '新しいコマンド {count} 個',
+    '1 fix': '修正 1 件',
+    '{count} fixes': '修正 {count} 件',
+    '1 change': '変更 1 件',
+    '{count} changes': '変更 {count} 件',
+    'The new commands': '新しいコマンド',
+    'Show 1 more': 'さらに 1 件を表示',
+    'Show {count} more': 'さらに {count} 件を表示',
     // Recently shipped
     'Recently shipped': '最近のリリース',
     'Already <em>here.</em>': 'もう<em>あります。</em>',
@@ -115,5 +138,8 @@
     'The update in Archicad':
         'Archicad での更新',
     '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
-        '<strong>月曜日、Archicad で。</strong>Tapir が新しいバージョンを自ら知らせ、同意すると更新して Archicad を再起動します。'
+        '<strong>月曜日、Archicad で。</strong>Tapir が新しいバージョンを自ら知らせ、同意すると更新して Archicad を再起動します。',
+    // links between the pages (website link map)
+    'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
+        '最新リリースのインストーラーと、各リリースのダウンロード数は<a href="../downloads/">ダウンロード</a>ページにあります。'
 });

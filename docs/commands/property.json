@@ -266,7 +266,9 @@
      "propertyValuesForElements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetTypedPropertyValuesOfElementsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Property/GetTypedPropertyValuesOfElements.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/GetTypedPropertyValuesOfElements.py",
@@ -1010,7 +1012,7 @@
   {
    "name": "DeletePropertyGroups",
    "group": "Property Commands",
-   "version": "1.0.9",
+   "version": "1.1.1",
    "description": "Deletes the given Custom Property Groups. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property group that exists gets wouldDelete.",
    "inputSchema": {
     "type": "object",
@@ -1061,7 +1063,7 @@
   {
    "name": "CreatePropertyDefinitions",
    "group": "Property Commands",
-   "version": "1.0.9",
+   "version": "1.1.1",
    "description": "Creates Custom Property Definitions based on the given parameters.",
    "inputSchema": {
     "type": "object",
@@ -1106,7 +1108,7 @@
   {
    "name": "DeletePropertyDefinitions",
    "group": "Property Commands",
-   "version": "1.0.9",
+   "version": "1.1.1",
    "description": "Deletes the given Custom Property Definitions. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property that exists gets wouldDelete.",
    "inputSchema": {
     "type": "object",
@@ -1193,8 +1195,8 @@
    "example": {
     "path": "archicad-addon/Examples/Property/UpdatePropertyDefinitions.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/UpdatePropertyDefinitions.py",
-    "description": "Creates a temporary custom property and changes its name, description, default value and editability with UpdatePropertyDefinitions. The property keeps its guid. The script deletes the property and its group again at the end.",
-    "code": "\"\"\"Creates a temporary custom property and changes its name, description, default value and editability with UpdatePropertyDefinitions.\n\nThe property keeps its guid. The script deletes the property and its group again at the end.\n\"\"\"\nimport aclib\n\ngroupId = aclib.RunTapirCommand ('CreatePropertyGroups', {\n    'propertyGroups': [{'propertyGroup': {'name': 'Tapir Example Group'}}]\n})['propertyGroupIds'][0]\nif 'error' in groupId:\n    raise SystemExit ('Could not create the property group: ' + groupId['error']['message'])\npropertyId = aclib.RunTapirCommand ('CreatePropertyDefinitions', {\n    'propertyDefinitions': [{'propertyDefinition': {\n        'name': 'Tapir Example Property', 'description': '', 'type': 'string', 'isEditable': True,\n        'availability': [], 'group': {'propertyGroupId': groupId['propertyGroupId']}\n    }}]\n})['propertyIds'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdatePropertyDefinitions', {\n    'propertyDefinitions': [{\n        'propertyId': propertyId['propertyId'],\n        'name': 'Tapir Example Property Renamed',\n        'description': 'Updated by a Tapir example',\n        'isEditable': False,\n        'defaultValue': {'basicDefaultValue': {'type': 'string', 'status': 'normal', 'value': 'n/a'}}\n    }]\n}))\naclib.RunTapirCommand ('GetAllProperties', {'properties': [propertyId]})\n\naclib.RunTapirCommand ('DeletePropertyDefinitions', {'propertyIds': [propertyId]})\naclib.RunTapirCommand ('DeletePropertyGroups', {'propertyGroupIds': [groupId]})\n"
+    "description": "Creates a temporary custom property and changes its name, description and default value with UpdatePropertyDefinitions. The property keeps its guid. isEditable false is not sent: the Archicad API keeps custom properties editable, and the item would fail. The script deletes the property and its group again at the end.",
+    "code": "\"\"\"Creates a temporary custom property and changes its name, description and default value with UpdatePropertyDefinitions.\n\nThe property keeps its guid. isEditable false is not sent: the Archicad API keeps custom properties\neditable, and the item would fail. The script deletes the property and its group again at the end.\n\"\"\"\nimport aclib\n\ngroupId = aclib.RunTapirCommand ('CreatePropertyGroups', {\n    'propertyGroups': [{'propertyGroup': {'name': 'Tapir Example Group'}}]\n})['propertyGroupIds'][0]\nif 'error' in groupId:\n    raise SystemExit ('Could not create the property group: ' + groupId['error']['message'])\npropertyId = aclib.RunTapirCommand ('CreatePropertyDefinitions', {\n    'propertyDefinitions': [{'propertyDefinition': {\n        'name': 'Tapir Example Property', 'description': '', 'type': 'string', 'isEditable': True,\n        'availability': [], 'group': {'propertyGroupId': groupId['propertyGroupId']}\n    }}]\n})['propertyIds'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdatePropertyDefinitions', {\n    'propertyDefinitions': [{\n        'propertyId': propertyId['propertyId'],\n        'name': 'Tapir Example Property Renamed',\n        'description': 'Updated by a Tapir example',\n        'defaultValue': {'basicDefaultValue': {'type': 'string', 'status': 'normal', 'value': 'n/a'}}\n    }]\n}))\naclib.RunTapirCommand ('GetAllProperties', {'properties': [propertyId]})\n\naclib.RunTapirCommand ('DeletePropertyDefinitions', {'propertyIds': [propertyId]})\naclib.RunTapirCommand ('DeletePropertyGroups', {'propertyGroupIds': [groupId]})\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#UpdatePropertyDefinitions"
   },
@@ -2300,7 +2302,7 @@
     },
     "isEditable": {
      "type": "boolean",
-     "description": "Whether users may edit the value of the property on elements (Property Manager: Editable)."
+     "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable: false fails the item, and leaves the property as it was, when the property still reads editable afterwards."
     },
     "groupId": {
      "$ref": "#/PropertyGroupId",
@@ -3965,7 +3967,8 @@
      "$ref": "#/PropertyDataType"
     },
     "isEditable": {
-     "type": "boolean"
+     "type": "boolean",
+     "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable."
     },
     "defaultValue": {
      "$ref": "#/PropertyDefaultValue",

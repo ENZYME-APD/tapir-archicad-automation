@@ -121,6 +121,7 @@
             "zCoordinate": 0.5,
             "height": 2.0,
             "id": "CHK-CW-1",
+            "offset": 0.0,
             "coordinates": [
               { "x": 950.0, "y": 700.0 },
               { "x": 953.0, "y": 700.0 },
@@ -133,6 +134,7 @@
             "floorIndex": 1,
             "height": 3.0,
             "id": "CHK-CW-2",
+            "offset": 0.0,
             "coordinates": [
               { "x": 950.0, "y": 710.0 },
               { "x": 954.0, "y": 710.0 }

@@ -243,7 +243,9 @@ def translated_pages ():
     for file in sorted (DOCS.rglob ('index.html')):
         relative = file.parent.relative_to (DOCS).as_posix ()
         path = '' if relative == '.' else relative + '/'
-        if path.split ('/')[0] in ('assets', 'commands') or is_language_path (path):
+        # Pager is a maintainers' tool that reads the English site from its own address, so it has
+        # no copy; links to it lead to the English page.
+        if path.split ('/')[0] in ('assets', 'commands', 'pager') or is_language_path (path):
             continue
         page = Page (path)
         if page.dictionaries and not page.partial:

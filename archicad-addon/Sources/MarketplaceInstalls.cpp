@@ -2,6 +2,9 @@
 #include "ObjectStateJSONConversion.hpp"
 #include "FileSystem.hpp"
 #include "File.hpp"
+#include "Sha256.hpp"
+
+#include <string>
 
 namespace MarketplaceInstalls {
 
@@ -58,6 +61,15 @@ IO::Location GetVersionFolder (const GS::UniString& slug, const GS::UniString& v
     return folder;
 }
 
+IO::Location GetRemovedScriptsFolder ()
+{
+    IO::Location folder;
+    IO::fileSystem.GetSpecialLocation (IO::FileSystem::UserDocuments, &folder);
+    folder.AppendToLocal (IO::Name ("Tapir"));
+    folder.AppendToLocal (IO::Name ("removed-scripts"));
+    return folder;
+}
+
 static IO::Location GetInstalledFileLocation ()
 {
     IO::Location location = GetMarketplaceFolder ();
@@ -95,6 +107,12 @@ State Load ()
         scriptOS.Get ("entry", script.entry);
         scriptOS.Get ("enabled", script.enabled);
         scriptOS.Get ("authorAllowed", script.authorAllowed);
+        if (scriptOS.Contains ("keep")) {
+            scriptOS.Get ("keep", script.keep);
+        }
+        if (scriptOS.Contains ("builtIn")) {
+            scriptOS.Get ("builtIn", script.builtIn);
+        }
         // Only what can be a path is kept: the file may have been edited by hand.
         if (!IsSafeName (script.slug) || !IsSafeName (script.version) || !IsSafeName (script.entry) || state.Find (script.slug) != nullptr) {
             continue;
@@ -114,13 +132,20 @@ bool Save (const State& state)
     os.Add ("version", static_cast<Int32> (1));
     const auto& scriptsList = os.AddList<GS::ObjectState> ("scripts");
     for (const InstalledScript& script : state.scripts) {
-        scriptsList (GS::ObjectState (
+        GS::ObjectState scriptOS (
             "slug", script.slug,
             "name", script.name,
             "version", script.version,
             "entry", script.entry,
             "enabled", script.enabled,
-            "authorAllowed", script.authorAllowed));
+            "authorAllowed", script.authorAllowed);
+        if (script.keep) {
+            scriptOS.Add ("keep", true);
+        }
+        if (script.builtIn) {
+            scriptOS.Add ("builtIn", true);
+        }
+        scriptsList (scriptOS);
     }
     os.Add ("allowedAuthors", state.allowedAuthors);
 
@@ -167,6 +192,63 @@ bool HasUpdate (const GS::UniString& slug)
         }
     }
     return false;
+}
+
+bool ReadFileBytes (const IO::Location& location, std::vector<char>& bytes, bool allowEmpty)
+{
+    bytes.clear ();
+    bool exists = false;
+    if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
+        return false;
+    }
+    IO::File file (location);
+    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError) {
+        return false;
+    }
+    UInt64 length = 0;
+    bool ok = file.GetDataLength (&length) == NoError && (length > 0 || allowEmpty) && length < 64ull * 1024 * 1024;
+    if (ok && length > 0) {
+        bytes.resize (static_cast<size_t> (length));
+        ok = file.ReadBin (bytes.data (), static_cast<USize> (length)) == NoError;
+    }
+    file.Close ();
+    return ok;
+}
+
+GS::UniString BuiltInVersion (const std::vector<char>& code)
+{
+    const std::string digest = Sha256::HexDigest (code.data (), code.size ());
+    return GS::UniString (digest.substr (0, 12).c_str ());
+}
+
+IO::Location GetBuiltInScript (const GS::UniString& entry)
+{
+    IO::Location location;
+    IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &location);
+    location.AppendToLocal (IO::Name ("Tapir"));
+    location.AppendToLocal (IO::Name ("ENZYME-APD"));
+    location.AppendToLocal (IO::Name ("tapir-archicad-automation"));
+    location.AppendToLocal (IO::Name ("builtin-scripts"));
+    location.AppendToLocal (IO::Name (entry));
+    return location;
+}
+
+GS::UniString GetBuiltInScriptVersion (const GS::UniString& entry)
+{
+    std::vector<char> code;
+    if (!ReadFileBytes (GetBuiltInScript (entry), code)) {
+        return GS::EmptyUniString;
+    }
+    return BuiltInVersion (code);
+}
+
+bool HasBuiltInUpdate (const InstalledScript& script)
+{
+    if (!script.builtIn) {
+        return false;
+    }
+    const GS::UniString builtInVersion = GetBuiltInScriptVersion (script.entry);
+    return !builtInVersion.IsEmpty () && builtInVersion != script.version;
 }
 
 }

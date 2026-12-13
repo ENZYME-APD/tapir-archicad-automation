@@ -3773,6 +3773,43 @@ static void ForEachProfileEdge (const HatchObject& hatch, Func&& func)
 #endif
 }
 
+// Calls func (ProfileEdgeData&) for every edge of a profile hatch; func returns whether it changed the edge, and
+// the changed edges are written back into the hatch. From AC27 this reads and writes the hatch's edge vector
+// through the header's inline accessors only, never through VectorImage's GetProfileEdgeData (UIndex): on some
+// profiles that call traps inside Archicad even for an index within the vector, and on Archicad 30 for Mac the
+// trap is not a crash but a loop that keeps Archicad at 100 % CPU, so the attribute reference scan never
+// returned (#3543, after the crash of #2772).
+template <typename Func>
+static bool RewriteProfileEdges (HatchObject& hatch, Func&& func)
+{
+    bool changed = false;
+#ifdef ServerMainVers_2700
+    if (!hatch.HasProfileInfo ()) {
+        return false;
+    }
+    std::vector<ProfileEdgeData> edges = hatch.GetProfileEdgeData ();
+    for (ProfileEdgeData& edgeData : edges) {
+        if (func (edgeData)) {
+            changed = true;
+        }
+    }
+    if (changed) {
+        HatchProfileData profileData = hatch.GetProfileData ().Clone ();
+        profileData.SetProfileEdgeData (edges);
+        hatch.SetProfileData (std::move (profileData));
+    }
+#else
+    const UIndex edgeCount = GetHatchProfileEdgeCount (hatch);
+    for (UIndex i = 0; i < edgeCount; ++i) {
+        ProfileEdgeData* edgeData = hatch.GetProfileEdgeData (i);
+        if (edgeData != nullptr && func (*edgeData)) {
+            changed = true;
+        }
+    }
+#endif
+    return changed;
+}
+
 static GS::Optional<double> GetProfileModifierValue (const ProfileVectorImage& pvi, const PVI::ProfileVectorImageParameter& param, const GS::HashTable<GS::Guid, HatchObject>& hatches)
 {
     if (param.GetType () != PVI::ProfileVectorImageParameter::ParameterType::EdgeOffset) {
@@ -6109,7 +6146,7 @@ GS::Optional<GS::UniString> CreateBuildingMaterialsCommand::GetInputParametersSc
                             "description": "Whether the Building Material participates in collision detection."
                         },
                         "cutFillOrientation": {
-                            "type": "string",
+                            "$ref": "#/CutFillOrientation",
                             "description": "ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill."
                         }
                     },
@@ -6339,6 +6376,10 @@ GS::Optional<GS::UniString> CreateLayerCombinationsCommand::GetInputParametersSc
                             "type": "string",
                             "description": "Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false."
                         },
+                        "attributeIndex": {
+                            "type": "integer",
+                            "description": "Accepted and ignored, so that a layerCombination item returned by GetLayerCombinations can be sent back as it is. The Layer Combination to overwrite is found by attributeId, index or name; an index read in one project names a different Layer Combination in another."
+                        },
                         "name": {
                             "type": "string",
                             "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.",
@@ -6522,7 +6563,7 @@ GS::Optional<GS::UniString> CreateLinesCommand::GetInputParametersSchema () cons
                             "description": "The floor plan scale the line type is defined with. Only used if scaleWithPlan is true."
                         },
                         "lineType": {
-                            "type": "string",
+                            "$ref": "#/LineTypeKind",
                             "description": "Solid, Dashed, or Symbol. Defaults to Solid."
                         },
                         "period": {
@@ -6724,7 +6765,7 @@ GS::Optional<GS::UniString> CreateFillsCommand::GetInputParametersSchema () cons
                             "minLength": 1
                         },
                         "subType": {
-                            "type": "string",
+                            "$ref": "#/FillSubType",
                             "description": "Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part."
                         },
                         "scaleWithPlan": {
@@ -7055,7 +7096,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                 UInt32 totalLengths = 0;
                 for (const GS::ObjectState& itemData : lineItems) {
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     totalLengths += lineLengths.GetSize ();
                 }
                 if (totalLengths > 0) {
@@ -7076,7 +7117,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                     }
 
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     item.lPartNumb = (short) lineLengths.GetSize ();
                     item.lPartOffs = lengthOffset;
                     for (UInt32 j = 0; j < lineLengths.GetSize (); ++j) {
@@ -10046,7 +10087,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetRawResponseSchema () const
                                 },
                                 "warnings": {
                                     "type": "array",
-                                    "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder.",
+                                    "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder. With dryRun, also the view and layout databases that were not read, by name: one Archicad reports as not existing yet (a view never opened or generated, such as in a new project) holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, and its elements are missing from elements. Without dryRun such a database stops the move with an error that names it, since deleting the old layer would delete its elements there.",
                                     "items": {
                                         "type": "string"
                                     }
@@ -10145,23 +10186,45 @@ void AddDatabaseOnce (GS::Array<API_DatabaseInfo>& databases, const API_Database
 }
 
 // Lists the elements on the layer in every database. Any database that cannot be read fails the whole scan,
-// because the scan decides whether the layer may be deleted, and deleting a layer deletes its elements.
+// because the scan decides whether the layer may be deleted, and deleting a layer deletes its elements. The one
+// exception is a database Archicad reports as not existing (APIERR_BADDATABASE, "the requested database does not
+// exist"), such as a view of a new project that was never opened or generated (#3527): it holds no element, so it is
+// skipped. Every database that is skipped or fails is named in problems, and the scan goes on, so that all of them are
+// named; the first error is returned.
 // The model elements shown in a section, elevation, interior elevation or 3D document (API_SectElemID) are not
 // listed: changing their layer reports success but keeps it, and a rebuild of their view recreates them from the
 // element they show, on that element's layer (tested on Archicad 29). Their views are added to sectionElementViews.
-GSErrCode CollectElementsOnLayer (const GS::Array<API_DatabaseInfo>& databases, const API_AttributeIndex& layer, GS::Array<ElementInDatabase>& elements, GS::Array<API_DatabaseInfo>* sectionElementViews = nullptr)
+GSErrCode CollectElementsOnLayer (const GS::Array<API_DatabaseInfo>& databases, const API_AttributeIndex& layer, GS::Array<ElementInDatabase>& elements, GS::Array<API_DatabaseInfo>* sectionElementViews = nullptr, GS::Array<GS::UniString>* problems = nullptr)
 {
     elements.Clear ();
+    GSErrCode firstError = NoError;
+    const auto addProblem = [&] (GSErrCode err, const GS::UniString& problem) {
+        if (problems != nullptr) {
+            problems->Push (problem);
+        }
+        if (firstError == NoError) {
+            firstError = err;
+        }
+    };
     for (const API_DatabaseInfo& database : databases) {
+        const GS::UniString databaseName = GS::UniString (database.name);
         API_DatabaseInfo current = database;
         GSErrCode err = ACAPI_Database_ChangeCurrentDatabase (&current);
+        if (err == APIERR_BADDATABASE) {
+            if (problems != nullptr) {
+                problems->Push ("The view or layout database '" + databaseName + "' does not exist yet (Archicad has not generated it), so it holds no element and was skipped.");
+            }
+            continue;
+        }
         if (err != NoError) {
-            return err;
+            addProblem (err, GS::UniString::Printf ("The view or layout database '%T' could not be opened (error %d).", databaseName.ToPrintf (), (int) err));
+            continue;
         }
         GS::Array<API_Guid> guids;
         err = ACAPI_Element_GetElemList (API_ZombieElemID, &guids);
         if (err != NoError) {
-            return err;
+            addProblem (err, GS::UniString::Printf ("The elements of the view or layout database '%T' could not be listed (error %d).", databaseName.ToPrintf (), (int) err));
+            continue;
         }
         for (const API_Guid& guid : guids) {
             API_Elem_Head head = {};
@@ -10178,7 +10241,16 @@ GSErrCode CollectElementsOnLayer (const GS::Array<API_DatabaseInfo>& databases, 
             elements.Push ({ database, guid });
         }
     }
-    return NoError;
+    return firstError;
+}
+
+GS::UniString JoinProblems (const GS::Array<GS::UniString>& problems)
+{
+    GS::UniString joined;
+    for (const GS::UniString& problem : problems) {
+        joined += (joined.IsEmpty () ? "" : " ") + problem;
+    }
+    return joined;
 }
 
 GSErrCode SetLayerOfElementInDatabase (const ElementInDatabase& element, const API_AttributeIndex& layer)
@@ -10228,6 +10300,59 @@ GSErrCode SetLayerFlags (const API_AttributeIndex& index, LayerFlags flags)
     }
     layer.header.flags = flags;
     return ACAPI_Attribute_Modify (&layer, nullptr);
+}
+
+// A layer that ShowAndUnlockLayersInDatabases showed or unlocked in one database, with the flags it had there.
+struct LayerFlagsInDatabase {
+    API_DatabaseInfo   database;
+    API_AttributeIndex index;
+    LayerFlags         flags;
+};
+
+// Shows and unlocks the layers in every database that holds one of the elements, and adds what it changed to changed.
+// Archicad keeps the hidden and locked flags per window, and the Layout Book (layouts and master layouts) has its own:
+// a layer shown and unlocked in the floor plan can still be hidden for the elements of a layout, which then cannot be
+// changed ("its layer is hidden", #3967).
+void ShowAndUnlockLayersInDatabases (const GS::Array<ElementInDatabase>& elements, const GS::Array<API_AttributeIndex>& layers, GS::Array<LayerFlagsInDatabase>& changed)
+{
+    GS::Array<API_DatabaseInfo> databases;
+    for (const ElementInDatabase& element : elements) {
+        AddDatabaseOnce (databases, element.database);
+    }
+    for (const API_DatabaseInfo& listed : databases) {
+        API_DatabaseInfo database = listed;
+        if (ACAPI_Database_ChangeCurrentDatabase (&database) != NoError) {
+            continue;
+        }
+        for (const API_AttributeIndex& index : layers) {
+            GS::UniString name;
+            API_Attribute layer = {};
+            layer.header.index = index;
+            if (GetLayer (layer, name) != NoError || WithoutHiddenAndLocked (layer.header.flags) == layer.header.flags) {
+                continue;
+            }
+            if (SetLayerFlags (index, WithoutHiddenAndLocked (layer.header.flags)) == NoError) {
+                changed.Push ({ listed, index, layer.header.flags });
+            }
+        }
+    }
+}
+
+// Puts back the flags ShowAndUnlockLayersInDatabases changed, last first, except those of the layer skipped (a deleted
+// one), and empties changed.
+void RestoreLayerFlagsInDatabases (GS::Array<LayerFlagsInDatabase>& changed, const GS::Optional<API_AttributeIndex>& skipped = GS::NoValue)
+{
+    for (UIndex i = changed.GetSize (); i > 0; --i) {
+        const LayerFlagsInDatabase& entry = changed[i - 1];
+        if (skipped.HasValue () && entry.index == skipped.Get ()) {
+            continue;
+        }
+        API_DatabaseInfo database = entry.database;
+        if (ACAPI_Database_ChangeCurrentDatabase (&database) == NoError) {
+            SetLayerFlags (entry.index, entry.flags);
+        }
+    }
+    changed.Clear ();
 }
 
 GSErrCode DeleteLayer (const API_AttributeIndex& index)
@@ -10396,9 +10521,15 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
 
     GS::Array<ElementInDatabase> elements;
     GS::Array<API_DatabaseInfo> sectionElementViews;
-    err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not moved.");
+    // Only a dry run goes on when a database cannot be read: it deletes nothing, and the databases are named in its
+    // warnings. A move deletes the old layer, which would delete its elements in a database that was not read.
+    GS::Array<GS::UniString> warnings;
+    err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews, &warnings);
+    if (err != NoError && !dryRun) {
+        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not moved. " + JoinProblems (warnings));
+    }
+    if (!dryRun) {
+        warnings.Clear (); // Only databases that do not exist were skipped, and they hold no element.
     }
     GS::Array<ElementInDatabase> blocked;
     for (const ElementInDatabase& element : elements) {
@@ -10433,6 +10564,9 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
         const auto& toolDefaults = result.AddList<GS::UniString> ("toolDefaults");
         for (API_ElemTypeID typeID : UpdateToolDefaultsOnLayer (oldIndex, GS::NoValue)) {
             toolDefaults (GetElementTypeNonLocalizedName (typeID));
+        }
+        if (!warnings.IsEmpty ()) {
+            result.Add ("warnings", warnings);
         }
         return result;
     }
@@ -10561,7 +10695,6 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     finalLayer.header.uniStringNamePtr = &finalName;
     finalLayer.header.flags = oldFlags;
     // The layer is moved at this point, so what fails from here on is reported as a warning with the result.
-    GS::Array<GS::UniString> warnings;
     if (ACAPI_Attribute_Modify (&finalLayer, nullptr) != NoError) {
         warnings.Push (GS::UniString::Printf ("Its name and flags could not be set back; it is called '%T'.", copyName.ToPrintf ()));
     }
@@ -11389,14 +11522,12 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
 void ScanElements (const GS::Array<API_DatabaseInfo>& databases, const ReindexJob& job, bool apply, ReferenceScan& scan)
 {
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            scan.warnings.Push ("A view or layout database could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, scan.warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
         if (ACAPI_Element_GetElemList (API_ZombieElemID, &guids) != NoError) {
-            scan.warnings.Push ("The elements of a view or layout database could not be listed.");
+            scan.warnings.Push ("The elements of the view or layout database '" + GS::UniString (database.name) + "' could not be listed.");
             continue;
         }
         for (const API_Guid& guid : guids) {
@@ -11477,89 +11608,83 @@ void ScanToolDefaults (const ReindexJob& job, bool apply, ReferenceScan& scan)
 
 void ScanFavorites (const ReindexJob& job, bool apply, ReferenceScan& scan)
 {
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        const API_ElemTypeID typeID = static_cast<API_ElemTypeID> (type);
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (typeID, nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        API_Favorite favorite (name);
+        favorite.memo.New ();
+        favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
+        const GS::OnExit cleanup ([&favorite] () {
+            if (favorite.memo.HasValue ()) {
+                ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
+            }
+            if (favorite.subElements.HasValue ()) {
+                for (API_SubElement& subElement : *favorite.subElements) {
+                    ACAPI_DisposeElemMemoHdls (&subElement.memo);
+                }
+            }
+        });
+        if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            API_Favorite favorite (name);
-            favorite.memo.New ();
-            favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
-            const GS::OnExit cleanup ([&favorite] () {
-                if (favorite.memo.HasValue ()) {
-                    ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
+        const API_ElemTypeID typeID = GetElemTypeId (favorite.element.header);
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        const bool fieldsChanged = RewriteElementFields (favorite.element, mask, job);
+        const UInt64 memoMask = GetMemoMaskToRewrite (typeID, job.type);
+        const bool memoChanged = memoMask != 0 && favorite.memo.HasValue () && RewriteMemo (favorite.element, favorite.memo.Get (), job);
+        bool subElementsChanged = false;
+        if (favorite.subElements.HasValue ()) {
+            for (API_SubElement& subElement : *favorite.subElements) {
+                API_Element subMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (subMask);
+                if (RewriteElementFields (subElement.subElem, subMask, job)) {
+                    subElement.mask = subMask;
+                    subElementsChanged = true;
                 }
-                if (favorite.subElements.HasValue ()) {
-                    for (API_SubElement& subElement : *favorite.subElements) {
+            }
+        }
+        if (!(fieldsChanged || memoChanged || subElementsChanged)) {
+            continue;
+        }
+        // A curtain wall Favorite keeps its frame and panel classes in the memo, and ACAPI_Favorite_Change does not
+        // take them (tested on Archicad 29: NoError, and the classes neither refer to the new nor to the old
+        // index afterwards), so such a Favorite is left as it is and named instead.
+        if (typeID == API_CurtainWallID && memoChanged) {
+            scan.warnings.Push (GS::UniString::Printf ("The curtain wall Favorite '%T' keeps the old index in its frame and panel classes: Archicad does not take them from ACAPI_Favorite_Change. Save the Favorite again from a curtain wall that uses the moved attribute.", name.ToPrintf ()));
+            continue;
+        }
+        if (!apply) {
+            scan.favorites.Push (name);
+            continue;
+        }
+        // ACAPI_Favorite_Change answers NoError but keeps some memo parts as they were (the frame and panel
+        // classes of a curtain wall Favorite, tested on Archicad 29), so the Favorite is read again to check.
+        bool written = (ACAPI_Favorite_Change (favorite, &mask, memoChanged ? APIMemoMask_All : 0) == NoError);
+        if (written) {
+            API_Favorite check (name);
+            check.memo.New ();
+            check.subElements.New ();
+            const GS::OnExit checkCleanup ([&check] () {
+                if (check.memo.HasValue ()) {
+                    ACAPI_DisposeElemMemoHdls (check.memo.GetPtr ());
+                }
+                if (check.subElements.HasValue ()) {
+                    for (API_SubElement& subElement : *check.subElements) {
                         ACAPI_DisposeElemMemoHdls (&subElement.memo);
                     }
                 }
             });
-            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
-                continue;
-            }
-            API_Element mask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (mask);
-            const bool fieldsChanged = RewriteElementFields (favorite.element, mask, job);
-            const UInt64 memoMask = GetMemoMaskToRewrite (typeID, job.type);
-            const bool memoChanged = memoMask != 0 && favorite.memo.HasValue () && RewriteMemo (favorite.element, favorite.memo.Get (), job);
-            bool subElementsChanged = false;
-            if (favorite.subElements.HasValue ()) {
-                for (API_SubElement& subElement : *favorite.subElements) {
-                    API_Element subMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (subMask);
-                    if (RewriteElementFields (subElement.subElem, subMask, job)) {
-                        subElement.mask = subMask;
-                        subElementsChanged = true;
-                    }
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (check) == NoError) {
+                API_Element checkMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (checkMask);
+                if (RewriteElementFields (check.element, checkMask, job) || (memoMask != 0 && check.memo.HasValue () && RewriteMemo (check.element, check.memo.Get (), job))) {
+                    written = false;
                 }
             }
-            if (!(fieldsChanged || memoChanged || subElementsChanged)) {
-                continue;
-            }
-            // A curtain wall Favorite keeps its frame and panel classes in the memo, and ACAPI_Favorite_Change does not
-            // take them (tested on Archicad 29: NoError, and the classes neither refer to the new nor to the old
-            // index afterwards), so such a Favorite is left as it is and named instead.
-            if (typeID == API_CurtainWallID && memoChanged) {
-                scan.warnings.Push (GS::UniString::Printf ("The curtain wall Favorite '%T' keeps the old index in its frame and panel classes: Archicad does not take them from ACAPI_Favorite_Change. Save the Favorite again from a curtain wall that uses the moved attribute.", name.ToPrintf ()));
-                continue;
-            }
-            if (!apply) {
-                scan.favorites.Push (name);
-                continue;
-            }
-            // ACAPI_Favorite_Change answers NoError but keeps some memo parts as they were (the frame and panel
-            // classes of a curtain wall Favorite, tested on Archicad 29), so the Favorite is read again to check.
-            bool written = (ACAPI_Favorite_Change (favorite, &mask, memoChanged ? APIMemoMask_All : 0) == NoError);
-            if (written) {
-                API_Favorite check (name);
-                check.memo.New ();
-                check.subElements.New ();
-                const GS::OnExit checkCleanup ([&check] () {
-                    if (check.memo.HasValue ()) {
-                        ACAPI_DisposeElemMemoHdls (check.memo.GetPtr ());
-                    }
-                    if (check.subElements.HasValue ()) {
-                        for (API_SubElement& subElement : *check.subElements) {
-                            ACAPI_DisposeElemMemoHdls (&subElement.memo);
-                        }
-                    }
-                });
-                if (GetFavoriteRefusingAnalyticalSupportsAndLoads (check) == NoError) {
-                    API_Element checkMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (checkMask);
-                    if (RewriteElementFields (check.element, checkMask, job) || (memoMask != 0 && check.memo.HasValue () && RewriteMemo (check.element, check.memo.Get (), job))) {
-                        written = false;
-                    }
-                }
-            }
-            if (written) {
-                scan.favorites.Push (name);
-            } else {
-                scan.warnings.Push (GS::UniString::Printf ("The Favorite '%T' keeps the old index: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
-            }
+        }
+        if (written) {
+            scan.favorites.Push (name);
+        } else {
+            scan.warnings.Push (GS::UniString::Printf ("The Favorite '%T' keeps the old index: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
         }
     }
 }
@@ -11724,22 +11849,22 @@ void ScanAttributes (const ReindexJob& job, bool apply, ReferenceScan& scan)
                         changed = true;
                     }
                     if (profileItem != nullptr && (job.type == API_LinetypeID || job.type == API_MaterialID)) {
-                        const UIndex edgeCount = GetHatchProfileEdgeCount (hatch);
-                        for (UIndex e = 0; e < edgeCount; ++e) {
-                            ProfileEdgeData* edgeData = hatch.GetProfileEdgeData (e);
-                            if (edgeData == nullptr) {
-                                continue;
-                            }
-                            if (job.type == API_LinetypeID && RewritePlain (ToPlainAttrIndex (edgeData->GetLineType ()), job, newPlain)) {
-                                edgeData->SetLineType (FromPlainAttrIndex (newPlain));
-                                changed = true;
+                        const bool edgesChanged = RewriteProfileEdges (hatch, [&] (ProfileEdgeData& edgeData) {
+                            Int32 newEdgePlain = 0;
+                            if (job.type == API_LinetypeID && RewritePlain (ToPlainAttrIndex (edgeData.GetLineType ()), job, newEdgePlain)) {
+                                edgeData.SetLineType (FromPlainAttrIndex (newEdgePlain));
+                                return true;
                             }
                             // The edge's material is its custom surface, an attribute reference only when the edge
                             // does not take the surface of the skin's building material.
-                            if (job.type == API_MaterialID && !edgeData->IsSurfaceFromBuildMat () && RewritePlain (ToPlainAttrIndex (edgeData->GetMaterial ()), job, newPlain)) {
-                                edgeData->SetMaterial (FromPlainAttrIndex (newPlain));
-                                changed = true;
+                            if (job.type == API_MaterialID && !edgeData.IsSurfaceFromBuildMat () && RewritePlain (ToPlainAttrIndex (edgeData.GetMaterial ()), job, newEdgePlain)) {
+                                edgeData.SetMaterial (FromPlainAttrIndex (newEdgePlain));
+                                return true;
                             }
+                            return false;
+                        });
+                        if (edgesChanged) {
+                            changed = true;
                         }
                     }
                 }
@@ -12249,55 +12374,48 @@ bool IsFavoriteOnLayer (const API_Favorite& favorite, const API_AttributeIndex& 
 GS::Array<GS::UniString> UpdateFavoritesOnLayer (const API_AttributeIndex& layer, const GS::Optional<API_AttributeIndex>& newLayer, const GS::Array<GS::UniString>* only, GS::Array<GS::UniString>& warnings)
 {
     GS::Array<GS::UniString> favorites;
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        const API_ElemTypeID typeID = static_cast<API_ElemTypeID> (type);
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (typeID, nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        if (only != nullptr && !only->Contains (name)) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            if (only != nullptr && !only->Contains (name)) {
-                continue;
-            }
-            API_Favorite favorite (name);
-            const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
-            if (GetFavoriteWithSubElements (favorite) != NoError || !IsFavoriteOnLayer (favorite, layer)) {
-                continue;
-            }
-            if (!newLayer.HasValue ()) {
-                favorites.Push (name);
-                continue;
-            }
-            API_Element mask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (mask);
-            if (favorite.element.header.layer == layer) {
-                favorite.element.header.layer = newLayer.Get ();
-                ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
-            }
-            if (favorite.subElements.HasValue ()) {
-                for (API_SubElement& subElement : *favorite.subElements) {
-                    if (subElement.subElem.header.layer == layer) {
-                        subElement.subElem.header.layer = newLayer.Get ();
-                        API_Element subMask = {};
-                        ACAPI_ELEMENT_MASK_CLEAR (subMask);
-                        ACAPI_ELEMENT_MASK_SET (subMask, API_Elem_Head, layer);
-                        subElement.mask = subMask;
-                    }
+        API_Favorite favorite (name);
+        const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
+        if (GetFavoriteWithSubElements (favorite) != NoError || !IsFavoriteOnLayer (favorite, layer)) {
+            continue;
+        }
+        if (!newLayer.HasValue ()) {
+            favorites.Push (name);
+            continue;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        if (favorite.element.header.layer == layer) {
+            favorite.element.header.layer = newLayer.Get ();
+            ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
+        }
+        if (favorite.subElements.HasValue ()) {
+            for (API_SubElement& subElement : *favorite.subElements) {
+                if (subElement.subElem.header.layer == layer) {
+                    subElement.subElem.header.layer = newLayer.Get ();
+                    API_Element subMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (subMask);
+                    ACAPI_ELEMENT_MASK_SET (subMask, API_Elem_Head, layer);
+                    subElement.mask = subMask;
                 }
             }
-            bool written = (ACAPI_Favorite_Change (favorite, &mask, 0) == NoError);
-            if (written) {
-                API_Favorite check (name);
-                const GS::OnExit checkCleanup ([&check] () { DisposeFavoriteMemosOfScan (check); });
-                if (GetFavoriteWithSubElements (check) == NoError && IsFavoriteOnLayer (check, layer)) {
-                    written = false;
-                }
+        }
+        bool written = (ACAPI_Favorite_Change (favorite, &mask, 0) == NoError);
+        if (written) {
+            API_Favorite check (name);
+            const GS::OnExit checkCleanup ([&check] () { DisposeFavoriteMemosOfScan (check); });
+            if (GetFavoriteWithSubElements (check) == NoError && IsFavoriteOnLayer (check, layer)) {
+                written = false;
             }
-            if (written) {
-                favorites.Push (name);
-            } else {
-                warnings.Push (GS::UniString::Printf ("The Favorite '%T' is still on the deleted layer: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
-            }
+        }
+        if (written) {
+            favorites.Push (name);
+        } else {
+            warnings.Push (GS::UniString::Printf ("The Favorite '%T' is still on the deleted layer: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
         }
     }
     return favorites;
@@ -12349,9 +12467,14 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
 
     GS::Array<ElementInDatabase> elements;
     GS::Array<API_DatabaseInfo> sectionElementViews;
-    GSErrCode err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not deleted.");
+    // As in ReindexLayer, only a dry run goes on when a database cannot be read, and names it in its warnings.
+    GS::Array<GS::UniString> warnings;
+    GSErrCode err = CollectElementsOnLayer (databases, oldIndex, elements, &sectionElementViews, &warnings);
+    if (err != NoError && !dryRun) {
+        return CreateErrorResponse (err, "Failed to read the elements of every view and layout, so the layer was not deleted. " + JoinProblems (warnings));
+    }
+    if (!dryRun) {
+        warnings.Clear (); // Only databases that do not exist were skipped, and they hold no element.
     }
     GS::Array<ElementInDatabase> hotlinked;
     for (const ElementInDatabase& element : elements) {
@@ -12371,7 +12494,6 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
     GS::ObjectState result;
     result.Add ("attributeId", CreateGuidObjectState (layerGuid));
     result.Add ("replacementAttributeId", CreateGuidObjectState (replacementGuid));
-    GS::Array<GS::UniString> warnings;
     const auto addLists = [&] (const GS::Array<ElementInDatabase>& listedElements, const GS::Array<API_ElemTypeID>& toolDefaults, const GS::Array<GS::UniString>& favorites) {
         result.Add ("elements", GetElementIds (listedElements));
         result.Add ("hotlinkElements", GS::Array<GS::ObjectState> ());
@@ -12413,7 +12535,12 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
             return CreateErrorResponse (err, "Failed to show and unlock the replacement layer for the move, so the layer was not deleted.");
         }
     }
+    // The Layout Book keeps flags of its own, so both layers are also shown and unlocked in each view and layout
+    // that holds an element (#3967), and put back there afterwards.
+    GS::Array<LayerFlagsInDatabase> flagsInDatabases;
+    ShowAndUnlockLayersInDatabases (elements, { oldIndex, replacementIndex }, flagsInDatabases);
     const auto restoreReplacementFlags = [&] () {
+        RestoreLayerFlagsInDatabases (flagsInDatabases, oldIndex);
         ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
         if (replacementFlagsChanged) {
             SetLayerFlags (replacementIndex, replacementFlags);
@@ -12426,20 +12553,34 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
         for (const ElementInDatabase& element : moved) {
             SetLayerOfElementInDatabase (element, oldIndex);
         }
+        RestoreLayerFlagsInDatabases (flagsInDatabases);
         restoreReplacementFlags ();
         SetLayerFlags (oldIndex, oldFlags);
         return CreateErrorResponse (failErr, message);
     };
 
+    // Why each of the first elements could not be moved, with the view or layout it is in.
+    GS::UniString reasons;
     for (const ElementInDatabase& element : elements) {
-        if (SetLayerOfElementInDatabase (element, replacementIndex) == NoError) {
+        const GSErrCode moveErr = SetLayerOfElementInDatabase (element, replacementIndex);
+        if (moveErr == NoError) {
             moved.Push (element);
-        } else {
-            notMoved.Push (element);
+            continue;
+        }
+        notMoved.Push (element);
+        if (notMoved.GetSize () <= 3) {
+            API_Elem_Head head = {};
+            head.guid = element.guid;
+            ACAPI_Element_GetHeader (&head);
+            GS::UniString reason = DescribeElementEditRefusal (moveErr, head, replacementIndex);
+            if (reason.IsEmpty ()) {
+                reason = GS::UniString::Printf ("error %d", (int) moveErr);
+            }
+            reasons += GS::UniString::Printf (" %T in '%T': %T.", APIGuidToString (element.guid).ToPrintf (), GS::UniString (element.database.name).ToPrintf (), reason.ToPrintf ());
         }
     }
     if (!notMoved.IsEmpty ()) {
-        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements could not be moved to the replacement layer (they may be locked, or not reserved in Teamwork): %T.", notMoved.GetSize (), ListElementGuids (notMoved).ToPrintf ()));
+        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements could not be moved to the replacement layer: %T.%T", notMoved.GetSize (), ListElementGuids (notMoved).ToPrintf (), reasons.ToPrintf ()));
     }
     GS::Array<ElementInDatabase> left;
     err = CollectElementsOnLayer (databases, oldIndex, left);
@@ -12873,14 +13014,12 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
 {
     StructureUsage usage;
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("A view or layout database could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
         if (ACAPI_Element_GetElemList (API_ZombieElemID, &guids) != NoError) {
-            warnings.Push ("The elements of a view or layout database could not be listed.");
+            warnings.Push ("The elements of the view or layout database '" + GS::UniString (database.name) + "' could not be listed.");
             continue;
         }
         for (const API_Guid& guid : guids) {
@@ -12911,33 +13050,16 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
         ACAPI_DisposeElemMemoHdls (&memo);
     }
 
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (static_cast<API_ElemTypeID> (type), nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        API_Favorite favorite (name);
+        const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
+        if (GetFavoriteWithSubElements (favorite) != NoError) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            API_Favorite favorite (name);
-            favorite.memo.New ();
-            favorite.subElements.New ();
-            const GS::OnExit cleanup ([&favorite] () {
-                if (favorite.memo.HasValue ()) {
-                    ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
-                }
-                if (favorite.subElements.HasValue ()) {
-                    for (API_SubElement& subElement : *favorite.subElements) {
-                        ACAPI_DisposeElemMemoHdls (&subElement.memo);
-                    }
-                }
-            });
-            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
-                continue;
-            }
-            CollectStructureUsage (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, usage);
-            if (favorite.subElements.HasValue ()) {
-                for (const API_SubElement& subElement : *favorite.subElements) {
-                    CollectStructureUsage (subElement.subElem, &subElement.memo, usage);
-                }
+        CollectStructureUsage (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, usage);
+        if (favorite.subElements.HasValue ()) {
+            for (const API_SubElement& subElement : *favorite.subElements) {
+                CollectStructureUsage (subElement.subElem, &subElement.memo, usage);
             }
         }
     }
@@ -13300,39 +13422,21 @@ GS::Array<SettingsReferences> CollectToolDefaultReferences ()
 GS::Array<SettingsReferences> CollectFavoriteReferences ()
 {
     GS::Array<SettingsReferences> result;
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        const API_ElemTypeID typeID = static_cast<API_ElemTypeID> (type);
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (typeID, nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        API_Favorite favorite (name);
+        const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
+        if (GetFavoriteWithSubElements (favorite) != NoError) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            API_Favorite favorite (name);
-            favorite.memo.New ();
-            favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
-            const GS::OnExit cleanup ([&favorite] () {
-                if (favorite.memo.HasValue ()) {
-                    ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
-                }
-                if (favorite.subElements.HasValue ()) {
-                    for (API_SubElement& subElement : *favorite.subElements) {
-                        ACAPI_DisposeElemMemoHdls (&subElement.memo);
-                    }
-                }
-            });
-            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
-                continue;
-            }
-            const API_ElemTypeID favoriteTypeID = GetElemTypeId (favorite.element.header);
-            SettingsReferences settings = { GS::UniString ("favorite"), favoriteTypeID, name, API_ZombieElemID, {} };
-            CollectReferencesOfElement (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, false, settings.references);
-            result.Push (settings);
-            if (favorite.subElements.HasValue ()) {
-                for (API_SubElement& subElement : *favorite.subElements) {
-                    SettingsReferences sub = { GS::UniString ("favorite"), favoriteTypeID, name, GetElemTypeId (subElement.subElem.header), {} };
-                    CollectReferencesOfElement (subElement.subElem, &subElement.memo, false, sub.references);
-                    result.Push (sub);
-                }
+        const API_ElemTypeID favoriteTypeID = GetElemTypeId (favorite.element.header);
+        SettingsReferences settings = { GS::UniString ("favorite"), favoriteTypeID, name, API_ZombieElemID, {} };
+        CollectReferencesOfElement (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, false, settings.references);
+        result.Push (settings);
+        if (favorite.subElements.HasValue ()) {
+            for (API_SubElement& subElement : *favorite.subElements) {
+                SettingsReferences sub = { GS::UniString ("favorite"), favoriteTypeID, name, GetElemTypeId (subElement.subElem.header), {} };
+                CollectReferencesOfElement (subElement.subElem, &subElement.memo, false, sub.references);
+                result.Push (sub);
             }
         }
     }
@@ -13408,7 +13512,8 @@ Int32 CollectModelViewOptionReferences (GS::Array<ModelViewOptionReferences>& re
         const API_ModelViewOptions& options = modelViewOption.modelViewOpt;
         const API_StairModelViewOptions& stair = options.stairModelViewOptions;
         const API_RailingModelViewOptions& railing = options.railingModelViewOptions;
-        ModelViewOptionReferences own = { modelViewOption.head.guid, name, GS::UniString (), {} };
+        const API_Guid modelViewOptionGuid = GetModelViewOptionGuid (modelViewOption.head, name);
+        ModelViewOptionReferences own = { modelViewOptionGuid, name, GS::UniString (), {} };
         own.references.Push ({ API_MaterialID, GetAttributeIndex (stair.stairSchemeSurfaceIndex), "stair.stairSchemeSurfaceIndex", false });
         own.references.Push ({ API_LinetypeID, GetAttributeIndex (stair.stairSchemeCutLineIndex), "stair.stairSchemeCutLineIndex", false });
         own.references.Push ({ API_LinetypeID, GetAttributeIndex (stair.stairSchemeUncutLineIndex), "stair.stairSchemeUncutLineIndex", false });
@@ -13421,7 +13526,7 @@ Int32 CollectModelViewOptionReferences (GS::Array<ModelViewOptionReferences>& re
         const API_GDLModelViewOptions* gdlOptions = options.gdlOptions;
         const GSSize gdlOptionCount = gdlOptions != nullptr ? BMGetPtrSize (reinterpret_cast<GSConstPtr> (gdlOptions)) / sizeof (API_GDLModelViewOptions) : 0;
         for (GSSize g = 0; g < gdlOptionCount; ++g) {
-            ModelViewOptionReferences gdlReferences = { modelViewOption.head.guid, name, GS::UniString (gdlOptions[g].name), {} };
+            ModelViewOptionReferences gdlReferences = { modelViewOptionGuid, name, GS::UniString (gdlOptions[g].name), {} };
             for (const API_AttrTypeID type : { API_LinetypeID, API_FilltypeID, API_MaterialID, API_BuildingMaterialID }) {
                 std::set<Int32> used;
                 GS::Array<AttributeReference> found;
@@ -13574,21 +13679,6 @@ API_Guid GetParentElementGuid (const API_Guid& guid)
         return APINULLGuid;
     }
     return ownerGuid;
-}
-
-std::map<short, GS::UniString> GetStoryNames ()
-{
-    std::map<short, GS::UniString> names;
-    API_StoryInfo storyInfo = {};
-    if (ACAPI_ProjectSetting_GetStorySettings (&storyInfo) == NoError && storyInfo.data != nullptr) {
-        const short storyCount = storyInfo.lastStory - storyInfo.firstStory + 1;
-        for (short i = 0; i < storyCount; ++i) {
-            const API_StoryType& story = (*storyInfo.data)[i];
-            names[story.index] = GS::UniString (story.uName);
-        }
-    }
-    BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
-    return names;
 }
 
 // Where the element sits: the database, and for the floor plan the story, for a view or layout its name and id.
@@ -13772,14 +13862,12 @@ GS::ObjectState GetMissingAttributesCommand::Execute (const GS::ObjectState& par
         databases.Clear ();
     }
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("A view or layout database could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
         if (ACAPI_Element_GetElemList (API_ZombieElemID, &guids) != NoError) {
-            warnings.Push ("The elements of a view or layout database could not be listed.");
+            warnings.Push ("The elements of the view or layout database '" + GS::UniString (database.name) + "' could not be listed.");
             continue;
         }
         for (const API_Guid& guid : guids) {
@@ -13906,7 +13994,7 @@ GS::ObjectState GetMissingAttributesCommand::Execute (const GS::ObjectState& par
                 }
                 GS::ObjectState entry;
                 entry.Add ("source", GS::UniString ("modelViewOption"));
-                entry.Add ("modelViewOptionId", CreateGuidObjectState (modelViewOption.guid));
+                AddModelViewOptionId (entry, modelViewOption.guid);
                 entry.Add ("modelViewOptionName", modelViewOption.name);
                 if (!modelViewOption.gdlOptionsName.IsEmpty ()) {
                     entry.Add ("gdlOptionsName", modelViewOption.gdlOptionsName);
@@ -14335,29 +14423,7 @@ GS::Optional<GS::UniString> DuplicateAttributesCommand::GetInputParametersSchema
                 "type": "array",
                 "description": "The attributes to duplicate, of any type that can be created (pens and fonts cannot).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute to duplicate. Either attributeId, or attributeType together with attributeIndex, must be given."
-                        },
-                        "attributeType": {
-                            "$ref": "#/AttributeType",
-                            "description": "The type of the attribute to duplicate, used with attributeIndex when attributeId is not given."
-                        },
-                        "attributeIndex": {
-                            "type": "integer",
-                            "description": "The index of the attribute to duplicate, used with attributeType when attributeId is not given."
-                        },
-                        "newName": {
-                            "type": "string",
-                            "description": "The name of the copy. It must not be empty or the name of another attribute of the same type."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "newName"
-                    ]
+                    "$ref": "#/AttributeDuplicationData"
                 }
             }
         },
@@ -14380,24 +14446,7 @@ GS::Optional<GS::UniString> DuplicateAttributesCommand::GetRawResponseSchema () 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The identifier of the copy."
-                                },
-                                "warnings": {
-                                    "type": "array",
-                                    "description": "What of the source could not be copied: a classification item, a property value or the attribute folder. Only present when something could not be copied; the copy itself exists.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId"
-                            ]
+                            "$ref": "#/DuplicatedAttribute"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -14550,6 +14599,15 @@ static GS::ObjectState DuplicateAttribute (const GS::ObjectState& item)
     source.header.index = sourceHead.index;
     source.header.guid = sourceHead.guid;
     source.header.uniStringNamePtr = &sourceName;
+    // A building material's id, manufacturer and description are GS::UniString* out-parameters: Archicad only
+    // fills them in when they point at storage before the Get call, and the copy, which keeps these pointers,
+    // is created with them (#3447).
+    GS::UniString buildingMaterialId, buildingMaterialManufacturer, buildingMaterialDescription;
+    if (sourceHead.typeID == API_BuildingMaterialID) {
+        source.buildingMaterial.id = &buildingMaterialId;
+        source.buildingMaterial.manufacturer = &buildingMaterialManufacturer;
+        source.buildingMaterial.description = &buildingMaterialDescription;
+    }
     GSErrCode err = ACAPI_Attribute_Get (&source);
     if (err != NoError) {
         return CreateErrorResponse (err, "Attribute not found.");

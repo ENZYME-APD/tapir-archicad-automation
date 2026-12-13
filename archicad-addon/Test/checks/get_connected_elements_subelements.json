@@ -1,0 +1,128 @@
+{
+  "title": "GetConnectedElements lists the frames, panels and segments of a Curtain Wall and the posts and rails of a Railing (#3471)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "Railing", "CurtainWall" ],
+  "steps": [
+    {
+      "id": "a straight 4 m curtain wall with a 1 m by 3 m grid",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "floorIndex": 0,
+            "height": 3.0,
+            "coordinates": [
+              { "x": 960.0, "y": 760.0 },
+              { "x": 964.0, "y": 760.0 }
+            ],
+            "primaryPattern": { "sizes": [ 1.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 3.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "c1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "a straight 4 m railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.1,
+            "coordinates": [
+              { "x": 960.0, "y": 770.0 },
+              { "x": 964.0, "y": 770.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" }
+      ]
+    },
+    {
+      "id": "the subelements GetSubelementsOfHierarchicalElements lists",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${c1}" } }, { "elementId": { "guid": "${r1}" } } ]
+      },
+      "save": {
+        "seg": "subelements[0].cWallSegments[0].elementId.guid",
+        "frame": "subelements[0].cWallFrames[0].elementId.guid",
+        "panel": "subelements[0].cWallPanels[3].elementId.guid",
+        "post": "subelements[1].railingPosts[0].elementId.guid",
+        "toprail": "subelements[1].railingToprails[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "subelements[0].cWallSegments", "len": 1, "name": "one curtain wall segment" },
+        { "path": "subelements[0].cWallPanels", "len": 4, "name": "4 columns of 1 m times 1 row of 3 m give 4 panels" },
+        { "path": "subelements[0].cWallFrames[0].elementId.guid", "exists": true, "name": "the curtain wall has frames" },
+        { "path": "subelements[1].railingPosts[0].elementId.guid", "exists": true, "name": "the railing has posts" },
+        { "path": "subelements[1].railingToprails[0].elementId.guid", "exists": true, "name": "the railing has a top rail" }
+      ]
+    },
+    {
+      "id": "panels of the curtain wall",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ], "connectedElementType": "CurtainWallPanel" },
+      "expect": [
+        { "path": "connectedElements[0].elements", "len": 4, "name": "all 4 panels listed" },
+        { "path": "connectedElements[0].elements[*].elementId.guid", "contains": "${panel}", "name": "the panel GetSubelementsOfHierarchicalElements lists" }
+      ]
+    },
+    {
+      "id": "frames of the curtain wall",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ], "connectedElementType": "CurtainWallFrame" },
+      "expect": [
+        { "path": "connectedElements[0].elements[*].elementId.guid", "contains": "${frame}", "name": "frames listed" }
+      ]
+    },
+    {
+      "id": "segments of the curtain wall",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ], "connectedElementType": "CurtainWallSegment" },
+      "expect": [
+        { "path": "connectedElements[0].elements", "len": 1, "name": "the one segment listed" },
+        { "path": "connectedElements[0].elements[0].elementId.guid", "eq": "${seg}", "name": "the segment GetSubelementsOfHierarchicalElements lists" }
+      ]
+    },
+    {
+      "id": "posts of the railing",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ], "connectedElementType": "RailingPost" },
+      "expect": [
+        { "path": "connectedElements[0].elements[*].elementId.guid", "contains": "${post}", "name": "posts listed" }
+      ]
+    },
+    {
+      "id": "top rail of the railing",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ], "connectedElementType": "RailingToprail" },
+      "expect": [
+        { "path": "connectedElements[0].elements[*].elementId.guid", "contains": "${toprail}", "name": "top rail listed" }
+      ]
+    },
+    {
+      "id": "a railing type asked of the curtain wall",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ], "connectedElementType": "RailingPost" },
+      "expect": [
+        { "path": "connectedElements[0].elements", "len": 0, "name": "no railing posts in a curtain wall" }
+      ]
+    }
+  ]
+}

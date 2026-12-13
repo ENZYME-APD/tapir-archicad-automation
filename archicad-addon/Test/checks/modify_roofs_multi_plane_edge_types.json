@@ -276,7 +276,7 @@
           "name": "levels kept"
         },
         {
-          "path": "detailsOfElements[0].details.levels[0].levelAngle",
+          "path": "detailsOfElements[0].details.levels[0].angle",
           "approx": 0.5,
           "name": "plane angle (cut) kept"
         }
@@ -390,7 +390,7 @@
           "name": "levels kept"
         },
         {
-          "path": "detailsOfElements[0].details.levels[0].levelAngle",
+          "path": "detailsOfElements[0].details.levels[0].angle",
           "approx": 0.5,
           "name": "plane angle (cut) kept"
         }

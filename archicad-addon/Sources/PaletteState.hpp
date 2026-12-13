@@ -5,9 +5,12 @@
 #include "Location.hpp"
 
 // The Tapir Palette's own state in Documents/Tapir/palette.json, next to config.json:
-//   { "version": 1, "favourites": [<script path>, ...], "recent": [<script path>, ...], "selected": <script path> }
-// A script is named by its file path (IO::Location::ToPath). A missing or broken file is never an error: it reads as
-// empty and is written again on the next Save.
+//   { "version": 1, "favourites": [<script key>, ...], "recent": [<script path>, ...], "selected": <script path>,
+//     "hidden": [<script path>, ...], "followedCreators": [<creator key>, ...], "knownScripts": [<slug>, ...] }
+// A script is named by its file path (IO::Location::ToPath); a favourite marketplace script by MarketplaceKey of its
+// slug instead, as its path changes with every version it is updated to (#3480). A missing or broken file is never an
+// error: it reads as empty and is written again on the next Save. An older Tapir keeps the favourites, which it does
+// not find by such a key, and drops the creators and the known scripts on its next Save.
 class PaletteState
 {
 public:
@@ -18,8 +21,25 @@ public:
     void Save () const;
 
     const GS::Array<GS::UniString>& Favourites () const { return favourites; }
-    bool IsFavourite (const GS::UniString& scriptPath) const;
-    void SetFavourite (const GS::UniString& scriptPath, bool isFavourite);
+    bool IsFavourite (const GS::UniString& scriptKey) const;
+    void SetFavourite (const GS::UniString& scriptKey, bool isFavourite);
+    // The key of a marketplace script in the favourites: "marketplace:<slug>", the same for every version of it,
+    // installed or not, so that a script starred in the Script Manager's Get scripts is a favourite once it is installed.
+    static GS::UniString MarketplaceKey (const GS::UniString& slug);
+
+    // The creators of marketplace scripts the user follows in the Script Manager (#3480), by the Script Manager's
+    // creator key; and the marketplace scripts of followed creators the user has seen, by slug: a script of a followed
+    // creator that is not among them is New until it is selected.
+    bool IsFollowing (const GS::UniString& creatorKey) const;
+    void SetFollowing (const GS::UniString& creatorKey, bool isFollowing);
+    bool IsKnownScript (const GS::UniString& slug) const;
+    void AddKnownScript (const GS::UniString& slug);
+
+    // The scripts hidden in the Script Manager (Show in the Tapir palette unticked): left out of the dropdown, still
+    // listed in the Script Manager and run by their shortcut. A marketplace script is hidden with "enabled" in
+    // installed.json instead (MarketplaceInstalls.hpp). An older Tapir ignores the key and drops it on its next Save.
+    bool IsHidden (const GS::UniString& scriptPath) const;
+    void SetHidden (const GS::UniString& scriptPath, bool isHidden);
 
     // The last MaxRecentCount scripts run, the newest first.
     const GS::Array<GS::UniString>& Recent () const { return recent; }
@@ -36,5 +56,8 @@ private:
 
     GS::Array<GS::UniString> favourites;
     GS::Array<GS::UniString> recent;
+    GS::Array<GS::UniString> hidden;
+    GS::Array<GS::UniString> followedCreators;
+    GS::Array<GS::UniString> knownScripts;
     GS::UniString selected;
 };

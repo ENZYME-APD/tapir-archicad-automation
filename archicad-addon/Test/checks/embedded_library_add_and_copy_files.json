@@ -1,6 +1,6 @@
 {
-  "title": "AddFilesToEmbeddedLibrary adds an image file to the embedded library under a relative path (replacing an existing item with overwriteExisting) and refuses a missing file, and CopyFilesIntoEmbeddedLibrary copies files, keeping their names, into a folder it creates, replaces them with overwriteIfExists and refuses the whole call for a missing file",
-  "minTapir": "2.0.0",
+  "title": "AddFilesToEmbeddedLibrary adds an image file to the embedded library under a relative path (refusing a path that already holds an item unless overwriteExisting replaces it) and refuses a missing file, and CopyFilesIntoEmbeddedLibrary copies files, keeping their names, into a folder it creates, replaces them with overwriteIfExists and refuses the whole call for a missing file",
+  "minTapir": "2.1.1",
   "minArchicad": "28",
   "steps": [
     {
@@ -75,6 +75,19 @@
       "creates": false,
       "params": { "kind": "Image", "nameContains": "TapirCheckMissing" },
       "expect": [{ "path": "libraryParts", "len": 0 }]
+    },
+    {
+      "id": "image B over the first one, without overwriteExisting, is refused as already existing (#3517)",
+      "command": "AddFilesToEmbeddedLibrary",
+      "creates": false,
+      "params": {
+        "files": [{ "inputPath": "${tmp}/TapirCheckEmbeddedB.png", "outputPath": "TapirCheckEmbedded/TapirCheckAdded.png" }]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "an existing item is not replaced silently" },
+        { "path": "executionResults[0].error.message", "contains": "already exists", "name": "the error says the item exists" },
+        { "path": "executionResults[0].error.message", "contains": "overwriteExisting", "name": "and names overwriteExisting" }
+      ]
     },
     {
       "id": "image B over the first one, with overwriteExisting",

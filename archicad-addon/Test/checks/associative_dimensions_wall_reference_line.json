@@ -1,0 +1,104 @@
+{
+  "title": "CreateAssociativeDimensions on a wall's reference line end points (inIndex 1 and 2, no line), as in the command's example: created and attached to the wall, after static points and wall faces (#4006)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a straight wall along x, 6 m long, 0.30 m thick",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 940.0, "y": 940.0 }, "endCoordinate": { "x": 946.0, "y": 940.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "case 1: two static points",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 940.0, "y": 937.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 940.0, "y": 938.0 } },
+              { "coordinate": { "x": 946.0, "y": 938.0 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "static dimension created" }
+      ]
+    },
+    {
+      "id": "case 2: both wall faces (line true), direction perpendicular to them",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 939.0, "y": 940.0 },
+            "direction": { "x": 0.0, "y": 1.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${w}" }, "line": true, "inIndex": 20 },
+              { "elementId": { "guid": "${w}" }, "line": true, "inIndex": 10 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall thickness dimension created" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): the reference line end points, inIndex 1 and 2 without line",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 940.0, "y": 939.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "witnessPoints": [
+              { "elementId": { "guid": "${w}" }, "inIndex": 1 },
+              { "elementId": { "guid": "${w}" }, "inIndex": 2 }
+            ]
+          }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "reference line dimension created" }
+      ]
+    },
+    {
+      "id": "case 3 read back: both points on the wall's end points, 6 m apart",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${w}", "name": "first point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${w}", "name": "second point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[0].coordinate.x", "approx": 940.0, "tol": 0.0001, "name": "first point at the wall's start" },
+        { "path": "dimensionsData[0].witnessPoints[0].coordinate.y", "approx": 940.0, "tol": 0.0001, "name": "first point on the reference line" },
+        { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 946.0, "tol": 0.0001, "name": "second point at the wall's end" },
+        { "path": "dimensionsData[0].witnessPoints[1].coordinate.y", "approx": 940.0, "tol": 0.0001, "name": "second point on the reference line" },
+        { "path": "dimensionsData[0].witnessPoints[1].dimensionValue", "approx": 6.0, "tol": 0.0001, "name": "measures the 6 m wall" }
+      ]
+    },
+    {
+      "id": "the three dimensions are in the project",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Dimension" },
+      "expect": [
+        { "path": "elements", "len": 3, "name": "three dimensions" }
+      ]
+    }
+  ]
+}

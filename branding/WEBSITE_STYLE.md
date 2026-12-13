@@ -63,27 +63,33 @@ new parts in Light, Dark and High contrast, and at Text size 130 %.
   - `<!-- site-assets -->` … `<!-- /site-assets -->` in the head: the favicons (`favicon.ico` at the
     site root with `sizes="32x32"`, then `assets/favicon.svg`, then `apple-touch-icon.png` at the site
     root; the ICO and the PNG are for browsers that cannot show an SVG favicon, #2967), the two `theme-color`
-    metas (`#11161D` for dark first, then `#FFFFFF`), the Google Fonts link for Inter (400, 500, 600, 700)
-    and JetBrains Mono (400, 500, 700), `site.css`, the inline Display script, the inline translation
-    script, `site.js`, `motion.css` with `motion.js`, and the inline splash script.
+    metas (`#11161D` for dark first, then `#FFFFFF`), the link to `assets/fonts/fonts.css` (Inter and
+    JetBrains Mono, served from the site itself, never from Google or another host, so a visitor's browser
+    contacts no one else for them; `tools/self_host_fonts.py` writes the folder), `site.css`, the inline
+    Display script, the inline translation script, `site.js`, `motion.css` with `motion.js`, and the
+    inline splash script.
   - `<!-- site-header -->` … `<!-- /site-header -->`: the skip link, the brand with both marks, the six
     nav links (the current section's link has `aria-current="true"`), the Display button and the
     Download button.
   - `<!-- site-footer -->` … `<!-- /site-footer -->`: the title block (Project, Product, Docs,
     Community, Revision and Licence) and the fine print.
 - The head also has, in this order: `charset`, `viewport`, `<title data-i18n>`, the `description` meta
-  (with `data-i18n-attrs="content"`), the `canonical` link, the `BreadcrumbList` JSON-LD matching the
-  crumb, and the link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
+  (with `data-i18n-attrs="content"`), the `canonical` link, the two `alternate` links to the page's copies
+  for AI assistants (`index.md`, `type="text/markdown"`, and the site's `llms.txt`, `type="text/plain"`;
+  `tools/check_site_lists.py` checks them), the `BreadcrumbList` JSON-LD matching the crumb, and the
+  link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
   `og:description` equal to the description, `og:url` equal to the canonical URL, then the preview
   image: `og:image` (`https://archicad-api.com/assets/share/<card>.png`), `og:image:width` 1200,
   `og:image:height` 630, `og:image:alt` "Tapir: Automation for Archicad" with
   `data-i18n-attrs="content"`, and `twitter:card` `summary_large_image`).
-- **Link previews:** a page shows the card of its own drawing when it has one in `CARDS` of
-  [`tools/render_share_images.js`](../tools/render_share_images.js) (the AI page, the Grasshopper
-  guide, each tutorial), else `default.png`, the home page's floor plan. A card is the drawing on the
-  page's light background with the Tapir mark and the address, never a sentence, so one image serves
-  every language. A new page with a drawing of its own may get a card: add it to `CARDS`, run
-  `node tools/render_share_images.js <card>` and commit the PNG; run it again when that drawing changes.
+- **Link previews:** every page shows a card of its own from `CARDS` of
+  [`tools/render_share_images.js`](../tools/render_share_images.js), so a shared link shows what the
+  page is about; only the home and 404 pages use `default.png`, the home page's floor plan. A card is a
+  drawing, chart, table or code block of the page on its light background with the Tapir mark and the
+  address, never its caption, so one image serves every language; a page without a drawing borrows a
+  related one (Macros the Scripts page's numbering, Dynamo the Grasshopper card). A new page gets a
+  card too: add it to `CARDS`, run `node tools/render_share_images.js <card>` and commit the PNG; run
+  it again when that drawing changes (the charts and coverage figures are as of their last render).
 - Indent HTML by 4 spaces, starting at `<main>`'s children (`<main>` itself and `<header>`/`<footer>`
   at column 0, their children indented once).
 - The pages' copies for AI assistants (`index.md`, `llms.txt`, `llms-full.txt`, `sitemap.xml`) are
@@ -230,11 +236,18 @@ Every page has, in order:
 
 The header's six nav links are the ways into Tapir: Get started, Scripts, Grasshopper, AI, Docs and
 Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
-page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
-guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
-the limits and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
-page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
+page, `"true"` on the pages under it): Get started for Troubleshooting, Scripts for the script schedule and Share, Grasshopper for the
+guide and the component reference, AI for the AI page and the MCP server page, Docs for the references, the coverage pages,
+the limits, Pager and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
+page, in its Product (Get started, Troubleshooting, Scripts, Grasshopper, AI), Docs and Community columns; a new page
 gets a footer link in the column of its section, on every page.
+
+The footer is not enough on its own: few readers scroll to it. Every page **must** also be linked from the
+text of at least one other page, in a sentence or a card where a reader looking for it would look
+(`tools/check_site_lists.py` fails a pull request otherwise). The header, the footer and the breadcrumb do
+not count, as they are the same on every page. [Pager](https://archicad-api.com/pager/)
+(`docs/pager/`) shows, read from the pages each time it opens, which page links to which and the pages
+hardest to find; prefer a second link for a page it lists with one.
 
 The breadcrumb is `Tapir / <section> / <page>` (with one more part for a page under a page, as the
 tutorials are under Tutorials), every part but the last a link, the section being the nav item the page
@@ -266,7 +279,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Teaser | `a.teaser > .tagline + h3 + p + .go` | A card that is one link to another page |
 | Next step | `div.teaser.dark > .tagline + h3 + p + .ctas` | The end of a page |
 | Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list. When the card is about one page, its heading is a link to it (`h3 > a`, `data-i18n` on the `a`): the whole card is then that link, its other links stay their own, and only such a card lifts on hover |
-| Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.teasers.four`, `.doc-grid`, `.two` (2) | Cards in a row |
+| Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.teasers.four`, `.doc-grid`, `.two` (2); `.two.cascade` (2 columns the cards flow down) | Cards in a row; `.two.cascade` for cards of very different heights, which would otherwise leave a row as high as its tallest card half empty (Roadmap's "Coming on Monday") |
 | Uses grid | `ul.uses-grid` (4 columns) or `.uses-grid.three` | Short facts in a frame of cells |
 | Figures | `.figures > div > strong + span` | Live numbers |
 | Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number; `.flow.with-icons` and a page's icon list (`--flow-icon` per cell, drawn by CSS in the link colour, so the translated text is untouched) | A short sequence or a set of parallel points |
@@ -377,6 +390,7 @@ Before a pull request that touches `docs/`:
 - [ ] Dark and High contrast colours where a new component has its own.
 - [ ] Looked at in Light, Dark and High contrast, 640 px wide and 130 % text.
 - [ ] The page skeleton blocks are identical to the other pages'.
+- [ ] A new page is linked from another page's text, not only from the footer (section 6).
 - [ ] Headings, titles, numbers and labels written as sections 8 and 9 say.
 - [ ] Every changed `data-i18n` key updated in all seven languages.
 - [ ] `python tools/generate_llm_files.py` run and its output committed.

@@ -17,6 +17,12 @@ yourself for this, never read the runner's source to use it, and never print ful
 - Run `prs` once to choose, not per pull request.
 - Don't post results unless the user asked: add `--no-post`. Posting comments in the user's name
   is their decision.
+- When they ask, let the runner post: run the test without `--no-post` (add `--retest` for a
+  commit it already tested). It posts the short result the workflows read: the verdict line, the
+  counts, the failures and the check files it ran. Never post a result yourself (`gh pr comment`,
+  `gh api`, a report or a `--brief` line pasted into a comment): a printed report is a table of
+  every expectation, tens of thousands of characters that bury the pull request and can be too
+  long for GitHub to take at all (#3230), and a `--brief` line is not the form the workflows count.
 - Exit codes: 0 all passed or skipped, 1 a check failed, 2 the runner stopped (Archicad would not
   quit, a dialog, no answer). On 2, report the line and stop; don't retry in a loop.
 
@@ -27,7 +33,7 @@ yourself for this, never read the runner's source to use it, and never print ful
 | Is it set up? | `prs` (fails with "run setup first" if not; setup asks for a token, so the user runs `setup` themselves) |
 | What can be tested | `prs` → `#869 own \| bf11c1e \| labels - \| checks 2 \| builds AC25,…,30 \| last AC30 PASS 12/12 … \| title` |
 | Test chosen pull requests | `test 869 870 --ac 30 --brief --no-post` |
-| Test everything open | `test --all --brief --no-post` (add `--every-check` to also run the repo's whole check folder, for PRs without their own checks) |
+| Test everything open | `test --all --brief --no-post` (each PR runs its own checks and those of the commands it changes; add `--every-check` to run the repo's whole check folder) |
 | Test again on the same commit | add `--retest` |
 | Test a local build | `trial --ac 30 --build archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx --brief` (macOS: `--build …/TapirAddOn_AC29_Mac.bundle`) |
 | Archicad is already open with an empty untitled project | `check --brief` (this checkout's checks) or `check path/to/check.json --brief` |

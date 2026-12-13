@@ -1,6 +1,8 @@
 /* 日本語: the Help test page (test/index.html). See ../README.md.
    Command names, file names, code, button and menu names of the runner window, and texts the runner or Windows shows stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'A change that passes goes out in the next Monday\'s release. The <a href="../roadmap/">Roadmap</a> shows what is coming, and <a href="../community/#bots">How fixes happen</a> follows a change from a report to a release.':
+        'テストに合格した変更は、次の月曜日のリリースで公開されます。<a href="../roadmap/">ロードマップ</a>にはこれから来るものが、<a href="../community/#bots">修正の流れ</a>には報告からリリースまでの変更の道のりがあります。',
     'Help test Tapir in your own Archicad | Tapir':
         'お使いの Archicad で Tapir のテストに協力する | Tapir',
     'Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.':
@@ -85,8 +87,8 @@
         '一覧とボタン',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>一覧</strong>には、テストを待っている変更（<em>プルリクエスト</em>）、準備ができている Archicad バージョン、最新の結果が表示されます。灰色の行はテストできないものですが、問題ありません。',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.':
-        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
+        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。 1 日 2 回、テスト対象としてマークされたものすべてが 1 つの <em>Combined test build</em> にまとめられ、ランナーはそれを一度にテストします。各変更はそこから個別の結果を受け取ります。 1 日 1 回、現在の Tapir そのものもすべてのチェックでテストするので、もともとあった失敗が変更のせいにされることはありません。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> はクリックした行をテストします（複数選ぶには Ctrl キーを押したまま）。<strong>Test everything due</strong> はマークされたものを今すぐテストします。',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
@@ -95,6 +97,8 @@
         '<strong>Put my add-on back</strong> は、中断されたテストの後に、あなたの Tapir を元に戻します。',
     '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
         '<strong>Try selected by hand</strong> は、新しいダイアログやメニューなど、自動テストでは確認できない変更のためのものです。その Checks 列には <em>try</em> と表示されます。Archicad が変更を読み込んだ状態で見える場所に起動し、ランナーが試す内容を表示します。試したら Archicad を終了し（ご自身の Tapir はすぐに戻ります）、<em>It works</em> または <em>Something is wrong</em> をクリックして、見た内容を書いてください。',
+    '<strong>Try it again</strong> when a row\'s Last column starts with <em>try again</em>: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.':
+        '行の Last 列が <em>try again</em> で始まっているときは<strong>もう一度試してください</strong>。試した後に変更が更新されており、試した結果はそのとき試したものにだけ有効です。GitHub のプルリクエストでもあなたにメンションが届きます。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub：</strong>チェックを外すと、何も投稿せずにランナーを試せます。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -151,8 +155,8 @@
         '更新と削除',
     'Updating':
         '更新する',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        'GitHub 上のランナーがお使いのものより新しい場合は、起動時にランナーがログでそう知らせます。もう一度ダウンロードし（ステップ 2）、古いフォルダーに上書きして展開します。回答とトークンはそのまま残ります。',
+    'The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.':
+        'ランナーは自分で最新の状態を保ちます。GitHub 上のランナーがお使いのものより新しい場合は、2 つのテストの合間に自分を更新して再起動します。回答とトークンはそのまま残ります。古いランナーにはまだこの機能がありません。一度だけもう一度ダウンロードし（ステップ 2）、古いフォルダーに上書きして展開してください。',
     'Removing it':
         '削除する',
     'Close Archicad and the runner\'s window.':
