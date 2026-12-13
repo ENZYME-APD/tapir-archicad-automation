@@ -572,7 +572,124 @@
      "visitors": 1
     }
    ]
+  },
+  {
+   "date": "2026-12-13",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 1182,
+     "visitors": 835
+    },
+    {
+     "site": "github.com",
+     "views": 886,
+     "visitors": 592
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 515,
+     "visitors": 352
+    },
+    {
+     "site": "youtube.com",
+     "views": 156,
+     "visitors": 119
+    },
+    {
+     "site": "Bing",
+     "views": 134,
+     "visitors": 107
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 100,
+     "visitors": 74
+    },
+    {
+     "site": "pypi.org",
+     "views": 74,
+     "visitors": 58
+    },
+    {
+     "site": "yandex.ru",
+     "views": 28,
+     "visitors": 21
+    },
+    {
+     "site": "glama.ai",
+     "views": 23,
+     "visitors": 16
+    },
+    {
+     "site": "cadware.ro",
+     "views": 20,
+     "visitors": 6
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3877,
+     "visitors": 2409
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2083,
+     "visitors": 1331
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 443,
+     "visitors": 355
+    },
+    {
+     "path": "/releases/tag/2.1.0",
+     "title": "/releases/tag/2.1.0",
+     "views": 319,
+     "visitors": 244
+    },
+    {
+     "path": "/releases/tag/2.0.1",
+     "title": "/releases/tag/2.0.1",
+     "views": 278,
+     "visitors": 168
+    },
+    {
+     "path": "/releases/tag/2.0.2",
+     "title": "/releases/tag/2.0.2",
+     "views": 245,
+     "visitors": 190
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 202,
+     "visitors": 79
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 188,
+     "visitors": 146
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 160,
+     "visitors": 45
+    },
+    {
+     "path": "/actions/metrics/performance",
+     "title": "/actions/metrics/performance",
+     "views": 136,
+     "visitors": 1
+    }
+   ]
   }
  ],
- "generatedAt": "2026-12-12T18:06:40Z"
+ "generatedAt": "2026-12-13T17:35:06Z"
 }

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-12T18:06:07Z",
+ "generatedAt": "2026-12-13T17:34:14Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,21 +428,21 @@
   }
  ],
  "totals": {
-  "commits": 1837,
-  "discordMessages": 13178,
-  "discordMembers": 744,
+  "commits": 1839,
+  "discordMessages": 13203,
+  "discordMembers": 747,
   "discordMembersChange": {
-   "diff": 84,
+   "diff": 82,
    "days": 30
   },
-  "participants": 620
+  "participants": 624
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 340,
-   "reports": 206,
+   "commits": 343,
+   "reports": 207,
    "tests": 33,
    "since": "2026-10",
    "releases": 8,
@@ -496,10 +496,14 @@
     "website",
     "addon"
    ],
-   "assisted": 69,
+   "assisted": 70,
    "pulls": {
-    "count": 315,
+    "count": 325,
     "largest": [
+     {
+      "number": 4059,
+      "title": "Website: How Tapir works, a page for developers with a code finder"
+     },
      {
       "number": 4031,
       "title": "Limits page: one file per row, generated page and translations, no more merge conflicts"
@@ -507,10 +511,6 @@
      {
       "number": 3555,
       "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-     },
-     {
-      "number": 3446,
-      "title": "Script Manager: My scripts and Get scripts"
      }
     ]
    },
@@ -590,7 +590,7 @@
    "login": "weltmaister",
    "commits": 60,
    "reports": 27,
-   "tests": 274,
+   "tests": 285,
    "since": "2026-05",
    "releases": 14,
    "commands": {
@@ -1477,7 +1477,7 @@
    "name": "SHINYA-OZ",
    "login": "shinya-oz",
    "commits": 5,
-   "reports": 4,
+   "reports": 5,
    "tests": 0,
    "since": "2026-12",
    "releases": 1,
@@ -1900,6 +1900,10 @@
   {
    "date": "2026-12-12",
    "members": 744
+  },
+  {
+   "date": "2026-12-13",
+   "members": 747
   }
  ]
 }

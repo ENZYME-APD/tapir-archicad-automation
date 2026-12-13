@@ -342,7 +342,8 @@
   "GetDrawingPrimitivesOfElements returns the texts of a zone's stamp again in Archicad 29 and 30.",
   "ModifyShells now really flips an existing shell (isFlipped), keeping its GUID, instead of answering success while the shell stayed as it was.",
   "CreateAssociativeDimensions creates dimensions on elements in Archicad 30 again, such as a wall's reference line end points, instead of failing with an error about wall faces.",
-  "CreateLineElements, CreatePolylines, CreateArcs, CreateSplines and SetDetailsOfElements read arrowheads back and fail an item whose arrowhead (or polyline pen weight) Archicad did not keep, instead of answering success."
+  "CreateLineElements, CreatePolylines, CreateArcs, CreateSplines and SetDetailsOfElements read arrowheads back and fail an item whose arrowhead (or polyline pen weight) Archicad did not keep, instead of answering success.",
+  "The Script Manager installs marketplace scripts, and shows their README and screenshots, also on networks that block jsDelivr's CDN, by downloading them from GitHub instead."
  ],
  "newScripts": [],
  "newCommands": [
