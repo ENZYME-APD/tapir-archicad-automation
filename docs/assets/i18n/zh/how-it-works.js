@@ -7,8 +7,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / How Tapir works':
         '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / Tapir 的工作原理',
     'How Tapir <em>works.</em>': 'Tapir 的<em>工作原理。</em>',
-    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, and where each one lives in the code.':
-        'AI 助手、Python 脚本和 Grasshopper 都向端口 19723 上的 Archicad 发送同样的 JSON 消息，Tapir Add-On 在那里响应 800 多个命令。本页介绍各个部分如何连接，以及每个部分在代码中的位置。',
+    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, where each one lives in the code, how to build your own and what happens to your pull request.':
+        'AI 助手、Python 脚本和 Grasshopper 都向端口 19723 上的 Archicad 发送同样的 JSON 消息，Tapir Add-On 在那里响应 800 多个命令。本页介绍各个部分如何连接、每个部分在代码中的位置、如何自己构建，以及你的 pull request 会经历什么。',
 
     // The diagram
     'Three ways in, <em>one door.</em>': '三条路，<em>一扇门。</em>',
@@ -238,6 +238,31 @@
     'The builds, the tests, the bots and the Monday release.': '构建、测试、机器人和周一的发布。',
     'Pieces of Tapir': 'Tapir 的组成部分',
 
+    // Build it
+    'Build it': '构建',
+    'Your own build, <em>in Archicad.</em>': '自己构建，<em>在 Archicad 中运行。</em>',
+    'You need CMake 3.17 or newer, Python 3, and Visual Studio 2026 on Windows or Xcode on a Mac. The build downloads Graphisoft\'s DevKits itself; they are not in the repository.':
+        '你需要 CMake 3.17 或更高版本、Python 3，以及 Windows 上的 Visual Studio 2026 或 Mac 上的 Xcode。构建会自行下载 Graphisoft 的 DevKit；它们不在仓库中。',
+    'Get the code': '获取代码',
+    'Clone the repository, or your fork of it if you will open a pull request.':
+        '克隆仓库；如果你要创建 pull request，则克隆你自己的 fork。',
+    'Run once in a terminal': '在终端中运行一次',
+    'Build the add-on': '构建插件',
+    'On Windows, <span class="mono">build_all_win.bat</span> builds every Archicad version in <span class="mono">devkits.json</span>, which takes a while the first time.':
+        '在 Windows 上，<span class="mono">build_all_win.bat</span> 会构建 <span class="mono">devkits.json</span> 中的每个 Archicad 版本，第一次需要较长时间。',
+    'Run in the repository folder': '在仓库文件夹中运行',
+    'On a Mac, build one version. The first line prints the DevKit address of each Archicad version: put the one of Archicad 30 in the second line.':
+        '在 Mac 上，只构建一个版本。第一行会打印每个 Archicad 版本的 DevKit 地址：把 Archicad 30 的地址填入第二行。',
+    'Load it in Archicad': '在 Archicad 中加载',
+    'In Archicad, open <em>Options &gt; Add-On Manager</em>, choose <em>Edit List of Available Add-Ons</em>, then <em>Add</em>, and pick the file the build wrote: for Archicad 30, <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> on Windows or <span class="mono">TapirAddOn_AC30_Mac.bundle</span> in the same folder on a Mac. If the installer put Tapir in that Archicad too, turn that one off, so only yours loads.':
+        '在 Archicad 中打开 <em>Options &gt; Add-On Manager</em>，选择 <em>Edit List of Available Add-Ons</em>，然后点击 <em>Add</em>，并选择构建生成的文件：对于 Archicad 30，Windows 上是 <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span>，Mac 上是同一文件夹中的 <span class="mono">TapirAddOn_AC30_Mac.bundle</span>。如果安装程序也在这个 Archicad 中安装了 Tapir，请关闭那一个，只让你的构建加载。',
+    'Check that it is yours': '确认加载的是你的构建',
+    'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
+        '打开一个项目，运行 <code>GetAddOnVersion</code> 的示例。你的构建会回答 <span class="mono">main</span> 所带的版本号，比最新发布高一个补丁版本，因此你能把它和已安装的 Tapir 区分开。',
+    'Change it, and build again': '修改并重新构建',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
+        'Archicad 在启动时加载插件，所以重新构建前请先退出 Archicad，然后再启动它并试用你的更改：用一个像示例那样的简短脚本，或者在<a href="../test/">测试运行器</a>中运行这项更改的检查。',
+
     // Add a command
     'Add a command': '添加命令',
     'A new command, <em>in short.</em>': '新命令，<em>简要步骤。</em>',
@@ -257,6 +282,56 @@
         '<b aria-hidden="true">6</b><strong>创建 pull request</strong><span>它会为每个 Archicad 版本构建，经过审查并在 Archicad 中测试，然后在某个周一发布。</span>',
     'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
         '如何构建插件、检查的规则以及最有帮助的贡献，请见<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">贡献指南</a>。在你自己的 Archicad 中测试 pull request，请见<a href="../test/">帮助测试</a>。',
+
+    // Before you open it
+    'Before you open it': '创建之前',
+    'What every pull request <em>needs.</em>': '每个 pull request <em>需要什么。</em>',
+    'The build checks and the review look for these, so they are the quickest way to a merge.':
+        '构建检查和审查都会查看这些，所以满足它们是最快的合并途径。',
+    'A check of its own': '自己的检查',
+    'A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change. <a href="#find-checks">See one</a>.':
+        '在 <span class="mono">Test/checks/</span> 中添加一个文件，它自己创建元素并读回结果，这样没有你的更改时它就会失败。<a href="#find-checks">看一个例子</a>。',
+    'Checks only get stricter': '检查只会更严格',
+    'No removed row, wider tolerance or answer that accepts either outcome to make a check pass: the guardrails job fails it.':
+        '不能为了让检查通过而删除行、放宽容差，或让回答接受两种结果中的任意一种：guardrails 作业会让它失败。',
+    'Shared shapes, once': '共享结构只定义一次',
+    'A shape two commands use is a definition in <span class="mono">CommonSchemaDefinitions.json</span>, which they refer to with <code>$ref</code>.':
+        '两个命令都用到的结构是 <span class="mono">CommonSchemaDefinitions.json</span> 中的一个定义，命令用 <code>$ref</code> 引用它。',
+    'No success for nothing': '没有变化就不报成功',
+    'When Archicad refuses or ignores a change, the command reads back and returns an error that says so.':
+        '当 Archicad 拒绝或忽略某项更改时，命令会读回结果，并返回一个说明情况的错误。',
+    'Every Archicad version': '每个 Archicad 版本',
+    'Code that needs a newer API goes inside <code>#if ServerMainVers_…</code>, so the older versions still build.':
+        '需要较新 API 的代码放在 <code>#if ServerMainVers_…</code> 中，这样旧版本仍能构建。',
+    'The version main carries': 'main 所带的版本',
+    'Register a new command with the version in <span class="mono">tools/package_info.json</span>; the release corrects it when it needs to.':
+        '注册新命令时使用 <span class="mono">tools/package_info.json</span> 中的版本；需要时，发布会修正它。',
+    'A line for the notes': '一行版本说明',
+    'End the commit with <span class="mono">Release-note:</span> or <span class="mono">Release-fix:</span> and one plain sentence for an architect.':
+        '在提交信息末尾加上 <span class="mono">Release-note:</span> 或 <span class="mono">Release-fix:</span>，以及一句写给建筑师的简明说明。',
+    'No generated files': '不提交生成的文件',
+    'The command reference and the copies for AI assistants are written by the Monday release: leave them out.':
+        '命令参考和面向 AI 助手的副本由周一的发布生成：不要把它们放进来。',
+
+    // Your pull request
+    'Your pull request': '你的 pull request',
+    'From pull request to <em>release.</em>': '从 pull request 到<em>发布。</em>',
+    'Most of it runs by itself, and a person decides what a machine cannot.':
+        '大部分过程会自动进行，机器做不了的决定由人来做。',
+    '<b aria-hidden="true">1</b><strong>It is built</strong><span>For every Archicad version on Windows, and the oldest and newest on a Mac. A change only to docs, tests or examples skips the builds.</span>':
+        '<b aria-hidden="true">1</b><strong>构建</strong><span>为 Windows 上的每个 Archicad 版本构建，在 Mac 上构建最旧和最新的版本。只改动文档、测试或示例的更改会跳过构建。</span>',
+    '<b aria-hidden="true">2</b><strong>It is checked</strong><span>The examples, every check against the schemas of the commands it calls, the website\'s lists and the guardrails, all without Archicad.</span>':
+        '<b aria-hidden="true">2</b><strong>检查</strong><span>检查示例、按所调用命令的结构定义检查每个检查、检查网站的列表，并运行 guardrails，全部无需 Archicad。</span>',
+    '<b aria-hidden="true">3</b><strong>Claude reviews it</strong><span>The review bot reads it against the repository\'s rules and sets the <span class="mono">claude-review</span> status. Answer a finding in a comment and it looks again.</span>':
+        '<b aria-hidden="true">3</b><strong>Claude 审查</strong><span>审查机器人按照仓库的规则阅读它，并设置 <span class="mono">claude-review</span> 状态。在评论中回应某条发现，它就会再看一遍。</span>',
+    '<b aria-hidden="true">4</b><strong>Testers run it in Archicad</strong><span>With the <span class="mono">needs-test</span> label, which a maintainer sets, testers\' runners install its build and run its checks and the existing checks it reaches.</span>':
+        '<b aria-hidden="true">4</b><strong>测试者在 Archicad 中运行</strong><span>有了维护者设置的 <span class="mono">needs-test</span> 标签后，测试者的运行器会安装它的构建，运行它自己的检查以及它影响到的现有检查。</span>',
+    '<b aria-hidden="true">5</b><strong>It is merged</strong><span>Green builds, a passing review and a trusted tester\'s pass in the international Archicad: then auto-merge or a maintainer merges it.</span>':
+        '<b aria-hidden="true">5</b><strong>合并</strong><span>构建通过、审查通过，并且有可信测试者在国际版 Archicad 中测试通过：然后由自动合并或维护者合并它。</span>',
+    '<b aria-hidden="true">6</b><strong>It ships on Monday</strong><span>The weekly release puts your <span class="mono">Release-note:</span> line in its notes and thanks everyone whose pull request it carries.</span>':
+        '<b aria-hidden="true">6</b><strong>周一发布</strong><span>每周发布会把你的 <span class="mono">Release-note:</span> 行写入版本说明，并感谢所有 pull request 被收入其中的人。</span>',
+    'The bots\' comments are part of the process, not a verdict on you, and a person reads every pull request too. Ask in the pull request itself, or on <a href="https://discord.gg/NAnSennmpY">Discord</a>.':
+        '机器人的评论是流程的一部分，不是对你的评判，而且每个 pull request 也都有人阅读。请直接在 pull request 中提问，或在 <a href="https://discord.gg/NAnSennmpY">Discord</a> 上提问。',
 
     // Words to know
     'Words to know': '术语',

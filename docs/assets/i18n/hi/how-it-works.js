@@ -7,8 +7,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / How Tapir works':
         '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / Tapir कैसे काम करता है',
     'How Tapir <em>works.</em>': 'Tapir कैसे <em>काम करता है।</em>',
-    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, and where each one lives in the code.':
-        'एक AI assistant, एक Python script और Grasshopper, तीनों port 19723 पर Archicad को एक ही JSON message भेजते हैं, जहाँ Tapir Add-On 800 से ज़्यादा कमांड का जवाब देता है। यह पेज दिखाता है कि ये हिस्से आपस में कैसे जुड़ते हैं, और हर एक code में कहाँ रहता है।',
+    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, where each one lives in the code, how to build your own and what happens to your pull request.':
+        'एक AI assistant, एक Python script और Grasshopper, तीनों port 19723 पर Archicad को एक ही JSON message भेजते हैं, जहाँ Tapir Add-On 800 से ज़्यादा कमांड का जवाब देता है। यह पेज दिखाता है कि ये हिस्से आपस में कैसे जुड़ते हैं, हर एक code में कहाँ रहता है, अपना build कैसे बनाएँ और आपके pull request के साथ क्या होता है।',
 
     // The diagram
     'Three ways in, <em>one door.</em>': 'अंदर आने के तीन रास्ते, <em>एक दरवाज़ा।</em>',
@@ -257,6 +257,31 @@
         'Builds, tests, bots और सोमवार की release।',
     'Pieces of Tapir': 'Tapir के हिस्से',
 
+    // Build it
+    'Build it': 'Build करें',
+    'Your own build, <em>in Archicad.</em>': 'आपका अपना build, <em>Archicad में।</em>',
+    'You need CMake 3.17 or newer, Python 3, and Visual Studio 2026 on Windows or Xcode on a Mac. The build downloads Graphisoft\'s DevKits itself; they are not in the repository.':
+        'आपको CMake 3.17 या उससे नया, Python 3, और Windows पर Visual Studio 2026 या Mac पर Xcode चाहिए। Build, Graphisoft के DevKits ख़ुद download करता है; वे repository में नहीं हैं।',
+    'Get the code': 'Code लें',
+    'Clone the repository, or your fork of it if you will open a pull request.':
+        'Repository को clone करें, या अगर आप pull request खोलेंगे तो उसके अपने fork को।',
+    'Run once in a terminal': 'Terminal में एक बार चलाएँ',
+    'Build the add-on': 'Add-on build करें',
+    'On Windows, <span class="mono">build_all_win.bat</span> builds every Archicad version in <span class="mono">devkits.json</span>, which takes a while the first time.':
+        'Windows पर <span class="mono">build_all_win.bat</span>, <span class="mono">devkits.json</span> में दिए हर Archicad संस्करण को build करता है, जिसमें पहली बार कुछ समय लगता है।',
+    'Run in the repository folder': 'Repository folder में चलाएँ',
+    'On a Mac, build one version. The first line prints the DevKit address of each Archicad version: put the one of Archicad 30 in the second line.':
+        'Mac पर एक संस्करण build करें। पहली line हर Archicad संस्करण का DevKit address दिखाती है: Archicad 30 वाला address दूसरी line में डालें।',
+    'Load it in Archicad': 'Archicad में load करें',
+    'In Archicad, open <em>Options &gt; Add-On Manager</em>, choose <em>Edit List of Available Add-Ons</em>, then <em>Add</em>, and pick the file the build wrote: for Archicad 30, <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> on Windows or <span class="mono">TapirAddOn_AC30_Mac.bundle</span> in the same folder on a Mac. If the installer put Tapir in that Archicad too, turn that one off, so only yours loads.':
+        'Archicad में <em>Options &gt; Add-On Manager</em> खोलें, <em>Edit List of Available Add-Ons</em> चुनें, फिर <em>Add</em>, और वह file चुनें जो build ने लिखी: Archicad 30 के लिए, Windows पर <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> या Mac पर उसी folder में <span class="mono">TapirAddOn_AC30_Mac.bundle</span>। अगर installer ने उस Archicad में भी Tapir डाला है, तो उसे बंद कर दें, ताकि सिर्फ़ आपका add-on load हो।',
+    'Check that it is yours': 'देखें कि यह आपका ही है',
+    'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
+        'कोई project खुला रखकर <code>GetAddOnVersion</code> का उदाहरण चलाएँ। आपका build वह संस्करण बताता है जो <span class="mono">main</span> में है, यानी नवीनतम release से एक patch आगे, ताकि आप उसे इंस्टॉल किए हुए Tapir से अलग पहचान सकें।',
+    'Change it, and build again': 'बदलाव करें, और फिर से build करें',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
+        'Archicad शुरू होते समय add-on load करता है, इसलिए फिर से build करने से पहले Archicad बंद करें, फिर उसे शुरू करें और अपना बदलाव आज़माएँ: उदाहरण जैसी किसी छोटी script से, या <a href="../test/">test runner</a> में बदलाव के check से।',
+
     // Add a command
     'Add a command': 'कमांड जोड़ें',
     'A new command, <em>in short.</em>': 'नया कमांड, <em>संक्षेप में।</em>',
@@ -276,6 +301,56 @@
         '<b aria-hidden="true">6</b><strong>Pull request खोलें</strong><span>यह हर Archicad संस्करण के लिए build होता है, review होता है और Archicad में test होता है, फिर किसी सोमवार को release होता है।</span>',
     'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
         'Add-on build करना, checks के नियम और किस चीज़ से सबसे ज़्यादा मदद मिलती है, यह सब <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">contributing गाइड</a> में है। अपने Archicad पर pull requests test करना <a href="../test/">टेस्ट में मदद</a> पर है।',
+
+    // Before you open it
+    'Before you open it': 'खोलने से पहले',
+    'What every pull request <em>needs.</em>': 'हर pull request को <em>क्या चाहिए।</em>',
+    'The build checks and the review look for these, so they are the quickest way to a merge.':
+        'Build checks और review इन्हीं चीज़ों को देखते हैं, इसलिए merge तक पहुँचने का यही सबसे तेज़ रास्ता है।',
+    'A check of its own': 'अपना एक check',
+    'A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change. <a href="#find-checks">See one</a>.':
+        '<span class="mono">Test/checks/</span> में एक file जो अपने elements ख़ुद बनाती है और नतीजा वापस पढ़ती है, ताकि आपके बदलाव के बिना वह फ़ेल हो। <a href="#find-checks">एक उदाहरण देखें</a>।',
+    'Checks only get stricter': 'Checks सिर्फ़ और सख़्त होते हैं',
+    'No removed row, wider tolerance or answer that accepts either outcome to make a check pass: the guardrails job fails it.':
+        'Check पास कराने के लिए न कोई row हटाएँ, न tolerance बढ़ाएँ, न ऐसा जवाब रखें जो दोनों नतीजे मान ले: guardrails job उसे फ़ेल कर देता है।',
+    'Shared shapes, once': 'Shared shapes, सिर्फ़ एक बार',
+    'A shape two commands use is a definition in <span class="mono">CommonSchemaDefinitions.json</span>, which they refer to with <code>$ref</code>.':
+        'जो shape दो कमांड इस्तेमाल करते हैं, वह <span class="mono">CommonSchemaDefinitions.json</span> में एक definition है, जिसे वे <code>$ref</code> से refer करते हैं।',
+    'No success for nothing': 'कुछ न होने पर success नहीं',
+    'When Archicad refuses or ignores a change, the command reads back and returns an error that says so.':
+        'जब Archicad किसी बदलाव को मना करता है या अनदेखा करता है, तो कमांड नतीजा वापस पढ़ता है और एक error लौटाता है जो यही बताती है।',
+    'Every Archicad version': 'हर Archicad संस्करण',
+    'Code that needs a newer API goes inside <code>#if ServerMainVers_…</code>, so the older versions still build.':
+        'जिस code को नया API चाहिए, वह <code>#if ServerMainVers_…</code> के अंदर जाता है, ताकि पुराने संस्करण भी build होते रहें।',
+    'The version main carries': 'वह संस्करण जो main में है',
+    'Register a new command with the version in <span class="mono">tools/package_info.json</span>; the release corrects it when it needs to.':
+        'नए कमांड को <span class="mono">tools/package_info.json</span> वाले संस्करण के साथ register करें; ज़रूरत होने पर release उसे ठीक कर देती है।',
+    'A line for the notes': 'Release notes के लिए एक line',
+    'End the commit with <span class="mono">Release-note:</span> or <span class="mono">Release-fix:</span> and one plain sentence for an architect.':
+        'Commit को <span class="mono">Release-note:</span> या <span class="mono">Release-fix:</span> और आर्किटेक्ट के लिए एक सीधे वाक्य से ख़त्म करें।',
+    'No generated files': 'Generated files नहीं',
+    'The command reference and the copies for AI assistants are written by the Monday release: leave them out.':
+        'Command reference और AI assistants के लिए copies सोमवार की release लिखती है: उन्हें शामिल न करें।',
+
+    // Your pull request
+    'Your pull request': 'आपका pull request',
+    'From pull request to <em>release.</em>': 'Pull request से <em>release तक।</em>',
+    'Most of it runs by itself, and a person decides what a machine cannot.':
+        'ज़्यादातर काम अपने-आप चलता है, और जो machine तय नहीं कर सकती, वह एक व्यक्ति तय करता है।',
+    '<b aria-hidden="true">1</b><strong>It is built</strong><span>For every Archicad version on Windows, and the oldest and newest on a Mac. A change only to docs, tests or examples skips the builds.</span>':
+        '<b aria-hidden="true">1</b><strong>यह build होता है</strong><span>Windows पर हर Archicad संस्करण के लिए, और Mac पर सबसे पुराने और सबसे नए के लिए। सिर्फ़ docs, tests या उदाहरणों का बदलाव builds को छोड़ देता है।</span>',
+    '<b aria-hidden="true">2</b><strong>It is checked</strong><span>The examples, every check against the schemas of the commands it calls, the website\'s lists and the guardrails, all without Archicad.</span>':
+        '<b aria-hidden="true">2</b><strong>यह जाँचा जाता है</strong><span>उदाहरण, हर check उन कमांड के schemas से जिन्हें वह call करता है, website की सूचियाँ और guardrails, सब Archicad के बिना।</span>',
+    '<b aria-hidden="true">3</b><strong>Claude reviews it</strong><span>The review bot reads it against the repository\'s rules and sets the <span class="mono">claude-review</span> status. Answer a finding in a comment and it looks again.</span>':
+        '<b aria-hidden="true">3</b><strong>Claude इसका review करता है</strong><span>Review bot इसे repository के नियमों के हिसाब से पढ़ता है और <span class="mono">claude-review</span> status set करता है। किसी finding का जवाब comment में दें, और वह फिर से देखता है।</span>',
+    '<b aria-hidden="true">4</b><strong>Testers run it in Archicad</strong><span>With the <span class="mono">needs-test</span> label, which a maintainer sets, testers\' runners install its build and run its checks and the existing checks it reaches.</span>':
+        '<b aria-hidden="true">4</b><strong>Testers इसे Archicad में चलाते हैं</strong><span><span class="mono">needs-test</span> label के साथ, जिसे एक maintainer लगाता है, testers के runners इसका build इंस्टॉल करते हैं और इसके checks और वे मौजूदा checks चलाते हैं जिन तक यह पहुँचता है।</span>',
+    '<b aria-hidden="true">5</b><strong>It is merged</strong><span>Green builds, a passing review and a trusted tester\'s pass in the international Archicad: then auto-merge or a maintainer merges it.</span>':
+        '<b aria-hidden="true">5</b><strong>यह merge होता है</strong><span>Green builds, पास हुआ review और international Archicad में किसी भरोसेमंद tester का pass: फिर auto-merge या एक maintainer इसे merge करता है।</span>',
+    '<b aria-hidden="true">6</b><strong>It ships on Monday</strong><span>The weekly release puts your <span class="mono">Release-note:</span> line in its notes and thanks everyone whose pull request it carries.</span>':
+        '<b aria-hidden="true">6</b><strong>यह सोमवार को ship होता है</strong><span>साप्ताहिक release आपकी <span class="mono">Release-note:</span> line को अपने notes में डालती है और हर उस व्यक्ति को धन्यवाद देती है जिसका pull request उसमें शामिल है।</span>',
+    'The bots\' comments are part of the process, not a verdict on you, and a person reads every pull request too. Ask in the pull request itself, or on <a href="https://discord.gg/NAnSennmpY">Discord</a>.':
+        'Bots के comments प्रक्रिया का हिस्सा हैं, आप पर कोई फ़ैसला नहीं, और हर pull request को एक व्यक्ति भी पढ़ता है। Pull request में ही पूछें, या <a href="https://discord.gg/NAnSennmpY">Discord</a> पर।',
 
     // Words to know
     'Words to know': 'जानने लायक शब्द',
