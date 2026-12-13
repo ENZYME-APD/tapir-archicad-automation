@@ -5953,8 +5953,8 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         break;
                 }
                 // Whether the marker is a source, an unlinked (custom) or a linked one, and whether
-                // a source or linked marker refers to the drawing (#3693). Archicad sets these when
-                // the marker is placed; they are only read.
+                // a source or linked marker refers to the drawing (#3693). ModifyDetailMarkers writes
+                // them through markerReference.
                 linkDataOS.Add ("sourceMarker", elem.detail.linkData.sourceMarker);
                 linkDataOS.Add ("customMarker", elem.detail.linkData.customMarker);
                 linkDataOS.Add ("referToDrawing", elem.detail.linkData.referToDrawing);

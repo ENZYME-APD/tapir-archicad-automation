@@ -272,6 +272,14 @@
     'Make a 3D style the current one': '3D スタイルを現在のスタイルにする',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）でビューにその 3D スタイルを設定し、<a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>、Archicad 27 以降）でそのビューを開いてください。',
+    'Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation':
+        '断面図、立面図、展開図のマークした遠景領域の影の塗りつぶし、そのペン、切断されていない面の塗りつぶしの種類を設定する',
+    'Set them in the Section, Elevation or Interior Elevation Settings in Archicad. <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> and <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was.':
+        'Archicadの断面図、立面図、展開図の設定で設定してください。<a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a>と<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a>はこれらを書き込み、読み戻して拒否し、要素を元に戻します。',
+    'Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode':
+        '断面図、立面図、展開図のセグメントをオフにする、または図面モードにする',
+    '<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#GetSectionsAndElevationsDetails">GetSectionsAndElevationsDetails</a> read them (isActive, isInDrawingMode); <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> and <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was. intendedPlanConnectivity sets a Section or Elevation to a static drawing.':
+        '<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>と<a href="../archicad-addon/#GetSectionsAndElevationsDetails">GetSectionsAndElevationsDetails</a>がこれらを読み取ります（isActive、isInDrawingMode）。<a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a>と<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a>はこれらを書き込み、読み戻して拒否し、要素を元に戻します。intendedPlanConnectivityで断面図や立面図を静的図面にできます。',
 
     // Project and files
     'Project and files': 'プロジェクトとファイル',

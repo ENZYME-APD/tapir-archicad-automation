@@ -250,7 +250,8 @@ _ARITH = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, 
 
 
 def evaluate(expression: str, variables: dict) -> float:
-    """Arithmetic over numbers and ${variables} only: + - * / and parentheses, nothing else."""
+    """Arithmetic over numbers and ${variables} only: + - * / and parentheses, nothing else, and
+    count(${name}), the number of items of a list an earlier step saved (a `[*]` path)."""
     tree = ast.parse(_VAR.sub(lambda m: f"v_{m.group(1)}", expression), mode="eval")
 
     def ev(node: ast.AST) -> float:
@@ -264,6 +265,10 @@ def evaluate(expression: str, variables: dict) -> float:
             return _ARITH[type(node.op)](ev(node.left), ev(node.right))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -ev(node.operand)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "count"
+                and len(node.args) == 1 and not node.keywords and isinstance(node.args[0], ast.Name)
+                and node.args[0].id.startswith("v_") and isinstance(variables[node.args[0].id[2:]], list)):
+            return float(len(variables[node.args[0].id[2:]]))
         raise ValueError(f"not allowed in expressions: {ast.dump(node)}")
     return ev(tree)
 
@@ -409,6 +414,12 @@ class CheckRun:
             except KeyError:
                 actual = None
             what = rule["path"]
+        if isinstance(rule.get("len"), str):
+            # "len": "count(${before}) + 1": a length worked out from saved values.
+            try:
+                rule = dict(rule, len=int(round(evaluate(rule["len"], self.variables))))
+            except (KeyError, ValueError, ZeroDivisionError) as exc:
+                return False, what, f"cannot evaluate len {rule['len']}: {exc}"
         try:
             ok, expectation = compare(actual, substitute_expectation(rule, self.variables))
         except KeyError as exc:

@@ -86,7 +86,7 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad keeps neither the common marker pen nor the change of only the second segment" },
         { "path": "executionResults[0].error.message", "contains": "did not keep commonMarkerPenIndex", "name": "names the common marker pen" },
-        { "path": "executionResults[0].error.message", "contains": "segment 0 (name, id, settings)", "name": "names the first segment, which the change reached too" },
+        { "path": "executionResults[0].error.message", "contains": "segment 0 (name, id, settings (linePenIndex", "name": "names the first segment, which the change reached too" },
         { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "says it was put back" }
       ]
     },
