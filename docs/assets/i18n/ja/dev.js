@@ -246,6 +246,26 @@
     'The builds, the tests, the bots and the Monday release.': 'ビルド、テスト、ボット、月曜日のリリース。',
     'Pieces of Tapir': 'Tapir の構成要素',
 
+    // Where to start
+    'Where to start': 'どこから始めるか',
+    'Something to <em>work on.</em>': '取り組める<em>仕事。</em>',
+    'The bots try most issues within the hour, so the work that waits for a person is where they got stuck. Say in the issue or pull request that you are on it, so nobody does it twice.':
+        'ボットはほとんどの issue に 1 時間以内に取りかかります。ですから、人の手を待っている作業は、ボットが行き詰まったところです。同じ作業を二人がしないよう、取り組むことを issue かプルリクエストで伝えてください。',
+    'What fails on main': 'main で失敗しているもの',
+    'Issues labelled <span class="mono">test-blocker</span>: a check that fails in a real Archicad on <span class="mono">main</span> itself, with the failing rows. Fixing one unblocks every pull request that waits for it. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">See them</a>.':
+        '<span class="mono">test-blocker</span> ラベルの付いた issue です。<span class="mono">main</span> そのものが実際の Archicad で失敗するチェックで、失敗した行が載っています。1 つ直せば、それを待っているすべてのプルリクエストが先に進めます。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">一覧を見る</a>。',
+    'Where a bot stopped': 'ボットが止まったところ',
+    'Bot pull requests labelled <span class="mono">needs-maintainer</span>, each with a comment that says why it stopped. Find the cause, then say what you found or fix it in a pull request of your own. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">See them</a>.':
+        '<span class="mono">needs-maintainer</span> ラベルの付いたボットのプルリクエストです。それぞれに、止まった理由を説明するコメントがあります。原因を突き止めたら、わかったことを書き込むか、自分のプルリクエストで修正してください。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">一覧を見る</a>。',
+    'What no command reaches': 'まだどのコマンドも扱っていないもの',
+    'The <a href="../api-coverage/">API coverage</a>, <a href="../field-coverage/">field coverage</a> and <a href="../gh-coverage/">Grasshopper coverage</a> list what is still open. An item already in an issue or pull request is marked as claimed or in progress.':
+        '<a href="../api-coverage/">API カバレッジ</a>、<a href="../field-coverage/">フィールドカバレッジ</a>、<a href="../gh-coverage/">Grasshopper カバレッジ</a>に、まだ残っている項目が載っています。すでに issue やプルリクエストで扱われている項目には、担当済みまたは進行中の印が付いています。',
+    'Read this first': 'まずこれを読む',
+    '<a href="../limits/">What the Archicad API can\'t do</a> lists what no command can do, with the headers that were checked, so nobody spends a week on one of them.':
+        '<a href="../limits/">Archicad API にできないこと</a>には、どのコマンドにもできないことが、確認したヘッダーとともにまとめてあります。そのどれかに 1 週間を費やす人が出ないようにするためです。',
+    'Not sure where your idea fits? Ask on <a href="https://discord.gg/NAnSennmpY">Discord</a> before you start.':
+        'アイデアをどこに当てはめればよいかわからないときは、始める前に <a href="https://discord.gg/NAnSennmpY">Discord</a> で聞いてください。',
+
     // Build it
     'Build it': 'ビルドする',
     'Your own build, <em>in Archicad.</em>': '自分のビルドを<em>Archicad で。</em>',
@@ -290,6 +310,47 @@
         '<b aria-hidden="true">6</b><strong>プルリクエストを作る</strong><span>Archicad の全バージョン向けにビルドされ、レビューされ、Archicad でテストされてから、月曜日にリリースされます。</span>',
     'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
         'アドオンのビルド方法、チェックのルール、いちばん役立つことは<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">コントリビューションガイド</a>にあります。ご自分の Archicad でプルリクエストをテストする方法は<a href="../test/">テストに協力</a>にあります。',
+
+    // Try it by hand
+    'Try it by hand': '手で試す',
+    'One command, <em>by hand.</em>': 'コマンドを 1 つ、<em>手で。</em>',
+    'The quickest loop while you write a command: run its example against your build and read the whole answer, before a script or Grasshopper is involved. <span class="mono">tools/new_command.py</span> writes a starter example for a new command, and with <code>debug = True</code> the <span class="mono">aclib</span> helper prints what it sends and what Archicad answers.':
+        'コマンドを書いている間の、いちばん速いループです。スクリプトや Grasshopper を通す前に、その例を自分のビルドに対して実行し、応答全体を読みます。<span class="mono">tools/new_command.py</span> は新しいコマンド用に最初の例を書き、<code>debug = True</code> にすると、<span class="mono">aclib</span> ヘルパーが送った内容と Archicad の応答を表示します。',
+    '<strong>Refused by Archicad.</strong> Archicad checks the parameters against the command\'s schema before your code runs, and <span class="mono">aclib</span> prints its error. When Tapir is not loaded at all, it says that instead.':
+        '<strong>Archicad が拒否した場合。</strong>Archicad はコードが実行される前にパラメーターをコマンドのスキーマと照合し、<span class="mono">aclib</span> がそのエラーを表示します。Tapir がまったく読み込まれていない場合は、代わりにそう表示します。',
+    '<strong>Failed as a whole.</strong> The command answers with an <code>error</code> that has a <code>code</code> and a <code>message</code>.':
+        '<strong>全体が失敗した場合。</strong>コマンドは <code>code</code> と <code>message</code> を持つ <code>error</code> を返します。',
+    '<strong>Failed for one item.</strong> A command that works on a list answers with <code>executionResults</code>, one for each item, each with <code>success</code> and, when it failed, its <code>error</code>.':
+        '<strong>1 項目だけ失敗した場合。</strong>リストを扱うコマンドは、項目ごとに 1 つの結果を持つ <code>executionResults</code> を返します。それぞれに <code>success</code> があり、失敗したときはその <code>error</code> もあります。',
+    'An example, with debug on': 'debug を有効にした例',
+
+    // Test it
+    'Test it': 'テストする',
+    'Test it <em>before you push.</em>': 'テストは<em>プッシュの前に。</em>',
+    'The build checks run these too, but a failure there costs you a round trip. Run the quick ones after every change, and your check in Archicad before you open the pull request.':
+        'ビルドチェックでもこれらは実行されますが、そこで失敗すると、やり直しに一往復かかります。手早いものは変更のたびに、Archicad での自分のチェックはプルリクエストを作る前に実行してください。',
+    'Without Archicad, in a minute': 'Archicad なしで、1 分で',
+    'The first line writes the command reference from your code, so the next two see your command: one example for each command, and every check\'s steps against the schemas of the commands they call. The last line puts the reference back, as the Monday release writes it.':
+        '1 行目はコードからコマンドリファレンスを書き出すので、続く 2 行があなたのコマンドを認識できます。コマンドごとに例が 1 つあるか、各チェックの手順が呼び出すコマンドのスキーマに合っているかを確かめます。最後の行はリファレンスを元に戻します。リファレンスは月曜日のリリースが書くからです。',
+    'In Archicad, with your build': 'Archicad で、自分のビルドで',
+    'Start Archicad with your build loaded and a new, empty project, then run your check with the test runner. It finds Archicad\'s port itself and needs no GitHub account.':
+        '自分のビルドを読み込み、新しい空のプロジェクトを開いた状態で Archicad を起動し、テストランナーで自分のチェックを実行します。テストランナーは Archicad のポートを自分で見つけるので、GitHub アカウントは不要です。',
+    'After <span class="mono">setup</span>, which asks a few questions once, <span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> runs the whole round for you: it loads your build, starts Archicad, runs the checks, quits and puts your own Tapir back. The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">runner\'s guide</a> has every command.':
+        '<span class="mono">setup</span>（最初に一度だけ、いくつか質問します）のあとは、<span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> が一連の作業をすべて行います。ビルドを読み込み、Archicad を起動し、チェックを実行して終了し、元の Tapir を戻します。すべてのコマンドは<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">テストランナーのガイド</a>にあります。',
+
+    // The other pieces
+    'The other pieces': 'そのほかの構成要素',
+    'The plugin and the website, <em>too.</em>': 'プラグインとウェブサイト<em>も。</em>',
+    'Each builds on its own, without the add-on.': 'どちらもアドオンなしで、単独でビルドできます。',
+    'On Windows, with Visual Studio and its .NET desktop workload. Run it in the Developer Command Prompt that Visual Studio installs.':
+        'Windows で、Visual Studio とその .NET デスクトップ開発ワークロードを使います。Visual Studio がインストールする Developer Command Prompt で実行してください。',
+    'In Rhino, run <span class="mono">GrasshopperDeveloperSettings</span>, add the build\'s folder, <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span> for Rhino 7 or <span class="mono">net7.0</span> next to it for Rhino 8, and start Grasshopper. If the tapir package is installed from the Package Manager, uninstall it first, so only yours loads.':
+        'Rhino で <span class="mono">GrasshopperDeveloperSettings</span> を実行し、ビルドのフォルダー（Rhino 7 なら <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span>、Rhino 8 ならその隣の <span class="mono">net7.0</span>）を追加して、Grasshopper を起動します。tapir パッケージを Package Manager からインストールしている場合は、自分のものだけが読み込まれるよう、先にアンインストールしてください。',
+    'The website': 'ウェブサイト',
+    'Plain HTML, CSS and JavaScript in <span class="mono">docs/</span>, with nothing to build. Serve the folder and open <span class="mono">http://localhost:8000/</span>; add <span class="mono">?lang=de</span> to a page\'s address to see it in German.':
+        '<span class="mono">docs/</span> にあるプレーンな HTML、CSS、JavaScript で、ビルドするものはありません。フォルダーをサーバーで配信し、<span class="mono">http://localhost:8000/</span> を開きます。ページのアドレスに <span class="mono">?lang=ja</span> を付けると日本語で表示されます。',
+    'Every page follows <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">the style rules</a>, and every text it shows needs its seven translations in <span class="mono">docs/assets/i18n/</span>. Before you push, <span class="mono">tools/<wbr>check_site_lists.py</span> checks the links and the lists against the code.':
+        'どのページも<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">スタイルのルール</a>に従い、表示するテキストにはすべて <span class="mono">docs/assets/i18n/</span> に 7 つの翻訳が必要です。プッシュする前に、<span class="mono">tools/<wbr>check_site_lists.py</span> がリンクとリストをコードと照合します。',
 
     // Before you open it
     'Before you open it': 'プルリクエストを作る前に',

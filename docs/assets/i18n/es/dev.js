@@ -256,6 +256,26 @@
         'Las compilaciones, las pruebas, los bots y la publicación de los lunes.',
     'Pieces of Tapir': 'Piezas de Tapir',
 
+    // Where to start
+    'Where to start': 'Por dónde empezar',
+    'Something to <em>work on.</em>': 'Algo en lo que <em>trabajar.</em>',
+    'The bots try most issues within the hour, so the work that waits for a person is where they got stuck. Say in the issue or pull request that you are on it, so nobody does it twice.':
+        'Los bots intentan resolver la mayoría de las issues en menos de una hora, así que el trabajo que espera a una persona está justo donde ellos se atascaron. Di en la issue o en la pull request que te encargas tú, para que nadie lo haga dos veces.',
+    'What fails on main': 'Lo que falla en main',
+    'Issues labelled <span class="mono">test-blocker</span>: a check that fails in a real Archicad on <span class="mono">main</span> itself, with the failing rows. Fixing one unblocks every pull request that waits for it. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">See them</a>.':
+        'Issues con la etiqueta <span class="mono">test-blocker</span>: una comprobación que falla en un Archicad real en el propio <span class="mono">main</span>, con las filas que fallan. Arreglar una desbloquea todas las pull requests que la esperan. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">Verlas</a>.',
+    'Where a bot stopped': 'Donde se detuvo un bot',
+    'Bot pull requests labelled <span class="mono">needs-maintainer</span>, each with a comment that says why it stopped. Find the cause, then say what you found or fix it in a pull request of your own. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">See them</a>.':
+        'Pull requests de bots con la etiqueta <span class="mono">needs-maintainer</span>, cada una con un comentario que explica por qué se detuvo. Encuentra la causa y luego cuenta lo que descubriste o arréglalo en una pull request propia. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">Verlas</a>.',
+    'What no command reaches': 'Lo que ningún comando cubre',
+    'The <a href="../api-coverage/">API coverage</a>, <a href="../field-coverage/">field coverage</a> and <a href="../gh-coverage/">Grasshopper coverage</a> list what is still open. An item already in an issue or pull request is marked as claimed or in progress.':
+        'La <a href="../api-coverage/">cobertura de la API</a>, la <a href="../field-coverage/">cobertura de campos</a> y la <a href="../gh-coverage/">cobertura de Grasshopper</a> enumeran lo que sigue pendiente. Lo que ya está en una issue o en una pull request aparece como reservado o en curso.',
+    'Read this first': 'Lee esto primero',
+    '<a href="../limits/">What the Archicad API can\'t do</a> lists what no command can do, with the headers that were checked, so nobody spends a week on one of them.':
+        '<a href="../limits/">Lo que la API de Archicad no puede hacer</a> enumera lo que ningún comando puede hacer, con las cabeceras que se revisaron, para que nadie pierda una semana en una de esas cosas.',
+    'Not sure where your idea fits? Ask on <a href="https://discord.gg/NAnSennmpY">Discord</a> before you start.':
+        '¿No sabes dónde encaja tu idea? Pregunta en <a href="https://discord.gg/NAnSennmpY">Discord</a> antes de empezar.',
+
     // Build it
     'Build it': 'Compílalo',
     'Your own build, <em>in Archicad.</em>': 'Tu propia compilación, <em>en Archicad.</em>',
@@ -300,6 +320,47 @@
         '<b aria-hidden="true">6</b><strong>Abre una pull request</strong><span>Se compila para cada versión de Archicad, se revisa y se prueba en Archicad, y luego se publica un lunes.</span>',
     'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
         'Cómo compilar el add-on, las reglas de las comprobaciones y lo que más ayuda están en <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">la guía de contribución</a>. Cómo probar pull requests en tu propio Archicad está en <a href="../test/">Ayudar a probar</a>.',
+
+    // Try it by hand
+    'Try it by hand': 'Pruébalo a mano',
+    'One command, <em>by hand.</em>': 'Un comando, <em>a mano.</em>',
+    'The quickest loop while you write a command: run its example against your build and read the whole answer, before a script or Grasshopper is involved. <span class="mono">tools/new_command.py</span> writes a starter example for a new command, and with <code>debug = True</code> the <span class="mono">aclib</span> helper prints what it sends and what Archicad answers.':
+        'El ciclo más rápido mientras escribes un comando: ejecuta su ejemplo contra tu compilación y lee la respuesta completa, antes de que entren en juego un script o Grasshopper. <span class="mono">tools/new_command.py</span> escribe un ejemplo inicial para un comando nuevo, y con <code>debug = True</code> el módulo auxiliar <span class="mono">aclib</span> muestra lo que envía y lo que responde Archicad.',
+    '<strong>Refused by Archicad.</strong> Archicad checks the parameters against the command\'s schema before your code runs, and <span class="mono">aclib</span> prints its error. When Tapir is not loaded at all, it says that instead.':
+        '<strong>Rechazado por Archicad.</strong> Archicad comprueba los parámetros con el esquema del comando antes de que se ejecute tu código, y <span class="mono">aclib</span> muestra su error. Si Tapir ni siquiera está cargado, te lo dice.',
+    '<strong>Failed as a whole.</strong> The command answers with an <code>error</code> that has a <code>code</code> and a <code>message</code>.':
+        '<strong>Falla en su conjunto.</strong> El comando responde con un <code>error</code> que tiene un <code>code</code> y un <code>message</code>.',
+    '<strong>Failed for one item.</strong> A command that works on a list answers with <code>executionResults</code>, one for each item, each with <code>success</code> and, when it failed, its <code>error</code>.':
+        '<strong>Falla en un solo elemento.</strong> Un comando que trabaja con una lista responde con <code>executionResults</code>, uno por elemento, cada uno con <code>success</code> y, si falló, su <code>error</code>.',
+    'An example, with debug on': 'Un ejemplo, con debug activado',
+
+    // Test it
+    'Test it': 'Ponlo a prueba',
+    'Test it <em>before you push.</em>': 'Pruébalo <em>antes de hacer push.</em>',
+    'The build checks run these too, but a failure there costs you a round trip. Run the quick ones after every change, and your check in Archicad before you open the pull request.':
+        'Las comprobaciones de compilación también ejecutan esto, pero un fallo ahí te cuesta una ronda más. Ejecuta las rápidas después de cada cambio, y tu comprobación en Archicad antes de abrir la pull request.',
+    'Without Archicad, in a minute': 'Sin Archicad, en un minuto',
+    'The first line writes the command reference from your code, so the next two see your command: one example for each command, and every check\'s steps against the schemas of the commands they call. The last line puts the reference back, as the Monday release writes it.':
+        'La primera línea genera la referencia de comandos a partir de tu código, para que las dos siguientes vean tu comando: un ejemplo por cada comando, y los pasos de cada comprobación frente a los esquemas de los comandos que llaman. La última línea deja la referencia como estaba, ya que la escribe la publicación de los lunes.',
+    'In Archicad, with your build': 'En Archicad, con tu compilación',
+    'Start Archicad with your build loaded and a new, empty project, then run your check with the test runner. It finds Archicad\'s port itself and needs no GitHub account.':
+        'Inicia Archicad con tu compilación cargada y un proyecto nuevo y vacío, y luego ejecuta tu comprobación con el test runner. Encuentra solo el puerto de Archicad y no necesita una cuenta de GitHub.',
+    'After <span class="mono">setup</span>, which asks a few questions once, <span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> runs the whole round for you: it loads your build, starts Archicad, runs the checks, quits and puts your own Tapir back. The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">runner\'s guide</a> has every command.':
+        'Después de <span class="mono">setup</span>, que hace unas pocas preguntas una sola vez, <span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> hace toda la ronda por ti: carga tu compilación, inicia Archicad, ejecuta las comprobaciones, lo cierra y vuelve a poner tu propio Tapir. La <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">guía del runner</a> tiene todos los comandos.',
+
+    // The other pieces
+    'The other pieces': 'Las otras piezas',
+    'The plugin and the website, <em>too.</em>': 'El plugin y el sitio web, <em>también.</em>',
+    'Each builds on its own, without the add-on.': 'Cada uno se compila por su cuenta, sin el add-on.',
+    'On Windows, with Visual Studio and its .NET desktop workload. Run it in the Developer Command Prompt that Visual Studio installs.':
+        'En Windows, con Visual Studio y su carga de trabajo de escritorio .NET. Ejecútalo en el Developer Command Prompt que instala Visual Studio.',
+    'In Rhino, run <span class="mono">GrasshopperDeveloperSettings</span>, add the build\'s folder, <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span> for Rhino 7 or <span class="mono">net7.0</span> next to it for Rhino 8, and start Grasshopper. If the tapir package is installed from the Package Manager, uninstall it first, so only yours loads.':
+        'En Rhino, ejecuta <span class="mono">GrasshopperDeveloperSettings</span>, añade la carpeta de la compilación, <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span> para Rhino 7 o <span class="mono">net7.0</span>, junto a ella, para Rhino 8, e inicia Grasshopper. Si el paquete tapir está instalado desde el Package Manager, desinstálalo antes, para que solo se cargue el tuyo.',
+    'The website': 'El sitio web',
+    'Plain HTML, CSS and JavaScript in <span class="mono">docs/</span>, with nothing to build. Serve the folder and open <span class="mono">http://localhost:8000/</span>; add <span class="mono">?lang=de</span> to a page\'s address to see it in German.':
+        'HTML, CSS y JavaScript sin más en <span class="mono">docs/</span>, sin nada que compilar. Sirve la carpeta y abre <span class="mono">http://localhost:8000/</span>; añade <span class="mono">?lang=es</span> a la dirección de una página para verla en español.',
+    'Every page follows <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">the style rules</a>, and every text it shows needs its seven translations in <span class="mono">docs/assets/i18n/</span>. Before you push, <span class="mono">tools/<wbr>check_site_lists.py</span> checks the links and the lists against the code.':
+        'Cada página sigue <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">las reglas de estilo</a>, y cada texto que muestra necesita sus siete traducciones en <span class="mono">docs/assets/i18n/</span>. Antes de hacer push, <span class="mono">tools/<wbr>check_site_lists.py</span> comprueba los enlaces y las listas frente al código.',
 
     // Before you open it
     'Before you open it': 'Antes de abrirla',
