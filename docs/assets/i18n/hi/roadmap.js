@@ -142,5 +142,8 @@
         '<strong>सोमवार को, Archicad में।</strong> Tapir खुद नया संस्करण पेश करता है, और आपकी सहमति पर अपडेट होकर Archicad को फिर से शुरू करता है।',
     // links between the pages (website link map)
     'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
-        'नए release के installers, और हर release कितनी बार डाउनलोड हुआ, यह <a href="../downloads/">डाउनलोड्स</a> page पर है।'
+        'नए release के installers, और हर release कितनी बार डाउनलोड हुआ, यह <a href="../downloads/">डाउनलोड्स</a> page पर है।',
+    // Links to How Tapir works (dev/), the page for developers
+    'Rather write it yourself? <a href="../dev/">How Tapir works</a> shows where the code lives and what a pull request needs.':
+        'खुद लिखना चाहते हैं? <a href="../dev/">Tapir कैसे काम करता है</a> बताता है कि code कहाँ है और pull request को क्या चाहिए।',
 });

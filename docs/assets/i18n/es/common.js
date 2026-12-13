@@ -54,6 +54,7 @@
     'Grasshopper coverage': 'Cobertura de Grasshopper',
     'API limits': 'Límites de la API',
     'Tutorials': 'Tutoriales',
+    'How Tapir works': 'Cómo funciona Tapir',
     'How fixes happen': 'Cómo se corrigen los errores',
     'Roadmap': 'Hoja de ruta',
     'About Tapir': 'Acerca de Tapir',

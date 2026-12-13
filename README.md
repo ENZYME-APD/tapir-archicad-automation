@@ -155,6 +155,7 @@ The Add-On adds a **Tapir** menu to Archicad; open the palette with **Tapir > Ta
 - **[Your own palette scripts](builtin-scripts/README.md):** how to write a script for the palette, test it and share it in the [script marketplace](marketplace/README.md), with a [template](builtin-scripts/template/TEMPLATE.py) to start from.
 - **[Workflows](archicad-addon/Workflows/):** Python scripts that combine several commands into a task, such as auditing library parts, syncing attributes between two Archicads or exporting the 3D model to OBJ.
 - **[Grasshopper plugin](grasshopper-plugin/):** the commands as Grasshopper components, for visual scripting in Rhino. This is work in progress.
+- **[How Tapir works](https://archicad-api.com/dev/):** for developers: how the pieces connect, where the code of each lives, how to build the add-on and what a pull request goes through.
 - **[Tapir GitHub wiki](https://github.com/ENZYME-APD/tapir-archicad-automation/wiki):** developer documentation.
 
 ## Ask for something
@@ -214,8 +215,8 @@ The diagram below explains the components and their dependencies.
 ## Contributing
 
 Tapir is developed in this repository: the Add-On, the Grasshopper plugin, the
-installer, the marketplace scripts and the docs. [CONTRIBUTING.md](CONTRIBUTING.md) has how to build
-it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
+installer, the marketplace scripts and the docs. [How Tapir works](https://archicad-api.com/dev/) maps
+the code, and [CONTRIBUTING.md](CONTRIBUTING.md) has how to build it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
 build on your Archicad is a contribution on its own — the
 [community test runner](tools/community-test-runner/) does the work. Please report security problems
 privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.

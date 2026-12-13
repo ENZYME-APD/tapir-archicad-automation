@@ -95,6 +95,10 @@ docs/                    Generated docs (archicad-addon command reference),
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
                          one page that calls it),
+                         dev/ page (for developers: the map of the pieces, and a finder of their
+                         folders and files that shows each file's code at the line to read first, read from
+                         main by dev.js and found by the line's text; then where to start, how to build,
+                         try and test a change, and what a pull request needs and goes through),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -138,7 +142,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the API limits page's rows and their translations from docs/limits/rows/
                          (generate_limits_page.py; its --check runs in the tools tests),
                          website's hand-written lists checker (check_site_lists.py; also fails
-                         a page no other page's text links to),
+                         a page no other page's text links to, and a link into the repository or a
+                         finder's file or line that is gone),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          the link preview images (render_share_images.js, Node and Playwright,

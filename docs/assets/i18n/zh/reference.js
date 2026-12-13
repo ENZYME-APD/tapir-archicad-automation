@@ -67,5 +67,14 @@
     'Element settings':
         '元素设置',
     'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
-        '像 <code>ACAPI_Element_Change</code> 这样的调用在上面算作一个已使用的项目，但命令可能只用它写入元素的部分设置。<a href="../field-coverage/">字段覆盖率</a>列出了每种元素类型的每项设置，以及命令是否有专门的键。'
+        '像 <code>ACAPI_Element_Change</code> 这样的调用在上面算作一个已使用的项目，但命令可能只用它写入元素的部分设置。<a href="../field-coverage/">字段覆盖率</a>列出了每种元素类型的每项设置，以及命令是否有专门的键。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to add a command yourself? <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and what a new command needs.':
+        '想自己添加命令？<a href="../dev/#add">Tapir 的工作原理</a>介绍了插件的代码在哪里，以及新命令需要什么。',
+    'An item no command uses yet is work you can take on: <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and how a command is added.':
+        '还没有命令使用的条目，正是你可以接手的工作：<a href="../dev/#add">Tapir 的工作原理</a>介绍了插件的代码在哪里，以及如何添加命令。',
+    'A field without a key of its own is work you can take on: <a href="../dev/#find-addon">How Tapir works</a> shows where the add-on\'s code lives and how to build it.':
+        '还没有专属键的字段，正是你可以接手的工作：<a href="../dev/#find-addon">Tapir 的工作原理</a>介绍了插件的代码在哪里，以及如何构建它。',
+    'A command without a component is work you can take on: <a href="../dev/#find-grasshopper">How Tapir works</a> shows where the plugin\'s code lives.':
+        '还没有组件的命令，正是你可以接手的工作：<a href="../dev/#find-grasshopper">Tapir 的工作原理</a>介绍了 Grasshopper 插件的代码在哪里。',
 });

@@ -200,5 +200,8 @@
     'Before': '之前',
     'After': '之后',
     // What to do with each code box
-    'Save as CountWalls.py in Documents/Tapir/custom-scripts': '另存为 Documents/Tapir/custom-scripts 中的 CountWalls.py'
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': '另存为 Documents/Tapir/custom-scripts 中的 CountWalls.py',
+    // Links to How Tapir works (dev/), the page for developers
+    'Working on Tapir itself? <a href="dev/">How Tapir works</a> follows each of these pieces into its code.':
+        '想参与开发 Tapir 本身？<a href="dev/">Tapir 的工作原理</a>会带你从这些部分一直看到它们的代码。',
 });

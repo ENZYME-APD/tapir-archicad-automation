@@ -141,5 +141,8 @@
         '<strong>El lunes, en Archicad.</strong> Tapir te ofrece la nueva versión, y se actualiza y reinicia Archicad cuando aceptas.',
     // links between the pages (website link map)
     'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
-        'Los instaladores de la última versión, y cuántas veces se descarga cada versión, están en la página <a href="../downloads/">Descargas</a>.'
+        'Los instaladores de la última versión, y cuántas veces se descarga cada versión, están en la página <a href="../downloads/">Descargas</a>.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Rather write it yourself? <a href="../dev/">How Tapir works</a> shows where the code lives and what a pull request needs.':
+        '¿Prefiere escribirlo usted mismo? <a href="../dev/">Cómo funciona Tapir</a> muestra dónde está el código y qué necesita un pull request.',
 });
