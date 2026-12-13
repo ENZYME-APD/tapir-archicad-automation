@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-13 04:53 UTC.
+Updated 2026-12-13 21:40 UTC.
 
 | | Status |
 |---|---|
@@ -97,7 +97,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `Set3DCutawayStatus` 🟢 2/2 parameters – `Set3DCutawayStatusComponent`
 - ✅ `SetDialogAutoClose` 🟢 1/1 parameters – `SetDialogAutoCloseComponent`
 - ✅ `GetDialogAutoClose` 🟢 0/0 parameters – `GetDialogAutoCloseComponent`
-- ✅ `ExecuteCommands` 🟢 5/5 parameters – `ExecuteCommandsComponent`
+- ✅ `ExecuteCommands` 🟢 3/3 parameters – `ExecuteCommandsComponent`
 
 ## Project Commands
 

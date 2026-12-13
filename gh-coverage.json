@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-13 04:53 UTC",
+ "generatedAt": "2026-12-13 21:40 UTC",
  "counts": {
   "done": 840,
   "open": 2,
@@ -973,11 +973,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 3,
    "coveredParameters": [
     "commands",
-    "commands.command",
-    "commands.parameters",
     "dryRun",
     "undoName"
    ],

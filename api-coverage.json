@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-13 04:53 UTC",
+ "generatedAt": "2026-12-13 21:40 UTC",
  "versions": [
   25,
   26,
@@ -6948,6 +6948,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4062,
+     "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
+    },
+    {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
     }
@@ -7003,7 +7007,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4069,
+     "title": "[3/4] CreateSkylights: put each skylight on the multi-plane roof plane under its anchor"
+    }
+   ],
    "issues": []
   },
   {
@@ -7226,6 +7235,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4069,
+     "title": "[3/4] CreateSkylights: put each skylight on the multi-plane roof plane under its anchor"
+    },
+    {
+     "number": 4062,
+     "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
+    },
     {
      "number": 4053,
      "title": "SplitElements: split walls with doors and windows, each staying on its part"
@@ -11742,7 +11759,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4067,
+     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
+    }
+   ],
    "issues": []
   },
   {
@@ -11872,7 +11894,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4073,
+     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
+    },
+    {
+     "number": 4067,
+     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
+    }
+   ],
    "issues": [
     {
      "number": 3920,
@@ -12011,7 +12042,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4073,
+     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
+    }
+   ],
    "issues": []
   },
   {
@@ -12146,8 +12182,22 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4073,
+     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
+    },
+    {
+     "number": 4067,
+     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4072,
+     "title": "GetLastValidEmbeddedLibraryPartName does not find a part just saved with CreateLibraryParts, and refuses an empty name with a schema error (library_parts_find_and_inspect.json, AC30 INT)"
+    }
+   ]
   },
   {
    "id": "ACAPI_LibraryPart_GetParamValues",
@@ -12395,8 +12445,18 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4067,
+     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4072,
+     "title": "GetLastValidEmbeddedLibraryPartName does not find a part just saved with CreateLibraryParts, and refuses an empty name with a schema error (library_parts_find_and_inspect.json, AC30 INT)"
+    }
+   ]
   },
   {
    "id": "ACAPI_LibraryPart_Register",
@@ -18884,7 +18944,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4068,
+     "title": "[2/4] Check which step of Set3DFilterAndCutSettings hides the MEP routes in 3D"
+    }
+   ],
    "issues": []
   },
   {
@@ -19607,7 +19672,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4068,
+     "title": "[2/4] Check which step of Set3DFilterAndCutSettings hides the MEP routes in 3D"
+    }
+   ],
    "issues": []
   },
   {
@@ -20002,6 +20072,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4068,
+     "title": "[2/4] Check which step of Set3DFilterAndCutSettings hides the MEP routes in 3D"
+    },
     {
      "number": 4039,
      "title": "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back"
@@ -30941,6 +31015,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4073,
+     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
+    },
+    {
+     "number": 4067,
+     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
+    },
     {
      "number": 4037,
      "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
@@ -44389,6 +44471,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4073,
+     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
+    },
+    {
+     "number": 4067,
+     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
+    },
+    {
      "number": 4037,
      "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
     },
@@ -47582,6 +47672,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4073,
+     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
+    },
+    {
+     "number": 4067,
+     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
+    },
     {
      "number": 4037,
      "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
