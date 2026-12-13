@@ -2427,95 +2427,35 @@ GS::Optional<GS::UniString> GetModelSummaryCommand::GetRawResponseSchema () cons
                 "type": "array",
                 "description": "The number of elements of each type, the most frequent first.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": {
-                            "type": "string",
-                            "description": "The element type, as GetElementsByType takes it."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementType", "count"]
+                    "$ref": "#/ModelElementTypeCount"
                 }
             },
             "byStory": {
                 "type": "array",
                 "description": "The number of elements per home story, by floor index from the lowest.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "The floor index of the elements' home story."
-                        },
-                        "storyName": {
-                            "type": "string",
-                            "description": "The story's name; absent when no story has this index (elements of a layout or worksheet)."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["floorIndex", "count"]
+                    "$ref": "#/ModelStoryCount"
                 }
             },
             "byLayer": {
                 "type": "array",
                 "description": "The number of elements on each layer, the most used first.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The layer's name."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["attributeId", "count"]
+                    "$ref": "#/ModelLayerCount"
                 }
             },
             "byRenovationStatus": {
                 "type": "array",
                 "description": "The number of elements per renovation status.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "renovationStatus": {
-                            "$ref": "#/RenovationStatus"
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["renovationStatus", "count"]
+                    "$ref": "#/ModelRenovationStatusCount"
                 }
             },
             "byClassification": {
                 "type": "array",
                 "description": "Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "classificationId": {
-                            "$ref": "#/ClassificationId"
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["classificationId", "count"]
+                    "$ref": "#/ModelClassificationCount"
                 }
             },
             "unclassifiedCount": {
