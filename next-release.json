@@ -334,6 +334,8 @@
   "CreateHotlinkNodes no longer says a node was not created when Archicad kept the node it named after its file.",
   "Deleting an embedded library folder with DeleteEmbeddedLibraryItems no longer makes Archicad crash when a library part is saved after it.",
   "GetLibraryPartMetadata and GetLibraryPartPictures answer an empty text or list for a part without a description or pictures instead of an error.",
+  "CreateAnalyticalLoads no longer makes Archicad 29 and 30 quit on the first load (#3650), and GetAnalyticalLoads reads back an edge or surface load that is not on a custom part.",
+  "CreateAnalyticalLoads takes an optional layerIndex (only the loaded member's layer, where Archicad puts a load) and GetAnalyticalLoads returns each load's layerIndex.",
   "ModifyCurtainWallClasses no longer leaves a curtain wall half changed when Archicad does not keep a panel class surface: it names the surface and puts the curtain wall back.",
   "SetInteriorElevationsDetails no longer resets an interior elevation's common marker or writes one segment's change onto the others: such a change fails and the interior elevation is put back.",
   "GetDimensionData and GetDetailsOfElements return a witness point's custom text with its measured value autotext again, and ModifyAssociativeDimensions no longer replaces that autotext with its current value.",
