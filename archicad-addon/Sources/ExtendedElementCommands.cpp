@@ -13,6 +13,7 @@
 #include "GSUnID.hpp"
 #include "ElementFieldTable.hpp"
 #include "NotificationCommands.hpp"
+#include "PolygonGeometry.hpp"
 
 #ifdef ServerMainVers_2900
 #include	"ACAPI/Element/Opening/OpeningDefault.hpp"
@@ -13184,8 +13185,8 @@ public:
     UInt32  vertexId = 0;
 
 private:
-    // Even-odd test over the plane's outline, the memo's first contour (coords are 1-based and
-    // the contour ends with a copy of its first vertex).
+    // Whether the point is in the plane's outline, the memo's first contour (coords are 1-based
+    // and the contour ends with a copy of its first vertex), or on its edge.
     bool OutlineContainsPoint (const API_ElementMemo& memo) const
     {
         if (memo.coords == nullptr) {
@@ -13196,16 +13197,11 @@ private:
         if (memo.pends != nullptr && BMhGetSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32) > 1) {
             last = GS::Min (last, static_cast<GSIndex> ((*memo.pends)[1]));
         }
-        bool inside = false;
-        for (GSIndex i = 1; i < last; ++i) {
-            const API_Coord& a = (*memo.coords)[i];
-            const API_Coord& b = (*memo.coords)[i + 1];
-            if ((a.y > point.y) != (b.y > point.y) &&
-                point.x < a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y)) {
-                inside = !inside;
-            }
+        std::vector<API_Coord> outline;
+        for (GSIndex i = 1; i <= last; ++i) {
+            outline.push_back ((*memo.coords)[i]);
         }
-        return inside;
+        return GetRingPosition (outline, point) != RingPosition::Outside;
     }
 
     const API_Coord point;
