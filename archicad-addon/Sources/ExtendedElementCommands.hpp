@@ -4,6 +4,15 @@
 #include "ElementCreationCommands.hpp"
 #include "ObjectState.hpp"
 
+// Replaces each "elementId" result whose element no longer exists with an error carrying
+// droppedMessage: Archicad can remove a new element when the undoable command that created it
+// ends (#2505). Run after that command; ExecuteCommands runs it after the batch's undo step.
+void ReplaceDroppedElementsWithErrors (GS::Array<GS::ObjectState>& results, const GS::UniString& droppedMessage);
+// The error of a new dimension of CreateAssociativeDimensions or CreateAssociativeDimensionsOnSection
+// that Archicad removed when the undo step that created it ended (#2505, #3922).
+extern const char* const AssociativeDimensionDroppedMessage;
+extern const char* const AssociativeDimensionOnSectionDroppedMessage;
+
 GS::Optional<GS::UniString> BuildMeshPolyMemoFromGeometry (
     API_Element& elem,
     API_ElementMemo& memo,

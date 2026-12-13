@@ -1,5 +1,6 @@
 #include "BatchCommands.hpp"
 #include "DeveloperTools.hpp"
+#include "ExtendedElementCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "SchemaDefinitions.hpp"
 
@@ -23,21 +24,22 @@ namespace {
 // that change the tool defaults on purpose, which are outside the undo transaction.
 // defaultsType is the element type whose tool defaults the command may change while it runs (a
 // favoriteName is applied through them): the batch puts them back when it fails.
-// checkedAfterStep marks the commands whose own check after their undo step cannot run inside the
+// droppedMessage marks the commands whose own check after their undo step cannot run inside the
 // batch's: Archicad may remove a new associative dimension when the undo step that created it ends
-// (#2505, #3922), so the batch checks their elements itself once its own step has ended.
+// (#2505, #3922), so the batch runs that check (ReplaceDroppedElementsWithErrors, with the command's
+// own message) once its own step has ended.
 // Keep the names in the same order as the enum of the input schema.
 struct BatchableCommand
 {
     const char*    name;
     API_ElemTypeID defaultsType;
-    bool           checkedAfterStep = false;
+    const char*    droppedMessage = nullptr;
 };
 
 const BatchableCommand BatchableCommands[] = {
     { "CreateArcs",                     API_ArcID },
-    { "CreateAssociativeDimensions",    API_DimensionID, true },
-    { "CreateAssociativeDimensionsOnSection", API_DimensionID, true },
+    { "CreateAssociativeDimensions",    API_DimensionID, AssociativeDimensionDroppedMessage },
+    { "CreateAssociativeDimensionsOnSection", API_DimensionID, AssociativeDimensionOnSectionDroppedMessage },
     { "CreateBeams",                    API_BeamID },
     { "CreateCircles",                  API_CircleID },
     { "CreateClassificationItems",      API_ZombieElemID },
@@ -898,27 +900,25 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
 
     // Archicad may remove a new associative dimension when the undo step that created it ends (#2505,
     // #3922); in a batch that is the batch's step, so the command's own check, made inside it, found
-    // it still there. Checked again now: such a dimension fails its item, and the batch answers
-    // success false, though the rest of it is kept, as one undo step (it cannot be rolled back now).
+    // it still there. Checked again now, with the command's own check and message: such a dimension
+    // fails its item, and the batch answers success false, though the rest of it is kept, as one
+    // undo step (it cannot be rolled back now).
     if (success && !dryRun) {
         bool dimensionRemoved = false;
         for (UIndex i = 0; i < items.size () && i < results.GetSize (); ++i) {
             const BatchableCommand* batchable = FindBatchableCommand (items[i].name);
-            if (batchable == nullptr || !batchable->checkedAfterStep) {
+            if (batchable == nullptr || batchable->droppedMessage == nullptr) {
                 continue;
             }
             GS::ObjectState commandResponse;
             GS::Array<GS::ObjectState> elements;
             results[i].Get ("response", commandResponse);
             commandResponse.Get ("elements", elements);
+            const GS::Array<GS::ObjectState> answered = elements;
+            ReplaceDroppedElementsWithErrors (elements, batchable->droppedMessage);
             bool removed = false;
-            for (GS::ObjectState& element : elements) {
-                const GS::ObjectState* elementId = element.Get ("elementId");
-                API_Elem_Head header = {};
-                if (elementId != nullptr && !LoadElementHeaderByGuid (GetGuidFromObjectState (*elementId), header)) {
-                    element = CreateErrorResponse (APIERR_GENERAL, "Archicad removed the dimension when the batch's undo step ended, because it could not keep its witness points.");
-                    removed = true;
-                }
+            for (UIndex j = 0; j < elements.GetSize (); ++j) {
+                removed = removed || (answered[j].Contains ("elementId") && !elements[j].Contains ("elementId"));
             }
             if (!removed) {
                 continue;
