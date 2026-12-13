@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-13T17:35:04Z",
+ "generatedAt": "2026-12-13T20:17:17Z",
  "releases": [
   {
    "tag": "ac-addon-0.1.1",
@@ -588,9 +588,9 @@
     "TapirAddOn_AC26_Mac": 19,
     "TapirAddOn_AC26_Win": 58,
     "TapirAddOn_AC27_Mac": 34,
-    "TapirAddOn_AC27_Win": 1056,
-    "TapirAddOn_AC28_Mac": 1007,
-    "TapirAddOn_AC28_Win": 1112,
+    "TapirAddOn_AC27_Win": 1057,
+    "TapirAddOn_AC28_Mac": 1008,
+    "TapirAddOn_AC28_Win": 1113,
     "TapirAddOn_AC29_Mac": 145,
     "TapirAddOn_AC29_Win": 298
    }
@@ -669,7 +669,7 @@
    "tag": "1.7.1",
    "published": "2026-10-15T11:30:54Z",
    "files": {
-    "TapirAddOn_AC25_Mac": 12,
+    "TapirAddOn_AC25_Mac": 13,
     "TapirAddOn_AC25_Win": 53,
     "TapirAddOn_AC26_Mac": 22,
     "TapirAddOn_AC26_Win": 93,
@@ -680,7 +680,7 @@
     "TapirAddOn_AC29_Mac": 636,
     "TapirAddOn_AC29_Win": 977,
     "TapirAddOn_AC30_Mac": 105,
-    "TapirAddOn_AC30_Win": 160,
+    "TapirAddOn_AC30_Win": 162,
     "TapirInstaller_Mac": 104,
     "TapirInstaller_Win": 340
    }
@@ -710,17 +710,17 @@
    "published": "2026-10-26T12:10:33Z",
    "files": {
     "TapirAddOn_AC25_Mac": 87,
-    "TapirAddOn_AC25_Win": 191,
+    "TapirAddOn_AC25_Win": 192,
     "TapirAddOn_AC26_Mac": 135,
     "TapirAddOn_AC26_Win": 446,
-    "TapirAddOn_AC27_Mac": 192,
-    "TapirAddOn_AC27_Win": 907,
-    "TapirAddOn_AC28_Mac": 289,
-    "TapirAddOn_AC28_Win": 1031,
-    "TapirAddOn_AC29_Mac": 1009,
-    "TapirAddOn_AC29_Win": 1974,
-    "TapirAddOn_AC30_Mac": 325,
-    "TapirAddOn_AC30_Win": 831,
+    "TapirAddOn_AC27_Mac": 193,
+    "TapirAddOn_AC27_Win": 908,
+    "TapirAddOn_AC28_Mac": 290,
+    "TapirAddOn_AC28_Win": 1034,
+    "TapirAddOn_AC29_Mac": 1010,
+    "TapirAddOn_AC29_Win": 1977,
+    "TapirAddOn_AC30_Mac": 326,
+    "TapirAddOn_AC30_Win": 835,
     "TapirInstaller_Mac": 465,
     "TapirInstaller_Win": 1594
    }
@@ -740,7 +740,7 @@
     "TapirAddOn_AC29_Mac": 1144,
     "TapirAddOn_AC29_Win": 1730,
     "TapirAddOn_AC30_Mac": 241,
-    "TapirAddOn_AC30_Win": 573,
+    "TapirAddOn_AC30_Win": 574,
     "TapirInstaller_Mac": 540,
     "TapirInstaller_Win": 1561
    }
@@ -807,7 +807,7 @@
     "TapirAddOn_AC30_Win": 680,
     "TapirInstaller_Mac": 427,
     "TapirInstaller_Mac_<version>": 15,
-    "TapirInstaller_Win": 1629,
+    "TapirInstaller_Win": 1630,
     "TapirInstaller_Win_<version>": 62
    }
   },
@@ -825,11 +825,11 @@
     "TapirAddOn_AC28_Win": 817,
     "TapirAddOn_AC29_Mac": 458,
     "TapirAddOn_AC29_Win": 1173,
-    "TapirAddOn_AC30_Mac": 278,
+    "TapirAddOn_AC30_Mac": 279,
     "TapirAddOn_AC30_Win": 845,
     "TapirInstaller_Mac": 495,
     "TapirInstaller_Mac_<version>": 10,
-    "TapirInstaller_Win": 1692,
+    "TapirInstaller_Win": 1693,
     "TapirInstaller_Win_<version>": 44
    }
   },
@@ -837,22 +837,22 @@
    "tag": "2.2.0",
    "published": "2026-12-07T06:15:43Z",
    "files": {
-    "TapirAddOn_AC25_Mac": 594,
-    "TapirAddOn_AC25_Win": 361,
-    "TapirAddOn_AC26_Mac": 1755,
-    "TapirAddOn_AC26_Win": 601,
-    "TapirAddOn_AC27_Mac": 2418,
-    "TapirAddOn_AC27_Win": 1005,
-    "TapirAddOn_AC28_Mac": 2570,
-    "TapirAddOn_AC28_Win": 1413,
-    "TapirAddOn_AC29_Mac": 2899,
-    "TapirAddOn_AC29_Win": 2290,
-    "TapirAddOn_AC30_Mac": 796,
-    "TapirAddOn_AC30_Win": 1591,
-    "TapirInstaller_Mac": 1140,
+    "TapirAddOn_AC25_Mac": 595,
+    "TapirAddOn_AC25_Win": 363,
+    "TapirAddOn_AC26_Mac": 1766,
+    "TapirAddOn_AC26_Win": 617,
+    "TapirAddOn_AC27_Mac": 2430,
+    "TapirAddOn_AC27_Win": 1024,
+    "TapirAddOn_AC28_Mac": 2582,
+    "TapirAddOn_AC28_Win": 1442,
+    "TapirAddOn_AC29_Mac": 2915,
+    "TapirAddOn_AC29_Win": 2330,
+    "TapirAddOn_AC30_Mac": 812,
+    "TapirAddOn_AC30_Win": 1625,
+    "TapirInstaller_Mac": 1158,
     "TapirInstaller_Mac_<version>": 21,
-    "TapirInstaller_Win": 3996,
-    "TapirInstaller_Win_<version>": 104
+    "TapirInstaller_Win": 4101,
+    "TapirInstaller_Win_<version>": 106
    }
   }
  ],
