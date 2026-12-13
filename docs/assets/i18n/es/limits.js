@@ -154,6 +154,10 @@
         'Cambiar la superficie de los montantes de esquina de un muro cortina, o invertir su junta y su accesorio por defecto',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Cámbielos en la configuración del muro cortina en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'Cambiar dónde se sitúan los montantes de borde de un muro cortina o cómo se colocan sus juntas, o la profundidad del hueco de conexión de panel de un montante colocado',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Cámbielos en la configuración del muro cortina o del montante en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
     'Move the lines or the arc of an angle dimension': 'Mover las líneas o el arco de una cota angular',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Bórrela y vuelva a crearla con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
@@ -195,6 +199,10 @@
     'Arrowheads on a circle': 'Puntas de flecha en un círculo',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Dibuje un arco con <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, o una polilínea, con las puntas de flecha: un círculo no tiene extremos. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> responde con un error para un círculo con <code>startArrow</code>, <code>endArrow</code> o <code>linkedArrowAttributes</code> que Archicad no conservó, y deja el círculo como estaba.',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
+        'Mover o cambiar la forma de los montantes, paneles o segmentos de un muro cortina uno a uno, renombrar sus clases, cambiar sus indicadores o su objeto de biblioteca, o convertir un segmento en arco',
+    'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Cambie la línea de referencia, los esquemas y las clases del muro cortina (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) o edítelos en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
 
     // Design options
     'Design options': 'Opciones de diseño',

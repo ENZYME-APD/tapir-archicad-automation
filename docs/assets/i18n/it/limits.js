@@ -153,6 +153,10 @@
         'Cambiare la superficie dei telai d’angolo di una facciata continua, o ribaltarne il giunto e l’accessorio predefiniti',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Cambiateli nelle impostazioni della facciata continua in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'Cambiare dove stanno i telai di bordo di una facciata continua o come sono posati i suoi giunti, o la profondità della sede del pannello di un telaio posato',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Cambiateli nelle impostazioni della facciata continua o del telaio in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge.',
     'Move the lines or the arc of an angle dimension': 'Spostare le linee o l’arco di una quota angolare',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Eliminatela e createla di nuovo con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
@@ -194,6 +198,10 @@
     'Arrowheads on a circle': 'Punte di freccia su un cerchio',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Disegnate un arco con <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, o una polilinea, con le punte di freccia: un cerchio non ha estremità. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> risponde con un errore per un cerchio con <code>startArrow</code>, <code>endArrow</code> o <code>linkedArrowAttributes</code> che Archicad non ha mantenuto, e rimette il cerchio com\'era.',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
+        'Spostare o rimodellare uno per uno i telai, i pannelli o i segmenti di una facciata continua, rinominarne le classi, cambiarne i flag o l’oggetto di libreria, o rendere un segmento un arco',
+    'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Cambiate la linea di riferimento, gli schemi e le classi della facciata continua (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) o modificateli in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge.',
 
     // Design options
     'Design options': 'Opzioni di design',

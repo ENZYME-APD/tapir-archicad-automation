@@ -4389,7 +4389,9 @@ static void AddCurtainWallPatternCells (const API_Element& elem, const API_Eleme
 // A default frame of a curtain wall (cornerFrameData and boundaryFrameData, #3671): its settings under the names of the
 // CurtainWallFrameSettings definition, as ModifyCurtainWalls writes them, and what Archicad keeps
 // of the frame besides under those of CurtainWallFrameInfo, read only.
-static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char* settingsKey, const char* infoKey, GS::ObjectState& typeSpecificDetails)
+// The settings of a curtain wall frame, a default frame of the curtain wall or a placed one, under the
+// names of the CurtainWallFrameSettings definition, as ModifyCurtainWalls and ModifyCurtainWallFrames write them.
+static GS::ObjectState CreateCurtainWallFrameSettingsObjectState (const API_CWFrameType& frame)
 {
     GS::ObjectState settings;
     settings.Add ("cutLinePen", (Int32) frame.cutLinePen);
@@ -4411,7 +4413,12 @@ static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char
         frame.objectType == APICWFrObjectType_GDL ? "GDL" :
         frame.objectType == APICWFrObjectType_InvisibleConnectedTurning ? "InvisibleConnectedTurning" : "InvisibleConnectedStill");
     settings.Add ("connectionPriority", (Int32) frame.connPriority);
-    typeSpecificDetails.Add (settingsKey, settings);
+    return settings;
+}
+
+static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char* settingsKey, const char* infoKey, GS::ObjectState& typeSpecificDetails)
+{
+    typeSpecificDetails.Add (settingsKey, CreateCurtainWallFrameSettingsObjectState (frame));
 
     GS::ObjectState info;
     info.Add ("pen", (Int32) frame.pen);
@@ -6254,6 +6261,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // Read only, under the names of the curtain wall's segmentDefaults (#3772).
                 typeSpecificDetails.Add ("pen", static_cast<Int32> (elem.cwSegment.pen));
                 typeSpecificDetails.Add ("category", GS::UniString (elem.cwSegment.category == APICWSeC_Custom ? "Custom" : "System"));
+                if (elem.cwSegment.segmentType == APICWSeT_Line || elem.cwSegment.segmentType == APICWSeT_Arc) {
+                    typeSpecificDetails.Add ("segmentType", GS::UniString (elem.cwSegment.segmentType == APICWSeT_Arc ? "Arc" : "Line"));
+                }
                 typeSpecificDetails.Add ("contourCount", static_cast<Int32> (elem.cwSegment.contourNum));
                 typeSpecificDetails.Add ("patternCellCount", static_cast<Int32> (elem.cwSegment.patternCellNum));
                 AddCurtainWallHomeStoryLevel (elem.cwSegment.owner, stories, typeSpecificDetails);
@@ -6273,6 +6283,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
                 typeSpecificDetails.Add ("centroid", Create3DCoordinateObjectState (elem.cwPanel.centroid));
                 typeSpecificDetails.Add ("isHidden", elem.cwPanel.hidden);
+                typeSpecificDetails.Add ("isDefaultSubElement", elem.cwPanel.defaultSubElem);
                 bool isDegenerate = false;
                 if (ACAPI_CurtainWall_IsCWPanelDegenerate (&elem.header.guid, &isDegenerate) == NoError) {
                     typeSpecificDetails.Add ("isDegenerate", isDegenerate);
@@ -6303,6 +6314,19 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.cwFrame.objectType == APICWFrObjectType_Invisible ? "Invisible" :
                     elem.cwFrame.objectType == APICWFrObjectType_GDL ? "GDL" :
                     elem.cwFrame.objectType == APICWFrObjectType_InvisibleConnectedTurning ? "InvisibleConnectedTurning" : "InvisibleConnectedStill"));
+                typeSpecificDetails.Add ("settings", CreateCurtainWallFrameSettingsObjectState (elem.cwFrame));
+                // The geometry and class fields as ModifyCurtainWallFrames takes them.
+                typeSpecificDetails.Add ("geometry", GS::ObjectState (
+                    "begCoordinate", Create3DCoordinateObjectState (elem.cwFrame.begC),
+                    "endCoordinate", Create3DCoordinateObjectState (elem.cwFrame.endC),
+                    "orientationVector", Create3DCoordinateObjectState (elem.cwFrame.orientation),
+                    "begRel", Create2DCoordinateObjectState (elem.cwFrame.begRel),
+                    "endRel", Create2DCoordinateObjectState (elem.cwFrame.endRel)));
+                typeSpecificDetails.Add ("classFields", GS::ObjectState (
+                    "className", GS::UniString (elem.cwFrame.className),
+                    "deleteFlag", elem.cwFrame.deleteFlag,
+                    "isDefaultSubElement", elem.cwFrame.defaultSubElem,
+                    "libraryPart", GS::ObjectState ("hasLibraryPart", elem.cwFrame.hasSymbol, "libraryPartGuid", APIGuidToString (elem.cwFrame.symbolID), "libraryPartIndex", (Int32) elem.cwFrame.libInd)));
                 AddCurtainWallHomeStoryLevel (elem.cwFrame.owner, stories, typeSpecificDetails);
             } break;
 

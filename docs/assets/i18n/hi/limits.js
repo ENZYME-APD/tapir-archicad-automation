@@ -151,6 +151,10 @@
         'किसी curtain wall के corner frames का surface बदलना, या उसके default junction और accessory को flip करना',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'इन्हें Archicad में curtain wall की settings में बदलें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'किसी curtain wall के boundary frames की जगह या उसके junctions की placement बदलना, या किसी placed frame के panel connection hole की depth बदलना',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'इन्हें Archicad में curtain wall या frame की settings में बदलें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',
@@ -192,6 +196,10 @@
     'Arrowheads on a circle': 'वृत्त पर तीर के सिरे',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'तीर के सिरों के साथ <a href="../archicad-addon/#CreateArcs">CreateArcs</a> से एक चाप, या एक पॉलीलाइन बनाएँ: वृत्त के कोई सिरे नहीं होते। <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> उस वृत्त के लिए त्रुटि देता है जिसके <code>startArrow</code>, <code>endArrow</code> या <code>linkedArrowAttributes</code> Archicad ने नहीं रखे, और वृत्त को पहले जैसा कर देता है।',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
+        'किसी curtain wall के frames, panels या segments को एक-एक करके हिलाना या उनका आकार बदलना, उनकी classes का नाम बदलना, उनके flags या library part बदलना, या किसी segment को arc बनाना',
+    'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'curtain wall की reference line, patterns और classes बदलें (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) या उन्हें Archicad में edit करें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
 
     // Design options
     'Design options': 'Design options',

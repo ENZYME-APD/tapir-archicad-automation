@@ -155,6 +155,10 @@
         'Die Oberfläche der Eckrahmen einer Vorhangfassade ändern oder ihr Standard-Verbindungselement und -Zubehör spiegeln',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Ändern Sie sie in den Einstellungen der Vorhangfassade in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'Die Lage der Randrahmen einer Vorhangfassade oder die Platzierung ihrer Verbindungselemente ändern, oder die Tiefe der Paneelaufnahme eines platzierten Rahmens',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Ändern Sie sie in den Einstellungen der Vorhangfassade oder des Rahmens in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',
@@ -196,6 +200,10 @@
     'Arrowheads on a circle': 'Pfeilspitzen an einem Kreis',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Zeichnen Sie einen Bogen mit <a href="../archicad-addon/#CreateArcs">CreateArcs</a> oder eine Polylinie mit den Pfeilspitzen: Ein Kreis hat keine Enden. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> antwortet mit einem Fehler für einen Kreis, dessen <code>startArrow</code>, <code>endArrow</code> oder <code>linkedArrowAttributes</code> Archicad nicht übernommen hat, und setzt den Kreis zurück.',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
+        'Rahmen, Paneele oder Segmente einer Vorhangfassade einzeln verschieben oder umformen, ihre Klassen umbenennen, ihre Kennzeichen oder ihr Bibliothekselement ändern oder ein Segment zum Bogen machen',
+    'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Ändern Sie Referenzlinie, Schemata und Klassen der Vorhangfassade (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) oder bearbeiten Sie sie in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
 
     // Design options
     'Design options': 'Varianten',
