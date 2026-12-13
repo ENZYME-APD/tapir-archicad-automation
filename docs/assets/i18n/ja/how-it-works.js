@@ -5,8 +5,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / How Tapir works':
         '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / Tapir の仕組み',
     'How Tapir <em>works.</em>': 'Tapir の<em>仕組み。</em>',
-    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, and where each one lives in the code.':
-        'AI アシスタントも Python スクリプトも Grasshopper も、ポート 19723 の Archicad に同じ JSON メッセージを送ります。そこで Tapir アドオンが 800 以上のコマンドに応答します。このページでは、各部分がどうつながり、コードのどこにあるかを示します。',
+    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, where each one lives in the code, how to build your own and what happens to your pull request.':
+        'AI アシスタントも Python スクリプトも Grasshopper も、ポート 19723 の Archicad に同じ JSON メッセージを送ります。そこで Tapir アドオンが 800 以上のコマンドに応答します。このページでは、各部分がどうつながり、コードのどこにあるか、自分でビルドする方法、そしてあなたのプルリクエストがどうなるかを示します。',
     'How the pieces of Tapir fit together: the add-on inside Archicad, the MCP server, the Python client multiconn_archicad and the Grasshopper plugin all use one JSON port. With a map of the repository, for developers.':
         'Tapir の各部分の関係：Archicad 内のアドオン、MCP サーバー、Python クライアント multiconn_archicad、Grasshopper プラグインは、どれも 1 つの JSON ポートを使います。開発者向けのリポジトリの地図付き。',
 
@@ -246,6 +246,31 @@
     'The builds, the tests, the bots and the Monday release.': 'ビルド、テスト、ボット、月曜日のリリース。',
     'Pieces of Tapir': 'Tapir の構成要素',
 
+    // Build it
+    'Build it': 'ビルドする',
+    'Your own build, <em>in Archicad.</em>': '自分のビルドを<em>Archicad で。</em>',
+    'You need CMake 3.17 or newer, Python 3, and Visual Studio 2026 on Windows or Xcode on a Mac. The build downloads Graphisoft\'s DevKits itself; they are not in the repository.':
+        'CMake 3.17 以降、Python 3、そして Windows では Visual Studio 2026、Mac では Xcode が必要です。Graphisoft の DevKit はビルドが自動でダウンロードします。リポジトリには含まれていません。',
+    'Get the code': 'コードを入手する',
+    'Clone the repository, or your fork of it if you will open a pull request.':
+        'リポジトリをクローンします。プルリクエストを作る場合は、自分のフォークをクローンします。',
+    'Run once in a terminal': 'ターミナルで一度だけ実行',
+    'Build the add-on': 'アドオンをビルドする',
+    'On Windows, <span class="mono">build_all_win.bat</span> builds every Archicad version in <span class="mono">devkits.json</span>, which takes a while the first time.':
+        'Windows では、<span class="mono">build_all_win.bat</span> が <span class="mono">devkits.json</span> にあるすべての Archicad バージョンをビルドします。初回は時間がかかります。',
+    'Run in the repository folder': 'リポジトリのフォルダーで実行',
+    'On a Mac, build one version. The first line prints the DevKit address of each Archicad version: put the one of Archicad 30 in the second line.':
+        'Mac では、1 つのバージョンをビルドします。1 行目は各 Archicad バージョンの DevKit のアドレスを表示します。Archicad 30 のものを 2 行目に入れてください。',
+    'Load it in Archicad': 'Archicad に読み込む',
+    'In Archicad, open <em>Options &gt; Add-On Manager</em>, choose <em>Edit List of Available Add-Ons</em>, then <em>Add</em>, and pick the file the build wrote: for Archicad 30, <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> on Windows or <span class="mono">TapirAddOn_AC30_Mac.bundle</span> in the same folder on a Mac. If the installer put Tapir in that Archicad too, turn that one off, so only yours loads.':
+        'Archicad で <em>Options &gt; Add-On Manager</em> を開き、<em>Edit List of Available Add-Ons</em> を選んでから <em>Add</em> をクリックし、ビルドが書き出したファイルを選びます。Archicad 30 の場合、Windows では <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span>、Mac では同じフォルダーの <span class="mono">TapirAddOn_AC30_Mac.bundle</span> です。インストーラーがその Archicad にも Tapir を入れている場合は、そちらをオフにして、自分のものだけが読み込まれるようにします。',
+    'Check that it is yours': '自分のビルドか確かめる',
+    'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
+        'プロジェクトを開いた状態で、<code>GetAddOnVersion</code> の例を実行します。あなたのビルドは <span class="mono">main</span> のバージョン、つまり最新リリースより 1 パッチ先のバージョンを返すので、インストール済みの Tapir と見分けられます。',
+    'Change it, and build again': '変更して、もう一度ビルドする',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
+        'Archicad は起動時にアドオンを読み込むので、もう一度ビルドする前に Archicad を終了し、それから起動して変更を試します。例のような短いスクリプトを使うか、<a href="../test/">テストランナー</a>でその変更のチェックを実行します。',
+
     // Add a command
     'Add a command': 'コマンドを追加する',
     'A new command, <em>in short.</em>': '新しいコマンドを<em>手短に。</em>',
@@ -265,6 +290,56 @@
         '<b aria-hidden="true">6</b><strong>プルリクエストを作る</strong><span>Archicad の全バージョン向けにビルドされ、レビューされ、Archicad でテストされてから、月曜日にリリースされます。</span>',
     'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
         'アドオンのビルド方法、チェックのルール、いちばん役立つことは<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">コントリビューションガイド</a>にあります。ご自分の Archicad でプルリクエストをテストする方法は<a href="../test/">テストに協力</a>にあります。',
+
+    // Before you open it
+    'Before you open it': 'プルリクエストを作る前に',
+    'What every pull request <em>needs.</em>': 'すべてのプルリクエストに<em>必要なもの。</em>',
+    'The build checks and the review look for these, so they are the quickest way to a merge.':
+        'ビルドチェックとレビューはこれらを確認するので、これらを守るのがマージへのいちばんの近道です。',
+    'A check of its own': '専用のチェック',
+    'A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change. <a href="#find-checks">See one</a>.':
+        '<span class="mono">Test/checks/</span> のファイルで、自分で要素を作り、結果を読み戻します。こうして、あなたの変更がなければ失敗するようにします。<a href="#find-checks">例を見る</a>。',
+    'Checks only get stricter': 'チェックは厳しくするだけ',
+    'No removed row, wider tolerance or answer that accepts either outcome to make a check pass: the guardrails job fails it.':
+        'チェックを合格させるために、行を削除したり、許容差を広げたり、どちらの結果でも受け入れる答えにしたりしてはいけません。guardrails ジョブがそれを不合格にします。',
+    'Shared shapes, once': '共通の形は一度だけ',
+    'A shape two commands use is a definition in <span class="mono">CommonSchemaDefinitions.json</span>, which they refer to with <code>$ref</code>.':
+        '2 つのコマンドが使う形は <span class="mono">CommonSchemaDefinitions.json</span> の定義にし、各コマンドは <code>$ref</code> でそれを参照します。',
+    'No success for nothing': '何も起きなければ成功にしない',
+    'When Archicad refuses or ignores a change, the command reads back and returns an error that says so.':
+        'Archicad が変更を拒否または無視したときは、コマンドが読み戻して、そう伝えるエラーを返します。',
+    'Every Archicad version': 'すべての Archicad バージョン',
+    'Code that needs a newer API goes inside <code>#if ServerMainVers_…</code>, so the older versions still build.':
+        '新しい API が必要なコードは <code>#if ServerMainVers_…</code> の中に置き、古いバージョンもビルドできるようにします。',
+    'The version main carries': 'main のバージョン',
+    'Register a new command with the version in <span class="mono">tools/package_info.json</span>; the release corrects it when it needs to.':
+        '新しいコマンドは <span class="mono">tools/package_info.json</span> のバージョンで登録します。必要なときはリリースが修正します。',
+    'A line for the notes': 'リリースノート用の 1 行',
+    'End the commit with <span class="mono">Release-note:</span> or <span class="mono">Release-fix:</span> and one plain sentence for an architect.':
+        'コミットの最後に <span class="mono">Release-note:</span> または <span class="mono">Release-fix:</span> と、建築家向けのわかりやすい 1 文を付けます。',
+    'No generated files': '生成ファイルは含めない',
+    'The command reference and the copies for AI assistants are written by the Monday release: leave them out.':
+        'コマンドリファレンスと AI アシスタント向けのコピーは、月曜日のリリースが書き出します。含めないでください。',
+
+    // Your pull request
+    'Your pull request': 'あなたのプルリクエスト',
+    'From pull request to <em>release.</em>': 'プルリクエストから<em>リリースまで。</em>',
+    'Most of it runs by itself, and a person decides what a machine cannot.':
+        'ほとんどは自動で進み、機械に決められないことは人が決めます。',
+    '<b aria-hidden="true">1</b><strong>It is built</strong><span>For every Archicad version on Windows, and the oldest and newest on a Mac. A change only to docs, tests or examples skips the builds.</span>':
+        '<b aria-hidden="true">1</b><strong>ビルドされる</strong><span>Windows ではすべての Archicad バージョン、Mac では最も古いものと最も新しいものがビルドされます。ドキュメント、テスト、例だけの変更はビルドを省きます。</span>',
+    '<b aria-hidden="true">2</b><strong>It is checked</strong><span>The examples, every check against the schemas of the commands it calls, the website\'s lists and the guardrails, all without Archicad.</span>':
+        '<b aria-hidden="true">2</b><strong>チェックされる</strong><span>例、呼び出すコマンドのスキーマに対する各チェック、ウェブサイトの一覧、guardrails を、すべて Archicad なしで確認します。</span>',
+    '<b aria-hidden="true">3</b><strong>Claude reviews it</strong><span>The review bot reads it against the repository\'s rules and sets the <span class="mono">claude-review</span> status. Answer a finding in a comment and it looks again.</span>':
+        '<b aria-hidden="true">3</b><strong>Claude がレビューする</strong><span>レビューボットがリポジトリのルールに照らして読み、<span class="mono">claude-review</span> ステータスを設定します。指摘にコメントで答えると、もう一度確認します。</span>',
+    '<b aria-hidden="true">4</b><strong>Testers run it in Archicad</strong><span>With the <span class="mono">needs-test</span> label, which a maintainer sets, testers\' runners install its build and run its checks and the existing checks it reaches.</span>':
+        '<b aria-hidden="true">4</b><strong>テスターが Archicad で実行する</strong><span>メンテナーが <span class="mono">needs-test</span> ラベルを付けると、テスターのランナーがそのビルドをインストールし、そのチェックと、変更が及ぶ既存のチェックを実行します。</span>',
+    '<b aria-hidden="true">5</b><strong>It is merged</strong><span>Green builds, a passing review and a trusted tester\'s pass in the international Archicad: then auto-merge or a maintainer merges it.</span>':
+        '<b aria-hidden="true">5</b><strong>マージされる</strong><span>ビルドが成功し、レビューに合格し、信頼できるテスターが国際版（INT）の Archicad で合格を出したら、自動マージかメンテナーがマージします。</span>',
+    '<b aria-hidden="true">6</b><strong>It ships on Monday</strong><span>The weekly release puts your <span class="mono">Release-note:</span> line in its notes and thanks everyone whose pull request it carries.</span>':
+        '<b aria-hidden="true">6</b><strong>月曜日にリリースされる</strong><span>毎週月曜日のリリースは、あなたの <span class="mono">Release-note:</span> の行をリリースノートに載せ、取り込んだプルリクエストの作者全員に感謝します。</span>',
+    'The bots\' comments are part of the process, not a verdict on you, and a person reads every pull request too. Ask in the pull request itself, or on <a href="https://discord.gg/NAnSennmpY">Discord</a>.':
+        'ボットのコメントはプロセスの一部であって、あなたへの評価ではありません。すべてのプルリクエストは人も読みます。質問はプルリクエストの中か、<a href="https://discord.gg/NAnSennmpY">Discord</a> でどうぞ。',
 
     // Words to know
     'Words to know': '知っておきたい言葉',
