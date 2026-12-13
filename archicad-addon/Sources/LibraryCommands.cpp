@@ -5878,8 +5878,14 @@ GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::O
 
     bool exists = false;
     if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
-        // Name the location Archicad answered, so a lookup that misses tells where Archicad looked.
-        return CreateErrorResponse (APIERR_GENERAL, "The embedded library has no valid library part named '" + name + "': Archicad answered '" + location.ToDisplayText () + "', where there is no file.");
+        // Name the location Archicad answered, file name first (a test report shows only the start of a message),
+        // so a lookup that misses tells where Archicad looked.
+        GS::UniString fileName;
+        IO::Name lastLocalName;
+        if (location.GetLastLocalName (&lastLocalName) == NoError) {
+            fileName = lastLocalName.ToString ();
+        }
+        return CreateErrorResponse (APIERR_GENERAL, "Archicad answered the file '" + fileName + "', which does not exist: the embedded library has no valid library part named '" + name + "' (" + location.ToDisplayText () + ").");
     }
 
     GS::ObjectState response;

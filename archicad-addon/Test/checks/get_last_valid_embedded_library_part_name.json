@@ -1,9 +1,31 @@
 {
-  "title": "GetLastValidEmbeddedLibraryPartName: a part saved in this session at the root of the embedded library, one saved in a folder of it, and an empty name (#4072)",
+  "title": "GetLastValidEmbeddedLibraryPartName: a subtype part and a plain part saved in this session at the root of the embedded library, one saved in a folder of it, again after a library check, and an empty name (#4072)",
   "minTapir": "2.2.1",
   "minArchicad": "27",
   "requiresEmpty": [],
   "steps": [
+    {
+      "id": "subtype part at the root of the embedded library",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckLastValid Subtype",
+            "isSubtype": true,
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "path": "TapirCheckLastValid Subtype.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script3D": "BLOCK A, B, 1"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].error", "exists": false, "name": "subtype part created" }
+      ]
+    },
     {
       "id": "part at the root of the embedded library",
       "command": "CreateLibraryParts",
@@ -47,6 +69,19 @@
       ]
     },
     {
+      "id": "[subtype at the root] last valid embedded part of its name",
+      "command": "GetLastValidEmbeddedLibraryPartName",
+      "creates": false,
+      "params": {
+        "name": "TapirCheckLastValid Subtype"
+      },
+      "expect": [
+        { "path": "error", "exists": false, "name": "subtype part found (the error message starts with the file Archicad answered)" },
+        { "path": "name", "eq": "TapirCheckLastValid Subtype", "name": "the name looked up" },
+        { "path": "path", "contains": "TapirCheckLastValid Subtype", "name": "the path of the subtype part's file" }
+      ]
+    },
+    {
       "id": "[at the root] last valid embedded part of its name",
       "command": "GetLastValidEmbeddedLibraryPartName",
       "creates": false,
@@ -54,7 +89,7 @@
         "name": "TapirCheckLastValid Root"
       },
       "expect": [
-        { "path": "error", "exists": false, "name": "root part found (the error message names the path Archicad answered)" },
+        { "path": "error", "exists": false, "name": "root part found (the error message starts with the file Archicad answered)" },
         { "path": "name", "eq": "TapirCheckLastValid Root", "name": "the name looked up" },
         { "path": "path", "contains": "TapirCheckLastValid Root", "name": "the path of the root part's file" }
       ]
@@ -67,9 +102,30 @@
         "name": "TapirCheckLastValid Folder Part"
       },
       "expect": [
-        { "path": "error", "exists": false, "name": "folder part found (the error message names the path Archicad answered)" },
+        { "path": "error", "exists": false, "name": "folder part found (the error message starts with the file Archicad answered)" },
         { "path": "name", "eq": "TapirCheckLastValid Folder Part", "name": "the name looked up" },
         { "path": "path", "contains": "TapirCheckLastValid Folder Part", "name": "the path of the folder part's file" }
+      ]
+    },
+    {
+      "id": "library check",
+      "command": "CheckLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "[at the root, after a library check] last valid embedded part of its name",
+      "command": "GetLastValidEmbeddedLibraryPartName",
+      "creates": false,
+      "params": {
+        "name": "TapirCheckLastValid Root"
+      },
+      "expect": [
+        { "path": "error", "exists": false, "name": "root part found after the library check" },
+        { "path": "path", "contains": "TapirCheckLastValid Root", "name": "the path of the root part's file after the library check" }
       ]
     },
     {
@@ -90,6 +146,7 @@
       "command": "DeleteEmbeddedLibraryItems",
       "params": {
         "embeddedLibraryItems": [
+          { "path": "TapirCheckLastValid Subtype.gsm" },
           { "path": "TapirCheckLastValid Root.gsm" },
           { "path": "TapirCheckLastValid" }
         ]
