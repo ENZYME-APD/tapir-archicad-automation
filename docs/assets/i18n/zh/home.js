@@ -178,24 +178,23 @@
 
     // More
     'More': '更多',
-    'Where to go <em>next.</em>': '<em>下一步</em>去哪里。',
-    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
-        '你的第一个脚本、参考文档、分享你自己的脚本，以及<a href="about/">打造 Tapir 的人们</a>。',
+    'Try it on <em>your project.</em>': '在<em>你的项目</em>上试试。',
+    'Ask an AI, run a script or follow a tutorial. Also here: <a href="docs/">the reference</a>, <a href="scripts/share/">sharing your own scripts</a> and <a href="about/">the people who build Tapir</a>.':
+        '问 AI、运行脚本或跟着教程做。这里还有：<a href="docs/">参考文档</a>、<a href="scripts/share/">分享你自己的脚本</a>，以及<a href="about/">打造 Tapir 的人</a>。',
+    'Ask an AI to do it': '让 AI 来做',
+    'Ask in plain words; the AI reads and changes your project through the free Tapir MCP server and asks you before each step. No Collaborate or Max plan needed.':
+        '用平常的话提问；AI 通过免费的 Tapir MCP 服务器读取并修改你的项目，每一步之前都会先问你。无需 Collaborate 或 Max 订阅。',
+    'Run a ready-made script': '运行现成的脚本',
+    'Free scripts shared by architects, each checked to work in any office. Install them from the Script Manager in the Tapir palette.':
+        '建筑师分享的免费脚本，每个都经过检查，可在任何事务所使用。在 Tapir 面板的 Script Manager 中安装。',
+    'Automate a real task': '自动化一项实际任务',
+    'Step by step: export properties to Excel, number doors and windows by zone, rename views, connect Grasshopper.':
+        '一步一步：把属性导出到 Excel、按区域为门窗编号、重命名视图、连接 Grasshopper。',
+    'See the tutorials': '查看教程',
+    'Install Tapir': '安装 Tapir',
+    'The installer finds your Archicad versions and adds the Tapir palette. Your first script runs in ten minutes, with no programming.':
+        '安装程序会找到你的 Archicad 版本并添加 Tapir 面板。十分钟内运行你的第一个脚本，无需编程。',
     'New here?': '新来的？',
-    'Your first script in ten minutes': '十分钟完成第一个脚本',
-    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
-        '安装 Tapir，在 Archicad 中打开 Tapir 面板，运行一个自带的脚本。无需编程。',
-    'The reference': '参考文档',
-    'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
-        '每条命令的 schema 和示例、Grasshopper 指南，以及 Tapir 对 Archicad API 的覆盖情况。',
-    'Open the docs': '打开文档',
-    'Send yours in': '提交你的脚本',
-    'Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.':
-        '在 Discord 上发布脚本或提交 pull request。它会经过检查、调整为适用于任何事务所，并以你的名字列出。无需 GitHub 账号。',
-    'How sharing works': '分享流程',
-    'Ask, report, test': '提问、报告、测试',
-    'Discord, the video series, and how a bug report becomes a fix.': 'Discord、视频系列，以及错误报告如何变成修复。',
-    'Join in': '加入我们',
 
     // Before and after of the six jobs
     'Before': '之前',

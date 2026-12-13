@@ -178,24 +178,23 @@
 
     // More
     'More': 'Plus',
-    'Where to go <em>next.</em>': 'Et <em>ensuite.</em>',
-    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
-        'Votre premier script, la référence, le partage de vos propres scripts et <a href="about/">les personnes qui construisent Tapir</a>.',
+    'Try it on <em>your project.</em>': 'Essayez-le sur <em>votre projet.</em>',
+    'Ask an AI, run a script or follow a tutorial. Also here: <a href="docs/">the reference</a>, <a href="scripts/share/">sharing your own scripts</a> and <a href="about/">the people who build Tapir</a>.':
+        'Demandez à une IA, lancez un script ou suivez un tutoriel. Aussi ici : <a href="docs/">la référence</a>, <a href="scripts/share/">partager vos propres scripts</a> et <a href="about/">les personnes qui font Tapir</a>.',
+    'Ask an AI to do it': 'Demander à une IA',
+    'Ask in plain words; the AI reads and changes your project through the free Tapir MCP server and asks you before each step. No Collaborate or Max plan needed.':
+        'Demandez en mots simples ; l’IA lit et modifie votre projet grâce au serveur MCP Tapir gratuit et vous demande avant chaque étape. Aucun abonnement Collaborate ou Max requis.',
+    'Run a ready-made script': 'Lancer un script tout prêt',
+    'Free scripts shared by architects, each checked to work in any office. Install them from the Script Manager in the Tapir palette.':
+        'Des scripts gratuits partagés par des architectes, chacun vérifié pour fonctionner dans toute agence. Installez-les depuis le Script Manager de la palette Tapir.',
+    'Automate a real task': 'Automatiser une vraie tâche',
+    'Step by step: export properties to Excel, number doors and windows by zone, rename views, connect Grasshopper.':
+        'Pas à pas : exporter des propriétés vers Excel, numéroter portes et fenêtres par zone, renommer des vues, connecter Grasshopper.',
+    'See the tutorials': 'Voir les tutoriels',
+    'Install Tapir': 'Installer Tapir',
+    'The installer finds your Archicad versions and adds the Tapir palette. Your first script runs in ten minutes, with no programming.':
+        'L’installateur trouve vos versions d’Archicad et ajoute la palette Tapir. Votre premier script tourne en dix minutes, sans programmation.',
     'New here?': 'Nouveau ici ?',
-    'Your first script in ten minutes': 'Votre premier script en dix minutes',
-    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
-        'Installez Tapir, ouvrez la palette Tapir dans Archicad et lancez un script fourni avec. Sans programmation.',
-    'The reference': 'La référence',
-    'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
-        'Chaque commande avec son schéma et un exemple, le guide Grasshopper et ce que Tapir couvre de l\'API Archicad.',
-    'Open the docs': 'Ouvrir la doc',
-    'Send yours in': 'Envoyez le vôtre',
-    'Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.':
-        'Publiez un script sur Discord ou en pull request. Il est vérifié, adapté à toute agence et listé avec votre nom. Aucun compte GitHub nécessaire.',
-    'How sharing works': 'Comment fonctionne le partage',
-    'Ask, report, test': 'Demander, signaler, tester',
-    'Discord, the video series, and how a bug report becomes a fix.': 'Discord, la série de vidéos et comment un rapport de bug devient une correction.',
-    'Join in': 'Participer',
 
     // Before and after of the six jobs
     'Before': 'Avant',
