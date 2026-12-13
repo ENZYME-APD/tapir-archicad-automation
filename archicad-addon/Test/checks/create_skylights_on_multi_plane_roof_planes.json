@@ -1,0 +1,149 @@
+{
+  "title": "CreateSkylights puts each skylight of a multi-plane roof on the plane under its anchor (#4066)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "hip roof, four planes",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0,
+            "polygonCoordinates": [
+              { "x": 1030, "y": 1000 },
+              { "x": 1040, "y": 1000 },
+              { "x": 1040, "y": 1010 },
+              { "x": 1030, "y": 1010 }
+            ],
+            "levels": [
+              {
+                "levelHeight": 0.0,
+                "levelAngle": 0.6
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "roof": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "roof created" }
+      ]
+    },
+    {
+      "id": "case 1: one skylight on the south plane, alone",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1035, "y": 1002 } }
+        ]
+      },
+      "save": { "south": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "south skylight created" }
+      ]
+    },
+    {
+      "id": "case 2: one skylight on the north plane, alone",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1035, "y": 1008 } }
+        ]
+      },
+      "save": { "north": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "north skylight created" }
+      ]
+    },
+    {
+      "id": "case 3: one skylight on the east plane, alone",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1038, "y": 1005 } }
+        ]
+      },
+      "save": { "east": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "east skylight created" }
+      ]
+    },
+    {
+      "id": "cases 1-3: each skylight lies in the plane under its anchor",
+      "command": "GetOpeningTransformations",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${south}" } },
+          { "elementId": { "guid": "${north}" } },
+          { "elementId": { "guid": "${east}" } }
+        ]
+      },
+      "save": {
+        "sx": "openingTransformations[0].zAxis.x",
+        "sy": "openingTransformations[0].zAxis.y",
+        "nx": "openingTransformations[1].zAxis.x",
+        "ny": "openingTransformations[1].zAxis.y",
+        "ex": "openingTransformations[2].zAxis.x",
+        "ey": "openingTransformations[2].zAxis.y"
+      },
+      "expect": [
+        { "expr": "${sx}*${sx}", "lt": 0.0025, "name": "south skylight: its normal does not lean east or west" },
+        { "expr": "${sy}*${sy}", "gt": 0.01, "name": "south skylight: its normal leans north or south" },
+        { "expr": "${nx}*${nx}", "lt": 0.0025, "name": "north skylight: its normal does not lean east or west" },
+        { "expr": "${ny}*${ny}", "gt": 0.01, "name": "north skylight: its normal leans north or south" },
+        { "expr": "${sy}*${ny}", "lt": -0.01, "name": "south and north skylights lean to opposite sides" },
+        { "expr": "${ey}*${ey}", "lt": 0.0025, "name": "east skylight: its normal does not lean north or south" },
+        { "expr": "${ex}*${ex}", "gt": 0.01, "name": "east skylight: its normal leans east or west" }
+      ]
+    },
+    {
+      "id": "case 4 (reported): two skylights in one call, on the south and the north plane",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1034, "y": 1001.5 } },
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1034, "y": 1008.5 }, "anchorPoint": "TopCenter" }
+        ]
+      },
+      "save": {
+        "south2": "elements[0].elementId.guid",
+        "north2": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "south skylight created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "north skylight created" }
+      ]
+    },
+    {
+      "id": "case 4: the two skylights lie in opposite planes",
+      "command": "GetOpeningTransformations",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${south2}" } },
+          { "elementId": { "guid": "${north2}" } }
+        ]
+      },
+      "save": {
+        "s2x": "openingTransformations[0].zAxis.x",
+        "s2y": "openingTransformations[0].zAxis.y",
+        "s2z": "openingTransformations[0].zAxis.z",
+        "n2x": "openingTransformations[1].zAxis.x",
+        "n2y": "openingTransformations[1].zAxis.y",
+        "n2z": "openingTransformations[1].zAxis.z"
+      },
+      "expect": [
+        {
+          "expr": "(${s2x}-${n2x})*(${s2x}-${n2x}) + (${s2y}-${n2y})*(${s2y}-${n2y}) + (${s2z}-${n2z})*(${s2z}-${n2z})",
+          "gt": 0.1,
+          "name": "the two skylights have different surface normals"
+        },
+        { "expr": "${s2y}*${n2y}", "lt": -0.01, "name": "they lean to opposite sides" }
+      ]
+    }
+  ]
+}
