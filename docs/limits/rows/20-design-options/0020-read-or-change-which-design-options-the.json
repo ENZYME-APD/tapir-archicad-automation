@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Read or change which design options the current window shows, as the eye icons of the Design Options palette do",
+    "de": "Auslesen oder ändern, welche Varianten das aktuelle Fenster zeigt, wie es die Augen-Symbole der Varianten-Palette tun",
+    "es": "Leer o cambiar qué opciones de diseño muestra la ventana actual, como hacen los iconos de ojo de la paleta Design Options",
+    "fr": "Lire ou changer les options de conception que la fenêtre active affiche, comme le font les icônes en forme d’œil de la palette Design Options",
+    "hi": "पढ़ना या बदलना कि current window कौन-से design options दिखाती है, जैसे Design Options palette के eye icons करते हैं",
+    "it": "Leggere o cambiare quali opzioni di design mostra la finestra attuale, come fanno le icone a forma di occhio della palette Design Options",
+    "ja": "Design Options パレットの目のアイコンのように、現在のウィンドウに表示するデザインオプションを読み取る、または変更する",
+    "zh": "读取或更改当前窗口显示哪些设计选项，就像 Design Options 面板中的眼睛图标那样"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Work with saved views: read and set the combination a View Map view shows with <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> and <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a>, and the options of a combination with <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a>.",
+    "de": "Arbeiten Sie mit gespeicherten Ausschnitten: Lesen und setzen Sie die Kombination, die ein Ausschnitt der Ausschnittmappe zeigt, mit <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> und <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a>, und die Varianten einer Kombination mit <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a>.",
+    "es": "Trabaje con vistas guardadas: lea y fije la combinación que muestra una vista del View Map con <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> y <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a>, y las opciones de una combinación con <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a>.",
+    "fr": "Travaillez avec des vues enregistrées : lisez et définissez la combinaison qu’affiche une vue de la View Map avec <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> et <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a>, et les options d’une combinaison avec <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a>.",
+    "hi": "Saved views के साथ काम करें: View Map view जो combination दिखाता है, उसे <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> और <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a> से पढ़ें और सेट करें, और किसी combination के options <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a> से।",
+    "it": "Lavorate con le viste salvate: leggete e impostate la combinazione che mostra una vista della View Map con <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> e <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a>, e le opzioni di una combinazione con <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a>.",
+    "ja": "保存したビューを使ってください。View Map のビューが表示する組み合わせは <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> と <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a> で読み取り・設定でき、組み合わせのオプションは <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a> で設定できます。",
+    "zh": "请使用保存的视图：用 <a href=\"../archicad-addon/#GetDesignOptionCombinationOfViews\">GetDesignOptionCombinationOfViews</a> 和 <a href=\"../archicad-addon/#SetDesignOptionCombinationOfViews\">SetDesignOptionCombinationOfViews</a> 读取和设置 View Map 视图显示的组合，用 <a href=\"../archicad-addon/#SetActiveDesignOptionsInCombinations\">SetActiveDesignOptionsInCombinations</a> 设置组合中的选项。"
+  },
+  "evidence": "<code>DesignOptionManager::GetDesignOptionCombinationSettingsOf</code> takes a <code>View</code>, which only <code>FindViewByGuid</code> (<code>ArchicadAPI/ACAPI/View.hpp</code>) returns, for a View Map item; <code>DesignOptionCombinationViewSettings</code> can only <code>SetMainModelOnly</code> and <code>SetStandardCombination</code>. No function reads or sets the options of the current window (AC27&ndash;AC30).",
+  "issues": [
+    2693
+  ]
+}

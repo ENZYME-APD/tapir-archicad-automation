@@ -2,8 +2,9 @@ name: Archicad Add-On Build Check
 
 # Pull requests that only change files in the skip list of
 # .github/actions/build-gate - docs/**, archicad-addon/Test/**,
-# archicad-addon/Examples/**, archicad-addon/Workflows/**, builtin-scripts/**,
-# marketplace/**, branding/**, **/*.md - build nothing: the `changes` job
+# archicad-addon/Examples/**, archicad-addon/Workflows/**, marketplace/**,
+# branding/**, **/*.md but not builtin-scripts/** (packed into the add-on)
+# - build nothing: the `changes` job
 # finds that out and build_win and build_mac are skipped by their `if:`, so
 # their checks still appear, as skipped, which the bot PR steward, auto-merge
 # and GitHub's required checks all count as passing. build_win still runs
@@ -61,6 +62,16 @@ jobs:
     # the docs show it in the command's Example popdown.
     - name: Check the examples
       run: python3 tools/check_examples.py
+    # archicad-addon/Test/checks/*.json are the tests, and they only run in real
+    # Archicad, on a tester's machine: a step that sends a parameter its command
+    # does not take, or reads a response field the command does not return, is
+    # found later, by whoever runs the check, not by the pull request that wrote
+    # it. This reads the schemas generated just above and reports those
+    # disagreements in under a second. --strict: the schemas were just
+    # regenerated from the sources, so a name they do not have is a
+    # disagreement too, not the published reference lagging behind.
+    - name: Check the test steps against the command schemas
+      run: python3 tools/check_contracts.py --strict
     # Every marketplace/<slug>/ folder against marketplace/README.md; the
     # Scripts page only lists folders that pass (tools/generate_catalogue.py).
     - name: Check the marketplace scripts
@@ -69,7 +80,8 @@ jobs:
         python3 tools/generate_catalogue.py --self-test
     # The website's hand-written pages against the code: the Grasshopper guide's table of tool
     # components, and every link to a command or a component. A pull request that adds, removes or
-    # changes one updates the page in the same change, instead of the site falling behind.
+    # changes one updates the page in the same change, instead of the site falling behind. It also
+    # fails when a page is linked from no other page's text, only the header or footer (Pager).
     - name: Check the website's hand-written lists
       run: python3 tools/check_site_lists.py
     # The tooling's own tests, standard library only: the version rewrite rules the release runs
@@ -205,6 +217,113 @@ jobs:
             sys.exit (1)
         PY
 
+  # The checks a pull request's change can break, for the community test runner: besides its own
+  # checks it runs those of the commands the change reaches (tools/related_checks.py), not every
+  # check, which runs on main's daily test baseline and on new Archicad versions. The runner reads
+  # the artifact "Tapir related checks" (related-checks.json) of this run; without it, as before
+  # the list, the pull request's own checks, or every check when it is labelled needs-test and has
+  # none. The script is main's copy (with
+  # move_functions.py), so a pull request cannot narrow its own tests by changing it; it falls
+  # back to the branch's copy only while main has none. Never fails the run.
+  related_checks:
+    needs: changes
+    if: github.event_name != 'push' && github.event_name != 'schedule' && needs.changes.outputs.win-build != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout the head
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Find the checks
+      run: |
+        git fetch -q origin main
+        base=$(git merge-base origin/main HEAD)
+        tools="$RUNNER_TEMP/related-tools"
+        mkdir -p "$tools"
+        for f in related_checks.py move_functions.py; do
+          git show "origin/main:tools/$f" > "$tools/$f" 2>/dev/null || cp "tools/$f" "$tools/$f"
+        done
+        python3 -I "$tools/related_checks.py" "$base" --out related-checks.json
+        python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+        import json
+        r = json.load (open ('related-checks.json'))
+        print ('### Checks the community test runner runs\n')
+        if r['every']:
+            print (f"Every check: {r['why']}.")
+        else:
+            print (f"{len (r['checks'])} check file(s): {len (r['own'])} of its own, the rest of the commands it reaches"
+                   + (f" ({', '.join (r['commands'][:30])})" if r['commands'] else '') + '.\n')
+            print ('\n'.join (f'- `{c}`' for c in r['checks'][:200]))
+        PY
+    - name: Upload the list
+      uses: actions/upload-artifact@v6
+      with:
+        name: Tapir related checks
+        path: related-checks.json
+
+  # Checks: never weaken to pass (CLAUDE.md). On 7-9 Dec 2026 the bots merged pull requests whose
+  # checks were made to pass instead of the command being fixed. tools/check_guardrails.py fails a
+  # pull request that, in an existing file of archicad-addon/Test/checks/, has fewer assertion
+  # rows, adds an expectAny or a version or language gate, widens a tolerance or removes a step,
+  # or that changes the docs the weekly release generates; each finding names the file and row.
+  # Labelled `check-change-approved` (a maintainer sets it, with the evidence; then re-run this
+  # job, as a label starts no run) it passes and prints the findings as a notice. The script is
+  # main's copy, so a pull request cannot loosen its own guardrail; it falls back to the branch's
+  # copy only while main has none. Pull requests and the steward's dispatches only, not the
+  # combined test build (test_bundle.yml), whose members were each compared on their own.
+  guardrails:
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && (github.head_ref || github.ref_name) != 'test-bundle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+    - name: Checkout the head
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Compare the checks with the base
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        EVENT_NUMBER: ${{ github.event.pull_request.number }}
+        BRANCH: ${{ github.ref_name }}
+      run: |
+        set -euo pipefail
+        number=$EVENT_NUMBER
+        if [ -z "$number" ]; then
+          number=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%/*}:$BRANCH" --jq '.[0].number // empty')
+        fi
+        if [ -z "$number" ]; then
+          echo "No open pull request for $BRANCH: nothing to compare."
+          exit 0
+        fi
+        # The labels as they are now, so a re-run after the label is set passes.
+        pull=$(gh api "repos/$REPO/pulls/$number")
+        baseRef=$(jq -r '.base.ref' <<<"$pull")
+        approved=$(jq -r '[.labels[].name] | index("check-change-approved") != null' <<<"$pull")
+        git fetch -q origin "$baseRef"
+        script="$RUNNER_TEMP/check_guardrails.py"
+        git show "origin/main:tools/check_guardrails.py" > "$script" 2>/dev/null || cp tools/check_guardrails.py "$script"
+        args=(--base "origin/$baseRef" --head HEAD)
+        if [ "$approved" = "true" ]; then args+=(--approved); fi
+        status=0
+        python3 -I "$script" "${args[@]}" > guardrails.txt || status=$?
+        cat guardrails.txt
+        if [ -s guardrails.txt ]; then
+          { echo "### Checks: never weaken to pass"; echo; echo '```'; sed 's/^::[a-z]*:://' guardrails.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"
+
   # The Archicad versions to build, from archicad-addon/devkits.json (the one
   # list of supported versions; tools/devkits.py validates it). Windows builds
   # every version everywhere. The Mac add-on is built for every version on
@@ -338,7 +457,7 @@ jobs:
         # The cache folder, for every later step (the runner context is not available in the job's env).
         "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
     - name: Restore the compiler cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
@@ -383,7 +502,7 @@ jobs:
     # repository's 10 GB of cache is not filled with near copies on every merge.
     - name: Save the compiler cache
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ccache.outputs.misses != '' && fromJSON(steps.ccache.outputs.misses) > 5 }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v5
       with:
         path: ${{ runner.temp }}\ccache
         key: ccache-win-AC${{ matrix.params.acVersion }}-${{ github.run_id }}
@@ -411,13 +530,29 @@ jobs:
     # takes seconds instead of minutes (and a macOS runner for that much shorter). The release
     # (archicad_addon.yml) still builds with Xcode, from scratch. Only pushes to main save the
     # cache, so a pull request's code never reaches another one's build.
+    # ccache is ccache's own universal macOS build, pinned by its SHA-256 like build_win's: the Intel
+    # image has no ccache, and `brew install ccache` (five bottles) hung there now and then for the
+    # whole job (10 Dec 2026). Both images have Ninja; Homebrew is only its fallback. The step's
+    # time limit fails a stalled download in minutes instead of holding the run for hours.
     - name: Install Ninja and ccache
+      timeout-minutes: 5
       env:
         HOMEBREW_NO_AUTO_UPDATE: 1
         HOMEBREW_NO_INSTALL_CLEANUP: 1
+        CCACHE_URL: https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-darwin.tar.gz
+        CCACHE_SHA256: 764dd2a8100ff83e6bbd7b9a1e2016cc401be34bee8a70ea99698186622c34d5
       run: |
         command -v ninja || brew install ninja
-        command -v ccache || brew install ccache
+        archive="$RUNNER_TEMP/ccache.tar.gz"
+        curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 120 -o "$archive" "$CCACHE_URL"
+        hash=$(shasum -a 256 "$archive" | cut -d' ' -f1)
+        if [ "$hash" != "$CCACHE_SHA256" ]; then
+          echo "::error::SHA-256 of $CCACHE_URL is $hash, expected $CCACHE_SHA256"
+          exit 1
+        fi
+        tar -xzf "$archive" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/ccache-4.14.3-darwin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/ccache-4.14.3-darwin/ccache" --version | head -n 1
     - name: Restore the compiler cache
       uses: actions/cache/restore@v5
       with:
@@ -485,3 +620,74 @@ jobs:
       uses: ./.github/actions/main-build-suspects
       with:
         workflow: archicad_addon_build_check.yml
+
+  # The next step of a bot pull request whose builds are done - its review, its test build links,
+  # a fix round for a failed build - waits for the steward's sweep (claude_bot_pr_steward.yml), and
+  # GitHub drops most of its hourly runs. A workflow_run trigger there never fired for these builds:
+  # GitHub starts no workflow_run for a run that GITHUB_TOKEN started, and the steward starts these
+  # with it. So the build of a claude/ branch of this repository starts the sweep itself, once its
+  # other jobs are done, whatever they concluded; the sweep waits until this run has finished
+  # (after_run) and still keeps its spacing. No checkout: it runs no code of the branch.
+  start_steward:
+    needs: [generate_docs, changes, schema_compare, devkits, build_win, build_mac]
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude/')) ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+        startsWith(github.head_ref, 'claude/')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # dispatch claude_bot_pr_steward.yml
+    steps:
+    - name: Start the bot pull request steward
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.run_id }}
+      run: |
+        gh workflow run claude_bot_pr_steward.yml --repo "$REPO" --ref main -f after_run="$RUN_ID" \
+          || echo "::warning::could not start the steward; its hourly sweep will"
+
+  # Each save of main's compiler cache is a new copy under a new key (the run id), and the builds
+  # only ever restore the newest copy of each name. The older ones filled the repository's 10 GB of
+  # cache with copies no build reads, and GitHub evicts the least recently used cache first: the
+  # Intel caches, which only the nightly run reads, went before those dead copies. So once main's
+  # builds are done, every copy but the newest of each name is deleted. A job of its own, with no
+  # checkout, so the build jobs, which run a pull request's code, never hold a token that can delete
+  # caches.
+  prune_caches:
+    needs: [build_win, build_mac]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+    - name: Delete the older copies of each compiler cache
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        if ! caches=$(gh api "repos/$REPO/actions/caches?ref=refs/heads/main&key=ccache-&per_page=100" --jq '.actions_caches'); then
+          echo "::warning::could not list the caches; nothing deleted"
+          exit 0
+        fi
+        # ccache-<win|mac|macintel>-AC<version>-<run id>: keep the highest run id of each name.
+        old=$(jq -r 'map(select(.key | test("^ccache-[a-z]+-AC[0-9]+-[0-9]+$"))
+                         | .name = (.key | sub("-[0-9]+$"; ""))
+                         | .run = (.key | capture("-(?<r>[0-9]+)$").r | tonumber))
+                     | group_by(.name) | map(sort_by(.run) | .[:-1][]) | .[]
+                     | "\(.id) \(.size_in_bytes) \(.key)"' <<<"$caches")
+        kept=$(jq '[.[] | select(.key | test("^ccache-[a-z]+-AC[0-9]+-[0-9]+$"))] | map(.key | sub("-[0-9]+$"; "")) | unique | length' <<<"$caches")
+        freed=0; deleted=0
+        while read -r id size key; do
+          [ -n "$id" ] || continue
+          if gh api -X DELETE "repos/$REPO/actions/caches/$id" >/dev/null; then
+            echo "deleted $key ($((size / 1048576)) MB)"
+            freed=$((freed + size)); deleted=$((deleted + 1))
+          else
+            echo "::warning::could not delete $key"
+          fi
+        done <<<"$old"
+        echo "Kept the newest copy of $kept caches; deleted $deleted older copies, $((freed / 1048576)) MB." | tee -a "$GITHUB_STEP_SUMMARY"

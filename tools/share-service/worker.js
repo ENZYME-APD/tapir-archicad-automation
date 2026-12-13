@@ -69,12 +69,14 @@ function plainLine(text) {
 }
 
 // What the name field holds: a GitHub user, a plain name, or nothing (shared anonymously).
-// githubUserExists is asked only for a text that could be a GitHub login.
+// Only a text that starts with @ is a GitHub user: "Peter" is a name even when a stranger's login is
+// peter, as crediting it would ping that stranger and put them in the commit's Co-authored-by.
+// githubUserExists is asked only for such a text that could be a GitHub login.
 export async function readCredit(creditName, githubUserExists) {
   const text = typeof creditName === 'string' ? creditName.trim() : '';
   if (!text) return { kind: 'anonymous' };
-  const login = text.startsWith('@') ? text.slice(1) : text;
-  if (GITHUB_LOGIN.test(login) && (await githubUserExists(login))) {
+  const login = text.startsWith('@') ? text.slice(1) : '';
+  if (login && GITHUB_LOGIN.test(login) && (await githubUserExists(login))) {
     return { kind: 'github', login };
   }
   return { kind: 'name', name: plainLine(text) };
@@ -291,14 +293,21 @@ async function readJson(request) {
 }
 
 // One count for the whole day, with no identifier in it. Without the KV binding there is no cap.
+// A share counts only once GitHub has made its issue, so a failed call uses up none of the day's shares.
+async function sharesToday(env, today) {
+  return Number(await env.SHARE_COUNTS.get('shares-' + today)) || 0;
+}
+
 async function underDailyCap(env, today) {
   if (!env.SHARE_COUNTS) return true;
   const max = Number(env.MAX_SHARES_PER_DAY) > 0 ? Number(env.MAX_SHARES_PER_DAY) : DEFAULT_MAX_SHARES_PER_DAY;
-  const key = 'shares-' + today;
-  const count = Number(await env.SHARE_COUNTS.get(key)) || 0;
-  if (count >= max) return false;
-  await env.SHARE_COUNTS.put(key, String(count + 1), { expirationTtl: 2 * 24 * 3600 });
-  return true;
+  return (await sharesToday(env, today)) < max;
+}
+
+async function countShare(env, today) {
+  if (!env.SHARE_COUNTS) return;
+  const count = await sharesToday(env, today);
+  await env.SHARE_COUNTS.put('shares-' + today, String(count + 1), { expirationTtl: 2 * 24 * 3600 });
 }
 
 async function postShare(request, env, gh, today) {
@@ -310,6 +319,7 @@ async function postShare(request, env, gh, today) {
   const credit = await readCredit(share.creditName, (login) => gh.userExists(login));
   const created = await gh.createIssue(issueTitle(share.file.name), issueBody(share, credit));
   if (created.status !== 201 || !created.data || !created.data.number) return fail(502, 'the issue could not be created');
+  await countShare(env, today);
   const shareId = String(created.data.number);
   return json({ issueUrl: created.data.html_url, shareId, key: await shareKey(env.SHARE_KEY_SECRET, shareId) });
 }

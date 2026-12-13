@@ -160,7 +160,7 @@ Example: [archicad-addon/Examples/Favorites/ExportFavorites.py](https://github.c
 
 ### ApplyFavoritesToElements
 
-Apply the given favorites to existing elements. Only settings-type parameters are changed - geometry (position, floor, and dimensions such as a Wall's height) is left untouched, so applying a Favorite never moves the target element. A Window or Door keeps its wall, marker and placement, and takes the Favorite's library part and parameters, size included. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. The cross section of a Column or Beam is a Favorite setting and is applied too. By default settings, classifications, categories and properties are all applied; each can be opted out of individually. keepFields lists fields of the target (its ID, layer, an opening's width, height and sill height, a Wall's reference line location, height and top link, a Column's height, top link and cross section width and depth, a Beam's cross section width and height) that are copied back after the Favorite has been applied, so that e.g. only the library part or the wall type changes. settingGroups is the positive list instead: e.g. only FloorPlanAndSection applies just the pens, line types, story visibility and cut and cover fills of a Column or Beam, and nothing else of the Favorite. With favorite instead of favoritesToApply, one Favorite is read once and applied to the given elements, or to every element of its type that matches the filter.
+Apply the given favorites to existing elements. The position and home story of the target are left untouched, so applying a Favorite never moves the target element. The height and top link of a Wall or Column are Favorite settings and are applied like in Archicad, unless keepFields keeps them. A Window or Door keeps its wall, marker and placement, and takes the Favorite's library part and parameters, size included. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. The cross section of a Column or Beam is a Favorite setting and is applied too. By default settings, classifications, categories and properties are all applied; each can be opted out of individually. keepFields lists fields of the target (its ID, layer, an opening's width, height and sill height, a Wall's reference line location, height and top link, a Column's height, top link and cross section width and depth, a Beam's cross section width and height) that are copied back after the Favorite has been applied, so that e.g. only the library part or the wall type changes. settingGroups is the positive list instead: e.g. only FloorPlanAndSection applies just the pens, line types, story visibility and cut and cover fills of a Column or Beam, and nothing else of the Favorite. With favorite instead of favoritesToApply, one Favorite is read once and applied to the given elements, or to every element of its type that matches the filter.
 
 Group: Favorites Commands. Added in Tapir 1.5.4. Docs: https://archicad-api.com/archicad-addon/#ApplyFavoritesToElements
 
@@ -170,7 +170,7 @@ Parameters:
 - `favorite` (string): The name of one Favorite to apply to many elements, instead of favoritesToApply: to the given elements, or without elements to every element of the Favorite's type that matches the filter. The Favorite is read only once. Needs elements or filter.
 - `elements` (Elements): The elements to apply the single favorite to, one execution result each, in the same order. Only with favorite.
 - `filter` (ElementTypeFloorLayerFilter): Server-side element filter for the single favorite. Without elements the favorite is applied to every element of its type that matches it; an element of elements that does not match it gets a failed execution result. Only with favorite.
-- `applySettings` (boolean): Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). Geometry (position, floor, and dimensions such as a Wall's height) is never applied - the element stays on its own home story - except that a Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. A Stair keeps its own baseline and flight width. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true.
+- `applySettings` (boolean): Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). The position and the home story are never applied - the element is not moved and stays on its own home story. The height, top link (relativeTopStory, topOffset) and reference line location of a Wall, and the height and top link of a Column, are settings of the Favorite and are applied; keepFields keeps them. A Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. A Stair keeps its own baseline and flight width. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true.
 - `applyClassifications` (boolean): Whether to apply the Favorite's classifications. Default is true.
 - `applyCategories` (boolean): Whether to apply the Favorite's element categories (e.g. IFC categories). Default is true.
 - `applyProperties` (boolean): Whether to apply the Favorite's property values. Default is true.
@@ -275,14 +275,14 @@ Example: [archicad-addon/Examples/Favorites/ReadFavoritesFile.py](https://github
 
 ### CreateFavoriteFolder
 
-Creates a folder in the Favorites palette, in the parent folder given by its path. Returns the new folder. Available from Archicad 29.
+Creates a folder in the Favorites palette, in the parent folder given by its path. Returns the new folder. A name a folder in the parent folder already has is refused. Available from Archicad 29.
 
 Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#CreateFavoriteFolder
 
 Parameters:
 
 - `parentPath` (array of string, required): The path of the folder to create the new folder in, in the format GetFavoriteFolders returns: the folder names from the root down. Empty for the root folder.
-- `name` (string, required): The name of the new folder.
+- `name` (string, required): The name of the new folder. A name a folder in the parent folder already has is refused with an error, as RenameFavoriteFolder does.
 
 Returns:
 
@@ -764,7 +764,7 @@ object: The identifier of the element and the name of the Favorite to apply to i
 
 object
 - `name` (string, required): The name of the Favorite.
-- `folderPath` (array of string, required): The path of the folder the Favorite is in, as Archicad gives it. Empty for the root folder.
+- `folderPath` (array of string, required): The folder the Favorite is in, the folder names from the root of the Favorites palette down, without the root itself, in the form the folder commands take (e.g. the folderPath of GetFavoriteContents). Empty for the root folder.
 - `classifications` (ClassificationIdsOrErrors, required): The classifications stored with the Favorite, in the format of GetClassificationsOfElements.
 - `categoryValues` (array of object, required): The element category values stored with the Favorite, in the format of GetCategoryValuesOfElements.
   - `type` (ElementCategoryType, required)

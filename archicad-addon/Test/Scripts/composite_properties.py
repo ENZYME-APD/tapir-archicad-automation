@@ -103,7 +103,7 @@ if needToCreateProperties:
         'name': userDefinedProperties[0]['localizedName'][1],
         'description': 'by Tapir',
         'type': 'integer',
-        'isEditable': False,
+        'isEditable': True,
         'defaultValue': { 'basicDefaultValue': { 'type': 'integer', 'status': 'normal', 'value': 0 } },
         'availability': classificationItemIds,
         'group': { 'name': userDefinedProperties[0]['localizedName'][0] }
@@ -113,7 +113,7 @@ if needToCreateProperties:
             'name': userDefinedProperties[i]['localizedName'][1],
             'description': 'by Tapir',
             'type': 'string',
-            'isEditable': False,
+            'isEditable': True,
             'defaultValue': { 'basicDefaultValue': { 'type': 'string', 'status': 'userUndefined' } },
             'availability': classificationItemIds,
             'group': { 'name': userDefinedProperties[i]['localizedName'][0] }

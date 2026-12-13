@@ -26,7 +26,7 @@ Download and run the Tapir Installer. It detects the installed Archicad versions
 | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip) |
 
 Notes:
-- **Windows:** the installer asks for administrator rights (it copies files into the Archicad folder under Program Files). It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
+- **Windows:** "Install for me", the installer's default, needs no administrator rights; "Install for all users of this computer" copies the add-on into the Archicad folder under Program Files and asks for them. It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
 - **macOS:** unzip the downloaded file and open the app (it is signed and notarized).
 
 #### Manual installation
@@ -51,6 +51,24 @@ Once you downloaded the Add-On files you have to install it in Archicad. Follow 
 3. Open the "Edit List of Available Add-Ons" tabpage, and click on the "Add" button.
 4. Browse the downloaded Add-On file.
 5. Click "OK" in the Add-On Manager.
+
+#### Installing for a whole office
+
+For IT staff who install Tapir on many computers or keep it current with a script or a deployment tool (Intune, Jamf, a login script):
+
+- **Run the installer without its window.** Name only the Archicad versions your office uses; without `--versions` it installs for every Archicad it finds. Archicad must be closed. The installer ends with exit code 0 when everything was installed, and with another code when an Archicad version could not be.
+  - Windows, as administrator or from your deployment tool: `TapirInstaller_Win.exe --console --allUsers --versions 28,29`
+  - macOS, as root (`sudo`, or your deployment tool), after unzipping `TapirInstaller_Mac.zip`: `TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29`
+  - `--allUsers` puts the Add-On into the Add-Ons folder of each Archicad installation, for every user of the computer. `--addOnsFolder <path> --versions 29` installs into the one Add-Ons folder you name instead. `--uninstall` removes Tapir again. The [installer's README](archicad-addon/Installer/README.md#running-from-source) lists every option.
+- **Download only when there is a new release.** The installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is the newest release already (`--reinstall` installs it again anyway). Earlier installers download the Add-On every time they run, also with `--dryRun`. Downloading the installer itself counts too, so before running it on a schedule, ask GitHub for the newest release's version and fetch and run the installer only when it changed:
+  - `https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest` answers with JSON whose `tag_name` is the newest version (for example `2.2.0`). Keep the one you installed and compare.
+  - A new release comes out at most once a week, on Mondays, so checking once a day is plenty.
+  - Never download the installer or the Add-On files on a timer to see whether they changed: they change only with a release, and every fetch is counted as a download of Tapir.
+- **Or use the ready-made scripts**, which do both: [`tapir-office-update.ps1`](docs/downloads/office/tapir-office-update.ps1) for Windows and [`tapir-office-update.sh`](docs/downloads/office/tapir-office-update.sh) for macOS (also on the website: `https://archicad-api.com/downloads/office/`). They download the installer only when a new release is out, remember the release they installed, wait while Archicad is open and try a failed install again the next day at the earliest, so they may run as often as you like. They download a copy of the installer that only they use (`TapirInstaller_Win_office.exe`, `TapirInstaller_Mac_office.zip`), so the [Downloads page](https://archicad-api.com/downloads/) counts the installs they make apart from the others.
+  - Windows, as administrator: `powershell -ExecutionPolicy Bypass -File tapir-office-update.ps1 -Versions 28,29`
+  - macOS, as root: `sudo bash tapir-office-update.sh --versions 28,29`
+- **Fetch only what you install.** A computer needs only the Add-On files of its own Archicad versions. To copy the files yourself, take `TapirAddOn_AC<version>_Win.apx` or `TapirAddOn_AC<version>_Mac.zip` of the release once, keep them on your server and install them from there (see [Manual installation](#manual-installation)).
+- **Updates by users.** The Add-On looks for a new release once a day and offers it; users can also update from *Tapir > Check for Updates...*. With `"onlineChecks": "onRequest"` in a user's `Documents/Tapir/config.json` (or *Tapir > Online Checks* in Archicad) it looks only when the user asks, so your deployment decides when the office updates.
 
 ### Install the Grasshopper plugin
 
@@ -114,7 +132,11 @@ The Add-On adds a **Tapir** menu to Archicad; open the palette with **Tapir > Ta
 
 ### Update the Add-On
 
-- **From Archicad:** *Tapir > Check for Updates...*, or the *Check for Updates* button at the right end of the Tapir palette, next to the installed version. When a newer release exists for your Archicad version, the menu command reads *Update Tapir to &lt;version&gt;...* and the button *Update to &lt;version&gt;*; confirming downloads the Tapir Installer, which quits Archicad, replaces the Add-On and starts Archicad again.
+- **From Archicad:** *Tapir > Check for Updates...*, or the *Check for Updates* button at the right end of the Tapir palette, next to the installed version (or before a palette script runs when `askUpdatingAddOnBeforeEachExecution` is on in `Documents/Tapir/config.json`). When a newer release exists for your Archicad version, the menu command reads *Update Tapir to &lt;version&gt;...* and the button *Update to &lt;version&gt;*. Archicad loads Add-Ons only when it starts and cannot reload one while it runs, so the new Add-On needs a restart either way. You choose when:
+  - **Update when Archicad closes** (the default): the Tapir Installer is downloaded now and waits, and Archicad keeps running, so your work is not interrupted. When you close Archicad, the installer replaces the Add-On; Archicad is not started again, and the next start loads the new version. The installer's window is minimized while it waits, and closing it asks before it cancels the update. Until then the palette's Run button tooltip says that the update is ready, and the menu command and the button tell so instead of offering the update again. Every Archicad that uses the same Add-On file waits for it, so the update happens when the last of them closes. If you shut the computer down or log off with Archicad open, the update is finished when you next log in. On Windows, an Add-On in a folder that only an administrator can change asks for administrator rights when you choose the update, not when Archicad closes; if you decline, nothing is left pending.
+  - **Update and Restart Archicad**: the Tapir Installer quits Archicad, replaces the Add-On and starts Archicad again.
+
+  Scripts, including the marketplace scripts, are not part of the Add-On and need no restart.
 - **Without that menu command or button:** older Tapir releases have neither. Download and run the [Tapir Installer](#easy-installation-recommended) with Archicad closed: it replaces the Add-On in every Archicad version you select. Later updates can then be made from Archicad.
 
 ## What you can do
@@ -144,7 +166,7 @@ The Add-On of every such pull request is built for every Archicad version, and a
 
 ### Archicad API coverage
 
-How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically, within minutes of every change; the [full checklist](https://archicad-api.com/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
+How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically several times a day; the [full checklist](https://archicad-api.com/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
 
 <a href="https://archicad-api.com/api-coverage/">
   <picture>
@@ -199,4 +221,6 @@ The Tapir Installer contacts only GitHub:
 - When its window opens, it asks `api.github.com` (or, if that fails, `github.com`) for the latest Tapir release.
 - It downloads the Tapir Add-On from GitHub's release download servers when you click Install, or automatically when the Tapir Add-On's own update started it after you confirmed the update in Archicad.
 
-These are plain HTTPS requests. Like any web request they show your IP address and the installer's name to GitHub, where the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The installer sends no personal data, has no telemetry and uploads nothing. During an update it also talks to the Archicad running on your own computer (127.0.0.1) to quit and restart it, which the Add-On announces before the update; this does not leave your computer. The installer writes only into the Add-Ons folders of the Archicad installations you select, or during an update next to the Tapir Add-On being updated, plus temporary files in your temp folder (an update lock file, `TapirUpdate_<port>.lock`, stays there). It can remove the Add-On again (Uninstall button, or `--uninstall`). Apart from this, this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+These are plain HTTPS requests. Like any web request they show your IP address and the installer's name to GitHub, where the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The installer sends no personal data, has no telemetry and uploads nothing. During an update it also talks to the Archicad running on your own computer (127.0.0.1) to quit and restart it, which the Add-On announces before the update; this does not leave your computer. An update installed when Archicad closes does not talk to Archicad; it waits for the Archicad process to exit and then deletes the Add-On's marker of the pending update (`TapirPendingUpdate_<hash>.txt` in your temp folder, which holds the process ids of the installer and of the Archicads it waits for). While it waits, it registers itself to finish the update at your next login, in case the computer is shut down first: on Windows a `RunOnce` entry of your user account, on macOS a LaunchAgent in `~/Library/LaunchAgents` written when a logout ends the installer; each runs once and removes itself, and the request file next to the marker is deleted when it is used. The installer writes only into the Add-Ons folders of the Archicad installations you select, or during an update next to the Tapir Add-On being updated, plus temporary files in your temp folder (an update lock file, `TapirUpdate_<port>.lock`, stays there). It can remove the Add-On again (Uninstall button, or `--uninstall`). Apart from this, this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+The Tapir Add-On's Script Manager reads the list of [marketplace scripts](https://archicad-api.com/scripts/) from GitHub (`raw.githubusercontent.com`). A script you install or update, and the README and screenshots it shows for one, come from jsDelivr's CDN (`cdn.jsdelivr.net`), which serves the files of this repository; the helpers a script may need come from GitHub. Like any web request, these show your IP address to jsDelivr (and the networks that deliver its files) or to GitHub, where the [jsDelivr privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net) or GitHub's applies. Tapir sends nothing else with them. The Scripts page's download counts come from jsDelivr's public statistics: one total per file and day, read by this repository's site-data workflow. Tapir never receives or keeps who downloaded a script.

@@ -134,6 +134,8 @@ Returns:
 
 - `executionResults` (ExecutionResults, required): One result for each input pair, in the order of the input. A pair whose element is not trimmed by its trimming element fails and changes nothing. When Archicad fails to remove a trim or to trim the kept direction again, the whole call is undone and every pair fails, the pair that failed with the reason.
 
+Grasshopper: `RemoveElementTrimDirectionComponent`
+
 Example: [archicad-addon/Examples/SolidElementOperation/RemoveElementTrimDirection.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/SolidElementOperation/RemoveElementTrimDirection.py): Removes one direction of the trim between two roofs that trim each other with RemoveElementTrimDirection. The two overlapping roofs and their trims are created by the script; the roofs are deleted at the end.
 
 ### GetElementTrims

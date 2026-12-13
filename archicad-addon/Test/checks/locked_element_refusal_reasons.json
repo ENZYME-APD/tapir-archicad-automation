@@ -1,0 +1,117 @@
+{
+  "title": "A wall locked with LockElements on an unlocked layer: SetDetailsOfElements, ModifyWalls, MoveElements and DeleteElements say the element itself is locked, not its layer (#3456)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 860, "y": 860 }, "endCoordinate": { "x": 864, "y": 860 }, "floorIndex": 0, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "lock the wall",
+      "command": "LockElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements height on the locked wall",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [ { "elementId": { "guid": "${w1}" }, "details": { "typeSpecificDetails": { "height": 3.0 } } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "element itself is locked", "name": "names the element's lock, not its layer" },
+        { "path": "executionResults[0].error.message", "contains": "UnlockElements", "name": "names UnlockElements" }
+      ]
+    },
+    {
+      "id": "ModifyWalls height on the locked wall",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [ { "elementId": { "guid": "${w1}" }, "height": 3.0 } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "element itself is locked", "name": "gives the reason" }
+      ]
+    },
+    {
+      "id": "MoveElements on the locked wall",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [ { "elementId": { "guid": "${w1}" }, "moveVector": { "x": 0.0, "y": 1.0, "z": 0.0 } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not moved" },
+        { "path": "executionResults[0].error.message", "contains": "element itself is locked", "name": "gives the reason" }
+      ]
+    },
+    {
+      "id": "DeleteElements on the locked wall",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not deleted" },
+        { "path": "executionResults[0].error.message", "contains": "element itself is locked", "name": "gives the reason" }
+      ]
+    },
+    {
+      "id": "height unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ], "fields": [ "details" ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.height", "approx": 2.5, "name": "nothing was written" }
+      ]
+    },
+    {
+      "id": "unlock the wall",
+      "command": "UnlockElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "ModifyWalls height after the unlock",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [ { "elementId": { "guid": "${w1}" }, "height": 3.0 } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "modified" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "UnlockElements",
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] }
+    },
+    {
+      "command": "DeleteElements",
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] }
+    }
+  ]
+}

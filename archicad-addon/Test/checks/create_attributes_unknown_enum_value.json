@@ -1,0 +1,145 @@
+{
+  "title": "CreateBuildingMaterials, CreateLines and CreateFills refuse an unknown cutFillOrientation, lineType or subType instead of ignoring it (#3430)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "create a dashed line type",
+      "command": "CreateLines",
+      "creates": false,
+      "params": {
+        "lineDataArray": [
+          {
+            "name": "Tapir check 3430 line",
+            "scaleWithPlan": false,
+            "defineScale": 1.0,
+            "lineType": "Dashed",
+            "period": 4.0,
+            "dashItems": [ { "dash": 2.0, "gap": 1.0 } ]
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "line": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "line type created" }
+      ]
+    },
+    {
+      "id": "overwrite it with lineType Dotted",
+      "command": "CreateLines",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "lineDataArray": [
+          { "attributeId": { "guid": "${line}" }, "name": "Tapir check 3430 line", "lineType": "Dotted" }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds", "exists": false, "name": "refused" }
+      ]
+    },
+    {
+      "id": "the line type is still dashed",
+      "command": "GetLines",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${line}" } } ] },
+      "expect": [
+        { "path": "lines[0].lineType", "eq": "Dashed", "name": "still dashed" }
+      ]
+    },
+    {
+      "id": "create a linear gradient fill",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          { "name": "Tapir check 3430 fill", "subType": "LinearGradient", "gradientStart": { "x": 0.0, "y": 0.0 }, "gradientEnd": { "x": 1.0, "y": 1.0 } }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "fill": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill created" }
+      ]
+    },
+    {
+      "id": "overwrite it with subType VectorX",
+      "command": "CreateFills",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "fillDataArray": [
+          { "attributeId": { "guid": "${fill}" }, "name": "Tapir check 3430 fill", "subType": "VectorX" }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds", "exists": false, "name": "refused" }
+      ]
+    },
+    {
+      "id": "the fill is still a linear gradient",
+      "command": "GetFills",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${fill}" } } ] },
+      "expect": [
+        { "path": "fills[0].subType", "eq": "LinearGradient", "name": "still LinearGradient" }
+      ]
+    },
+    {
+      "id": "create a building material oriented to the element",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {
+        "buildingMaterialDataArray": [
+          { "name": "Tapir check 3430 building material", "cutFillOrientation": "ElementOrigin" }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "buildingMaterial": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "building material created" }
+      ]
+    },
+    {
+      "id": "overwrite it with cutFillOrientation FitToSkinX",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "buildingMaterialDataArray": [
+          { "attributeId": { "guid": "${buildingMaterial}" }, "name": "Tapir check 3430 building material", "cutFillOrientation": "FitToSkinX" }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds", "exists": false, "name": "refused" }
+      ]
+    },
+    {
+      "id": "the building material keeps ElementOrigin",
+      "command": "GetBuildingMaterials",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${buildingMaterial}" } } ] },
+      "expect": [
+        { "path": "buildingMaterials[0].cutFillOrientation", "eq": "ElementOrigin", "name": "still ElementOrigin" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${buildingMaterial}" } } } ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fill}" } } } ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Line", "attributeId": { "attributeId": { "guid": "${line}" } } } ] }
+    }
+  ]
+}

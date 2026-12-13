@@ -1,6 +1,6 @@
 {
   "title": "CreateChangeMarkers creates a Change with its first marker, links a second marker to it, refuses wrong Change links and bad polygons, and GetDetailsOfElements reads the markers back (#2658)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "marker that creates a Change",
@@ -95,6 +95,25 @@
         {"path": "detailsOfElements[1].details.changeId", "eq": "TAPIR-CHECK-2658", "name": "second marker linked to the same Change"},
         {"path": "detailsOfElements[1].details.markerComponent", "eq": "CloudOnly"},
         {"path": "detailsOfElements[1].details.polygon", "len": 4, "name": "3 points and the closing point"}
+      ]
+    },
+    {
+      "id": "a position given with a cloud is kept (Archicad does not keep it at creation, so CreateChangeMarkers writes it again)",
+      "command": "CreateChangeMarkers",
+      "params": {"changeMarkersData": [{"polygon": [{"x": 750, "y": 700}, {"x": 754, "y": 700}, {"x": 754, "y": 703}], "position": {"x": 751.5, "y": 701.25}, "markerPosition": {"x": 755, "y": 704}}]},
+      "save": {"m3": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "created"}
+      ]
+    },
+    {
+      "id": "the given position reads back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${m3}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.position.x", "approx": 751.5, "name": "position x"},
+        {"path": "detailsOfElements[0].details.position.y", "approx": 701.25, "name": "position y"}
       ]
     }
   ]

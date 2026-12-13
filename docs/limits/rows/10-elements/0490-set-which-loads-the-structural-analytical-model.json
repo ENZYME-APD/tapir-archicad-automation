@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Set which loads the Structural Analytical Model shows (all, none or the active load case)"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the load display in Archicad. <a href=\"../archicad-addon/#GetAnalyticalVisibilitySettings\">GetAnalyticalVisibilitySettings</a> answers the <code>loadVisibilityMode</code> Archicad holds (Unknown when it has no name), and <a href=\"../archicad-addon/#SetAnalyticalVisibilitySettings\">SetAnalyticalVisibilitySettings</a> with a <code>loadVisibilityMode</code> answers an error that names the mode Archicad kept; the other visibility settings work."
+  },
+  "evidence": "<code>API_AM_VisibilitySettings::loadVisibilityMode</code> is an <code>API_LoadVisibilityMode</code> with only <code>FilterByActive</code> (0), <code>HideAll</code> (1) and <code>ShowAll</code> (2) (<code>Modules/AnalyticalModelAPI/APIdefs_AnalyticalModel.h</code>, AC26&ndash;AC30), read and written only by <code>ACAPI_Analytical_GetVisibilitySettings</code> / <code>ACAPI_Analytical_SetVisibilitySettings</code> (<code>ACAPI_AnalyticalModel_</code> in AC26). The set answers NoError, and the get still answers the value it answered before: <code>FilterByActive</code> in Archicad 26 German (#3969) and in Archicad 29.2.1 and 30 INT on macOS (#3814); a value without a name, different in each start (7, 34, 52, 204), in Archicad 30 INT on Windows, already before any set; 50 in Archicad 30 German and a value without a name in Archicad 28 German (#3759). The get fills a zero-initialised struct, so the value comes from Archicad.",
+  "issues": [
+    3843
+  ],
+  "untranslated": true
+}

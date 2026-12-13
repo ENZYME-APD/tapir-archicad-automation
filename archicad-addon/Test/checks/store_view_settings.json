@@ -1,0 +1,148 @@
+{
+  "title": "StoreViewSettings stores and restores in pairs: a second Store before a Restore is refused, a Restore closes the pair and a new pair is possible",
+  "minTapir": "2.0.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "the structure display of the window before the check, put back at the end",
+      "command": "GetStructureDisplay",
+      "creates": false,
+      "params": {},
+      "save": {
+        "orig": "structureDisplay"
+      },
+      "expect": [
+        {
+          "path": "is3D",
+          "eq": false,
+          "name": "the floor plan window"
+        }
+      ]
+    },
+    {
+      "id": "store the view settings",
+      "command": "StoreViewSettings",
+      "creates": false,
+      "params": {
+        "action": "Store"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "stored"
+        }
+      ]
+    },
+    {
+      "id": "a second Store before a Restore",
+      "command": "StoreViewSettings",
+      "creates": false,
+      "params": {
+        "action": "Store"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused: the two cannot be stacked"
+        },
+        {
+          "path": "error.message",
+          "contains": "pairs",
+          "name": "says that Store and Restore are called in pairs"
+        }
+      ]
+    },
+    {
+      "id": "change a view setting of the window: core only",
+      "command": "SetStructureDisplay",
+      "creates": false,
+      "params": {
+        "structureDisplay": "CoreOnly"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "changed"
+        }
+      ]
+    },
+    {
+      "id": "it is core only",
+      "command": "GetStructureDisplay",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "structureDisplay",
+          "eq": "CoreOnly",
+          "name": "changed"
+        }
+      ]
+    },
+    {
+      "id": "restore the view settings",
+      "command": "StoreViewSettings",
+      "creates": false,
+      "params": {
+        "action": "Restore"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "restored"
+        }
+      ]
+    },
+    {
+      "id": "a new pair is possible after the Restore: Store",
+      "command": "StoreViewSettings",
+      "creates": false,
+      "params": {
+        "action": "Store"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "stored again: the Restore closed the first pair"
+        }
+      ]
+    },
+    {
+      "id": "a new pair is possible after the Restore: Restore",
+      "command": "StoreViewSettings",
+      "creates": false,
+      "params": {
+        "action": "Restore"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "restored again"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetStructureDisplay",
+      "params": {
+        "structureDisplay": "${orig}"
+      }
+    }
+  ]
+}

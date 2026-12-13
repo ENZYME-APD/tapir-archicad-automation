@@ -6402,5 +6402,429 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap RecreateDoors
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateDoors", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap DeleteStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("DeleteStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetElementFields
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetElementFields", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetDefaultDesignOption
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetDefaultDesignOption", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyLayers
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyLayers", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetDrawOrder
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetDrawOrder", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ExecuteCommands
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ExecuteCommands", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap InsertStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("InsertStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap MergeFile
+        {
+            get {
+                object obj = ResourceManager.GetObject ("MergeFile", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetCategoryValuesOfDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetCategoryValuesOfDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetPolygonVertexIdsOfElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetPolygonVertexIdsOfElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetRailingSegmentPatterns
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetRailingSegmentPatterns", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetElementFieldDefinitions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetElementFieldDefinitions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetFieldsOfElementDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetFieldsOfElementDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetZoneStampOfDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetZoneStampOfDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyPolylines
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyPolylines", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetElementFields
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetElementFields", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetFieldsOfElementDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetFieldsOfElementDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetZoneStampOfDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetZoneStampOfDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateAngleDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateAngleDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreatePictures
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreatePictures", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateRadialDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateRadialDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyAngleDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyAngleDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyHatches
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyHatches", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyPictures
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyPictures", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyRadialDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyRadialDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyCurtainWallPanels
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyCurtainWallPanels", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RecreateAngleDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateAngleDimensions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RecreateCurtainWalls
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateCurtainWalls", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RecreateRailings
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateRailings", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RecreateSkylights
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateSkylights", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RecreateWindows
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateWindows", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RecreateZones
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RecreateZones", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ChangeLayoutSubsetSettings
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ChangeLayoutSubsetSettings", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap Create3DDocuments
+        {
+            get {
+                object obj = ResourceManager.GetObject ("Create3DDocuments", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateCameraSets
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateCameraSets", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap DuplicateAttributes
+        {
+            get {
+                object obj = ResourceManager.GetObject ("DuplicateAttributes", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetProfileValuesOfElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetProfileValuesOfElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetTypedPropertyValuesOfElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetTypedPropertyValuesOfElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyCameraSets
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyCameraSets", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateCameras
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateCameras", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap CreateChangeMarkers
+        {
+            get {
+                object obj = ResourceManager.GetObject ("CreateChangeMarkers", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyCameras
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyCameras", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyChangeMarkers
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyChangeMarkers", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RebuildMEPRoutingElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RebuildMEPRoutingElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap RemoveElementTrimDirection
+        {
+            get {
+                object obj = ResourceManager.GetObject ("RemoveElementTrimDirection", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetInteriorElevationsDetails
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetInteriorElevationsDetails", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ExportPythonScript
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ExportPythonScript", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetModelSummary
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetModelSummary", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetPropertyValueSummary
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetPropertyValueSummary", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetElementTable
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetElementTable", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyCurtainWallClasses
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyCurtainWallClasses", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }

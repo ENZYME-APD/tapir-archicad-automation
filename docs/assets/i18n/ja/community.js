@@ -34,8 +34,6 @@
         '<b aria-hidden="true">2</b><strong>Issue になる</strong><span>30 分ごとに、バグ報告や機能リクエストらしい Discord の投稿が GitHub の Issue になり、ボットがそのリンクを返信します。</span>',
     '<b aria-hidden="true">3</b><strong>A draft fix</strong><span>The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.</span>':
         '<b aria-hidden="true">3</b><strong>修正案</strong><span>Issue ボットが回答するか、足りない情報を尋ねるか、修正を書いてプルリクエストを作成します。プルリクエストはすべての Archicad バージョン向けにビルドされ、レビューされます。</span>',
-    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it.</span>':
-        '<b aria-hidden="true">4</b><strong>あなたがテスト</strong><span>プルリクエストのコメントにビルドされたアドオンへのリンクが載り、報告した人に試してもらうよう依頼します。</span>',
     '<b aria-hidden="true">5</b><strong>Released</strong><span>Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday\'s <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">release</a>.</span>':
         '<b aria-hidden="true">5</b><strong>リリース</strong><span>ビルドが通りレビューが済むと、メンテナーが止めない限り 3 日後にマージされ、月曜日の<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">リリース</a>に含まれます。</span>',
 
@@ -73,8 +71,6 @@
         'プロジェクトのコピーで、以前うまくいかなかった操作をもう一度行います。',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         '動作したか、問題が解決したかをプルリクエストに書いてください。その後、同じ方法で元の Tapir に戻します。',
-    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        '頻繁にテストしますか？ <a href="../test/">community test runner</a> は、Archicad を閉じている間にオープンなプルリクエストをあなたの Archicad でテストし、インストール済みの Tapir はそのままにして、結果を投稿します。Windows で動作し、Python と GitHub アカウントが必要です。',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{days} 日間で {sign}{diff}',
@@ -84,14 +80,79 @@
     'Discord members <span class="change"></span>': 'Discord メンバー <span class="change"></span>',
     'People taking part, last 12 months': '参加している人（過去 12 か月）',
     'Top contributors': '主な貢献者',
-    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
-        '数えているもの：コミット（共同作成者を含む）、本人が報告し、マージされた修正で閉じられた Issue、本人が Archicad でテストしたプルリクエスト（成功・失敗を問わず）。',
+    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir. Much of Tapir is written with AI assistants, and each profile says how much of a person\'s work one wrote.':
+        '数えているもの：コミット（共同作成者を含む）、本人が報告し、マージされた修正で閉じられた Issue、本人が Archicad でテストしたプルリクエスト（成功・失敗を問わず）。名前をタップすると、その人の仕事が Tapir にもたらしたものが表示されます。Tapir の多くは AI アシスタントを使って書かれており、各プロフィールには、その人の仕事のうちどれだけをアシスタントが書いたかを示しています。',
     '{count} commit': '{count} コミット',
     '{count} commits': '{count} コミット',
     '{count} report': '{count} 件の報告',
     '{count} reports': '{count} 件の報告',
     '{count} test': '{count} 件のテスト',
     '{count} tests': '{count} 件のテスト',
+    'Contributing since {month}': '{month}から貢献',
+    'Maintainer': 'メンテナー',
+    'Contributor': 'コントリビューター',
+    'Member': 'メンバー',
+    'Maintainer: reviews and merges changes': 'メンテナー：変更をレビューしてマージする',
+    'Contributor: work merged into Tapir': 'コントリビューター：仕事が Tapir にマージされた',
+    'Member: reports problems and tests changes': 'メンバー：問題を報告し、変更をテストする',
+    'Maintainer since {month}.': '{month}からメンテナー。',
+    'GitHub profile': 'GitHub プロフィール',
+    'Their pull requests': 'この人のプルリクエスト',
+    'shipped in {count} release': '{count} 回のリリースで公開',
+    'shipped in {count} releases': '{count} 回のリリースで公開',
+    'Added {count} Archicad automation command, covering {areas}.': '{areas}を扱う Archicad 自動化コマンドを {count} 個追加。',
+    'Added {count} Archicad automation commands, covering {areas}.': '{areas}を扱う Archicad 自動化コマンドを {count} 個追加。',
+    'Added {count} Archicad automation command.': 'Archicad 自動化コマンドを {count} 個追加。',
+    'Added {count} Archicad automation commands.': 'Archicad 自動化コマンドを {count} 個追加。',
+    'Asked for {count} Archicad automation command, covering {areas}, which Tapir\'s issue bot then built.': '{areas}を扱う Archicad 自動化コマンドを {count} 個提案し、Tapir の Issue ボットがそれを作成。',
+    'Asked for {count} Archicad automation commands, covering {areas}, which Tapir\'s issue bot then built.': '{areas}を扱う Archicad 自動化コマンドを {count} 個提案し、Tapir の Issue ボットがそれを作成。',
+    'Asked for {count} Archicad automation command, which Tapir\'s issue bot then built.': 'Archicad 自動化コマンドを {count} 個提案し、Tapir の Issue ボットがそれを作成。',
+    'Asked for {count} Archicad automation commands, which Tapir\'s issue bot then built.': 'Archicad 自動化コマンドを {count} 個提案し、Tapir の Issue ボットがそれを作成。',
+    'Added {count} Grasshopper component, so designers can drive Archicad from Rhino without code.': 'Grasshopper コンポーネントを {count} 個追加し、コードなしで Rhino から Archicad を動かせるように。',
+    'Added {count} Grasshopper components, so designers can drive Archicad from Rhino without code.': 'Grasshopper コンポーネントを {count} 個追加し、コードなしで Rhino から Archicad を動かせるように。',
+    'Asked for {count} Grasshopper component, which the issue bot then built.': 'Grasshopper コンポーネントを {count} 個提案し、Issue ボットがそれを作成。',
+    'Asked for {count} Grasshopper components, which the issue bot then built.': 'Grasshopper コンポーネントを {count} 個提案し、Issue ボットがそれを作成。',
+    'Shared the automation script {names} with every Tapir user.': '自動化スクリプト「{names}」をすべての Tapir ユーザーと共有。',
+    'Shared {count} automation scripts with every Tapir user: {names}.': '自動化スクリプト {count} 本をすべての Tapir ユーザーと共有：{names}。',
+    '{count} more': 'ほか {count} 本',
+    'Tested {count} change in their own Archicad before it was released.': 'リリース前に、自分の Archicad で {count} 件の変更をテスト。',
+    'Tested {count} changes in their own Archicad before they were released.': 'リリース前に、自分の Archicad で {count} 件の変更をテスト。',
+    'Raised {count} issue that a merged change then resolved.': '{count} 件の Issue を起票し、マージされた変更で解決された。',
+    'Raised {count} issues that merged changes then resolved.': '{count} 件の Issue を起票し、マージされた変更で解決された。',
+    'Opened {count} pull request that was merged into Tapir.': 'Tapir にマージされたプルリクエストを {count} 件作成。',
+    'Opened {count} pull requests that were merged into Tapir.': 'Tapir にマージされたプルリクエストを {count} 件作成。',
+    'Largest pull requests': '最も大きなプルリクエスト',
+    '{percent}% of their commits were written with an AI assistant such as Claude Code.': 'コミットの {percent}% は Claude Code などの AI アシスタントを使って書かれています。',
+    'Release highlight: {text}': 'リリースのハイライト：{text}',
+    'Worked on': '担当した部分',
+    'Archicad and the add-on': 'Archicad とアドオン',
+    'projects': 'プロジェクト',
+    'custom data': 'カスタムデータ',
+    'elements': '要素',
+    'groups': 'グループ',
+    'favorites': 'お気に入り',
+    'properties': 'プロパティ',
+    'classifications': '分類',
+    'attributes': '属性',
+    'library parts': 'ライブラリ部品',
+    'views, layouts and the Navigator': 'ビュー、レイアウト、ナビゲータ',
+    'graphic overrides': 'グラフィックオーバーライド',
+    'issues and BCF': 'Issue と BCF',
+    'revisions': 'リビジョン',
+    'design options': 'デザインオプション',
+    'keynotes': 'キーノート',
+    'project data': 'プロジェクトデータ',
+    'structural analysis': '構造解析',
+    'solid element operations': 'ソリッド要素操作',
+    'script dialogs': 'スクリプトのダイアログ',
+    'developer tools': '開発者向けツール',
+    'Archicad Add-On': 'Archicad アドオン',
+    'Grasshopper plugin': 'Grasshopper プラグイン',
+    'Scripts': 'スクリプト',
+    'Installer': 'インストーラー',
+    'Tests in Archicad': 'Archicad でのテスト',
+    'Build and bots': 'ビルドとボット',
+    'Website': 'ウェブサイト',
 
     // Growth
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':
@@ -153,5 +214,37 @@
     "{place}, {country}: {count} people": "{place}、{country}：{count} 人",
     "{count} person": "{count} 人",
     "{count} people": "{count} 人",
-    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Tapir が使われている場所の世界地図：{countries} か国に {people} 人。下のリストにすべての国があります。"
+    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Tapir が使われている場所の世界地図：{countries} か国に {people} 人。下のリストにすべての国があります。",
+
+    // The community test runner, easier to find
+    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it. Testers\' <a href="../test/">community test runners</a> try it in Archicad too, and post the result.</span>':
+        '<b aria-hidden="true">4</b><strong>あなたがテスト</strong><span>プルリクエストのコメントにビルドされたアドオンへのリンクが載り、報告した人に試してもらうよう依頼します。テスターの <a href="../test/">community test runners</a> も Archicad で試し、結果を投稿します。</span>',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.':
+        '頻繁にテストしますか？ <a href="../test/">community test runner</a> は、Archicad を閉じている間にオープンなプルリクエストをあなたの Archicad でテストし、インストール済みの Tapir はそのままにして、結果を投稿します。Windows と macOS で動作し、Python と GitHub アカウントが必要です。',
+    'Test on your computer': 'あなたのコンピューターでテスト',
+    'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
+        'Archicad を使っていない間に貸してください。test runner がそこで新しい修正を試し、見つけたことを投稿します。',
+    'Set up the runner': 'runner を設定する',
+    // Drawings
+    'The About Tapir dialog':
+        'About Tapir ダイアログ',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> で、報告に書くバージョンが表示されます。',
+    'The comment with the downloads':
+        'ダウンロード付きのコメント',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>ダウンロード付きのコメント。</strong>あなたの Archicad のバージョンとシステムに合うものを選びます（ここでは Windows の Archicad 29）。',
+    // links between the pages (website link map)
+    'The project': 'プロジェクト',
+    'Coming next': '近日公開',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        '月曜日に出るもの、いま求められているもの、そして機能のリクエスト方法。',
+    'Every download': 'すべてのダウンロード',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'インストーラーと、各リリース・各ファイル・各 Archicad バージョンのダウンロード数。',
+    'See the downloads': 'ダウンロードを見る',
+    'Where Tapir came from': 'Tapir の始まり',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'なぜあるのか、どう始まったのか、支えている人たち、そして支援の方法。',
+    'Read the story': '経緯を読む'
 });

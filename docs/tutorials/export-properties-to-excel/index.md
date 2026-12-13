@@ -12,7 +12,7 @@ Tapir comes with a script for it: Property Value Exporter writes the values of t
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Property Value Exporter is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Marketplace* tab): select *Property Value Exporter* and click *Install*. With a Tapir whose Script Manager has no *Marketplace* tab, download it from the Scripts page, [Property Value Exporter](https://archicad-api.com/scripts/?s=property-value-exporter), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It reads every property of the project and opens its window.
+Property Value Exporter is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Get scripts* tab): select *Property Value Exporter* and click *Install*. With a Tapir whose Script Manager has no *Get scripts* tab, download it from the Scripts page, [Property Value Exporter](https://archicad-api.com/scripts/?s=property-value-exporter), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It reads every property of the project and opens its window.
 
 ## Choose the elements and the properties
 
@@ -20,6 +20,8 @@ Property Value Exporter is a marketplace script: install it once from the Script
   - Tick the element types to export. *All types* and *No types* tick or untick every one.
   - Under *Properties*, find properties with *Search* and move them to the *Exported* list with *Add →* or a double-click. *Up* and *Down* set the order of the columns; *← Remove* takes one out again.
   - Tick *Precise numbers* to export numbers in SI units (m, m², m³, degrees) instead of the values as Archicad displays them. Leave it off for a file you want to read back in.
+
+  1. **Property Value Exporter.** The element types and the properties to export, then *Export...*.
 
 ## Export
 
@@ -29,7 +31,7 @@ The file has the columns *GUID*, *Element ID*, *Type* and *Story*, then one colu
 
 ## Bring the edited values back
 
-Edit the values in Excel, then run [Property Value Importer](https://archicad-api.com/scripts/?s=property-value-importer). It is not built in: choose *Tapir > Script Manager...*, find it in the *Available* tab and click *Install*, as [Get started](https://archicad-api.com/start/#marketplace) shows. It then appears in the palette's list, under *Marketplace*.
+Edit the values in Excel, then run [Property Value Importer](https://archicad-api.com/scripts/?s=property-value-importer). It is not built in: choose *Tapir > Script Manager...*, find it in the *Get scripts* tab and click *Install*, as [Get started](https://archicad-api.com/start/#marketplace) shows. It then appears in the palette's list, under *Marketplace*.
 
   - Press *Open file...* and choose the `.xlsx` or `.csv` file. A row is matched to its element by its GUID, or by its Element ID when it has no GUID.
   - The list shows each value that would change as *Current* → *New*, and in red what cannot be written, with the reason. An empty cell leaves the value as it is.

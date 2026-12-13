@@ -18,8 +18,9 @@ name: Claude Issue Triage
 # `workflows` permission), and the limits below. What it opens is NOT bounded
 # by a person any more - the maintainer's decision: its pull requests are
 # opened ready for review, claude_bot_pr_steward.yml builds, reviews and fixes
-# them, and claude_auto_merge.yml merges them three days after a clean review
-# (see the bot gates in that file's header, which keep the release critical
+# them, and claude_auto_merge.yml merges them after a clean review once a
+# trusted tester has tried them in Archicad (a person merges what no tester
+# can run; see the bot gates in that file's header, which keep the release critical
 # paths for a person). Everything below about what an injected issue could
 # reach therefore reaches main too, unless the review catches it in time.
 # It reaches testers' machines even sooner: once its builds are green and it
@@ -32,14 +33,19 @@ name: Claude Issue Triage
 # requests get tried in Archicad before they are merged; see the steward's
 # header for exactly when the label is set.
 #
-# The fix job may also run two scripts of tools/: move_functions.py, which moves
+# The fix job may also run three scripts of tools/: move_functions.py, which moves
 # C++ definitions verbatim for the refactor of #3214 and refuses to write
-# anything but C++ files under archicad-addon/Sources/, and the read-only
-# code_size.py; and read any pull request's diff (`gh pr diff`), to leave the
+# anything but C++ files under archicad-addon/Sources/, the read-only
+# code_size.py, and new_gh_component.py, which writes Grasshopper components and
+# their icons only under grasshopper-plugin/TapirGrasshopperPlugin/ (names of
+# letters, digits and _); and read any pull request's diff (`gh pr diff`), to leave the
 # code open pull requests change alone. It runs them from copies a step makes
 # from the workflow's own commit into $RUNNER_TEMP before the model starts, never
 # from the working tree, where `git checkout <sha> -- tools/...` (see below)
 # could put a fork's file; `python3 -I` keeps the working tree's modules out.
+# new_gh_component.py runs in a virtual environment with the icon renderer,
+# resvg_py, installed before the model starts from tools/requirements-icons.txt,
+# pinned by hash.
 #
 # What does NOT bound it, and must be set in the repository settings before
 # this is merged: the tool allowlist is NOT a security boundary on its own.
@@ -179,9 +185,11 @@ jobs:
   # An issue too large for one pull request is split: the run posts a split
   # plan (at most six parts) and opens the pull request of part 1, and the
   # `next-part` job below dispatches this job again for the next part, one part
-  # per run, as long as each run adds one. When a part is merged,
-  # claude_split_next_part.yml dispatches it too, for a chain that stopped
-  # because its next part waited for that merge. A script for marketplace/ is
+  # per run, as long as each run adds one and the next part waits for no open
+  # part (the plan's claude-split-after line: an earlier part it needs or that
+  # changes the same commands, so the two never conflict). When a part is
+  # merged, claude_split_next_part.yml dispatches it too, for a chain that
+  # stopped because its next part waited for that merge. A script for marketplace/ is
   # never split: it is tested in Archicad as a whole, so it is one pull request.
   #
   # The issue number comes from the event, or from the dispatch input when
@@ -258,10 +266,20 @@ jobs:
       # The scripts the model may run (#3214), copied from the workflow's own commit to outside the
       # working tree before it starts: a `git checkout <sha> -- tools/...` in the run could replace
       # the working tree's copies, never these.
+      # Also the Grasshopper component scaffolder (new_gh_component.py, with the modules it reads the
+      # commands with) and, in a virtual environment of its own, the icon renderer it needs, pinned by
+      # hash (tools/requirements-icons.txt).
       - name: Copy the refactor tools out of the working tree
         run: |
           mkdir -p "$RUNNER_TEMP/tapir-tools"
           cp tools/move_functions.py tools/code_size.py "$RUNNER_TEMP/tapir-tools/"
+          cp tools/new_gh_component.py tools/generate_addon_docs.py tools/generate_gh_coverage.py \
+             tools/generate_api_coverage.py "$RUNNER_TEMP/tapir-tools/"
+          # Only the icons need it: when it cannot be installed, the run goes on and the icon command says so.
+          python3 -m venv "$RUNNER_TEMP/tapir-venv"
+          "$RUNNER_TEMP/tapir-venv/bin/pip" install --quiet --only-binary :all: --require-hashes \
+            -r tools/requirements-icons.txt ||
+            echo "::warning::resvg_py was not installed; new_gh_component.py cannot render icons in this run."
 
       # Holds the model call back while CLAUDE_MAX_RUNS or more Claude runs
       # started before this one are in progress (see the header of claude_issue_triage.yml).
@@ -353,7 +371,11 @@ jobs:
             `python3 -I tools/move_functions.py` or `tools/code_size.py`, run
             this run's copies instead:
             `python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py` and
-            `python3 -I ${{ runner.temp }}/tapir-tools/code_size.py`.
+            `python3 -I ${{ runner.temp }}/tapir-tools/code_size.py`. Where
+            CLAUDE.md or the issue says `python3 tools/new_gh_component.py`,
+            run `${{ runner.temp }}/tapir-venv/bin/python -I
+            ${{ runner.temp }}/tapir-tools/new_gh_component.py`, which
+            can render the icons.
 
             Fixing it is the job, but do not force it.
             - A QUESTION, or a feature request that is not clearly wanted:
@@ -369,6 +391,27 @@ jobs:
               sent, whether the project is Teamwork, which libraries are
               loaded: ask for precisely that in one comment, open no pull
               request, and stop.
+            - Only running Archicad can tell what is wrong (which of several
+              inputs fails or crashes, what Archicad stores or reads back, what
+              a dialog does): do not ask the reporter to try variants. Open the
+              pull request below with a check that tries them, and with the fix
+              too when you have a likely one. Name the check after what it
+              tests. Put the cases that should work first and the reported case
+              last, each in steps of its own named after the case, so the report
+              shows which case fails; a crash ends the run there and the runner
+              reports it as Archicad closing during the checks. Read back what
+              Archicad stored for each case and expect what a correct element
+              holds. A dialog that a double-click on an element opens is reached
+              with SetDialogAutoClose (enabled true, and false again in
+              "teardown") and OpenSettingsDialog with no parameters on that
+              element selected (ChangeSelectionOfElements; Archicad 28 and later,
+              so "minArchicad": "28"); the auto close presses the default button.
+              Ask the reporter only what no check can reach (a crash report, a
+              project of theirs). The steward labels the pull request
+              `needs-test` once its build is green; a failed test run starts the
+              review, which names the failing case and starts a fix round on this
+              pull request. Say in the pull request and the issue comment what the
+              check tries and what each result would mean.
 
             A comment on the issue may already have had the reply job open a
             pull request for it. Check first with
@@ -400,7 +443,26 @@ jobs:
             layout of an existing file in archicad-addon/Test/checks/ (the
             format is in tools/community-test-runner/README.md, "Writing
             checks"). Testers run it on real Archicad once the build is green,
-            so it is how your change gets tried before it is merged: write the
+            so it is how your change gets tried before it is merged: it must fail
+            on main and pass with your change (the runners also run the existing
+            checks of the commands your change reaches, but those only show that
+            nothing else broke), and an existing check that still expects the old
+            behaviour is updated in the same pull request.
+            Never weaken a check to make it pass (CLAUDE.md, "Checks: never
+            weaken to pass"): one expectation for every language and version,
+            so no deleted row or step, no expectAny that accepts either
+            outcome, no wider tol; a version gate (an ${acVersion} expression,
+            a raised minArchicad) only with results from the older version
+            showing it behaves differently, quoted in the pull request, and
+            never a language gate (skipInLanguage): a failure only in a
+            non-INT Archicad is a language or template issue. A refused write is
+            put back and read back, and the check asserts the old values; find
+            refusals by read-back, never predict them; never report success
+            when Archicad kept nothing, nor fall back silently (an element put
+            on the Archicad Layer instead). The build check's guardrails job
+            fails a change to an existing check's expectations, and auto-merge
+            leaves it to a person: fix the command instead.
+            Write the
             expectations from what the command must return, make every element
             it needs in its own steps (well away from the origin), and set
             "creates": false on steps that make nothing. Then post one comment
@@ -416,11 +478,33 @@ jobs:
             it fixes their case. A problem they report there is fixed by the
             bot before the pull request is merged.
 
+            A change no check can test - a dialog, the palette, the Script
+            Manager, a menu, a message Archicad shows, or a script in
+            builtin-scripts/ - also gets a "## Try it in Archicad" section in
+            the pull request body: numbered steps a tester follows in an empty,
+            untitled project, and what they should see. The steward then labels
+            it needs-try, and a tester tries it by hand before it is merged.
+
+            A change that only matters on some Archicad versions - code inside
+            `#if ServerMainVers_3000` or another version guard, a workaround
+            for one version's DevKit - says so in the pull request body with a
+            line `Test on: AC30` (or `Test on: AC29, AC30`). The testers'
+            runners then test it on those versions only, and auto-merge waits
+            for no other. Leave the line out when the change reaches code
+            every version runs, which is most changes: a wrong line lets a
+            break on another version through, and the review blocks it.
+
             What happens next, which the pull request body should say in its
             first paragraph: the build checks and the review start
             automatically; failures and blocking findings are fixed by the
             bot; and once every build is green and the review finds nothing
-            blocking, it is merged automatically three days later unless a
+            blocking, it is merged automatically once a trusted tester has tried its build
+            in Archicad and it works (the community test runner runs its checks
+            and those of the commands its change reaches, and a tester tries it by hand when
+            it is labelled needs-try; a change to the website and docs alone is
+            merged ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours after a clean review,
+            and a Grasshopper component or a marketplace script waits for a
+            maintainer), unless a
             maintainer adds the `do-not-merge` label, requests changes or
             converts it to a draft. Nobody may read it before it is merged,
             so get it right. The body must also contain the line
@@ -434,6 +518,22 @@ jobs:
             and put `Reported by @<their login>` in the body of any pull
             request you open, so the person who reported it is credited as a
             co-author when it is merged. Add it to no other commit.
+
+            RELEASE NOTE. When your change gives the users of the add-on, its
+            palette scripts or the Grasshopper plugin something they would
+            notice, end one commit message with one sentence in plain words for
+            an architect, naming the command or the menu item (CLAUDE.md,
+            "Release notes"): `Release-fix: <sentence>` for a fixed bug they
+            could hit (what no longer goes wrong), else `Release-note: <sentence>`
+            for something new or changed (a command, setting, dialog, palette
+            feature or script: what they can do now). Put it in
+            the same last paragraph as any other trailer. One line per feature,
+            not per parameter; a line about the Grasshopper plugin starts with
+            "Grasshopper:". A change to CI, the
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines. A line already pushed that
+            is wrong is never fixed by rewriting history: a later commit carries
+            `Release-withdraw: <full hash of that commit>` and the right line.
 
             SPLITTING. When the issue is clearly wanted and well defined but
             too large for one reviewable pull request - several independent
@@ -455,11 +555,22 @@ jobs:
               Actions bot containing `<!-- claude-split-plan: parts=N -->`),
               post one comment with the plan: at most six numbered parts, in
               the order they should be built and merged, each one line saying
-              what it delivers and which earlier part it needs, if any. Each
+              what it delivers and which earlier part it waits for, if any. Each
               part must be reviewable on its own and must leave main building
-              and working once merged (after the part it needs). End the
-              comment with the line `<!-- claude-split-plan: parts=N -->`, N
-              being the number of parts. Then build part 1 in this run.
+              and working once merged (after the parts it waits for). A part
+              waits for an earlier part it needs, and also for one that changes
+              the same commands, functions or schema definitions: built side by
+              side, the second conflicts with main as soon as the first is
+              merged, and every new head is tested in Archicad again from the
+              start (#3674 and #3676 both changed symbolStyle in the same
+              three commands). Parts on different commands or element types
+              wait for none. End the comment with the line
+              `<!-- claude-split-plan: parts=N -->`, N being the number of
+              parts, and, when a part waits, the line
+              `<!-- claude-split-after: K=J ... -->`, one K=J for each part K
+              that waits, J being the earlier parts it waits for, separated by
+              commas (`<!-- claude-split-after: 2=1 3=1 5=1,4 -->`). Then build
+              part 1 in this run.
             - If a plan of yours exists, do not post another: build the
               lowest-numbered part that has no pull request yet, open or
               closed (gh pr list --state all ... on branches
@@ -467,11 +578,13 @@ jobs:
               post nothing and stop.
             - Build exactly ONE part per run; the next run starts by itself
               once this one has opened its pull request.
-            - Branch: claude/issue-<issue number>-part<k>-<short-slug>. Start
-              it from origin/main, or, when the part needs an earlier part
-              that is not merged yet, from that part's branch - and say so in
-              the pull request body (its diff includes the earlier part until
-              that one is merged).
+            - A part that waits for an earlier part (the claude-split-after
+              line of the plan) is built only once that part is merged: while
+              a part it waits for has an open pull request, build nothing,
+              post nothing and stop - the merge starts the next run
+              (claude_split_next_part.yml).
+            - Branch: claude/issue-<issue number>-part<k>-<short-slug>, started
+              from origin/main.
             - The pull request title starts with `[<k>/<N>]`, and the body
               contains the line `Part <k> of <N> of #<issue number>` and NOT
               `Fixes #<issue number>`, so the issue stays open until every part
@@ -524,7 +637,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/code_size.py:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch origin:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/move_functions.py:*),Bash(python3 -I ${{ runner.temp }}/tapir-tools/code_size.py:*),Bash(${{ runner.temp }}/tapir-venv/bin/python -I ${{ runner.temp }}/tapir-tools/new_gh_component.py:*),Bash(gh issue view ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue comment ${{ github.event.issue.number || inputs.issue_number }}:*),Bash(gh issue close ${{ github.event.issue.number || inputs.issue_number }} --reason:*)"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./tools/**)"
 
       # Its turn count is also what the escalate job reads: 0 when the model
@@ -646,7 +759,10 @@ jobs:
   # model started (parts_before, a job output set in an early step, which a
   # failing job still passes on) is compared as for a successful run. A run
   # that failed before counting has no count and ends the chain, and a
-  # cancelled run never continues it. A dispatch sent with GITHUB_TOKEN does
+  # cancelled run never continues it. Nor does it start a part the plan's
+  # `<!-- claude-split-after: K=J,... -->` line says waits for a part whose
+  # pull request is still open: claude_split_next_part.yml starts that one when
+  # the part it waits for is merged. A dispatch sent with GITHUB_TOKEN does
   # start a run.
   next-part:
     needs: [fix, reply]
@@ -701,8 +817,22 @@ jobs:
             echo "This run opened no part, so the chain stops here."
             exit 0
           fi
+          # A part that waits for an earlier one (the plan's claude-split-after line) starts once
+          # that one is merged: claude_split_next_part.yml starts it then.
+          after=$(gh api --paginate "repos/$REPO/issues/$ISSUE_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body' \
+            | grep -oE 'claude-split-after:[ 0-9=,]*' | tail -n 1 || true)
+          next=$((count + 1))
+          for wanted in $(tr ' ' '\n' <<<"${after#claude-split-after:}" | sed -n "s/^${next}=\([0-9,]*\)$/\1/p" | tr ',' ' '); do
+            open=$(gh pr list --repo "$REPO" --state open --limit 200 --json number,headRefName \
+              --jq "[.[] | select(.headRefName | startswith(\"claude/issue-${ISSUE_NUMBER}-part${wanted}-\")) | .number] | first // empty")
+            if [ -n "$open" ]; then
+              echo "Part $next waits for part $wanted (#$open) to be merged; its merge starts it."
+              exit 0
+            fi
+          done
           gh workflow run claude_issue_triage.yml --repo "$REPO" --ref main -f issue_number="$ISSUE_NUMBER"
-          echo "Started the run for part $((count + 1)) of $planned."
+          echo "Started the run for part $next of $planned."
 
   # A pull request this workflow opens or pushes to starts no workflow runs on
   # its own (a GITHUB_TOKEN push starts none), so start the steward now rather
@@ -748,8 +878,11 @@ jobs:
     if: >
       github.event_name == 'issue_comment' &&
       !github.event.issue.pull_request &&
-      github.event.comment.user.type != 'Bot'
+      github.event.comment.user.type != 'Bot' &&
+      !startsWith(github.event.comment.body, 'tapir-test: ')
     runs-on: ubuntu-latest
+    # A community test result (the runner's results of main on the test-baseline
+    # issue) is data, not a question: it starts no reply.
     # 60 minutes of work after up to two hours of waiting for a model slot.
     timeout-minutes: 180
     concurrency:
@@ -882,6 +1015,22 @@ jobs:
             request you open, so the person who reported it is credited as a
             co-author when it is merged. Add it to no other commit.
 
+            RELEASE NOTE. When your change gives the users of the add-on, its
+            palette scripts or the Grasshopper plugin something they would
+            notice, end one commit message with one sentence in plain words for
+            an architect, naming the command or the menu item (CLAUDE.md,
+            "Release notes"): `Release-fix: <sentence>` for a fixed bug they
+            could hit (what no longer goes wrong), else `Release-note: <sentence>`
+            for something new or changed (a command, setting, dialog, palette
+            feature or script: what they can do now). Put it in
+            the same last paragraph as any other trailer. One line per feature,
+            not per parameter; a line about the Grasshopper plugin starts with
+            "Grasshopper:". A change to CI, the
+            website, tests or the bots gets none. Never write `Release-highlight:`;
+            a maintainer picks the week's headlines. A line already pushed that
+            is wrong is never fixed by rewriting history: a later commit carries
+            `Release-withdraw: <full hash of that commit>` and the right line.
+
             Decide what the comment needs:
 
             1. NOTHING - thanks, a +1, a conversation between people that is
@@ -894,7 +1043,11 @@ jobs:
             2. AN ANSWER - a question, or new information such as the Archicad
                version or the JSON that was sent. Answer it in one comment.
                If you still need something only the commenter has, ask for
-               precisely that.
+               precisely that. Do not ask them to try variants in Archicad
+               (which input crashes, what a dialog does): a check the community
+               test runner runs finds that out, so write one as in 3 below
+               (cases that should work first, the reported case last, dialogs
+               through SetDialogAutoClose and OpenSettingsDialog).
 
             3. A FIX - the comment asks for one, or the thread now holds what
                a fix needs. The separate fix job works on every newly opened
@@ -941,8 +1094,28 @@ jobs:
                archicad-addon/Test/checks/ (the format is in
                tools/community-test-runner/README.md, "Writing checks"). Testers
                run it on real Archicad once the build is green, so it is how
-               your change gets tried before it is merged: write the
-               expectations from what the command must return, make every
+               your change gets tried before it is merged: it must fail on
+               main and pass with your change (the runners also run the
+               existing checks of the commands your change reaches, but those
+               only show that nothing else broke), and an existing check that
+               still expects the old behaviour is updated in the same pull
+               request.
+               Never weaken a check to make it pass (CLAUDE.md, "Checks: never
+               weaken to pass"): one expectation for every language and
+               version, so no deleted row or step, no expectAny that accepts
+               either outcome, no wider tol; a version gate (an ${acVersion}
+               expression, a raised minArchicad) only with results from the
+               older version showing it behaves differently, quoted in the
+               pull request, and never a language gate (skipInLanguage): a
+               failure only in a non-INT Archicad is a language or template
+               issue. A refused write is put back and read back, and the check
+               asserts the old values; find refusals by read-back, never
+               predict them; never report success when Archicad kept nothing,
+               nor fall back silently (an element put on the Archicad Layer
+               instead). The build check's guardrails job fails a change to an
+               existing check's expectations, and auto-merge leaves it to a
+               person: fix the command instead.
+               Write the expectations from what the command must return, make every
                element it needs in its own steps (well away from the origin),
                and set "creates": false on steps that make nothing. Then post
                one comment on the issue linking
@@ -955,11 +1128,35 @@ jobs:
                build is green, it loads through Options > Add-On Manager, and
                they should say on the pull request whether it fixes their case.
 
+               A change no check can test - a dialog, the palette, the Script
+               Manager, a menu, a message Archicad shows, or a script in
+               builtin-scripts/ - also gets a "## Try it in Archicad" section
+               in the pull request body: numbered steps a tester follows in an
+               empty, untitled project, and what they should see. The steward
+               then labels it needs-try, and a tester tries it by hand before
+               it is merged.
+
+               A change that only matters on some Archicad versions - code
+               inside `#if ServerMainVers_3000` or another version guard, a
+               workaround for one version's DevKit - says so in the pull
+               request body with a line `Test on: AC30` (or `Test on: AC29,
+               AC30`). The testers' runners then test it on those versions
+               only, and auto-merge waits for no other. Leave the line out when
+               the change reaches code every version runs, which is most
+               changes: a wrong line lets a break on another version through,
+               and the review blocks it.
+
                What happens next, which the pull request body should say in
                its first paragraph: the build checks and the review start
                automatically; failures and blocking findings are fixed by the
                bot; and once every build is green and the review finds nothing
-               blocking, it is merged automatically three days later unless a
+               blocking, it is merged automatically once a trusted tester has tried its build
+               in Archicad and it works (the community test runner runs its checks
+               and those of the commands its change reaches, and a tester tries it by hand when
+               it is labelled needs-try; a change to the website and docs alone is
+               merged ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours after a clean review,
+               and a Grasshopper component or a marketplace script waits for a
+               maintainer), unless a
                maintainer adds the `do-not-merge` label, requests changes or
                converts it to a draft. Nobody may read it before it is merged,
                so get it right. The body must also contain the line
@@ -1013,16 +1210,22 @@ jobs:
               script, because it is tested in Archicad as a whole. Without a split plan of
               yours on the issue yet, your one comment is the plan: at most
               six numbered parts in build and merge order, one line each
-              saying what it delivers and which earlier part it needs, ending
-              with the line `<!-- claude-split-plan: parts=N -->` (N = number
-              of parts), plus the link to part 1, which you build in this run.
+              saying what it delivers and which earlier part it waits for: one
+              it needs, or one that changes the same commands, functions or
+              schema definitions (built side by side they conflict, and each
+              new head is tested again from the start). End it with the line
+              `<!-- claude-split-plan: parts=N -->` (N = number of parts) and,
+              when a part waits, `<!-- claude-split-after: K=J ... -->` (part K
+              waits for the earlier parts J, separated by commas, e.g.
+              `2=1 5=1,4`), plus the link to part 1, which you build in this run.
               With a plan already there, build the lowest-numbered part that
               has no pull request yet, open or closed (gh pr list --state all,
               branches claude/issue-<issue number>-part<k>-...), and post
               nothing if every part has one. One part per run - the next run
-              starts by itself. Branch claude/issue-<issue number>-part<k>-<short-slug>,
-              from origin/main or from the branch of an unmerged part it
-              needs (say so in the body). Title starts with `[<k>/<N>]`; the
+              starts by itself. A part whose claude-split-after parts are not
+              all merged is not built: build nothing, post nothing and stop -
+              the merge starts the next run. Branch
+              claude/issue-<issue number>-part<k>-<short-slug>, from origin/main. Title starts with `[<k>/<N>]`; the
               body has the line `Part <k> of <N> of #<issue number>` and NOT
               `Fixes #<issue number>`; otherwise it is opened like a single
               fix (ready for review, "what happens next" first). A split part never reuses

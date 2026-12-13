@@ -162,9 +162,14 @@ static GS::ObjectState CreateSurfaceTypesOfElement (const API_Guid& elemGuid, co
             body.GetPolygon (polygonIdx, &polygon);
 
             const Int32 polygonId = static_cast<Int32> (polygon.GetPolygonId ());
-            API_SurfaceTypeID surfaceType = {};
+            // Archicad has surface types only for the polygons of beams, columns, slabs, walls,
+            // shells and roofs; for the others, as those of a window or door (a GDL object), it
+            // answers APIERR_BADID, so they get APISurfaceType_NotSpecified (#3573).
+            API_SurfaceTypeID surfaceType = APISurfaceType_NotSpecified;
             err = ACAPI_Polygon_PolygonId2SurfaceType (&element, &polygonId, &surfaceType);
-            if (err != NoError) {
+            if (err == APIERR_BADID) {
+                surfaceType = APISurfaceType_NotSpecified;
+            } else if (err != NoError) {
                 return CreateErrorResponse (err, "Failed to get the surface type of a polygon of the element");
             }
 
@@ -274,6 +279,7 @@ GS::ObjectState GetElementConnectionsCommand::Execute (const GS::ObjectState& pa
         return response;
     }
 
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -429,6 +435,7 @@ GS::ObjectState GetBodyMaterialsOfElementsCommand::Execute (const GS::ObjectStat
         return response;
     }
 
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -581,27 +588,8 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
     cutPlane.axisY = { y.x, y.y, y.z };
     cutPlane.axisZ = { z.x, z.y, z.z };
 
-    // ACAPI_ModelAccess_Get3DInfo works from the floor plan and the 3D window only, so the current
-    // database is switched to the floor plan for the reads otherwise, as Get3DGeometryOfElements does.
-    API_DatabaseInfo previousDatabase = {};
-    bool databaseSwitched = false;
-    const GS::OnExit restoreDatabase ([&] () {
-        if (databaseSwitched) {
-            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
-        }
-    });
-    if (ACAPI_Database_GetCurrentDatabase (&previousDatabase) == NoError &&
-        previousDatabase.typeID != APIWind_FloorPlanID &&
-        previousDatabase.typeID != APIWind_3DModelID)
-    {
-        API_DatabaseInfo floorPlanDatabase = {};
-        floorPlanDatabase.typeID = APIWind_FloorPlanID;
-        if (ACAPI_Window_GetDatabaseInfo (&floorPlanDatabase) == NoError &&
-            ACAPI_Database_ChangeCurrentDatabase (&floorPlanDatabase) == NoError)
-        {
-            databaseSwitched = true;
-        }
-    }
+    // ACAPI_ModelAccess_Get3DInfo works from the floor plan and the 3D window only.
+    const ModelDatabaseScope modelDatabase;
 
     GS::ObjectState response;
     const auto& cutPolygons = response.AddList<GS::ObjectState> ("cutPolygons");
@@ -730,6 +718,7 @@ GS::ObjectState GetCutPolygonsOfElementsCommand::Execute (const GS::ObjectState&
         return response;
     }
 
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -909,6 +898,7 @@ GS::ObjectState GetSurfaceTypesOfElementsCommand::Execute (const GS::ObjectState
         return response;
     }
 
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");

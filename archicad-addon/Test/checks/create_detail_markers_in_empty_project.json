@@ -1,0 +1,61 @@
+{
+  "title": "CreateWorksheetMarkers and CreateDetailMarkers in an empty project: a worksheet marker, a bare detail marker, then the detail marker of detail_and_worksheet_markers last (#3718)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 1: a worksheet marker, only its clip polygon",
+      "command": "CreateWorksheetMarkers",
+      "params": {
+        "worksheetMarkersData": [
+          { "clipPolygon": [ { "x": 1720.0, "y": 1720.0 }, { "x": 1724.0, "y": 1720.0 }, { "x": 1724.0, "y": 1723.0 }, { "x": 1720.0, "y": 1723.0 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error says whether the default layer and the marker's library part exist)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "worksheet marker created" }
+      ]
+    },
+    {
+      "id": "case 2: a detail marker, only its clip polygon",
+      "command": "CreateDetailMarkers",
+      "params": {
+        "detailMarkersData": [
+          { "clipPolygon": [ { "x": 1730.0, "y": 1720.0 }, { "x": 1734.0, "y": 1720.0 }, { "x": 1734.0, "y": 1723.0 }, { "x": 1730.0, "y": 1723.0 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error says whether the default layer and the marker's library part exist)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "detail marker created" }
+      ]
+    },
+    {
+      "id": "reported case: a detail marker with marker coordinate, angle, name, ID and floorIndex 0",
+      "command": "CreateDetailMarkers",
+      "params": {
+        "detailMarkersData": [
+          {
+            "clipPolygon": [ { "x": 1740.0, "y": 1720.0 }, { "x": 1744.0, "y": 1720.0 }, { "x": 1744.0, "y": 1723.0 }, { "x": 1740.0, "y": 1723.0 } ],
+            "markerCoordinate": { "x": 1739.0, "y": 1719.0 },
+            "angle": 0.0,
+            "name": "TapirCheck 3718 Detail Marker",
+            "id": "T3718-1",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error says whether the default layer and the marker's library part exist)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "detail marker created" }
+      ]
+    }
+  ]
+}

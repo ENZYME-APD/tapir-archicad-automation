@@ -1,0 +1,110 @@
+{
+  "title": "Property definitions: isEditable false fails instead of answering success (#3433)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "group for the check",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {
+        "propertyGroups": [
+          { "propertyGroup": { "name": "Tapir check editable group", "description": "" } }
+        ]
+      },
+      "save": { "group": "propertyGroupIds[0].propertyGroupId.guid" },
+      "expect": [
+        { "path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "id of the group" }
+      ]
+    },
+    {
+      "id": "[editable string, non-editable string]",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check editable", "description": "", "type": "string",
+              "isEditable": true, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } }
+            }
+          },
+          {
+            "propertyDefinition": {
+              "name": "Tapir check not editable", "description": "", "type": "string",
+              "isEditable": false, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } }
+            }
+          }
+        ]
+      },
+      "save": { "prop": "propertyIds[0].propertyId.guid" },
+      "expect": [
+        { "path": "propertyIds", "len": 2, "name": "one item per definition" },
+        { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "editable property created" },
+        { "path": "propertyIds[1].error", "exists": true, "name": "isEditable false: error item, not a property id" },
+        { "path": "propertyIds[1].propertyId", "exists": false, "name": "isEditable false: no property id" }
+      ]
+    },
+    {
+      "id": "the editable property reads editable",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": { "properties": [ { "propertyId": { "guid": "${prop}" } } ], "includeAvailability": false },
+      "expect": [
+        { "path": "properties[0].propertyName", "eq": "Tapir check editable" },
+        { "path": "properties[0].propertyIsEditable", "eq": true }
+      ]
+    },
+    {
+      "id": "[rename and isEditable false, isEditable true]",
+      "command": "UpdatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          { "propertyId": { "guid": "${prop}" }, "name": "Tapir check renamed", "isEditable": false },
+          { "propertyId": { "guid": "${prop}" }, "isEditable": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": false, "name": "isEditable false: failed, not success" },
+        { "path": "executionResults[0].error.message", "exists": true, "name": "isEditable false: says why" },
+        { "path": "executionResults[1].success", "eq": true, "name": "isEditable true: success" }
+      ]
+    },
+    {
+      "id": "the failed item changed nothing",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": { "properties": [ { "propertyId": { "guid": "${prop}" } } ], "includeAvailability": false },
+      "expect": [
+        { "path": "properties[0].propertyName", "eq": "Tapir check editable", "name": "the rename of the failed item was put back" },
+        { "path": "properties[0].propertyIsEditable", "eq": true }
+      ]
+    },
+    {
+      "id": "[property]",
+      "command": "DeletePropertyDefinitions",
+      "creates": false,
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${prop}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "property deleted" }
+      ]
+    },
+    {
+      "id": "[group]",
+      "command": "DeletePropertyGroups",
+      "creates": false,
+      "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "group deleted" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${prop}" } } ] } },
+    { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } }
+  ]
+}

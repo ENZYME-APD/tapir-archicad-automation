@@ -3,6 +3,29 @@
   "minTapir": "1.8.1",
   "steps": [
     {
+      "id": "a layer of intersection group 0: a slab on a layer of the wall's group would cut the wall (a priority-based connection), leaving no overlap to collide",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [ { "name": "Tapir check collisions, intersects nothing", "isHidden": false, "isLocked": false, "intersectionGroupNr": 0 } ],
+        "overwriteExisting": true
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "its index and intersection group",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ] },
+      "save": { "slabLayer": "layers[0].index" },
+      "expect": [
+        { "path": "layers[0].intersectionGroupNr", "eq": 0, "name": "intersection group 0" }
+      ]
+    },
+    {
       "id": "free-standing basic wall, 6 m x 0.2 m x 3 m",
       "command": "CreateWalls",
       "params": {
@@ -14,17 +37,26 @@
       "save": { "w1": "elements[0].elementId.guid" }
     },
     {
-      "id": "slab through the wall at mid height (2 m x 2 m x 0.3 m), slab apart",
+      "id": "slab through the wall at mid height (2 m x 2 m x 0.3 m), slab apart, both on that layer",
       "command": "CreateSlabs",
       "params": {
         "slabsData": [
-          { "level": 1.5, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+          { "level": 1.5, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic", "layerIndex": "${slabLayer}",
             "polygonCoordinates": [ { "x": 702, "y": 699 }, { "x": 704, "y": 699 }, { "x": 704, "y": 701 }, { "x": 702, "y": 701 } ] },
-          { "level": 1.5, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+          { "level": 1.5, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic", "layerIndex": "${slabLayer}",
             "polygonCoordinates": [ { "x": 720, "y": 699 }, { "x": 722, "y": 699 }, { "x": 722, "y": 701 }, { "x": 720, "y": 701 } ] }
         ]
       },
       "save": { "s1": "elements[0].elementId.guid", "s2": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "the wall keeps its whole volume (6 m x 0.2 m x 3 m): the crossing slab did not cut it",
+      "command": "GetQuantitiesOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "quantitiesOfElements[0].quantities.volume", "approx": 3.6, "tol": 0.001, "name": "the overlap is still in the wall" }
+      ]
     },
     {
       "id": "wall against [crossing slab, slab apart], default-like tolerances",
@@ -79,6 +111,14 @@
       "expect": [
         { "path": "collisions", "len": 0, "name": "no collision" }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } } ]
+      }
     }
   ]
 }

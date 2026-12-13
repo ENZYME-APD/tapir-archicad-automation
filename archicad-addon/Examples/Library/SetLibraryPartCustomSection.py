@@ -26,7 +26,6 @@ sectionId = int.from_bytes (b'TAPR', 'big')
 aclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartCustomSection', {
     'name': libraryPartName,
     'sectionId': sectionId,
-    'dataVersion': 1,
     'data': base64.b64encode (b'Data stored by Tapir').decode ('ascii')
 }))
 

@@ -1,18 +1,19 @@
 {
   "title": "Finding and inspecting library parts with the Library Manager: FindLibraryParts, GetLibraryPartDetails and GetLibraryPartFileInfo on a parent and a child part of the embedded library",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
   "steps": [
     {
-      "id": "parent part under the Model Element (by name)",
+      "id": "parent part under the Model Element (by its GUID, the same in every language)",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
           {
             "name": "TapirCheckLibFind Parent",
-            "parentName": "Model Element",
+            "isSubtype": true,
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibFind/TapirCheckLibFind Parent.gsm",
             "a": 1.0,
             "b": 1.0,

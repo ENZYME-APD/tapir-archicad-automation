@@ -93,8 +93,8 @@
     '<a href="../limits/">API limits</a>: what people ask for that the Archicad API does not offer, with what to do instead.':
         '<a href="../limits/">Limites de l\'API</a> : ce que l\'on demande et que l\'API d\'Archicad n\'offre pas, avec ce qu\'on peut faire à la place.',
     'Does Tapir use this function of the Archicad API?': 'Tapir utilise-t-il cette fonction de l\'API d\'Archicad ?',
-    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated every hour.':
-        '<a href="../api-coverage/">Couverture de l\'API</a> : chaque fonction de l\'API et si Tapir l\'utilise, y travaille ou l\'a écartée, mise à jour toutes les heures.',
+    '<a href="../api-coverage/">API coverage</a>: every function of the API and whether Tapir uses it, is working on it or skipped it, updated several times a day.':
+        '<a href="../api-coverage/">Couverture de l\'API</a> : chaque fonction de l\'API et si Tapir l\'utilise, y travaille ou l\'a écartée, mise à jour plusieurs fois par jour.',
     'Can a command change this setting of an element?': 'Une commande peut-elle changer ce réglage d\'un élément ?',
     '<a href="../field-coverage/">Field coverage</a>: the settings of each element type, and which a command has a key for.':
         '<a href="../field-coverage/">Couverture des champs</a> : les réglages de chaque type d\'élément, et ceux pour lesquels une commande a une clé.',
@@ -109,5 +109,13 @@
     'Join Discord': 'Rejoindre Discord',
     'Open an issue': 'Ouvrir une issue',
     'Tapir\'s documentation: guides and tutorials, every JSON command, the Grasshopper components, the Python client, what Tapir covers of the Archicad API, and how a call to Tapir works.':
-        'La documentation de Tapir : guides et tutoriels, chaque commande JSON, les composants Grasshopper, le client Python, ce que Tapir couvre de l\'API d\'Archicad, et comment fonctionne un appel à Tapir.'
+        'La documentation de Tapir : guides et tutoriels, chaque commande JSON, les composants Grasshopper, le client Python, ce que Tapir couvre de l\'API d\'Archicad, et comment fonctionne un appel à Tapir.',
+    // What to do with each code box
+    'What a script sends': 'Ce qu\'un script envoie',
+    'What Archicad answers': 'Ce qu\'Archicad répond',
+    'Coming from Dynamo?': 'Vous venez de Dynamo ?',
+    'Looking for macros?': 'Vous cherchez des macros ?',
+    // links between the pages (website link map)
+    'When Tapir does not load': 'Quand Tapir ne se charge pas',
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': 'Vous cherchez une page de ce site ? <a href="../pager/">Pager</a> montre chaque page et les pages qui y mènent.'
 });

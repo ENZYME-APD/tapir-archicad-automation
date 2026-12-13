@@ -73,12 +73,17 @@ test('a request with the released add-on\'s summary and email works, and the ema
   assert.ok(gh.calls.every((c) => !JSON.stringify(c).includes('jane@')));
 });
 
-test('a GitHub username is credited as that user, with or without @', async () => {
-  for (const typed of ['octocat', '@octocat']) {
-    const credit = await readCredit(typed, async (login) => login === 'octocat');
-    assert.deepEqual(credit, { kind: 'github', login: 'octocat' });
-  }
-  assert.deepEqual(await readCredit('nobody-here', async () => false), { kind: 'name', name: 'nobody-here' });
+test('only a name that starts with @ is credited as a GitHub user', async () => {
+  const asked = [];
+  const exists = async (login) => { asked.push(login); return login === 'octocat'; };
+  assert.deepEqual(await readCredit('@octocat', exists), { kind: 'github', login: 'octocat' });
+  // A plain name is never looked up, even when a stranger has it as their login.
+  assert.deepEqual(await readCredit('octocat', exists), { kind: 'name', name: 'octocat' });
+  assert.deepEqual(await readCredit('Peter', exists), { kind: 'name', name: 'Peter' });
+  assert.deepEqual(asked, ['octocat']);
+  const unknown = await readCredit('@nobody-here', async () => false);
+  assert.equal(unknown.kind, 'name');
+  assert.ok(!unknown.name.startsWith('@n'), 'an unknown @login pings no one');
   assert.deepEqual(await readCredit('  ', async () => true), { kind: 'anonymous' });
   assert.deepEqual(await readCredit(undefined, async () => true), { kind: 'anonymous' });
   const body = issueBody(readShare(share()), { kind: 'github', login: 'octocat' });
@@ -153,6 +158,17 @@ test('the daily cap is one count for the day, with no identifier', async () => {
   assert.deepEqual(statuses, [200, 200, 429]);
   assert.deepEqual([...store.store.keys()], ['shares-2026-12-04']);
   assert.equal(store.store.get('shares-2026-12-04'), '2');
+});
+
+test('a share GitHub refused uses up none of the day', async () => {
+  const store = kv();
+  const env = { ...ENV, SHARE_COUNTS: store, MAX_SHARES_PER_DAY: '1' };
+  const refused = fakeGitHub({ [`POST /repos/${REPO}/issues`]: [500, { message: 'down' }] });
+  assert.equal((await handle(request('POST', '/share', share()), env, { fetchImpl: refused.fetchImpl, today: '2026-12-04' })).status, 502);
+  assert.equal(store.store.get('shares-2026-12-04'), undefined);
+  const gh = fakeGitHub({ [`POST /repos/${REPO}/issues`]: [201, { number: 1, html_url: 'https://github.com/' + REPO + '/issues/1' }] });
+  assert.equal((await handle(request('POST', '/share', share()), env, { fetchImpl: gh.fetchImpl, today: '2026-12-04' })).status, 200);
+  assert.equal(store.store.get('shares-2026-12-04'), '1');
 });
 
 test('a GitHub failure is not a share: the add-on falls back to the website', async () => {

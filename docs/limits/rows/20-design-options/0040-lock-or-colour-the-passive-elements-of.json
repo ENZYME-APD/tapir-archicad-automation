@@ -1,0 +1,20 @@
+{
+  "want": {
+    "en": "Lock or colour the passive elements of design options, as the Design Options palette does",
+    "de": "Die passiven Elemente von Varianten sperren oder einfärben, wie es die Varianten-Palette tut",
+    "es": "Bloquear o colorear los elementos pasivos de las opciones de diseño, como hace la paleta Design Options",
+    "fr": "Verrouiller ou colorer les éléments passifs des options de conception, comme le fait la palette Design Options",
+    "hi": "Design options के passive elements को lock करना या रंगना, जैसे Design Options palette करता है",
+    "it": "Bloccare o colorare gli elementi passivi delle opzioni di design, come fa la palette Design Options",
+    "ja": "Design Options パレットのように、デザインオプションのパッシブ要素をロックする、または色付けする",
+    "zh": "锁定或着色设计选项中的被动元素，就像 Design Options 面板那样"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet"
+  },
+  "evidence": "No passive-element setting in the <code>DesignOptionsAPI</code> headers or the <code>Inc</code> headers (<code>ACAPinc.h</code>, <code>APIdefs_*.h</code>) of AC27&ndash;AC30.",
+  "issues": [
+    2693
+  ]
+}

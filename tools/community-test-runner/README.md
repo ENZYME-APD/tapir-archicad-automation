@@ -39,7 +39,10 @@ Archicad, check 2 of 6, step 37 of 160, quitting, putting the add-on back) with 
 taken, and **Stop now** ends it at the next safe point: between two steps, or while it waits for
 Archicad. The Archicad the test started is asked to quit and closed by force if it has not after a
 minute (`stopQuitTimeout`, never an Archicad that ran before the test), the add-on is put back
-and nothing is posted.
+and nothing is posted. With a Tapir that has `ShowScriptProgress`, the Archicad under test shows the
+same progress in its Tapir Palette (when the palette is open): a ring with the share of check files done over the
+Run button, `Tapir check 2 of 6: <check>` in place of the script list, and a red Stop button that stops the test
+as **Stop now** does.
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.
@@ -54,19 +57,89 @@ desktop, with a small window to switch back.
 
 For each pull request and each Archicad version:
 
-1. skips it if you already reported on its current commit, or if its branch is in a fork you
-   don't trust;
-2. fetches the pull request's check files (`archicad-addon/Test/checks/*.json` it adds or
-   changes; with `--every-check` or **Run every check**, the whole folder) and the add-on the
-   repository's **Archicad Add-On Build Check** built for that commit;
+1. skips it if you already reported on its current commit, if its current commit already failed the
+   Archicad test on some version (a failed `archicad-test/AC<version>` status, from anyone: one failure keeps
+   it from merging, so its next commit is tested instead; a combined build leaves such a member out too;
+   `test --retest` tests it all the same; an international (INT) Archicad still tests a commit that failed
+   only in another language's Archicad, as a trusted tester's INT pass outweighs such failures, on every version,
+   and the runner remembers each Archicad's language from its last start; a status from before the language
+   was in it is read from the result comment it links), or if its branch is in a fork you don't trust;
+2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
+   Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
+   changes), which prove its change, and the related ones: the existing checks of the commands its
+   change reaches, through the helpers it changes or the shared schema definitions, which find what it
+   breaks elsewhere. The build check lists them (`tools/related_checks.py`, its artifact *Tapir related
+   checks*); the Checks column says *2 + 7 related*. Every check runs instead (the column says *all*) for
+   a new Archicad version (a `claude/devkit-` branch), a change the list can only test with every check
+   (`devkits.json`, the build files, a resource), a change labelled `needs-test` that no check reaches,
+   a build from before the list when the pull request is labelled `needs-test` and has no check of its
+   own, and with `--every-check` or **Run every check**. Every check runs on `main` once a day anyway
+   (the baseline, below), so a pull request is not run against the whole folder for a change that
+   cannot reach most of it;
 3. loads that build instead of your Tapir, starts Archicad with the template, runs the checks,
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
-   `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1` (Archicad version and language),
-   followed by a table.
+   `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1 (2 of 5 versions)` (Archicad version and
+   language, and where that version stands among the versions this pull request is tested on: a pass tests
+   one version after the other, and auto-merge merges a pull request your runner passed once its last
+   version is in). Not every pull request is tested on every version you have: a version none of its checks
+   runs on (`minArchicad`) or its build made no add-on for is left out, a pull request that changes no add-on
+   code (only checks, docs, examples) is tested on your first version only (unless it fixes an open
+   `test-blocker` issue, whose failure may be on one version only), and a `Test on: AC30` line in its
+   body (a change only that version runs) keeps it to the versions it names; without that line, a fix of an
+   open `test-blocker` issue is tested only on the versions the issue fails on (as its title names them), and
+   auto-merge merges it on that pass; a new Archicad version and `--every-check` are tested on all,
+   followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
+   then every check file it ran with its rows passed, so the result says which checks it tested (the
+   window, `test` without `--post` and `trial` show every row). A check file that took 10 seconds or more
+   has its time there, and a line under the counts names the ones over a minute, slowest first, with the
+   time of all, so a test that takes hours shows which checks make it long.
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
+
+**The combined build.** Twice a day `.github/workflows/test_bundle.yml` merges every pull request
+labelled `needs-test` into one build and keeps one pull request open for it, *Combined test build*
+(branch `test-bundle`, labelled `do-not-merge`; never merged). The runner tests it first, with the
+checks of all its members, in one Archicad session per version instead of one per pull request, and
+posts the result there and, on each member whose own and related checks all passed, their result
+for the member's head (the comment says it came from the combined build), so the member's status and
+auto-merge follow as if it was tested alone. It runs one member's checks after the other, those with the
+fewest first and a member run with every check last, and posts a member's result as soon as its checks have
+run, not when the whole session ends. That result names the member's own place among the versions it is
+tested on, as a test of its own would ("1 of 1 versions" for a change only to checks), so auto-merge does
+not wait for versions it gets no result from. A member you already have a result for on that version, at
+that head, is left out of the session, so a combined build made again an hour later tests only what is new
+in it. A member with a failure gets no result from it and is
+tested alone right after, so a failure is always found on its own build. The runner only uses a list
+of members that the workflow vouched for (the commit status `test-bundle`, naming the list's SHA-256),
+and posts only on pull requests labelled `needs-test` at the head the list names. Until the combined build is tested on your machine its members wait
+(*waits for the combined build #n*), and a pull request or commit newer than it waits for the next one;
+nothing waits for a combined build more than 26 hours old, one whose build failed, or one with no build
+two hours after it was made.
+Tested alone, as before: what it left out (its body says why: a failed test of that head, no green build
+yet, a conflict with the others), what is not from this repository, what you name (`test 3673`), and a
+member the combined result does not pass (a failure of its own, a check of its that did not run, or a
+failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
+variable `TEST_BUNDLE=false`, everything is tested alone again.
+
+**Main itself (the baseline).** Before the pull requests of each Archicad version, a pass tests the newest
+build of `main` with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
+posts the result on the issue `test_bundle.yml` keeps open for it (labelled `test-baseline`, opened by
+github-actions[bot]; nothing else is used). It sets no status: it says which checks fail on `main` in
+your Archicad and language, so the review does not blame a pull request for a failure `main` has too,
+and so what is broken in what was already merged shows up on its own. Not when you name pull requests
+(`test 3673`) or test every open one.
+
+**Blocker fixes first.** A pull request whose body says it fixes (`Fixes #n`) an open issue labelled
+`test-blocker` is tested before the others, right after the combined build: the pull requests that issue
+parked wait for it.
+
+**A fix first where it failed.** A pull request whose latest result on an Archicad version failed for an
+older head is tested on that version first, before the round of every version: the fix of a failed test is
+known to work there, or not, within minutes of the pass starting, instead of hours later when the round
+reaches that version, and the next fix round starts sooner. Its results are numbered in the order they are
+tested, so "(1 of 3 versions)" is still its first and auto-merge waits for its last.
 
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
@@ -99,13 +172,55 @@ not tested yet. A Tapir that is only in the add-on list is no problem on any ver
 
 Ports follow the order in which Archicads start, so the runner asks each connection for its
 Archicad version and finds the right port itself. It only ever closes the Archicad a test started,
-never one you run yourself, and waits only for that one to quit. When it shows a dialog at the end
+never one you run yourself, and waits only for that one to quit. As soon as Tapir answers in that
+Archicad, and again before every check, the runner turns on Tapir's dialog auto close
+(`SetDialogAutoClose`), so a message Archicad shows by itself (Archicad 26-30 GER said a few seconds
+after opening a template that elements lie on stories that are not visible) is answered with its
+default button instead of holding up every later command; `check` in your own Archicad and a try by
+hand leave it as it is. When Archicad stops answering all the same, the report keeps the rows so far
+and names the check and step it stopped at. When it shows a dialog at the end
 of a test, or has not quit after `quitTimeout`, the runner writes what the dialog says into the
 result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
 saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
 add-on back** (or `restore`). A dialog during the start (project recovery,
-licence, add-ons that could not be loaded) stops it within seconds, naming the dialog, instead of
-waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and waits).
+licence, a template Archicad cannot read, add-ons that could not be loaded) stops it within seconds
+instead of waiting out `startTimeout` (Windows; on macOS the runner does not see dialogs yet and
+waits). The runner writes what the dialog says and which template it opened into the log, closes
+that Archicad by force (its untitled project is never saved) and puts your add-on back, as it does
+after `startTimeout`: a dialog on the runner's hidden desktop could not be answered anyway. To see
+it, start that Archicad yourself by double-clicking the template the log names; a wrong template is
+changed with `blankTemplate` in the configuration. Setup picks the stock template in the Archicad's
+defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
+numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
+Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
+starts, and so is one whose file is gone; one you chose, from that folder or anywhere else, stays. When the template in
+`runner.json` is not the one setup (*Settings*) finds, setup shows both and asks which to keep, the found one
+first (#3786); `setup --yes` keeps yours. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
+(the test build did not load) stops the start after a minute, on both systems: the log then says
+what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
+not that a dialog waits.
+
+**After a crash.** When Archicad crashes in a check, or stops answering, that check gets the failed rows
+(*connection*, *crash*), and the runner starts Archicad again for the checks after it, at most three times a
+test; the rest is then *not run*. One check that crashes Archicad no longer leaves every check after it
+untested: in a combined build, only the member whose check it is loses its result.
+
+**Unsaved work from a crash.** After a crash, or when it is closed by force, Archicad keeps the open
+project in its AutoSave folder (`AutoSave-<version>`, or `AutoSave-Archicad-<version>` as Archicad 30
+names it, `-1`, `-2` … per open Archicad, in your
+`Graphisoft` folder: `C:\Users\<you>\Graphisoft` by default) and empties it on a normal quit, also after
+"Don't Save". Started with a template, as the runner starts it, that Archicad first asks whether to open
+the recovered project, and declining deletes it for good. So the runner does not start an Archicad
+whose AutoSave folder holds files: a pass skips it with a note, and the window shows that note once
+as a warning. Start that Archicad yourself, open the recovered project and save it (or close it
+without saving if you don't need it); the next pass tests it again. An AutoSave folder moved in
+*Options > Work Environment > Data Safety* is named with `"autoSaveFolder"` in that Archicad's
+configuration (the folder that holds the `AutoSave-<version>` or `AutoSave-Archicad-<version>` folders,
+or a list of them). What the
+Archicad a test started leaves there, when the runner closes it by force or it crashes, is the test's
+own empty project: after the test the runner moves it to `autosave-of-tests` in its state folder
+(the last five are kept), but only when that test found the folder empty and no Archicad of that
+version is running, so no other Archicad can have written it.
 
 **When the window seems stuck.** The window writes every line of its log, with the date, to
 `runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the
@@ -122,6 +237,7 @@ that stopped moving.
 | `test` | what is labelled `needs-test`; `test 869 870` those; `test --all` every open non-draft one |
 | | `--ac 30` (repeatable), `--every-check`, `--no-post`, `--retest`, `--brief` |
 | `check [files]` | run checks against an Archicad that is open with an empty, untitled project (default: this checkout's `archicad-addon/Test/checks`); finds the port itself |
+| `try 3373` | try a change by hand (below): its build in an Archicad you see, your Tapir back when you quit it, then what you found is posted; `--ac 29`, `--no-post` |
 | `trial --ac 30 --build x.apx [files]` | the whole load, start, check, quit, restore cycle with a build of your own (an `.apx`, or a `.bundle` on macOS), no GitHub |
 | `record --out x.json` | write a check from the commands you send through it (below) |
 | `restore` | put your add-on back after a test that did not finish |
@@ -132,6 +248,45 @@ that stopped moving.
 `--config` is only needed for a configuration somewhere else than the default. `--brief` prints
 the verdict line and at most five failures instead of the whole table. Exit codes: 0 passed or
 skipped, 1 a check failed, 2 the runner stopped.
+
+## Trying a change by hand
+
+Some changes no JSON check can test: a dialog, the palette, a menu, a message Archicad shows (the
+*Share a Script* dialog of #3373). A person has to try those. The pull request says how, under a
+heading with "Try" in it (or "How to test", "Test in Archicad", "Test by hand"), for example:
+
+```markdown
+## Try it in Archicad
+
+1. Open *Tapir > Share a Script...* and pick any script.
+2. The dialog shows the whole file, one field *Credit me as (optional)* and *Share*.
+3. Click *Share*: with no service set up yet it opens the website.
+```
+
+and is labelled `needs-try` (`tryLabel` in the configuration). The window lists such a pull request
+even without checks, with *try* in its Checks column. Select it and click **Try selected by hand**
+(or run `try <number>`): a window shows those steps and the Archicad versions it was built for (the
+newest of yours by default), and **Start Archicad with this build** loads the build as a test does,
+but starts Archicad where you see it, also when tests run hidden, with an empty project. Try the
+change, then quit Archicad without saving: your own Tapir is put back at once, as after a test.
+Then click **It works** or **Something is wrong**, with what you did and saw, or close the window to
+post nothing. Automatic testing waits while that window is open; **Stop now** closes Archicad as it
+does a test's.
+
+A try, like a test, counts only for the commit it names (`build 1a2b3c4`): auto-merge needs a trusted
+tester's *WORKS* for the pull request's head. So when a pull request gets a new commit after it was
+tried (a fix of the bot, or `main` merged in), its row starts its Last column with *try again: new
+commit since the last try*, in orange, the status line names it, and each result for an earlier commit
+says *(older commit)*; `prs` adds the same `| try again ...` to its line. A pull request labelled
+`needs-test` gets *test again* the same way, though an automatic pass tests a new head by itself.
+`.github/workflows/try_again_notice.yml` also mentions the people who tried it on the pull request
+once the new commit is built.
+
+What is posted starts with a line of its own, `tapir-try: AC29 INT WORKS build 0d36b57 tapir 1.7.1`
+(or `PROBLEM`), then your words quoted. Unlike `tapir-test:` it sets no commit status, as a person's
+impression is no pass or fail of the change; a `PROBLEM` starts the review bot, which looks for the
+cause in the change. The runner never tries anything by itself: every try starts with your click,
+and a branch in a fork you don't trust is not tried either.
 
 ## Benchmark
 
@@ -216,14 +371,50 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   `approx` (+ `tol`), `lt`, `gt`, `len`, `contains` (a text in a string, or a value among the
   items a `[*]` path gives), `exists`; `name` labels the row. The
   expected value may use `${name}` too (`"eq": "${surface}"`).
+- `expectAny`: a list of `{"name": ..., "cases": [[rules], [rules]]}`, each one row that passes when every
+  rule of any one case passes, for a value that may be found in more than one place of an answer
+  (`walls_slabs_zones_modify.json`: each corner of a zone at any of the outline's first four points, as the
+  outline may start at any corner). A case that holds whatever Archicad did proves nothing.
+  A rule in a case may be an `expr` over a value an earlier step saved. Older runners skip the key.
+- `allowEnvelopeError: true` keeps a step going when Archicad refuses the command itself (its answer is
+  then `{"__envelopeError__": {"code": ..., "message": ...}}`, e.g. code 4001 with no project open);
+  otherwise such an answer fails the step and ends the check.
 - Every element a step creates is deleted at the end; set `"creates": false` on steps that
-  don't create anything. `teardown` steps run last.
+  don't create anything. `teardown` steps run last. After each check the runner also deletes the
+  elements of the `requiresEmpty` types that were not in the project when the run started, so an
+  element one check could not delete does not stop the later ones at `scratch project`; the result
+  names the check that left it ("it left 1 Wall element(s) behind") in its list of check files.
+  A check that closes the project (`CloseProject` closes Archicad's only project on Windows) is
+  followed by `NewProject`, so the later checks still run; its list entry says so ("it closed the
+  runner's project"). That project takes the template of Archicad's New Project settings. Archicad
+  refuses every command while no project is open, `NewProject` too, so when none opens the runner
+  starts Archicad again for the checks after it, as after a crash.
+- In an Archicad the runner started, the template's own elements of a check's `requiresEmpty` types are
+  deleted before that check (the German example templates hold Labels, Lines, Texts and Pictures); its
+  list entry says so ("the template's project held 5 Label element(s)"). `check`, in your own Archicad,
+  deletes nothing of your project: such a check stops at `scratch project` there.
 - Checks run on every language version of Archicad, each with its own template and defaults (stair
   rules, pens, layers, units). Send every value the result depends on, and prefer differences
   (one more riser adds the going) over absolute values (the run is 4.15 m), which a template can shift.
 - `minTapir` skips the file on older add-ons, `minArchicad` (e.g. `"27"`) on older Archicad
   versions, for commands that need a newer Archicad API. `requiresEmpty` changes the element
   types that must be absent.
+- A check that places MEP elements or adds MEP preference tables (`CreateMEPElements`,
+  `CreateMEPRoutingElements`, `CreateMEPFlexibleSegments`, `ModifyMEPPreferenceTables`,
+  `CreateElectricalPanels`, `CreateElectricalDevices`) is skipped in an Archicad whose license has no
+  MEP domain (`availableDomains` of `GetProductVersionInfo`, Archicad 29 or later), as Archicad refuses
+  them there. `"requiresDomain": "MEP"` asks for it without those commands, `"requiresDomain": []` runs
+  the check anyway, for one that expects the refusal.
+- `"skipInLanguage": {"GER": "why"}` skips the check in an Archicad of that language (`languageCode` of
+  `API.GetProductInfo`), whose template lacks what the check needs and no Tapir command can add: the
+  default Railing of the GER template has no rails, inner posts or baluster sets (#3918). The row says
+  "skipped in Archicad 30 GER: why". Never for a value a template shifts (send it, or compare
+  differences), nor for an element a check can make itself.
+- `"skip": {"issue": 3650, "why": "..."}` takes a check out until that issue is fixed, when it makes
+  Archicad quit and the checks after it never run. Every run lists it first ("skipped (until issue
+  3650 is fixed: ...)"), the build check (`tools/check_contracts.py`) prints it, and its issue carries
+  the `skipped-check` label. Only a maintainer adds it. The pull request with the fix removes it, so
+  its own test runs the check again.
 
 `checks/` holds examples taken from the October 2026 verification of #747-#753.
 
@@ -234,14 +425,21 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
 `~/.claude/skills/`. With it, "test the open pull requests on AC30" makes Claude run
 `prs` once and `test … --brief --no-post`, and read one line per pull request and version
 (plus at most five failure lines) instead of reports, source or Archicad itself. The token
-stays with the runner; Claude never sees it, and it posts only when you ask.
+stays with the runner; Claude never sees it, and it posts only when you ask, and then lets the
+runner post its short result (the verdict, the counts, the failures and the checks it ran) rather
+than posting a report itself: a report is a table of every expectation, often tens of thousands of
+characters. The runner keeps that copy current: when it checks for a newer runner (at start and
+every three hours, unless `"autoUpdate": false`), it also puts `main`'s skill over the copy in
+`~/.claude/skills/` and the one in its own folder, if they are there.
 
 ## Safety
 
 The runner installs native code from a pull request. Hence:
 
 - only pull requests whose branch is in this repository are tested, plus forks you list in
-  `trustedForks` (`setup` suggests only your own); `allowForks: true` trusts every fork;
+  `trustedForks` (`setup` suggests only your own), and a pull request from its author's own fork
+  when the author is an owner, member or collaborator of the repository (who could push the same
+  branch to it; the same people whose results count); `allowForks: true` trusts every fork;
 - only builds made by this repository's own build check are installed;
 - checks are data. The runner itself is the only code that runs; a check can send Tapir
   commands to an untitled, empty project and nothing else. Expressions allow `+ - * /` only;
@@ -256,11 +454,31 @@ The runner installs native code from a pull request. Hence:
   posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
   state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
   the failing rows and says what causes them (`claude_pr_review.yml`).
-- it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
-  Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
-  there; downloading it is left to the tester (the website's guide, step 2, links to
-  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
-  checked: git shows what changed.
+- what it posts holds nothing of your user profile. Every comment goes through one function, which
+  writes your home folder (`C:\Users\<name>`, `/Users/<name>`, also as `/` and as JSON's doubled `\\`)
+  as `~`, and your user name where it is a folder of another path as `<user>`, before it is posted. The
+  first line, which the workflows read, is never changed (#3812).
+- `"neverPost": ["word", "regular expression", ...]` in the configuration keeps a result off GitHub
+  when its text holds one of them (case is ignored; an entry that is no valid expression is matched as
+  plain text), e.g. your name, your machine's or your office's. Such a result is not posted: the report
+  and the window keep it and say which entry matched, which is never part of a comment. The runner
+  remembers that commit like one with nothing to test, so the next poll does not test it again (`test
+  --retest` does). In a combined build, a member whose result holds an entry gets none from it, and is
+  tested alone. A `tapir-try:` note that holds one is not posted either: change the note and post again.
+  The list stays in your `runner.json` and is sent nowhere.
+- it updates itself. At start and every three hours (the window and `poll`; `prs`, `test` and `once`
+  only say so at start) it compares its own Python files with `main`'s, through GitHub's listing of
+  this folder. When they differ it downloads `main`'s changed files between two tests, never during
+  one, checks each against the id GitHub lists and that a Python file compiles before it writes any,
+  and starts again with the same arguments. Testers left the window open for days and never saw the
+  old *Update the runner* button, so results came from runners without the fixes since (#3774).
+  `"autoUpdate": false` in the configuration keeps the button instead. A result posted by a runner that
+  knows it is behind says so under it. The same check puts `main`'s Claude Code skill over the copies
+  that are there (`claude-skill/` here and the one `setup` put in `~/.claude/skills/`), which the
+  update of this folder's own files never reached. A git checkout is not checked: git shows what changed. The
+  first download is the website's guide, step 2, which links to `TapirTestRunner.zip` (`site_data.yml`
+  packs it from `main` with `tools/package_test_runner.py`); a runner from before this cannot update
+  itself and is downloaded once more.
 
 ## Verified so far (Windows)
 
@@ -300,6 +518,10 @@ The runner installs native code from a pull request. Hence:
 
 ## Not verified yet
 
+- Unsaved work from a crash: the AutoSave folder's name and place come from Graphisoft's support
+  articles and one Windows machine (Archicad 26 wrote `AutoSave-26`, Archicad 30 `AutoSave-Archicad-30`
+  and `AutoSave-Archicad-30-1`, #3850); on macOS the runner looks in `~/Graphisoft` too, which is not
+  confirmed. A tester saw the recovery dialog on Windows.
 - `once`/`poll`/`test` posting end to end: no pull request carries the `needs-test` label yet,
   and bot pull requests get no build today; the build check has to be dispatched for them.
 - macOS: only Archicad 29 was tried; the add-on list with a tester's Tapir that is only in the list

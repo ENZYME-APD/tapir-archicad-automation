@@ -1,0 +1,165 @@
+{
+  "title": "CreateLayerCombinations takes back an item read by GetLayerCombinations, attributeIndex included and ignored (#3435)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "create layer A",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check 3435 layer A", "isHidden": false, "isLocked": false, "isWireframe": false, "intersectionGroupNr": 1 }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "layerA": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "create two combinations: A shown, A also shown",
+      "command": "CreateLayerCombinations",
+      "creates": false,
+      "params": {
+        "layerCombinationDataArray": [
+          {
+            "name": "Tapir check 3435 target",
+            "layers": [
+              { "attributeId": { "guid": "${layerA}" }, "isHidden": false, "isLocked": false, "isWireframe": false, "intersectionGroupNr": 1 }
+            ]
+          },
+          {
+            "name": "Tapir check 3435 other",
+            "layers": [
+              { "attributeId": { "guid": "${layerA}" }, "isHidden": false, "isLocked": false, "isWireframe": false, "intersectionGroupNr": 1 }
+            ]
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": {
+        "target": "attributeIds[0].attributeId.guid",
+        "other": "attributeIds[1].attributeId.guid"
+      },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "target created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "other created" }
+      ]
+    },
+    {
+      "id": "read both combinations",
+      "command": "GetLayerCombinations",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": { "guid": "${target}" } },
+          { "attributeId": { "guid": "${other}" } }
+        ]
+      },
+      "save": {
+        "targetIndex": "layerCombinations[0].layerCombination.attributeIndex",
+        "otherIndex": "layerCombinations[1].layerCombination.attributeIndex"
+      },
+      "expect": [
+        { "path": "layerCombinations[0].layerCombination.attributeIndex", "exists": true, "name": "the read item has attributeIndex" },
+        { "path": "layerCombinations[1].layerCombination.name", "eq": "Tapir check 3435 other", "name": "other's name" }
+      ]
+    },
+    {
+      "id": "send the read item back with attributeIndex (the other combination's index, which must be ignored): layer A hidden and locked",
+      "command": "CreateLayerCombinations",
+      "creates": false,
+      "params": {
+        "layerCombinationDataArray": [
+          {
+            "attributeId": { "guid": "${target}" },
+            "attributeIndex": "${otherIndex}",
+            "name": "Tapir check 3435 target",
+            "layers": [
+              { "attributeId": { "guid": "${layerA}" }, "isHidden": true, "isLocked": true, "isWireframe": false, "intersectionGroupNr": 1 }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds[0].error", "exists": false, "name": "accepted, no validation error" },
+        { "path": "attributeIds[0].attributeId.guid", "eq": "${target}", "name": "overwrote the combination named by attributeId" }
+      ]
+    },
+    {
+      "id": "both combinations after the overwrite",
+      "command": "GetLayerCombinations",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": { "guid": "${target}" } },
+          { "attributeId": { "guid": "${other}" } }
+        ]
+      },
+      "expect": [
+        { "path": "layerCombinations[0].layerCombination.name", "eq": "Tapir check 3435 target", "name": "target keeps its name" },
+        { "path": "layerCombinations[0].layerCombination.attributeIndex", "eq": "${targetIndex}", "name": "target keeps its index" },
+        { "path": "layerCombinations[1].layerCombination.name", "eq": "Tapir check 3435 other", "name": "other not renamed by its index" }
+      ]
+    },
+    {
+      "id": "activate the target",
+      "command": "ActivateLayerCombination",
+      "creates": false,
+      "params": { "attributeId": { "guid": "${target}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "activated" }
+      ]
+    },
+    {
+      "id": "layer A is hidden and locked by the target",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layerA}" } } ]
+      },
+      "expect": [
+        { "path": "layers[0].isHidden", "eq": true, "name": "hidden" },
+        { "path": "layers[0].isLocked", "eq": true, "name": "locked" }
+      ]
+    },
+    {
+      "id": "activate the other",
+      "command": "ActivateLayerCombination",
+      "creates": false,
+      "params": { "attributeId": { "guid": "${other}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "activated" }
+      ]
+    },
+    {
+      "id": "layer A is still shown and unlocked by the other",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layerA}" } } ]
+      },
+      "expect": [
+        { "path": "layers[0].isHidden", "eq": false, "name": "shown: the other's index was ignored" },
+        { "path": "layers[0].isLocked", "eq": false, "name": "unlocked" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "LayerCombination", "attributeId": { "attributeId": { "guid": "${target}" } } } ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "LayerCombination", "attributeId": { "attributeId": { "guid": "${other}" } } } ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerA}" } } } ] }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Rename a publisher set",
+    "de": "Ein Publisher Set umbenennen",
+    "es": "Renombrar un publisher set",
+    "fr": "Renommer un publisher set",
+    "hi": "किसी publisher set का नाम बदलना",
+    "it": "Rinominare un publisher set",
+    "ja": "パブリッシャーセットの名前を変更する",
+    "zh": "重命名发布器集"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Rename the set in Archicad's Organizer. <a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> reads the names, and <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> publishes a set by its name.",
+    "de": "Benennen Sie das Set im Organizer von Archicad um. <a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> liest die Namen, und <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> veröffentlicht ein Set über seinen Namen.",
+    "es": "Renombre el set en el Organizador de Archicad. <a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> lee los nombres y <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> publica un set por su nombre.",
+    "fr": "Renommez le set dans l’Organizer d’Archicad. <a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> lit les noms, et <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> publie un set par son nom.",
+    "hi": "Set का नाम Archicad के Organizer में बदलें। <a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> नाम पढ़ता है, और <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> किसी set को उसके नाम से publish करता है।",
+    "it": "Rinominate il set nell’Organizer di Archicad. <a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> legge i nomi e <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> pubblica un set per nome.",
+    "ja": "セットの名前は Archicad の Organizer で変更します。<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> で名前を読み取り、<a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> で名前を指定してセットをパブリッシュできます。",
+    "zh": "在 Archicad 的管理器中重命名该集。<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> 读取名称，<a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> 按名称发布一个集。"
+  },
+  "evidence": "<code>ACAPI_Navigator.h</code> has only <code>ACAPI_Navigator_GetNavigatorSetNum</code> and <code>ACAPI_Navigator_GetNavigatorSet</code> for navigator sets (AC27&ndash;AC30; <code>APINavigator_GetNavigatorSetNumID</code> and <code>APINavigator_GetNavigatorSetID</code> in AC25&ndash;AC26), which copy the name of a set into an <code>API_NavigatorSet</code>; no function writes a set back. <code>ACAPI_Navigator_ChangeNavigatorItem</code> is documented for View Map items only. Tried on Archicad 30 (build 3001): <code>ACAPI_Navigator_ChangeNavigatorItem</code> with a new name on the root item of a set (its <code>rootGuid</code>) returns <code>NoError</code> and reads the new name back from that item, but the set keeps its name in the Navigator, the Organizer and <code>ACAPI_Navigator_GetNavigatorSet</code>.",
+  "issues": []
+}

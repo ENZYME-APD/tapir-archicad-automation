@@ -1,6 +1,7 @@
 #include "ElementGDLParameterCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
+#include "LibraryCommands.hpp"
 #include "GSUnID.hpp"
 #include "BuiltInLibrary.hpp"
 
@@ -943,6 +944,24 @@ static bool IsSameParameterValue (const API_AddParType& param1, const API_AddPar
     return true;
 }
 
+// The names of `names`, separated by ", ", whose value in `after` (read back after a change) is
+// missing or not the one in `written`. Empty when every value was kept.
+static GS::UniString GetNotKeptParameterNames (const API_GetParamsType& written, const API_GetParamsType& after, const GS::Array<GS::String>& names)
+{
+    GS::UniString notKeptNames;
+    for (const GS::String& name : names) {
+        const API_AddParType* writtenParam = FindParameterByName (written, name.ToCStr ());
+        const API_AddParType* readParam = FindParameterByName (after, name.ToCStr ());
+        if (writtenParam == nullptr || readParam == nullptr || !IsSameParameterValue (*writtenParam, *readParam)) {
+            if (!notKeptNames.IsEmpty ()) {
+                notKeptNames.Append (", ");
+            }
+            notKeptNames.Append (GS::UniString (name.ToCStr ()));
+        }
+    }
+    return notKeptNames;
+}
+
 // Whether a given number is kept, compared the way GetGDLParametersOfElements reads the value:
 // integers as integers, booleans and light switches as on/off, the rest as real numbers.
 static bool IsGivenNumberKept (API_AddParID typeID, double kept, double given)
@@ -1800,9 +1819,22 @@ GSErrCode SetGDLParametersOfElementsCommand::ApplyArrayParameterChanges (
     return NoError;
 }
 
-// --- Marker parameters of windows and doors ---
+// --- Marker parameters of windows, doors and skylights ---
 
-// Reads a window or a door together with its Main Marker sub-element. There is no
+// The marker a window, door or skylight links to (openingBase.markGuid), APINULLGuid for none and
+// for any other element. The skylight's openingBase sits at another offset than the window's, so
+// it is read through its own struct.
+static API_Guid GetOpeningMarkerGuid (const API_Element& element)
+{
+    switch (GetElemTypeId (element.header)) {
+        case API_WindowID:   return element.window.openingBase.markGuid;
+        case API_DoorID:     return element.door.openingBase.markGuid;
+        case API_SkylightID: return element.skylight.openingBase.markGuid;
+        default:             return APINULLGuid;
+    }
+}
+
+// Reads a window, a door or a skylight (#3579) together with its Main Marker sub-element. There is no
 // ACAPI_Element_GetExt for a placed element (only ACAPI_Element_GetDefaultsExt for the tool
 // default): the marker is a separate object element the opening links to with
 // openingBase.markGuid, so it is read the way the opening itself is, with ACAPI_Element_Get
@@ -1832,16 +1864,16 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
 
     const API_ElemTypeID elemTypeId = GetElemTypeId (element.header);
     const bool isChangeMarker = allowChangeMarker && elemTypeId == API_ChangeMarkerID;
-    if (elemTypeId != API_WindowID && elemTypeId != API_DoorID && !isChangeMarker) {
+    if (elemTypeId != API_WindowID && elemTypeId != API_DoorID && elemTypeId != API_SkylightID && !isChangeMarker) {
         if (allowChangeMarker) {
-            errMessage = GS::UniString::Printf ("Element with guid %T is not a window, a door or a change marker, only those have a marker.", APIGuidToString (elemGuid).ToPrintf ());
+            errMessage = GS::UniString::Printf ("Element with guid %T is not a window, a door, a skylight or a change marker, only those have a marker.", APIGuidToString (elemGuid).ToPrintf ());
         } else {
-            errMessage = GS::UniString::Printf ("Element with guid %T is not a window or a door, only those have a marker.", APIGuidToString (elemGuid).ToPrintf ());
+            errMessage = GS::UniString::Printf ("Element with guid %T is not a window, a door or a skylight, only those have a marker.", APIGuidToString (elemGuid).ToPrintf ());
         }
         return APIERR_BADELEMENTTYPE;
     }
 
-    const API_Guid markerGuid = isChangeMarker ? element.changeMarker.markerGuid : element.window.openingBase.markGuid;
+    const API_Guid markerGuid = isChangeMarker ? element.changeMarker.markerGuid : GetOpeningMarkerGuid (element);
     if (markerGuid == APINULLGuid) {
         if (hasMarker != nullptr) {
             return NoError;
@@ -1868,6 +1900,37 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
 
     if (hasMarker != nullptr) {
         *hasMarker = true;
+    }
+    return NoError;
+}
+
+// Reads the marker of the opening back after a change and checks that it kept each of
+// `writtenNames` with the value in `writtenParams`. An error names the parameters it did not keep.
+static GSErrCode CheckMarkerParametersKept (const API_Guid& elemGuid, API_AddParType** writtenParams, const GS::Array<GS::String>& writtenNames, GS::UniString& errMessage)
+{
+    API_Element element = {};
+    API_ElementMemo memo = {};
+    API_SubElement marker = {};
+    const GS::OnExit cleanup ([&]() {
+        ACAPI_DisposeElemMemoHdls (&memo);
+        ACAPI_DisposeElemMemoHdls (&marker.memo);
+    });
+    GS::UniString readError;
+    const GSErrCode err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, readError);
+    if (err != NoError) {
+        errMessage = GS::UniString::Printf ("The marker of element with guid %T was changed, but could not be read back to check it: %T", APIGuidToString (elemGuid).ToPrintf (), readError.ToPrintf ());
+        return err;
+    }
+
+    API_GetParamsType paramsWritten = {};
+    paramsWritten.params = writtenParams;
+    API_GetParamsType paramsAfter = {};
+    paramsAfter.params = marker.memo.params;
+
+    const GS::UniString notKeptNames = GetNotKeptParameterNames (paramsWritten, paramsAfter, writtenNames);
+    if (!notKeptNames.IsEmpty ()) {
+        errMessage = GS::UniString::Printf ("Archicad accepted the change of the marker of element with guid %T but did not keep the value of %T: reading the marker back gives another value.", APIGuidToString (elemGuid).ToPrintf (), notKeptNames.ToPrintf ());
+        return APIERR_GENERAL;
     }
     return NoError;
 }
@@ -2161,17 +2224,7 @@ static GSErrCode SetGDLParametersOfRailingComponent (
     API_GetParamsType paramsAfter = {};
     paramsAfter.params = memoAfter.params;
 
-    GS::UniString notKeptNames;
-    for (const GS::String& name : writtenNames) {
-        const API_AddParType* writtenParam = FindParameterByName (paramsWritten, name.ToCStr ());
-        const API_AddParType* readParam = FindParameterByName (paramsAfter, name.ToCStr ());
-        if (writtenParam == nullptr || readParam == nullptr || !IsSameParameterValue (*writtenParam, *readParam)) {
-            if (!notKeptNames.IsEmpty ()) {
-                notKeptNames.Append (", ");
-            }
-            notKeptNames.Append (GS::UniString (name.ToCStr ()));
-        }
-    }
+    const GS::UniString notKeptNames = GetNotKeptParameterNames (paramsWritten, paramsAfter, writtenNames);
     if (!notKeptNames.IsEmpty ()) {
         errMessage = GS::UniString::Printf ("Archicad accepted the change of the railing component with guid %T but did not keep the value of %T: reading the parameters back gives another value. The Archicad API documents no way to change the GDL parameters of a railing component; the railing's settings may set them.", guidString.ToPrintf (), notKeptNames.ToPrintf ());
         return APIERR_GENERAL;
@@ -2213,29 +2266,12 @@ GS::Optional<GS::UniString> GetMarkerParametersOfElementsCommand::GetRawResponse
     "properties": {
         "markerParametersOfElements": {
             "type": "array",
-            "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door or a change marker, or has no marker (a change marker with only a cloud).",
+            "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door, a skylight or a change marker, or has no marker (a change marker with only a cloud).",
             "items": {
                 "type": "object",
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "libPart": {
-                                "$ref": "#/LibPartDetails",
-                                "description": "The library part of the marker. Absent when it could not be read."
-                            },
-                            "parameters": {
-                                "type": "array",
-                                "description": "The GDL parameters of the marker.",
-                                "items": {
-                                    "$ref": "#/StoredGDLParameter"
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "parameters"
-                        ]
+                        "$ref": "#/MarkerParametersOfElement"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -2309,59 +2345,7 @@ GS::Optional<GS::UniString> SetMarkerParametersOfElementsCommand::GetInputParame
             "type": "array",
             "description": "The elements with the marker parameters to change.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "markerParameters": {
-                        "type": "array",
-                        "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the element's own settings are left as they are.",
-                        "items": {
-                            "oneOf": [
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the marker parameter."
-                                        },
-                                        "value": {
-                                            "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "value"
-                                    ]
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "index": {
-                                            "type": "integer",
-                                            "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
-                                        },
-                                        "value": {
-                                            "description": "The new value of the marker parameter, see the value given with a name."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "index",
-                                        "value"
-                                    ]
-                                }
-                            ]
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "markerParameters"
-                ]
+                "$ref": "#/ElementWithMarkerParameters"
             }
         }
     },
@@ -2445,11 +2429,16 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
                 err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, true);
             }
 
+            GS::Array<GS::String> writtenNames;
             for (const GS::ObjectState& parameter : markerParameters) {
                 if (err != NoError) {
                     break;
                 }
-                err = SetOneStoredParameter (parameter, elemGuid, marker.memo.params, "marker", errMessage, nullptr);
+                GS::String writtenName;
+                err = SetOneStoredParameter (parameter, elemGuid, marker.memo.params, "marker", errMessage, &writtenName);
+                if (err == NoError && !writtenNames.Contains (writtenName)) {
+                    writtenNames.Push (writtenName);
+                }
             }
 
             if (err == NoError) {
@@ -2463,6 +2452,10 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
                 err = ACAPI_Element_ChangeExt (&element, &mask, &memo, 0, 1UL, &marker, true, 0);
                 if (err != NoError) {
                     errMessage = GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ());
+                } else if (GetElemTypeId (element.header) == API_SkylightID) {
+                    // The DevKit lists windows and doors for ACAPI_Element_ChangeExt, not skylights
+                    // (#3579), so the skylight's marker is read back: a value it did not keep fails.
+                    err = CheckMarkerParametersKept (element.header.guid != APINULLGuid ? element.header.guid : elemGuid, marker.memo.params, writtenNames, errMessage);
                 }
             }
 
@@ -2502,6 +2495,13 @@ GS::Optional<GS::UniString> GetGDLParametersOfLibraryPartsCommand::GetInputParam
             "description": "The library parts to read the default GDL parameters of.",
             "items": {
                 "$ref": "#/LibraryPartGDLParameterQuery"
+            }
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part, as GetGDLParametersOfElements does. A name a library part does not have is left out. All parameters are returned when it is not given, the ones a subtype inherits from its parents included.",
+            "items": {
+                "type": "string"
             }
         }
     },
@@ -2547,6 +2547,8 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
 {
     GS::Array<GS::ObjectState> libraryParts;
     parameters.Get ("libraryParts", libraryParts);
+    GS::Array<GS::UniString> requestedNames;
+    const GS::Array<GS::UniString>* parameterNames = parameters.Get ("parameterNames", requestedNames) ? &requestedNames : nullptr;
 
     GS::ObjectState response;
     const auto& libPartParametersListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfLibraryParts");
@@ -2608,7 +2610,7 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
         const auto& parameterListAdder = libPartParameters.AddList<GS::ObjectState> ("parameters");
         for (GSIndex ii = 0; ii < nParams; ++ii) {
             const API_AddParType& libPartParam = (*addPars)[ii];
-            if (libPartParam.typeID == APIParT_Separator) {
+            if (libPartParam.typeID == APIParT_Separator || !IsRequestedParameter (parameterNames, libPartParam.name)) {
                 continue;
             }
 
@@ -2645,7 +2647,7 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
     "properties": {
         "elementsWithMarkerLibraryPart": {
             "type": "array",
-            "description": "The elements with the library part their marker should use. A Window or Door without a marker gets one with this library part.",
+            "description": "The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -2654,7 +2656,7 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
                     },
                     "libraryPartName": {
                         "type": "string",
-                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for windows or doors, or a library part derived from it. Any other library part is refused."
+                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type (window, door or skylight), or a library part derived from it. Any other library part is refused."
                     }
                 },
                 "additionalProperties": false,
@@ -2706,18 +2708,32 @@ static GSErrCode SearchMarkerLibraryPart (const GS::UniString& libName, API_LibP
 // Whether libPart can be the marker of the opening: Archicad's marker parent for the opening's type
 // (ACAPI_LibraryPart_GetMarkerParent) or a library part derived from it. The typeID of a marker part
 // is APILib_ObjectID like that of any object, so only the ancestry tells a marker from a chair.
-static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart& libPart)
+static GSErrCode GetMarkerParentOf (API_ElemTypeID typeID, API_LibPart& markerParent)
 {
-    API_LibPart markerParent = {};
+    markerParent = {};
 #ifdef ServerMainVers_2700
-    GSErrCode err = ACAPI_LibraryPart_GetMarkerParent (opening.header.type, markerParent);
+    GSErrCode err = ACAPI_LibraryPart_GetMarkerParent (API_ElemType (typeID), markerParent);
 #elif ServerMainVers_2600
-    GSErrCode err = ACAPI_Goodies_GetMarkerParent (opening.header.type, markerParent);
+    GSErrCode err = ACAPI_Goodies_GetMarkerParent (API_ElemType (typeID), markerParent);
 #else
-    API_ElemTypeID typeID = opening.header.typeID;
     GSErrCode err = ACAPI_Goodies (APIAny_GetMarkerParentID, (void*) &typeID, (void*) &markerParent);
 #endif
     delete markerParent.location;
+    markerParent.location = nullptr;
+    return err;
+}
+
+static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart& libPart)
+{
+    const API_ElemTypeID openingTypeId = GetElemTypeId (opening.header);
+    API_LibPart markerParent = {};
+    GSErrCode err = GetMarkerParentOf (openingTypeId, markerParent);
+    if (err != NoError && openingTypeId == API_SkylightID) {
+        // The DevKit does not say whether skylights have a marker parent of their own; their
+        // markers are window/door/skylight markers (BuiltInLibrary's WindowDoorSkylightMarker), so
+        // the window's marker parent is taken when the skylight has none (#3579).
+        err = GetMarkerParentOf (API_WindowID, markerParent);
+    }
     if (err != NoError) {
         return false;
     }
@@ -2833,7 +2849,9 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             delete libPart.location;
             libPart.location = nullptr;
             if (err != NoError || !IsMarkerLibraryPartOf (element, libPart)) {
-                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("'%T' is not a marker library part for the %s of element %T", libName.ToPrintf (), GetElemTypeId (element.header) == API_WindowID ? "Window" : "Door", APIGuidToString (elemGuid).ToPrintf ())));
+                const API_ElemTypeID openingTypeId = GetElemTypeId (element.header);
+                const char* openingKind = openingTypeId == API_WindowID ? "Window" : (openingTypeId == API_DoorID ? "Door" : "Skylight");
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("'%T' is not a marker library part for the %s of element %T", libName.ToPrintf (), openingKind, APIGuidToString (elemGuid).ToPrintf ())));
                 continue;
             }
 
@@ -2881,12 +2899,24 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 continue;
             }
 
-            if (!hasMarker) {
-                // Whether Archicad took the new marker: success only when the opening now links to one.
+            if (!hasMarker || GetElemTypeId (element.header) == API_SkylightID) {
+                // Whether Archicad took the new marker: success only when the opening now links to
+                // one with the new library part. Skylights are always checked, as the DevKit lists
+                // windows and doors for ACAPI_Element_ChangeExt, not skylights (#3579).
                 API_Element readBack = {};
                 readBack.header.guid = element.header.guid != APINULLGuid ? element.header.guid : elemGuid;
-                if (ACAPI_Element_Get (&readBack) != NoError || readBack.window.openingBase.markGuid == APINULLGuid) {
-                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not add a marker to element with guid %T, which had none.", APIGuidToString (elemGuid).ToPrintf ())));
+                const bool readOk = ACAPI_Element_Get (&readBack) == NoError;
+                const API_Guid newMarkerGuid = readOk ? GetOpeningMarkerGuid (readBack) : APINULLGuid;
+                if (newMarkerGuid == APINULLGuid) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, hasMarker ?
+                        GS::UniString::Printf ("Archicad accepted the change but element with guid %T has no marker when read back.", APIGuidToString (elemGuid).ToPrintf ()) :
+                        GS::UniString::Printf ("Archicad did not add a marker to element with guid %T, which had none.", APIGuidToString (elemGuid).ToPrintf ())));
+                    continue;
+                }
+                API_Element newMarker = {};
+                newMarker.header.guid = newMarkerGuid;
+                if (ACAPI_Element_Get (&newMarker) != NoError || newMarker.object.libInd != libPart.index) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad accepted the change but the marker of element with guid %T does not use '%T': reading it back gives another library part.", APIGuidToString (elemGuid).ToPrintf (), libName.ToPrintf ())));
                     continue;
                 }
             }
@@ -3217,6 +3247,43 @@ static GS::Optional<double> GetSizeParameter (API_AddParType** params, const cha
     return param->value.real;
 }
 
+// Whether the library part libInd can be placed as the element: the search ResolveLibraryPart
+// makes with the Object typeID also finds door, window and other parts (#3545), and Archicad then
+// takes a door part for an Object without an error. A part whose type (GetLibPartTypeId, as
+// GetLibraryPartTypeDetails reports it) is another element type is refused; a part reported as
+// a plain Object or with no known type is left to the search, which checked it already, and an
+// Object may also take a Lamp part, as it could before.
+static GSErrCode CheckLibraryPartTypeOfElement (Int32 libInd, LibPartTypeId libTypeId, API_ElemTypeID elemTypeId, GS::UniString& errMessage)
+{
+    API_LibPart libPart = {};
+    libPart.index = libInd;
+    if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+        return NoError;
+    }
+    delete libPart.location;
+    libPart.location = nullptr;
+
+    const API_LibTypeID partTypeId = GetLibPartTypeId (libPart);
+    switch (partTypeId) {
+        case APILib_WindowID:
+        case APILib_DoorID:
+        case APILib_SkylightID:
+        case APILib_LampID:
+        case APILib_RoomID:
+        case APILib_LabelID:
+            break;
+        default:
+            return NoError;
+    }
+    if (partTypeId == libTypeId || (partTypeId == APILib_LampID && elemTypeId == API_ObjectID)) {
+        return NoError;
+    }
+
+    errMessage = GS::UniString::Printf ("The library part '%T' is a %T part, which cannot be placed as a %T: give a library part of the element's type.",
+        GS::UniString (libPart.docu_UName).ToPrintf (), LibPartTypeIdToString (partTypeId).ToPrintf (), LibPartTypeIdToString (libTypeId).ToPrintf ());
+    return APIERR_BADPARS;
+}
+
 static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithLibraryPart, LibraryPartGuidTable& guidTable, GS::UniString& errMessage)
 {
     const GS::ObjectState* elementId = elementWithLibraryPart.Get ("elementId");
@@ -3260,6 +3327,10 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
 
     Int32 newLibInd = 0;
     err = ResolveLibraryPart (*libraryPart, libTypeId, parentUnID, guidTable, newLibInd, errMessage);
+    if (err != NoError) {
+        return err;
+    }
+    err = CheckLibraryPartTypeOfElement (newLibInd, libTypeId, GetElemTypeId (element.header), errMessage);
     if (err != NoError) {
         return err;
     }
@@ -3631,41 +3702,8 @@ GS::Optional<GS::UniString> GetZoneStampOfDefaultsCommand::GetRawResponseSchema 
             "description": "The zone stamp of the Zone tool defaults."
         },
         "category": {
-            "type": "object",
-            "description": "The Zone Category of the Zone tool defaults. Absent when the defaults refer to no existing Zone Category.",
-            "properties": {
-                "categoryAttributeId": {
-                    "$ref": "#/AttributeId"
-                },
-                "name": {
-                    "type": "string",
-                    "description": "The name of the Zone Category."
-                },
-                "categoryCode": {
-                    "type": "string",
-                    "description": "The code of the Zone Category."
-                },
-                "stampName": {
-                    "type": "string",
-                    "description": "The name of the zone stamp of the Zone Category."
-                },
-                "stampMainGuid": {
-                    "type": "string",
-                    "description": "The main guid of the zone stamp of the Zone Category."
-                },
-                "stampIndex": {
-                    "type": "integer",
-                    "description": "The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "categoryAttributeId",
-                "name",
-                "categoryCode",
-                "stampName",
-                "stampMainGuid"
-            ]
+            "$ref": "#/ZoneStampCategory",
+            "description": "Absent when the defaults refer to no existing Zone Category."
         }
     },
     "additionalProperties": false,
@@ -4278,31 +4316,7 @@ const char* const GDLParameterValuesSchema = R"({
     "type": "array",
     "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
     "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "type": {
-                "type": "string",
-                "enum": ["Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", "Boolean", "BuildingMaterial", "Profile"],
-                "description": "The type of the parameter."
-            },
-            "dimension1": {
-                "type": "integer",
-                "description": "The 1st dimension of an array parameter."
-            },
-            "dimension2": {
-                "type": "integer",
-                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-            },
-            "value": {
-                "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "type", "value"]
+        "$ref": "#/GDLParameterValue"
     }
 })";
 
@@ -4310,26 +4324,7 @@ const char* const SetGDLParameterValuesSchema = R"({
     "type": "array",
     "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
     "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "index1": {
-                "type": "integer",
-                "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
-            },
-            "index2": {
-                "type": "integer",
-                "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
-            },
-            "value": {
-                "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "value"]
+        "$ref": "#/GDLParameterValueUpdate"
     }
 })";
 

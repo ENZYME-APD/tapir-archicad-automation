@@ -1,7 +1,25 @@
 {
-  "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has)",
-  "minTapir": "1.8.1",
+  "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has). The dialog auto close is on from the first step, so a note Archicad shows at the end of a command's undo step (#3698: elements on stories that are not visible) is answered with its default button, Undo, and the read-back after that command fails and names it; the teardown sets it back as it was",
+  "minTapir": "2.2.1",
   "steps": [
+    {
+      "id": "whether dialogs close themselves now",
+      "command": "GetDialogAutoClose",
+      "creates": false,
+      "params": {},
+      "save": { "autoClose0": "enabled" }
+    },
+    {
+      "id": "dialogs close themselves with their default button (#3698)",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "params": {
+        "enabled": true
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "dialog auto close on" }
+      ]
+    },
     {
       "id": "every load group of the project is a list",
       "command": "GetAnalyticalLoadGroups",
@@ -12,7 +30,7 @@
       ]
     },
     {
-      "id": "[group, group with an empty name]",
+      "id": "[group, group with an empty name] (#3662)",
       "command": "CreateAnalyticalLoadGroups",
       "creates": false,
       "params": {
@@ -42,7 +60,7 @@
       },
       "expect": [
         { "path": "loadGroups", "len": 2, "name": "one item per id" },
-        { "path": "loadGroups[0].loadGroupId.guid", "eq": "${group}", "name": "its id" },
+        { "path": "loadGroups[0].loadGroupId.guid", "eq": "${group}", "name": "CreateAnalyticalLoadGroups was not undone (#3698): the new group is there" },
         { "path": "loadGroups[1].error", "exists": true, "name": "nonexistent group: error item" },
         { "path": "loadGroups[0].name", "eq": "Tapir check group" },
         { "path": "loadGroups[0].groupType", "eq": "VariableLoad" },
@@ -76,7 +94,7 @@
         "loadGroupId": { "guid": "${group}" }
       },
       "expect": [
-        { "path": "loadCases", "len": 1, "name": "the group has the one case" },
+        { "path": "loadCases", "len": 1, "name": "CreateAnalyticalLoadCases was not undone (#3698): the group has case 1" },
         { "path": "loadCases[0].loadCaseId.guid", "eq": "${case1}", "name": "its id" },
         { "path": "loadCases[0].name", "eq": "Tapir check case 1" },
         { "path": "loadCases[0].description", "eq": "Tapir check description 1" },
@@ -115,17 +133,16 @@
         "loadGroupId": { "guid": "${group}" }
       },
       "expect": [
-        { "path": "loadCases", "len": 2, "name": "case 1 and case 2" }
+        { "path": "loadCases", "len": 2, "name": "CreateAnalyticalLoadCases was not undone (#3698): the group has case 1 and case 2" }
       ]
     },
     {
-      "id": "[combination with case 1, combination with a load case that does not exist]",
+      "id": "[combination with case 1, combination with a load case that does not exist] (#3662)",
       "command": "CreateAnalyticalLoadCombinations",
       "creates": false,
       "params": {
         "loadCombinations": [
           { "name": "Tapir check combination", "description": "Tapir check combination description", "category": "SLS",
-            "nationalStandard": "ENSLSFrequent",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.5, "multiplier": 2.0 } ] },
           { "name": "Tapir check combination X", "description": "", "category": "ULS",
             "loadFactors": [ { "loadCaseId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "factor": 1.0, "multiplier": 1.0 } ] }
@@ -152,16 +169,97 @@
       },
       "expect": [
         { "path": "loadCombinations", "len": 2, "name": "one item per id" },
-        { "path": "loadCombinations[0].loadCombinationId.guid", "eq": "${combination}", "name": "its id" },
+        { "path": "loadCombinations[0].loadCombinationId.guid", "eq": "${combination}", "name": "CreateAnalyticalLoadCombinations was not undone (#3698): the new combination is there" },
         { "path": "loadCombinations[1].error", "exists": true, "name": "nonexistent combination: error item" },
         { "path": "loadCombinations[0].name", "eq": "Tapir check combination" },
         { "path": "loadCombinations[0].description", "eq": "Tapir check combination description" },
         { "path": "loadCombinations[0].category", "eq": "SLS" },
-        { "path": "loadCombinations[0].nationalStandard", "eq": "ENSLSFrequent" },
         { "path": "loadCombinations[0].loadFactors", "len": 1, "name": "one load factor" },
         { "path": "loadCombinations[0].loadFactors[0].loadCaseId.guid", "eq": "${case1}", "name": "of case 1" },
         { "path": "loadCombinations[0].loadFactors[0].factor", "approx": 1.5 },
         { "path": "loadCombinations[0].loadFactors[0].multiplier", "approx": 2.0 }
+      ]
+    },
+    {
+      "id": "[ANS combination with a nationalStandard, SLS and ULS combinations with one] (#3458, #3712)",
+      "command": "CreateAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinations": [
+          { "name": "Tapir check combination ANS", "description": "", "category": "ANS", "nationalStandard": "IBCASDseismic",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "multiplier": 1.0 } ] },
+          { "name": "Tapir check combination EN", "description": "", "category": "SLS", "nationalStandard": "ENSLSCharacteristic",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] },
+          { "name": "Tapir check combination IBC", "description": "", "category": "ULS", "nationalStandard": "IBCLRFDultimate",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] }
+        ]
+      },
+      "save": {
+        "ansCombination": "loadCombinationIds[0].loadCombinationId.guid"
+      },
+      "expect": [
+        { "path": "loadCombinationIds", "len": 3, "name": "one item per combination" },
+        { "path": "loadCombinationIds[0].loadCombinationId.guid", "exists": true, "name": "ANS with a nationalStandard: id of the new combination" },
+        { "path": "loadCombinationIds[1].error.message", "contains": "nationalStandard", "name": "SLS with a nationalStandard: error naming nationalStandard, not success" },
+        { "path": "loadCombinationIds[2].error.message", "contains": "nationalStandard", "name": "ULS with a nationalStandard: error naming nationalStandard, not success" },
+        { "path": "loadCombinationIds[1].error.message", "contains": "did not keep", "name": "SLS with a nationalStandard: refused by the read-back of what Archicad did, not before asking it" }
+      ]
+    },
+    {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
+      "id": "[an ALS combination with a type] (#3465)",
+      "command": "CreateAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinations": [
+          { "name": "Tapir check combination ALS type", "description": "", "category": "ALS", "type": "Linear",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "loadCombinationIds", "len": 1, "name": "one item" },
+        { "path": "loadCombinationIds[0].loadCombinationId", "exists": false, "name": "no combination created" }
+      ],
+      "expectAny": [
+        {
+          "name": "Archicad 27 and later: refused by the read-back, Archicad did not keep the type; Archicad 25 and 26: refused, the API has no type there (the DevKit's #else branch)",
+          "cases": [
+            [ { "expr": "${acVersion}", "gt": 26.5 }, { "path": "loadCombinationIds[0].error.message", "contains": "did not keep type" } ],
+            [ { "expr": "${acVersion}", "lt": 27 }, { "path": "loadCombinationIds[0].error.message", "contains": "available from Archicad 27" } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the ANS combination kept its nationalStandard (#3458)",
+      "command": "GetAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${ansCombination}" } } ]
+      },
+      "expect": [
+        { "path": "loadCombinations[0].name", "eq": "Tapir check combination ANS" },
+        { "path": "loadCombinations[0].category", "eq": "ANS" },
+        { "path": "loadCombinations[0].nationalStandard", "eq": "IBCASDseismic" },
+        { "path": "loadCombinations[0].loadFactors", "len": 1, "name": "one load factor" },
+        { "path": "loadCombinations[0].loadFactors[0].loadCaseId.guid", "eq": "${case1}", "name": "of case 1" }
+      ]
+    },
+    {
+      "id": "[delete the ANS combination]",
+      "command": "DeleteAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${ansCombination}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per combination" },
+        { "path": "executionResults[0].success", "eq": true, "name": "success" }
       ]
     },
     {
@@ -189,7 +287,96 @@
         "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ]
       },
       "expect": [
-        { "path": "loadCombinations[0].loadFactors", "len": 2, "name": "case 1 and case 2, not the nonexistent one" }
+        { "path": "loadCombinations[0].loadFactors", "len": 2, "name": "AddLoadCasesToLoadCombination was not undone (#3698): case 1 and case 2, not the nonexistent one" }
+      ]
+    },
+    {
+      "id": "[add case 1 again, case 2 again] (#3459)",
+      "command": "AddLoadCasesToLoadCombination",
+      "creates": false,
+      "params": {
+        "loadCombinationId": { "guid": "${combination}" },
+        "loadFactors": [
+          { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 0.5 },
+          { "loadCaseId": { "guid": "${case2}" }, "factor": 2.5, "multiplier": 1.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per load factor" },
+        { "path": "executionResults[0].success", "eq": false, "name": "case 1 already in the combination: failed" },
+        { "path": "executionResults[1].success", "eq": false, "name": "case 2 already in the combination: failed" }
+      ]
+    },
+    {
+      "id": "the combination is unchanged after the refused adds (#3459, #3698)",
+      "command": "GetAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ]
+      },
+      "expect": [
+        { "path": "loadCombinations[0].loadCombinationId.guid", "eq": "${combination}", "name": "AddLoadCasesToLoadCombination of the refused adds was not undone (#3698): the combination is still there" },
+        { "path": "loadCombinations[0].loadFactors", "len": 2, "name": "AddLoadCasesToLoadCombination of the refused adds was not undone (#3698): case 1 and case 2, each once" }
+      ]
+    },
+    {
+      "id": "[case 3 into the group] (#3459)",
+      "command": "CreateAnalyticalLoadCases",
+      "creates": false,
+      "params": {
+        "loadCases": [
+          { "name": "Tapir check case 3", "description": "", "actionType": "PermanentAction",
+            "loadGroupId": { "guid": "${group}" }, "loadType": "SnowLoad" }
+        ]
+      },
+      "save": {
+        "case3": "loadCaseIds[0].loadCaseId.guid"
+      },
+      "expect": [
+        { "path": "loadCaseIds[0].loadCaseId.guid", "exists": true, "name": "id of case 3" }
+      ]
+    },
+    {
+      "id": "read case 3 back from its group (#3698)",
+      "command": "GetAnalyticalLoadCases",
+      "creates": false,
+      "params": {
+        "loadGroupId": { "guid": "${group}" }
+      },
+      "expect": [
+        { "path": "loadCases[*].loadCaseId.guid", "contains": "${case3}", "name": "CreateAnalyticalLoadCases was not undone (#3698): the group has case 3" },
+        { "path": "loadCases", "len": 3, "name": "case 1, case 2 and case 3" }
+      ]
+    },
+    {
+      "id": "add case 3 twice in one call: the second is an error (#3459)",
+      "command": "AddLoadCasesToLoadCombination",
+      "creates": false,
+      "params": {
+        "loadCombinationId": { "guid": "${combination}" },
+        "loadFactors": [
+          { "loadCaseId": { "guid": "${case3}" }, "factor": 1.5, "multiplier": 1.0 },
+          { "loadCaseId": { "guid": "${case3}" }, "factor": 2.5, "multiplier": 1.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per load factor" },
+        { "path": "executionResults[0].success", "eq": true, "name": "first: success" },
+        { "path": "executionResults[1].success", "eq": false, "name": "second of the same case: failed" }
+      ]
+    },
+    {
+      "id": "the factors are unchanged and case 3 is in once (#3459)",
+      "command": "GetAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ]
+      },
+      "expect": [
+        { "path": "loadCombinations[0].loadFactors", "len": 3, "name": "case 1, case 2 and case 3, each once" },
+        { "path": "loadCombinations[0].loadFactors[*].loadCaseId.guid", "contains": "${case3}", "name": "AddLoadCasesToLoadCombination was not undone (#3698): case 3 is in" },
+        { "path": "loadCombinations[0].loadFactors[*].factor", "contains": 1.35, "name": "case 2 keeps its factor 1.35" },
+        { "path": "loadCombinations[0].loadFactors[*].multiplier", "contains": 2.0, "name": "case 1 keeps its multiplier 2.0" }
       ]
     },
     {
@@ -216,23 +403,25 @@
         "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ]
       },
       "expect": [
-        { "path": "loadCombinations[0].error", "exists": true, "name": "error item for the deleted combination" }
+        { "path": "loadCombinations[0].error", "exists": true, "name": "DeleteAnalyticalLoadCombinations was not undone (#3698): error item for the deleted combination" }
       ]
     },
     {
-      "id": "[delete case 2, a case that does not exist]",
+      "id": "[delete case 2, case 3, a case that does not exist]",
       "command": "DeleteAnalyticalLoadCases",
       "creates": false,
       "params": {
         "loadCaseIds": [
           { "loadCaseId": { "guid": "${case2}" } },
+          { "loadCaseId": { "guid": "${case3}" } },
           { "loadCaseId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 2, "name": "one result per case" },
-        { "path": "executionResults[0].success", "eq": true, "name": "real: success" },
-        { "path": "executionResults[1].success", "eq": false, "name": "nonexistent: failed" }
+        { "path": "executionResults", "len": 3, "name": "one result per case" },
+        { "path": "executionResults[0].success", "eq": true, "name": "case 2: success" },
+        { "path": "executionResults[1].success", "eq": true, "name": "case 3: success" },
+        { "path": "executionResults[2].success", "eq": false, "name": "nonexistent: failed" }
       ]
     },
     {
@@ -243,7 +432,7 @@
         "loadGroupId": { "guid": "${group}" }
       },
       "expect": [
-        { "path": "loadCases", "len": 1 },
+        { "path": "loadCases", "len": 1, "name": "DeleteAnalyticalLoadCases was not undone (#3698): only case 1 is left" },
         { "path": "loadCases[0].loadCaseId.guid", "eq": "${case1}", "name": "case 1 kept" }
       ]
     },
@@ -258,6 +447,17 @@
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "success" }
+      ]
+    },
+    {
+      "id": "the group has no cases left (#3698)",
+      "command": "GetAnalyticalLoadCases",
+      "creates": false,
+      "params": {
+        "loadGroupId": { "guid": "${group}" }
+      },
+      "expect": [
+        { "path": "loadCases", "len": 0, "name": "DeleteAnalyticalLoadCases was not undone (#3698): case 1 is gone too" }
       ]
     },
     {
@@ -284,14 +484,17 @@
         "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ]
       },
       "expect": [
-        { "path": "loadGroups[0].error", "exists": true, "name": "error item for the deleted group" }
+        { "path": "loadGroups[0].error", "exists": true, "name": "DeleteAnalyticalLoadGroups was not undone (#3698): error item for the deleted group" }
       ]
     }
   ],
   "teardown": [
     { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ] } },
+    { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${ansCombination}" } } ] } },
+    { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case3}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case2}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case1}" } } ] } },
-    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }
+    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } },
+    { "id": "the dialog auto close as it was before this check (#3699: it no longer carries into the checks after it)", "command": "SetDialogAutoClose", "params": { "enabled": "${autoClose0}" } }
   ]
 }

@@ -1,0 +1,235 @@
+{
+  "title": "ExecuteAppCommand runs Edit > Undo and Redo of a write (command 769 and 770 in every language), and refuses a command that is not enabled, one that opens a dialog, File > Quit, Close Tab on the Floor Plan and an unknown id; GetAppCommands lists them",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "the table",
+      "command": "GetAppCommands",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "appCommands[*].appCommandId.commandId",
+          "contains": 769,
+          "name": "Edit > Undo"
+        },
+        {
+          "path": "appCommands[*].appCommandId.commandId",
+          "contains": 770,
+          "name": "Edit > Redo"
+        },
+        {
+          "path": "appCommands[*].appCommandId.commandId",
+          "contains": 2582,
+          "name": "Window > Close Tab"
+        },
+        {
+          "path": "appCommands[*].opensDialog",
+          "contains": true,
+          "name": "some open a dialog"
+        }
+      ]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 700,
+              "y": 700
+            },
+            "endCoordinate": {
+              "x": 703,
+              "y": 700
+            },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "w": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "Redo with nothing to redo",
+      "command": "ExecuteAppCommand",
+      "creates": false,
+      "params": {
+        "appCommandId": {
+          "commandId": 770,
+          "developerId": 0,
+          "productId": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "Undo",
+      "command": "ExecuteAppCommand",
+      "creates": false,
+      "params": {
+        "appCommandId": {
+          "commandId": 769,
+          "developerId": 0,
+          "productId": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the wall is gone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].error.code",
+          "exists": true,
+          "name": "no such element after Undo"
+        }
+      ]
+    },
+    {
+      "id": "Redo",
+      "command": "ExecuteAppCommand",
+      "creates": false,
+      "params": {
+        "appCommandId": {
+          "commandId": 770,
+          "developerId": 0,
+          "productId": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the wall is back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].type",
+          "eq": "Wall",
+          "name": "the wall after Redo"
+        }
+      ]
+    },
+    {
+      "id": "File > Quit",
+      "command": "ExecuteAppCommand",
+      "creates": false,
+      "params": {
+        "appCommandId": {
+          "commandId": 528,
+          "developerId": 0,
+          "productId": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "Close Tab on the Floor Plan",
+      "command": "ExecuteAppCommand",
+      "creates": false,
+      "params": {
+        "appCommandId": {
+          "commandId": 2582,
+          "developerId": 0,
+          "productId": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "Work Environment (opens a dialog)",
+      "command": "ExecuteAppCommand",
+      "creates": false,
+      "params": {
+        "appCommandId": {
+          "commandId": 7682,
+          "developerId": 0,
+          "productId": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "an unknown id",
+      "command": "ExecuteAppCommand",
+      "creates": false,
+      "params": {
+        "appCommandId": {
+          "commandId": 999999,
+          "developerId": 0,
+          "productId": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false
+        }
+      ]
+    }
+  ]
+}

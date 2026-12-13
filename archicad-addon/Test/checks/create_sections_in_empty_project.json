@@ -1,0 +1,80 @@
+{
+  "title": "CreateSections in an empty project: a plain wall first, then the loaded libraries, then sections from the Section tool defaults, the reported one last (#3710)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a plain wall (no library part) is created",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1650.0, "y": 1650.0 },
+            "endCoordinate": { "x": 1653.0, "y": 1650.0 },
+            "zCoordinate": 0.0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created, so elements can be created at all" }
+      ]
+    },
+    {
+      "id": "the project has a library loaded",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "libraries[0].name", "exists": true, "name": "at least one library is loaded" }
+      ]
+    },
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "section with depth and name, as in copy_elements_to_unopened_section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1670.0, "y": 1665.0 }, "endCoordinate": { "x": 1670.0, "y": 1675.0 }, "depth": 3.0, "name": "TapirCheck 3710 A", "floorIndex": 0 }
+        ]
+      },
+      "save": { "sA": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error says whether the default layer and the marker's library part exist)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "reported case: section from (1684,1684) to (1684,1692), floorIndex 0, nothing else",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1684.0, "y": 1684.0 }, "endCoordinate": { "x": 1684.0, "y": 1692.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "sB": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error says whether the default layer and the marker's library part exist)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "read both sections back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sA}" } }, { "elementId": { "guid": "${sB}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CutPlane", "name": "the first is a section" },
+        { "path": "detailsOfElements[1].type", "eq": "CutPlane", "name": "the reported one is a section" }
+      ]
+    }
+  ]
+}

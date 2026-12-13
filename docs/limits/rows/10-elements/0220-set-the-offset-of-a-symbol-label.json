@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the offset of a Symbol label&rsquo;s symbol, link it to another home story, turn its All Relevant Stories off again, or switch its light on",
+    "de": "Den Versatz des Symbols einer Symbolbeschriftung setzen, es mit einem anderen Ausgangsgeschoss verknüpfen, „Alle relevanten Geschosse“ wieder ausschalten oder sein Licht einschalten",
+    "es": "Fijar el desplazamiento del símbolo de una etiqueta de símbolo, vincularlo a otra planta de origen, volver a desactivar «Todas las plantas relevantes» o encender su luz",
+    "fr": "Régler le décalage du symbole d’une étiquette symbole, le lier à un autre niveau d’origine, désactiver à nouveau « Tous les niveaux concernés » ou allumer sa lumière",
+    "hi": "Symbol label के symbol का offset सेट करना, उसे किसी दूसरी home story से link करना, उसका All Relevant Stories फिर से बंद करना, या उसकी light चालू करना",
+    "it": "Impostare lo scostamento del simbolo di un’etichetta simbolo, collegarlo a un altro piano di origine, disattivare di nuovo “Tutti i piani rilevanti” o accenderne la luce",
+    "ja": "シンボルラベルのシンボルのオフセットを設定する、別の基準フロアにリンクする、「関連するすべてのフロア」を再びオフにする、またはそのライトをオンにする",
+    "zh": "设置符号标签的符号偏移、将其链接到另一个主楼层、再次关闭其“所有相关楼层”，或打开其灯光"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Set the symbol&rsquo;s mirroring, angle, level, size, fixed hotspot, fixed angle and the stories it is shown on with symbolStyle in <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> and <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>, and the offset and the home story in the label&rsquo;s settings in Archicad. The two commands fail an item that gives them, and ModifyLabels puts the label back as it was.",
+    "de": "Spiegelung, Winkel, Höhe, Größe, festen Hotspot, festen Winkel und die Geschosse, auf denen das Symbol erscheint, setzen Sie mit symbolStyle in <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> und <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>, den Versatz und das Ausgangsgeschoss in den Einstellungen der Beschriftung in Archicad. Die beiden Befehle lassen ein Element, das sie angibt, fehlschlagen, und ModifyLabels stellt die Beschriftung wieder her, wie sie war.",
+    "es": "Fije la simetría, el ángulo, la altura, el tamaño, el punto fijo, el ángulo fijo y las plantas en las que se muestra el símbolo con symbolStyle en <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> y <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>, y el desplazamiento y la planta de origen en la configuración de la etiqueta en Archicad. Los dos comandos hacen fallar un elemento que los indique, y ModifyLabels devuelve la etiqueta a como estaba.",
+    "fr": "Réglez la symétrie, l’angle, la hauteur, la taille, le point fixe, l’angle fixe et les niveaux où le symbole s’affiche avec symbolStyle dans <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> et <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>, et le décalage et le niveau d’origine dans les réglages de l’étiquette dans Archicad. Les deux commandes font échouer un élément qui les donne, et ModifyLabels remet l’étiquette comme elle était.",
+    "hi": "Symbol की mirroring, angle, level, size, fixed hotspot, fixed angle और जिन stories पर वह दिखता है, उन्हें <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> और <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> में symbolStyle से सेट करें, और offset व home story को Archicad में label की settings में। ये दोनों commands इन्हें देने वाले item को fail करते हैं, और ModifyLabels label को पहले जैसा वापस रख देता है।",
+    "it": "Impostate la specchiatura, l’angolo, la quota, la dimensione, il punto fisso, l’angolo fisso e i piani su cui il simbolo appare con symbolStyle in <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> e <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>, e lo scostamento e il piano di origine nelle impostazioni dell’etichetta in Archicad. I due comandi fanno fallire un elemento che li indica, e ModifyLabels rimette l’etichetta com’era.",
+    "ja": "シンボルの反転、角度、高さ、サイズ、固定ホットスポット、固定角度、表示するフロアは、<a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> と <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> の symbolStyle で設定し、オフセットと基準フロアは Archicad のラベル設定で設定します。2つのコマンドはそれらを指定した項目を失敗させ、ModifyLabels はラベルを元の状態に戻します。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> 和 <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> 中的 symbolStyle 设置符号的镜像、角度、标高、尺寸、固定热点、固定角度以及显示它的楼层，在 Archicad 的标签设置中设置偏移和主楼层。这两个命令会使给出它们的项失败，ModifyLabels 会把标签恢复原样。"
+  },
+  "evidence": "<code>API_LabelType::u.symbol</code> is an <code>API_ObjectType</code> with <code>offset</code>, <code>linkToSettings</code>, <code>isAutoOnStoryVisibility</code> and <code>lightIsOn</code> (<code>APIdefs_Elements.h</code>, AC25 and AC30). In Archicad 30 INT a Symbol label read back <code>offset</code> 0/0, <code>linkToSettings</code> unchanged, <code>isAutoOnStoryVisibility</code> still true and <code>lightIsOn</code> still false after <code>ACAPI_Element_Change</code> and then <code>ACAPI_Element_ChangeParameters</code>, each with the field in the mask (turning <code>isAutoOnStoryVisibility</code> on was kept); <code>offset</code> read back 0/0 after <code>ACAPI_Element_Create</code> too. Older versions are untested.",
+  "issues": [
+    3672
+  ]
+}

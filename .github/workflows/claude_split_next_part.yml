@@ -17,7 +17,13 @@ name: Claude Split Next Part
 #     run it starts has a part left to build;
 #   - no run of claude_issue_triage.yml for #<n> is queued, waiting or in
 #     progress (its runs are named "Issue #<n>: ..."); such a run continues
-#     the chain itself through its next-part job.
+#     the chain itself through its next-part job;
+#   - no part the next part waits for has an open pull request: the plan's
+#     `<!-- claude-split-after: K=J,... -->` line names, for each part K, the
+#     earlier parts J it needs or that change the same commands, functions or
+#     schema definitions. Built side by side, the later one conflicted with
+#     main when the first was merged, and its new head was tested in Archicad
+#     again from the start (#3674 and #3676, #3675 and #3678).
 # Each merge starts at most one run, and a run that opens no part still ends
 # the chain, so this adds at most one run per merged part.
 #
@@ -139,5 +145,20 @@ jobs:
             exit 0
           fi
 
+          # The next part may wait for another part that is still open (the plan's
+          # claude-split-after line): that part's merge starts it.
+          after=$(gh api --paginate "repos/$REPO/issues/$issue/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body' \
+            | grep -oE 'claude-split-after:[ 0-9=,]*' | tail -n 1 || true)
+          next=$((count + 1))
+          for wanted in $(tr ' ' '\n' <<<"${after#claude-split-after:}" | sed -n "s/^${next}=\([0-9,]*\)$/\1/p" | tr ',' ' '); do
+            open=$(gh pr list --repo "$REPO" --state open --limit 200 --json number,headRefName \
+              --jq "[.[] | select(.headRefName | startswith(\"claude/issue-${issue}-part${wanted}-\")) | .number] | first // empty")
+            if [ -n "$open" ]; then
+              echo "Part $next of #$issue waits for part $wanted (#$open) to be merged; its merge starts it."
+              exit 0
+            fi
+          done
+
           gh workflow run claude_issue_triage.yml --repo "$REPO" --ref main -f issue_number="$issue"
-          echo "Started the run for part $((count + 1)) of $planned of #$issue."
+          echo "Started the run for part $next of $planned of #$issue."

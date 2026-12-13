@@ -1,0 +1,24 @@
+{
+  "title": "GetGraphicOverrideRules and GetGraphicOverrideCombinations read the rules and combinations of the project on every Archicad version, Archicad 25 and 26 included",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "read the rules",
+      "command": "GetGraphicOverrideRules",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "graphicOverrideRules", "exists": true }
+      ]
+    },
+    {
+      "id": "read the combinations",
+      "command": "GetGraphicOverrideCombinations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "graphicOverrideCombinations", "exists": true }
+      ]
+    }
+  ]
+}

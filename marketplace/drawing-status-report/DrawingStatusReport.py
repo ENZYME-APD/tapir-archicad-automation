@@ -13,14 +13,19 @@
 """
 Drawing Status Report
 
-Lists every Drawing placed on the layouts of the Layout Book with the columns
-of Archicad's Drawing Manager: status, update type, stored in project, source
-and path. Export the list to Excel or CSV, or update the drawings whose source
-has changed: the script shows which drawings it will update and asks before
+Lists every Drawing placed on the layouts and master layouts of the Layout
+Book with the columns of Archicad's Drawing Manager: status, update type,
+stored in project, source and path. Export the list to Excel or CSV, or
+update the drawings whose source has changed: the script shows which drawings it will update and asks before
 updating them, then reports the drawings it could not update. Reading takes
 one pass without opening any layout; with a Tapir Add-On older than 2.0.2 it
 opens each layout in turn (those give a drawing's data only from its own
-layout) and then goes back to the window that was active. Based on the
+layout) and then goes back to the window that was active. A drawing whose
+status Archicad has not worked out yet (right after the project is opened,
+or after a model change) is listed as "Not checked": open the Drawing
+Manager to check it, then press Refresh. Archicad gives no status for a
+drawing on a master layout through its API, so those are listed as "Not
+available for master layouts". Based on the
 get_drawing_manager_data.py workflow example.
 """
 
@@ -34,7 +39,15 @@ from utilities.export import FILE_TYPES, write_table
 from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Drawing Status Report"
-STATUS_TEXT = {"UpToDate": "OK", "Modified": "Modified", "Unknown": "Unknown"}
+# Unknown is both the Drawing Manager's "Not yet read" and a status Archicad has not worked out yet
+# (#3344). Only the Drawing Manager works it out without opening the layout, and opening a layout
+# would update its auto-update drawings, so the script does neither.
+# A drawing on a master layout has no status: ACAPI_Drawing_CheckDrawingStatus refuses it
+# (APIERR_BADINDEX, "the drawing comes from a master layout"), so GetDetailsOfElements leaves
+# its status out (#3359). The script cannot change that, so it is not counted as not up to date.
+NO_STATUS = "NoStatus"
+STATUS_TEXT = {"UpToDate": "OK", "Modified": "Modified", "Unknown": "Not checked",
+               NO_STATUS: "Not available for master layouts"}
 SOURCE_TEXT = {
     "InternalView": "Internal view", "ExternalView": "External view", "Drawing": "Drawing file",
     "DXF_DWG": "DXF/DWG", "PDF": "PDF", "Image": "Image", "PlotMaker": "PlotMaker", "AddOn": "Add-On",
@@ -46,8 +59,9 @@ class DrawingStatusReport:
     def __init__(self):
         self.window = ScriptWindow(
             SCRIPT_NAME,
-            "Lists the drawings of the layouts with their Drawing Manager status. Select drawings and press "
-            "Update drawings to update them; with nothing selected, the modified drawings in the list are updated.",
+            "Lists the drawings of the layouts and master layouts with their Drawing Manager status. "
+            "Select drawings and press Update drawings to update them; with nothing selected, the modified "
+            "drawings in the list are updated.",
             min_width=760, min_height=480)
         self.drawings: list[dict] = []
         self.listed: list[dict] = []
@@ -76,9 +90,9 @@ class DrawingStatusReport:
         self.detail_label.grid(row=1, column=1, sticky="nw")
 
         self.tree = make_tree(body, [
-            ("layout", "Layout", 190, "w"),
+            ("layout", "Placed on", 190, "w"),
             ("title", "Custom name", 150, "w"),
-            ("status", "Status", 80, "w"),
+            ("status", "Status", 110, "w"),
             ("update", "Update type", 85, "w"),
             ("stored", "Stored in project", 110, "w"),
             ("source", "Source", 100, "w"),
@@ -92,7 +106,7 @@ class DrawingStatusReport:
 
     def refresh(self) -> None:
         with self.window.busy("Reading the layouts..."):
-            layouts = run_tapir("GetDatabases", {"types": ["Layout"]}).get("databases", [])
+            layouts = run_tapir("GetDatabases", {"types": ["Layout", "MasterLayout"]}).get("databases", [])
             drawings, details, failed_layouts, unread = self._read_without_opening(layouts)
             if unread:
                 # an Add-On before 2.0.2, or a layout whose drawings it could not read from
@@ -113,7 +127,7 @@ class DrawingStatusReport:
             self.drawings.append({
                 **drawing,
                 "title": d.get("customName", ""),
-                "status": d.get("status", "Unknown"),
+                "status": d.get("status", NO_STATUS if drawing["onMasterLayout"] else "Unknown"),
                 "manualUpdate": d.get("manualUpdate", False),
                 "storedInProject": d.get("storedInProject", False),
                 "source": SOURCE_TEXT.get(d.get("linkType", ""), d.get("linkType", "")),
@@ -122,24 +136,40 @@ class DrawingStatusReport:
         self.drawings.sort(key=lambda d: (d["layout"].lower(), d["title"].lower()))
         self._fill_tree()
 
-        outdated = sum(1 for d in self.drawings if d["status"] != "UpToDate")
+        outdated = sum(1 for d in self.drawings if self._not_up_to_date(d))
         self.count_label.configure(text=str(outdated), foreground="#c62828" if outdated else "#1b7f3b")
         self.summary_label.configure(text=f"drawing{'s' if outdated != 1 else ''} not up to date")
-        self.detail_label.configure(text=f"{len(self.drawings)} drawings on {len(layouts)} layouts")
+        masters = sum(1 for layout in layouts if layout.get("type") == "MasterLayout")
+        self.detail_label.configure(text=f"{len(self.drawings)} drawings on {len(layouts) - masters} layouts "
+                                         f"and {masters} master layouts")
         problems = []
         if failed_layouts:
             problems.append(f"{failed_layouts} layout(s) could not be read")
         if unreadable:
             problems.append(f"{unreadable} drawing(s) could not be read")
+        unchecked = sum(1 for d in self.drawings if d["status"] == "Unknown")
         if problems:
             self.window.set_status("Done, but " + " and ".join(problems) + ". See the palette output.", "warning")
+        elif unchecked:
+            self.window.set_status(f"{unchecked} drawing(s) not checked: Archicad has not worked out their status. "
+                                   "Open the Drawing Manager to check them, then press Refresh.", "info")
         else:
             self.window.set_status("All drawings are up to date." if not outdated else "Done.",
                                    "ok" if not outdated else "info")
 
     @staticmethod
+    def _not_up_to_date(drawing: dict) -> bool:
+        return drawing["status"] not in ("UpToDate", NO_STATUS)
+
+    @staticmethod
     def _layout_name(layout: dict) -> str:
-        return " ".join(part for part in (layout.get("referenceId", ""), layout.get("name", "")) if part)
+        name = " ".join(part for part in (layout.get("referenceId", ""), layout.get("name", "")) if part)
+        return f"{name} (master layout)" if layout.get("type") == "MasterLayout" else name
+
+    @classmethod
+    def _drawing(cls, element: dict, layout: dict) -> dict:
+        return {"elementId": element["elementId"], "layout": cls._layout_name(layout),
+                "onMasterLayout": layout.get("type") == "MasterLayout"}
 
     def _read_without_opening(self, layouts: list[dict]) -> tuple[list[dict], list[dict], int, list[dict]]:
         """ Lists the drawings of every layout and reads them all with readFromOtherDatabases,
@@ -158,7 +188,7 @@ class DrawingStatusReport:
                 failed_layouts += 1
                 print(f"Cannot list the drawings of layout {self._layout_name(layout)}: {e}")
                 continue
-            listed += [(index, {"elementId": e["elementId"], "layout": self._layout_name(layout)}) for e in elements]
+            listed += [(index, self._drawing(e, layout)) for e in elements]
 
         details = []
         self.window.set_status(f"Reading {len(listed)} drawings...")
@@ -198,7 +228,7 @@ class DrawingStatusReport:
                     failed_layouts += 1
                     print(f"Cannot read the drawings of layout {name}: {e}")
                     continue
-                drawings += [{"elementId": e["elementId"], "layout": name} for e in elements]
+                drawings += [self._drawing(e, layout) for e in elements]
                 details += layout_details
         finally:
             if start_database is not None:
@@ -210,7 +240,7 @@ class DrawingStatusReport:
 
     def _fill_tree(self) -> None:
         self.tree.delete(*self.tree.get_children())
-        self.listed = [d for d in self.drawings if not self.only_outdated.get() or d["status"] != "UpToDate"]
+        self.listed = [d for d in self.drawings if not self.only_outdated.get() or self._not_up_to_date(d)]
         for index, d in enumerate(self.listed):
             self.tree.insert("", "end", iid=str(index), tags=(d["status"],), values=(
                 d["layout"], d["title"] or "–", STATUS_TEXT.get(d["status"], d["status"]),
@@ -270,7 +300,7 @@ class DrawingStatusReport:
         rows = [[d["layout"], d["title"], STATUS_TEXT.get(d["status"], d["status"]),
                  "Manual" if d["manualUpdate"] else "Auto", "Yes" if d["storedInProject"] else "No",
                  d["source"], d["path"], d["elementId"]["guid"]] for d in self.listed]
-        write_table(path, ["Layout", "Custom name", "Status", "Update type", "Stored in project", "Source", "Path", "GUID"],
+        write_table(path, ["Placed on", "Custom name", "Status", "Update type", "Stored in project", "Source", "Path", "GUID"],
                     rows, "Drawings")
         self.window.set_status(f"Exported {len(rows)} drawing(s) to {os.path.basename(path)}.", "ok")
 
