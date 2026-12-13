@@ -24,6 +24,13 @@ request that changes what it describes. This checks what a script can compare:
   <link rel="alternate" type="text/markdown" href="index.md"> to that copy and one to the site's
   llms.txt, so an AI that lands on any page, not only the home page, finds them.
 
+- The links of the hand-written pages and their translations into this repository on GitHub
+  (github.com/ENZYME-APD/tapir-archicad-automation/blob/main/<path> or tree/main/<path>): each path
+  must exist on the branch. So must each file a page shows code of (data-code-file, the finder of
+  docs/how-it-works/), and the line it starts at (data-code-at) must still be in that file, as
+  how-it-works.js finds the line by its text: a pull request that renames, moves or rewrites it
+  changes the page too.
+
 - The lines contributors write about their own work for the Community page
   (docs/community/profiles.json): each GitHub login has at most three lines of plain text, one
   sentence each, at most 200 characters.
@@ -233,6 +240,35 @@ def link_sources (pages):
     return sources
 
 
+REPOSITORY_LINK = re.compile (r'https://github\.com/ENZYME-APD/tapir-archicad-automation/(?:blob|tree)/main/'
+                              r'([^"\'#?\s<>)\]]+)')
+CODE_TAG = re.compile (r'<[^>]*\bdata-code-file="[^"]*"[^>]*>')
+CODE_ATTRIBUTE = re.compile (r'\b(data-code-file|data-code-at)="([^"]*)"')
+
+
+def check_repository_links (pages, root=ROOT):
+    """The paths of the pages' links into this repository, and the files and lines they show code of."""
+    errors = []
+    for name, text in pages:
+        for match in REPOSITORY_LINK.finditer (text):
+            path = urllib.parse.unquote (match.group (1)).rstrip ('/')
+            if not (root / path).exists ():
+                errors.append (f'docs/{name}: links to {path} on GitHub, which this branch does not have. Link to '
+                               'where it is now, or take the link out.')
+        for tag in CODE_TAG.findall (text):
+            attributes = {key: html.unescape (value) for key, value in CODE_ATTRIBUTE.findall (tag)}
+            path = attributes.get ('data-code-file', '')
+            at = attributes.get ('data-code-at')
+            file = root / path
+            if not path or not file.is_file ():
+                errors.append (f'docs/{name}: shows the code of {path or "(no file)"}, which this branch does not have. '
+                               'Point data-code-file to where the file is now.')
+            elif at and at not in file.read_text (encoding='utf-8', errors='replace'):
+                errors.append (f'docs/{name}: shows {path} from the line with "{at}", which the file no longer has. '
+                               'Set data-code-at to the text of the line to start at now.')
+    return errors
+
+
 def check_page_links (pages):
     errors = []
     for path, sources in sorted (link_sources (pages).items ()):
@@ -313,6 +349,7 @@ def main ():
     errors = check_guide (tools, GUIDE.read_text (encoding='utf-8'))
     errors += check_links (hand_written_pages (), commands, {c['name'] for c in components},
                           [group for group, _ in registered])
+    errors += check_repository_links (hand_written_pages ())
     errors += check_profiles (PROFILES.read_text (encoding='utf-8'))
     pages = site_pages ()
     errors += check_page_links (pages)

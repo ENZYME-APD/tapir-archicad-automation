@@ -117,5 +117,8 @@
     'Looking for macros?': 'Macros ढूँढ रहे हैं?',
     // links between the pages (website link map)
     'When Tapir does not load': 'जब Tapir load न हो',
-    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': 'इस website का कोई पेज ढूँढ रहे हैं? <a href="../pager/">Pager</a> हर पेज और उस तक ले जाने वाले पेज दिखाता है।'
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': 'इस website का कोई पेज ढूँढ रहे हैं? <a href="../pager/">Pager</a> हर पेज और उस तक ले जाने वाले पेज दिखाता है।',
+    // How Tapir works
+    'Want to see how the pieces fit together, or work on Tapir itself? <a href="../how-it-works/">How Tapir works</a> draws them on one page, with a map of the code.':
+        'देखना चाहते हैं कि हिस्से आपस में कैसे जुड़ते हैं, या ख़ुद Tapir पर काम करना चाहते हैं? <a href="../how-it-works/">Tapir कैसे काम करता है</a> उन्हें एक पेज पर, code के नक्शे के साथ, दिखाता है।'
 });

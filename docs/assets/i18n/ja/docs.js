@@ -117,5 +117,7 @@
     'Looking for macros?': 'マクロをお探しですか？',
     // links between the pages (website link map)
     'When Tapir does not load': 'Tapir が読み込まれないとき',
-    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': 'このサイトのページをお探しですか？<a href="../pager/">Pager</a>に、すべてのページと、そこへ通じるページが載っています。'
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': 'このサイトのページをお探しですか？<a href="../pager/">Pager</a>に、すべてのページと、そこへ通じるページが載っています。',
+    'Want to see how the pieces fit together, or work on Tapir itself? <a href="../how-it-works/">How Tapir works</a> draws them on one page, with a map of the code.':
+        '各部分がどうつながっているかを知りたい、または Tapir そのものに取り組みたいですか？<a href="../how-it-works/">Tapir の仕組み</a>では、それらを 1 ページに図示し、コードの地図も載せています。'
 });
