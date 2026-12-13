@@ -1,5 +1,5 @@
 {
-  "title": "ModifyStairs writes showNumbering, showUpDownText and the break line angle of the reflected ceiling plan display, independently of the floor plan display (#3425)",
+  "title": "ModifyStairs writes the break line angle of the reflected ceiling plan display independently of the floor plan display, and ModifyStairs and CreateStairs answer the RCP showNumbering and showUpDownText Archicad keeps as an error (#3425)",
   "minTapir": "2.1.1",
   "steps": [
     {
@@ -15,7 +15,9 @@
             "zCoordinate": 0.0,
             "floorIndex": 0,
             "totalHeight": 2.8,
-            "flightWidth": 1.2
+            "flightWidth": 1.2,
+            "floorPlanLayout": { "showNumbering": true, "showUpDownText": true },
+            "reflectedCeilingPlanLayout": { "showNumbering": false, "showUpDownText": false }
           }
         ]
       },
@@ -25,20 +27,67 @@
       ]
     },
     {
-      "id": "turn the RCP numbering and up/down text on and the floor plan ones off",
+      "id": "the RCP numbering and up/down text as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "save": {
+        "rcpNumbering0": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering",
+        "rcpUpDown0": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showUpDownText"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": false, "name": "RCP numbering off as created" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showUpDownText", "eq": false, "name": "RCP up/down text off as created" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": true, "name": "floor plan numbering on as created" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showUpDownText", "eq": true, "name": "floor plan up/down text on as created" }
+      ]
+    },
+    {
+      "id": "turn the floor plan numbering and up/down text off",
       "command": "ModifyStairs",
       "creates": false,
       "params": {
         "stairsWithDetails": [
           {
             "elementId": { "guid": "${s}" },
-            "floorPlanLayout": { "showNumbering": false, "showUpDownText": false },
+            "floorPlanLayout": { "showNumbering": false, "showUpDownText": false }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "floor plan numbering and up/down text applied and read back as given" }
+      ]
+    },
+    {
+      "id": "read the floor plan numbering and up/down text back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": false, "name": "floor plan numbering off" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showUpDownText", "eq": false, "name": "floor plan up/down text off" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": false, "name": "RCP numbering unchanged" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showUpDownText", "eq": false, "name": "RCP up/down text unchanged" }
+      ]
+    },
+    {
+      "id": "turn the RCP numbering and up/down text on",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
             "reflectedCeilingPlanLayout": { "showNumbering": true, "showUpDownText": true }
           }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "RCP numbering and up/down text applied and read back as given" }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad (26 GER, 29.2.1 INT (#3814), 30 INT and GER) keeps the RCP numbering and up/down text off" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "with APIERR_GENERAL" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply every floor plan display setting: reflectedCeilingPlanLayout.showNumbering is false.", "name": "naming the RCP numbering" },
+        { "path": "executionResults[0].error.message", "contains": "reflectedCeilingPlanLayout.showUpDownText is false.", "name": "naming the RCP up/down text" },
+        { "path": "executionResults[0].error.message", "contains": "The stair was put back as it was.", "name": "and the stair put back" }
       ]
     },
     {
@@ -47,8 +96,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": true, "name": "RCP numbering shown" },
-        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showUpDownText", "eq": true, "name": "RCP up/down text shown" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": "${rcpNumbering0}", "name": "RCP numbering still as created" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showUpDownText", "eq": "${rcpUpDown0}", "name": "RCP up/down text still as created" },
         { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": false, "name": "floor plan numbering stays off" },
         { "path": "detailsOfElements[0].details.floorPlanLayout.showUpDownText", "eq": false, "name": "floor plan up/down text stays off" },
         { "path": "detailsOfElements[0].details.flightWidth", "approx": 1.2, "name": "flight width unchanged" }
@@ -78,8 +127,33 @@
       "expect": [
         { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.breakLineAngleType", "eq": "AngleToVertical", "name": "RCP break line angle type" },
         { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.breakLineAngle", "approx": 0.45, "name": "RCP break line angle" },
-        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": true, "name": "RCP numbering kept from the earlier change" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showNumbering", "eq": "${rcpNumbering0}", "name": "RCP numbering kept" },
         { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": false, "name": "floor plan numbering kept from the earlier change" }
+      ]
+    },
+    {
+      "id": "create a stair with the RCP numbering and up/down text on",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              { "x": 812.0, "y": 750.0 },
+              { "x": 818.0, "y": 750.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "reflectedCeilingPlanLayout": { "showNumbering": true, "showUpDownText": true }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId", "exists": false, "name": "refused, the new stair deleted: Archicad keeps the RCP numbering and up/down text off" },
+        { "path": "elements[0].error.code", "eq": -2130313215, "name": "with APIERR_GENERAL" },
+        { "path": "elements[0].error.message", "contains": "reflectedCeilingPlanLayout.showNumbering is false.", "name": "naming the RCP numbering" },
+        { "path": "elements[0].error.message", "contains": "reflectedCeilingPlanLayout.showUpDownText is false.", "name": "naming the RCP up/down text" }
       ]
     }
   ]

@@ -32,6 +32,32 @@ MCP servers let Claude and other assistants read and change a project through Ta
 
 [Tapir and AI](https://archicad-api.com/ai/)
 
+## The project
+
+Coming next
+
+### [Roadmap](https://archicad-api.com/roadmap/)
+
+What ships on Monday, what people are asking for, and how to ask for a feature.
+
+See the roadmap
+
+Downloads
+
+### [Every download](https://archicad-api.com/downloads/)
+
+The installers, and how often each release, file and Archicad version is downloaded.
+
+See the downloads
+
+About
+
+### [Where Tapir came from](https://archicad-api.com/about/)
+
+Why it exists, how it started, the people behind it and how to support it.
+
+Read the story
+
 ## How the bots *work.*
 
 Most fixes are written by bots and checked by people. The maintainers set the rules and can stop any change; you decide whether a fix works in your Archicad.

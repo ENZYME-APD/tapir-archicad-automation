@@ -19,8 +19,10 @@ TRUSTED_TESTERS, as archicad_test_status.yml counts them), each tester's latest 
 version and language, if it is at most STALE_HOURS old. A check file counts when it fails there and is
 confirmed: it also failed in that tester's result before (same version and language), or in another
 tester's latest result. A single run that failed (an Archicad that stopped answering) opens nothing.
-Skipped: a check an open test-blocker issue names, and one whose only rows say it never ran ('scratch
-project'). After this script's issue for a check was closed,
+Skipped: a check an open test-blocker issue names, one whose only rows say it never ran ('scratch
+project'), and one that fails only in other languages' Archicad than the international one (LanguageOnly):
+the international Archicad decides (the maintainer's rule, 9 Dec 2026), so a check is not made to pass in
+German Archicad by an issue of its own. After this script's issue for a check was closed,
 only results posted after the close count, and they must confirm the failure again (the fix may not
 have been in the build a result tested).
 
@@ -200,7 +202,8 @@ def Body (file, failing, passing):
               'to get it to pass.',
               '3. **Archicad**, when its API refuses it in that version: the command returns an error item that '
               'says so (CLAUDE.md, *Command design*), the check expects that error there (`minArchicad` or a '
-              'step of its own), and `docs/limits/index.html` gets a row with the DevKit evidence.',
+              'step of its own), and the limits page gets a row with the DevKit evidence (a file in '
+              '`docs/limits/rows/`, then `python tools/generate_limits_page.py`).',
               '',
               "The runners test a pull request that fixes an open `test-blocker` issue before the others, and "
               "the next results of `main` show whether it is gone. A `Release-fix:` line names the command when "
@@ -208,6 +211,23 @@ def Body (file, failing, passing):
               '',
               'Opened by `.github/workflows/baseline_failure_issues.yml` from the test baseline.']
     return f"{title} fails on main in {', '.join (where)}"[:200], '\n'.join (lines) + '\n'
+
+
+INTERNATIONAL = 'INT'
+
+
+def LanguageOnly (file, failing, results):
+    """Whether a check fails only because of the language of the testers' Archicad: every result that fails
+    it is of another language than INTERNATIONAL, and none of those languages passes it in another Archicad
+    version either (when German Archicad 29 passes what German Archicad 30 fails, the version is the cause,
+    which still gets an issue). results: every result that can tell, newest of each tester first or not."""
+    languages = {r['language'].upper () for r in failing}
+    if not languages or '' in languages or INTERNATIONAL in languages:
+        return False
+    failingVersions = {(r['language'].upper (), r['version']) for r in failing}
+    return not any (r['language'].upper () == language and (language, r['version']) not in failingVersions
+                    and Passes (r, file)
+                    for r in results for language in languages)
 
 
 def Plan (comments, issues, trustedLogins, maximum, now):
@@ -218,6 +238,10 @@ def Plan (comments, issues, trustedLogins, maximum, now):
     plans = []
     for file, failing in sorted (confirmed.items (), key=lambda item: (-len (item[1]), item[0])):
         if OpenIssueNames (file, issues):
+            continue
+        if LanguageOnly (file, failing, [r for r, _ in latest.values ()]):
+            print (f"{file}: fails only in {', '.join (sorted ({Label (r) for r in failing}))}, a language version "
+                   "issue: no issue opened", file=sys.stderr)
             continue
         failingLabels = {Label (r) for r in failing}
         passing = {Label (r) for r, _ in latest.values () if file not in r['failures']} - failingLabels

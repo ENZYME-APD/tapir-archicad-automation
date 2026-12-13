@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set a label&rsquo;s optimised position, &ldquo;use text pen as uniform pen&rdquo; of a symbol label, or a perpendicular text direction",
+    "de": "Die optimierte Position einer Beschriftung, „use text pen as uniform pen“ einer Symbolbeschriftung oder eine senkrechte Textrichtung einstellen",
+    "es": "Fijar la posición optimizada de una etiqueta, «use text pen as uniform pen» de una etiqueta de símbolo, o una dirección de texto perpendicular",
+    "fr": "Régler la position optimisée d’une étiquette, « use text pen as uniform pen » d’une étiquette symbole, ou une direction de texte perpendiculaire",
+    "hi": "किसी label की optimised position, symbol label का “use text pen as uniform pen”, या perpendicular text direction सेट करना",
+    "it": "Impostare la posizione ottimizzata di un’etichetta, “use text pen as uniform pen” di un’etichetta simbolo, o una direzione del testo perpendicolare",
+    "ja": "ラベルの最適化された位置、シンボルラベルの「use text pen as uniform pen」、または直交する文字方向を設定する",
+    "zh": "设置标签的优化位置、符号标签的“use text pen as uniform pen”，或垂直的文字方向"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Set the text direction (parallel, horizontal, vertical or a custom angle) with textWay in <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> and <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. When the symbol label&rsquo;s library part has a parameter for the other two, set it with <a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a>; otherwise set them in the Label tool settings or a favorite, and create the labels with favoriteName.",
+    "de": "Die Textrichtung (parallel, horizontal, vertikal oder ein eigener Winkel) setzen Sie mit textWay in <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> und <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Hat das Bibliothekselement der Symbolbeschriftung einen Parameter für die beiden anderen, setzen Sie ihn mit <a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a>; sonst stellen Sie sie in den Einstellungen des Beschriftungswerkzeugs oder in einem Favoriten ein und erstellen die Beschriftungen mit favoriteName.",
+    "es": "Fije la dirección del texto (paralela, horizontal, vertical o un ángulo propio) con textWay en <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> y <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Cuando el objeto de biblioteca de la etiqueta de símbolo tenga un parámetro para las otras dos, fíjelo con <a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a>; si no, ajústelas en la configuración de la herramienta Etiqueta o en un favorito, y cree las etiquetas con favoriteName.",
+    "fr": "Réglez la direction du texte (parallèle, horizontale, verticale ou un angle libre) avec textWay dans <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> et <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Quand l’élément de bibliothèque de l’étiquette symbole a un paramètre pour les deux autres, réglez-le avec <a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a> ; sinon réglez-les dans les paramètres de l’outil Étiquette ou dans un favori, et créez les étiquettes avec favoriteName.",
+    "hi": "Text direction (parallel, horizontal, vertical या custom angle) <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> और <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> में textWay से सेट करें। अगर symbol label के library part में बाकी दोनों के लिए parameter है, तो उसे <a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a> से सेट करें; नहीं तो उन्हें Label tool settings या किसी favorite में सेट करें, और labels को favoriteName से बनाएँ।",
+    "it": "Impostate la direzione del testo (parallela, orizzontale, verticale o un angolo a piacere) con textWay in <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> e <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Quando l’oggetto di libreria dell’etichetta simbolo ha un parametro per le altre due, impostatelo con <a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a>; altrimenti impostatele nelle impostazioni dello strumento Etichetta o in un preferito, e create le etichette con favoriteName.",
+    "ja": "文字方向（平行、水平、垂直、任意の角度）は、<a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> と <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> の textWay で設定できます。シンボルラベルのライブラリ部品にほかの 2 つのためのパラメータがあれば、<a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a> で設定してください。なければラベルツールの設定かお気に入りで設定し、favoriteName を指定してラベルを作成してください。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> 和 <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> 中的 textWay 设置文字方向（平行、水平、垂直或自定义角度）。如果符号标签的库部件有对应另外两项的参数，请用 <a href=\"../archicad-addon/#SetGDLParametersOfElements\">SetGDLParametersOfElements</a> 设置；否则请在标签工具设置或某个收藏中设置，并用 favoriteName 创建标签。"
+  },
+  "evidence": "<code>API_LabelType</code> has no field for an optimised position or a uniform pen (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30). Its <code>textWay</code> is documented for labels with only <code>APIDir_Parallel</code>, <code>APIDir_Horizontal</code>, <code>APIDir_Vertical</code> and <code>APIDir_General</code>, not <code>APIDir_Perpendicular</code>.",
+  "issues": [
+    2666
+  ]
+}

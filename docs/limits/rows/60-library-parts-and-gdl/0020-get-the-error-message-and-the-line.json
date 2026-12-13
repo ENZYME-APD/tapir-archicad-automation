@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Get the error message and the line number when a GDL script fails",
+    "de": "Die Fehlermeldung und die Zeilennummer erhalten, wenn ein GDL-Skript fehlschlägt",
+    "es": "Obtener el mensaje de error y el número de línea cuando falla un script GDL",
+    "fr": "Obtenir le message d’erreur et le numéro de ligne quand un script GDL échoue",
+    "hi": "GDL script fail होने पर error message और line number पाना",
+    "it": "Ottenere il messaggio di errore e il numero di riga quando uno script GDL fallisce",
+    "ja": "GDLスクリプトが失敗したときに、エラーメッセージと行番号を取得する",
+    "zh": "GDL 脚本失败时获取错误信息和行号"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Check whether the script runs with <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> (3D) or <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> (2D). To see the error, open the library part in Archicad’s GDL editor with <a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> (from Archicad 27).",
+    "de": "Prüfen Sie mit <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> (3D) oder <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> (2D), ob das Skript läuft. Um den Fehler zu sehen, öffnen Sie das Bibliotheksteil mit <a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> im GDL-Editor von Archicad (ab Archicad 27).",
+    "es": "Compruebe si el script se ejecuta con <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> (3D) o <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> (2D). Para ver el error, abra el objeto de biblioteca en el editor GDL de Archicad con <a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> (desde Archicad 27).",
+    "fr": "Vérifiez que le script s’exécute avec <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> (3D) ou <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> (2D). Pour voir l’erreur, ouvrez l’objet dans l’éditeur GDL d’Archicad avec <a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> (à partir d’Archicad 27).",
+    "hi": "<a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> (3D) या <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> (2D) से जाँचें कि script चलती है या नहीं। Error देखने के लिए <a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> से library part को Archicad के GDL editor में खोलें (Archicad 27 से)।",
+    "it": "Verificate se lo script viene eseguito con <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> (3D) o <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> (2D). Per vedere l’errore, aprite l’oggetto di libreria nell’editor GDL di Archicad con <a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> (da Archicad 27).",
+    "ja": "<a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a>（3D）または <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a>（2D）でスクリプトが実行できるか確認します。エラーを見るには、<a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> でライブラリパーツをArchicadのGDLエディタで開きます（Archicad 27以降）。",
+    "zh": "用 <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a>（3D）或 <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a>（2D）检查脚本能否运行。要查看错误，用 <a href=\"../archicad-addon/#OpenLibraryPartInEditor\">OpenLibraryPartInEditor</a> 在 Archicad 的 GDL 编辑器中打开该库部件（Archicad 27 起）。"
+  },
+  "evidence": "<code>ACAPI_LibraryManagement_InterpretGDLScript3D</code> returns only <code>APIERR_GENERAL</code>, &ldquo;Failed to interpret the script&rdquo; (<code>ACAPI_Goodies.h</code>), and <code>ACAPI_LibraryPart_ShapePrims</code> only error codes (<code>ACAPinc.h</code>). <code>ACAPI::Library::GSMObject</code> (AC28&ndash;AC30) reads and writes the scripts but has no function that checks or compiles them, and no function returns a GDL error message or line number (AC25&ndash;AC30).",
+  "issues": []
+}

@@ -475,7 +475,7 @@
 
 'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  410  28  "Tapir Palette"  {
 /* [  1] */ IconButton                 0   0  28  28    ID_TAPIR_LOGO_MINI noFrame
-/* [  2] */ PopupControl              28   3 270  22    80  3
+/* [  2] */ UserControl               28   3 270  22    263
 /* [  3] */ IconButton               298   0  28  28    ID_RUN_BUTTON_ICON noFrame
 /* [  4] */ IconButton               326   0  28  28    ID_STAR_BUTTON_ICON noFrame
 /* [  5] */ IconButton               382   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame

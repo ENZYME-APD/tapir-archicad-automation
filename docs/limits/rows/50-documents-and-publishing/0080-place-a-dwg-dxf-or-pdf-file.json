@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Place a DWG, DXF or PDF file as a Drawing, as File &gt; External Content &gt; Place External Drawing does"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Place the file by hand, then set its position, angle and scale with <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>. For a PDF page or an image, convert it to PNG or JPG and place it as a Picture with <a href=\"../archicad-addon/#CreatePictures\">CreatePictures</a>."
+  },
+  "evidence": "<code>API_DrawingType</code> has no source file (<code>APIdefs_Elements.h</code>). The only function that knows a Drawing's file, <code>ACAPI_Drawing_GetDrawingLink</code> (<code>API_DrawingLinkInfo</code> with <code>API_DrawingLink_DXF_DWGID</code> and <code>API_DrawingLink_PDFID</code>; <code>APIDb_GetDrawingLinkID</code> in AC25&ndash;AC26), reads it; nothing creates or relinks one. <code>ACAPI_Drawing_StartDrawingData</code> builds a Drawing only from elements the add-on creates, and <code>API_PictureFormat</code> has no PDF or DWG format. The remark on <code>ACAPI_Hotlink_CreateHotlinkNode</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30) says XRefs are handled by the DXF/DWG add-on, whose data format is not published (AC25&ndash;AC30).",
+  "issues": [
+    746
+  ],
+  "untranslated": true
+}

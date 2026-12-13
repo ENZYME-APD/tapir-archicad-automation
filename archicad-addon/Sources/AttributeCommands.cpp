@@ -7066,7 +7066,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                 UInt32 totalLengths = 0;
                 for (const GS::ObjectState& itemData : lineItems) {
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     totalLengths += lineLengths.GetSize ();
                 }
                 if (totalLengths > 0) {
@@ -7087,7 +7087,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                     }
 
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     item.lPartNumb = (short) lineLengths.GetSize ();
                     item.lPartOffs = lengthOffset;
                     for (UInt32 j = 0; j < lineLengths.GetSize (); ++j) {
@@ -10272,6 +10272,59 @@ GSErrCode SetLayerFlags (const API_AttributeIndex& index, LayerFlags flags)
     return ACAPI_Attribute_Modify (&layer, nullptr);
 }
 
+// A layer that ShowAndUnlockLayersInDatabases showed or unlocked in one database, with the flags it had there.
+struct LayerFlagsInDatabase {
+    API_DatabaseInfo   database;
+    API_AttributeIndex index;
+    LayerFlags         flags;
+};
+
+// Shows and unlocks the layers in every database that holds one of the elements, and adds what it changed to changed.
+// Archicad keeps the hidden and locked flags per window, and the Layout Book (layouts and master layouts) has its own:
+// a layer shown and unlocked in the floor plan can still be hidden for the elements of a layout, which then cannot be
+// changed ("its layer is hidden", #3967).
+void ShowAndUnlockLayersInDatabases (const GS::Array<ElementInDatabase>& elements, const GS::Array<API_AttributeIndex>& layers, GS::Array<LayerFlagsInDatabase>& changed)
+{
+    GS::Array<API_DatabaseInfo> databases;
+    for (const ElementInDatabase& element : elements) {
+        AddDatabaseOnce (databases, element.database);
+    }
+    for (const API_DatabaseInfo& listed : databases) {
+        API_DatabaseInfo database = listed;
+        if (ACAPI_Database_ChangeCurrentDatabase (&database) != NoError) {
+            continue;
+        }
+        for (const API_AttributeIndex& index : layers) {
+            GS::UniString name;
+            API_Attribute layer = {};
+            layer.header.index = index;
+            if (GetLayer (layer, name) != NoError || WithoutHiddenAndLocked (layer.header.flags) == layer.header.flags) {
+                continue;
+            }
+            if (SetLayerFlags (index, WithoutHiddenAndLocked (layer.header.flags)) == NoError) {
+                changed.Push ({ listed, index, layer.header.flags });
+            }
+        }
+    }
+}
+
+// Puts back the flags ShowAndUnlockLayersInDatabases changed, last first, except those of the layer skipped (a deleted
+// one), and empties changed.
+void RestoreLayerFlagsInDatabases (GS::Array<LayerFlagsInDatabase>& changed, const GS::Optional<API_AttributeIndex>& skipped = GS::NoValue)
+{
+    for (UIndex i = changed.GetSize (); i > 0; --i) {
+        const LayerFlagsInDatabase& entry = changed[i - 1];
+        if (skipped.HasValue () && entry.index == skipped.Get ()) {
+            continue;
+        }
+        API_DatabaseInfo database = entry.database;
+        if (ACAPI_Database_ChangeCurrentDatabase (&database) == NoError) {
+            SetLayerFlags (entry.index, entry.flags);
+        }
+    }
+    changed.Clear ();
+}
+
 GSErrCode DeleteLayer (const API_AttributeIndex& index)
 {
     API_Attr_Head head = {};
@@ -12452,7 +12505,12 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
             return CreateErrorResponse (err, "Failed to show and unlock the replacement layer for the move, so the layer was not deleted.");
         }
     }
+    // The Layout Book keeps flags of its own, so both layers are also shown and unlocked in each view and layout
+    // that holds an element (#3967), and put back there afterwards.
+    GS::Array<LayerFlagsInDatabase> flagsInDatabases;
+    ShowAndUnlockLayersInDatabases (elements, { oldIndex, replacementIndex }, flagsInDatabases);
     const auto restoreReplacementFlags = [&] () {
+        RestoreLayerFlagsInDatabases (flagsInDatabases, oldIndex);
         ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
         if (replacementFlagsChanged) {
             SetLayerFlags (replacementIndex, replacementFlags);
@@ -12465,20 +12523,34 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
         for (const ElementInDatabase& element : moved) {
             SetLayerOfElementInDatabase (element, oldIndex);
         }
+        RestoreLayerFlagsInDatabases (flagsInDatabases);
         restoreReplacementFlags ();
         SetLayerFlags (oldIndex, oldFlags);
         return CreateErrorResponse (failErr, message);
     };
 
+    // Why each of the first elements could not be moved, with the view or layout it is in.
+    GS::UniString reasons;
     for (const ElementInDatabase& element : elements) {
-        if (SetLayerOfElementInDatabase (element, replacementIndex) == NoError) {
+        const GSErrCode moveErr = SetLayerOfElementInDatabase (element, replacementIndex);
+        if (moveErr == NoError) {
             moved.Push (element);
-        } else {
-            notMoved.Push (element);
+            continue;
+        }
+        notMoved.Push (element);
+        if (notMoved.GetSize () <= 3) {
+            API_Elem_Head head = {};
+            head.guid = element.guid;
+            ACAPI_Element_GetHeader (&head);
+            GS::UniString reason = DescribeElementEditRefusal (moveErr, head, replacementIndex);
+            if (reason.IsEmpty ()) {
+                reason = GS::UniString::Printf ("error %d", (int) moveErr);
+            }
+            reasons += GS::UniString::Printf (" %T in '%T': %T.", APIGuidToString (element.guid).ToPrintf (), GS::UniString (element.database.name).ToPrintf (), reason.ToPrintf ());
         }
     }
     if (!notMoved.IsEmpty ()) {
-        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements could not be moved to the replacement layer (they may be locked, or not reserved in Teamwork): %T.", notMoved.GetSize (), ListElementGuids (notMoved).ToPrintf ()));
+        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements could not be moved to the replacement layer: %T.%T", notMoved.GetSize (), ListElementGuids (notMoved).ToPrintf (), reasons.ToPrintf ()));
     }
     GS::Array<ElementInDatabase> left;
     err = CollectElementsOnLayer (databases, oldIndex, left);
@@ -14321,29 +14393,7 @@ GS::Optional<GS::UniString> DuplicateAttributesCommand::GetInputParametersSchema
                 "type": "array",
                 "description": "The attributes to duplicate, of any type that can be created (pens and fonts cannot).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute to duplicate. Either attributeId, or attributeType together with attributeIndex, must be given."
-                        },
-                        "attributeType": {
-                            "$ref": "#/AttributeType",
-                            "description": "The type of the attribute to duplicate, used with attributeIndex when attributeId is not given."
-                        },
-                        "attributeIndex": {
-                            "type": "integer",
-                            "description": "The index of the attribute to duplicate, used with attributeType when attributeId is not given."
-                        },
-                        "newName": {
-                            "type": "string",
-                            "description": "The name of the copy. It must not be empty or the name of another attribute of the same type."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "newName"
-                    ]
+                    "$ref": "#/AttributeDuplicationData"
                 }
             }
         },
@@ -14366,24 +14416,7 @@ GS::Optional<GS::UniString> DuplicateAttributesCommand::GetRawResponseSchema () 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The identifier of the copy."
-                                },
-                                "warnings": {
-                                    "type": "array",
-                                    "description": "What of the source could not be copied: a classification item, a property value or the attribute folder. Only present when something could not be copied; the copy itself exists.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId"
-                            ]
+                            "$ref": "#/DuplicatedAttribute"
                         },
                         {
                             "$ref": "#/ErrorItem"

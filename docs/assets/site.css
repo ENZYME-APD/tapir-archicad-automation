@@ -417,6 +417,12 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .ui-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-small) }
 .ui-icon svg { width: 16px; height: 16px }
 .ui-icon.on { background: var(--ochre); color: var(--charcoal) }
+/* The add-on's icons (archicad-addon/Sources/RFIX/Images): its green in the accent, its white in the surface;
+   on the pressed button the accent is the button, so the green part takes its text colour. */
+.ui-icon .paper { fill: var(--surface) }
+.ui-icon .acc { fill: var(--link); stroke: var(--link) }
+.ui-icon .acc-line { stroke: var(--link) }
+.ui-icon.on .acc { fill: currentColor; stroke: currentColor }
 .ui-pop {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border-strong);
     border-radius: var(--radius-small); white-space: nowrap }

@@ -1,6 +1,6 @@
 {
   "title": "ModifyCurtainWallClasses: frame width and panel thickness/surface of the class defaults are written and read back, bad inputs refused (#2533)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "a surface to assign",
@@ -48,7 +48,9 @@
         { "path": "detailsOfElements[0].details.frameClasses[0].classIndex", "eq": 4, "name": "GetDetailsOfElements lists the custom frame classes, numbered from 4" },
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "exists": true, "name": "with their contour" },
         { "path": "detailsOfElements[0].details.panelClasses[0].classIndex", "eq": 1, "name": "and the panel classes, numbered from 1" },
-        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "gt": 0.0, "name": "with their thickness" }
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "gt": 0.0, "name": "with their thickness" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].hasLibraryPart", "eq": true, "name": "panel class 1 is a library part panel" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId", "exists": false, "name": "panel class 1 overrides no outer surface" }
       ]
     },
     {
@@ -86,7 +88,7 @@
       ]
     },
     {
-      "id": "ModifyCurtainWallClasses: 60 mm frame class 4, 35 mm panel class 1 with an outer surface",
+      "id": "ModifyCurtainWallClasses: 60 mm frame class 4, 35 mm panel class 1",
       "command": "ModifyCurtainWallClasses",
       "creates": false,
       "params": {
@@ -97,7 +99,7 @@
               { "classIndex": 4, "frameContour": { "a1": 0.03, "a2": 0.03 } }
             ],
             "panelClasses": [
-              { "classIndex": 1, "thickness": 0.035, "outerSurfaceId": { "guid": "${surfA}" } }
+              { "classIndex": 1, "thickness": 0.035 }
             ]
           }
         ]
@@ -115,8 +117,39 @@
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "approx": 0.03, "name": "frame class a1 is half of 60 mm" },
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a2", "approx": 0.03, "name": "frame class a2 is half of 60 mm" },
         { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.035, "name": "panel class is 35 mm thick" },
-        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surfA}", "name": "panel class has the outer surface" },
         { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "curtain wall height unchanged" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWallClasses: 50 mm and an outer surface for library part panel class 1 (#3867)",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "panelClasses": [
+              { "classIndex": 1, "thickness": 0.05, "outerSurfaceId": { "guid": "${surfA}" } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the outer surface Archicad does not keep is refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "with APIERR_GENERAL" },
+        { "path": "executionResults[0].error.message", "contains": "did not keep the outer surface (its panels are library part objects)", "name": "the error names the outer surface" },
+        { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was.", "name": "and says the curtain wall was put back" }
+      ]
+    },
+    {
+      "id": "panel class 1 after the refused change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.035, "name": "panel class keeps its 35 mm" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId", "exists": false, "name": "panel class still overrides no outer surface" },
+        { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "approx": 0.03, "name": "the frame class is untouched" }
       ]
     },
     {
@@ -155,7 +188,7 @@
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.04, "name": "panel class is 40 mm thick" },
-        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surfA}", "name": "its outer surface is kept" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId", "exists": false, "name": "it still overrides no outer surface" },
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "approx": 0.03, "name": "the frame class is kept" }
       ]
     },

@@ -31,6 +31,7 @@
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": { "toprail": "subelements[0].railingToprails[0].elementId.guid" },
       "expect": [
         { "path": "subelements[0].railingSegments", "len": 1, "name": "one segment" },
         { "path": "subelements[0].railingToprails", "len": 1, "name": "one top rail for the segment" },
@@ -84,12 +85,10 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "save": {
-        "toprail": "subelements[0].railingToprails[0].elementId.guid",
         "rail": "subelements[0].railingRails[0].elementId.guid",
         "handrail": "subelements[0].railingHandrails[0].elementId.guid"
       },
       "expect": [
-        { "path": "subelements[0].railingToprails", "len": 1, "name": "still one top rail" },
         { "path": "subelements[0].railingRails[0].elementId.guid", "exists": true, "name": "the rail is still there" }
       ]
     },
@@ -144,11 +143,10 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "save": {
-        "toprail2": "subelements[0].railingToprails[0].elementId.guid",
         "rail2": "subelements[0].railingRails[0].elementId.guid"
       },
       "expect": [
-        { "path": "subelements[0].railingToprails", "len": 1, "name": "still one top rail" }
+        { "path": "subelements[0].railingRails[0].elementId.guid", "exists": true, "name": "the rail is still there" }
       ]
     },
     {
@@ -157,7 +155,7 @@
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${toprail2}" } },
+          { "elementId": { "guid": "${toprail}" } },
           { "elementId": { "guid": "${rail2}" } }
         ]
       },

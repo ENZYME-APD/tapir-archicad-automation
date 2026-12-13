@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Give a script or an add-on menu command a keyboard shortcut from the add-on"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Put the script on one of Tapir's six <em>Run Script Shortcut</em> slots (Tapir &gt; Manage Script Shortcuts...), then give that command a key in Options &gt; Work Environment &gt; Keyboard Shortcuts. From Archicad 29 the Script Shortcuts dialog shows the key and Work Environment names each slot after its script."
+  },
+  "evidence": "<code>ACAPI::UI::Menu::MenuItem</code> (<code>UserInterfaceAPI/ACAPI/UI/Menu/MenuItem.hpp</code>, AC29&ndash;AC30) has only <code>GetShortcuts</code>, which reads the keys, and <code>SetWorkEnvironmentText</code>, which names the command in Work Environment; no function in <code>Inc/</code> or <code>Modules/UserInterfaceAPI</code> sets a key (AC25&ndash;AC30). DGLib's <code>DG::ShortcutManager</code> (<code>DGShortcutManager.hpp</code>) is not part of the documented API and Work Environment owns its scheme.",
+  "issues": [
+    3042
+  ],
+  "untranslated": true
+}

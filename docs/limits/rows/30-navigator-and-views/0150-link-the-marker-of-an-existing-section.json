@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Link the marker of an existing section or elevation to another viewpoint, a view or a drawing (its Marker Reference)"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Link it in the Marker Reference panel of the Section or Elevation Settings dialog in Archicad. <a href=\"../archicad-addon/#GetSectionsAndElevationsDetails\">GetSectionsAndElevationsDetails</a> reads what a marker refers to; <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> makes a marker unlinked and sets whether it refers to the drawing, and refuses a link."
+  },
+  "evidence": "The link is <code>API_MarkerLinkDataType</code> (<code>linkData</code> of <code>API_CutPlaneType</code>, <code>APIdefs_Elements.h</code>, AC25&ndash;AC30: <code>sourceMarker</code>, <code>customMarker</code>, <code>referringLevel</code>, <code>referredPMViewPoint</code>, <code>referredView</code>, <code>referredDrawing</code>), and no other function sets it. Tested on Archicad 28 and 30: <code>ACAPI_Element_Change</code> with these members and their <code>ACAPI_ELEMENT_MASK_SET</code> bits leaves a source marker a source marker, and makes an unlinked marker linked to a viewpoint other than the view given.",
+  "issues": [
+    3672
+  ],
+  "untranslated": true
+}

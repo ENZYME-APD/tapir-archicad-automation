@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Save a project opened from an older Archicad version in place, with no one at the screen, or find out beforehand that it was made with an older version"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Save it to a new .pln the first time with <a href=\"../archicad-addon/#SaveProject\">SaveProject</a> and <code>projectPath</code>, which shows no alert; after that, saves in place work without one. A save in place waits on Archicad's alert that the file will no longer open in earlier versions until someone answers it, and Cancel answers <code>APIERR_READONLY</code>."
+  },
+  "evidence": "<code>API_ProjectInfo</code> (<code>APIdefs_Environment.h</code>, AC25&ndash;AC30) holds only <code>untitled</code>, <code>teamwork</code>, <code>userId</code>, <code>workGroupMode</code>, <code>location</code>, <code>location_team</code>, <code>modiStamp</code>, <code>projectPath</code> and <code>projectName</code>, no file version. <code>API_FileSavePars</code> (<code>APIdefs_Automate.h</code>) holds only <code>fileTypeID</code> and <code>file</code>, with no field that answers or suppresses an alert, and the <code>enableSaveAlert</code> of <code>API_FileOpenPars</code> and <code>API_NewProjectPars</code> (AC25&ndash;AC28) is the &ldquo;Save the current document before closing&rdquo; alert. Reported on Archicad 30 (Mac) with a project saved by Archicad 29.",
+  "issues": [
+    3811
+  ],
+  "untranslated": true
+}

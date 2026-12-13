@@ -2473,6 +2473,7 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
 
             GS::Array<API_Property> propertiesToSet;
             GS::Array<GSIndex> setResultIndices;
+            GS::Array<bool> setReadOnly;
             for (const PropertyValueToSet& valueToSet : attributeToSet.values) {
                 auto& result = results[valueToSet.resultIndex];
 
@@ -2495,6 +2496,7 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
 
                 propertiesToSet.Push (propertyValue);
                 setResultIndices.Push (valueToSet.resultIndex);
+                setReadOnly.Push (!propertyValue.definition.canValueBeEditable);
             }
 
             if (propertiesToSet.IsEmpty ()) {
@@ -2502,10 +2504,15 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
             }
 
             const GSErrCode setErr = ACAPI_Attribute_SetProperties (attrHead, propertiesToSet);
-            for (const GSIndex resultIndex : setResultIndices) {
-                results[resultIndex] = setErr == NoError
+            for (UIndex i = 0; i < setResultIndices.GetSize (); ++i) {
+                // A built-in property Archicad defines as not editable (canValueBeEditable false, e.g. the
+                // Description of a Building Material, #3957) is refused by ACAPI_Attribute_SetProperties:
+                // say so, as the value is kept as it was.
+                results[setResultIndices[i]] = setErr == NoError
                     ? CreateSuccessfulExecutionResult ()
-                    : CreateFailedExecutionResult (setErr, "Failed to set the built-in property values of the attribute");
+                    : CreateFailedExecutionResult (setErr, setReadOnly[i]
+                        ? "Archicad refused the value: this built-in property is read-only (its definition is not editable), so the attribute keeps its value"
+                        : "Failed to set the built-in property values of the attribute");
             }
         }
 
@@ -3380,7 +3387,7 @@ static bool ParseDefaultValue (const GS::ObjectState& defaultValue, API_Property
                     case API_PropertyRealValueType:
                         {
                             GS::Array<double> doubleValues;
-                            basicDefaultValue->Get ("value", doubleValues);
+                            GetDoubleList (*basicDefaultValue, "value", doubleValues);
                             for (double d : doubleValues) {
                                 API_Variant v;
                                 v.type = definition.valueType;
@@ -3451,6 +3458,27 @@ static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
         return true;
     }
     return readBack.canValueBeEditable;
+}
+
+// Archicad 25-30 refused (APIERR_BADPARS) a custom enum property whose options carry a
+// nonLocalizedValue, and accepted the same property without it (#3877, #3954). Whether that is
+// why it refused this one is told by trying it again without them: when Archicad then accepts
+// it, the property is taken out again and the error says what to leave out.
+static GS::UniString ExplainRefusedPropertyDefinition (const API_PropertyDefinition& refused)
+{
+    API_PropertyDefinition withoutNonLocalized = refused;
+    bool hadNonLocalized = false;
+    for (API_SingleEnumerationVariant& option : withoutNonLocalized.possibleEnumValues) {
+        if (option.nonLocalizedValue.HasValue ()) {
+            option.nonLocalizedValue.Clear ();
+            hadNonLocalized = true;
+        }
+    }
+    if (hadNonLocalized && ACAPI_Property_CreatePropertyDefinition (withoutNonLocalized) == NoError) {
+        ACAPI_Property_DeletePropertyDefinition (withoutNonLocalized.guid);
+        return "Archicad does not accept a nonLocalizedValue on the options of a custom property: leave nonLocalizedValue out";
+    }
+    return "failed to create the property";
 }
 
 CreatePropertyDefinitionsCommand::CreatePropertyDefinitionsCommand () :
@@ -3621,7 +3649,7 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
 
             GSErrCode err = ACAPI_Property_CreatePropertyDefinition (apiPropertyDefinition);
             if (err != NoError) {
-                propertyIds (CreateErrorResponse (err, "failed to create the property"));
+                propertyIds (CreateErrorResponse (err, ExplainRefusedPropertyDefinition (apiPropertyDefinition)));
                 continue;
             }
 

@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge",
+    "de": "Eine Radiusbemaßung eines Bogens, eines Kreises, einer gebogenen Wand oder einer gebogenen Deckenkante erstellen",
+    "es": "Crear una cota de radio de un arco, un círculo, un muro curvo o un borde curvo de forjado",
+    "fr": "Créer une cote de rayon d’un arc, d’un cercle, d’un mur courbe ou d’un bord de dalle courbe",
+    "hi": "किसी arc, circle, curved wall या curved slab edge का radial dimension बनाना",
+    "it": "Creare una quota radiale di un arco, di un cerchio, di un muro curvo o del bordo curvo di un solaio",
+    "ja": "円弧、円、曲面壁、またはスラブの曲線エッジに半径寸法を作成する",
+    "zh": "为圆弧、圆、弧形墙或弧形楼板边缘创建半径标注"
+  },
+  "status": "Not documented",
+  "instead": {
+    "en": "Place the radial dimension in Archicad and read it with <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.",
+    "de": "Platzieren Sie die Radiusbemaßung in Archicad und lesen Sie sie mit <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> aus, das zurückgibt, wie Archicad sie gespeichert hat. Diese Werte braucht ein Befehl zum Erstellen.",
+    "es": "Coloque la cota de radio en Archicad y léala con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>, que devuelve cómo la guardó Archicad. Esos valores son lo que necesita un comando de creación.",
+    "fr": "Placez la cote de rayon dans Archicad et lisez-la avec <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>, qui renvoie la façon dont Archicad l’a enregistrée. Ce sont ces valeurs dont une commande de création a besoin.",
+    "hi": "Radial dimension को Archicad में रखें और <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> से पढ़ें, जो बताता है कि Archicad ने उसे कैसे store किया। Create command को यही readings चाहिए।",
+    "it": "Posizionate la quota radiale in Archicad e leggetela con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>, che restituisce come Archicad l’ha salvata. Quei valori sono ciò che serve a un comando di creazione.",
+    "ja": "Archicad で半径寸法を配置し、<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> で読み取ってください。Archicad がどのように保存したかが返されます。作成コマンドに必要なのは、この読み取った値です。",
+    "zh": "在 Archicad 中放置半径标注，再用 <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 读取它，它会返回 Archicad 存储该标注的方式。创建命令需要的正是这些读数。"
+  },
+  "evidence": "<code>API_RadialDimensionType</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) has <code>base</code> (<code>API_DimBase</code>), <code>endC</code> and <code>dimVal</code> but no centre field, and which point <code>base.loc</code> is and which <code>inIndex</code> an arc needs are only shown in an image (<code>neig_rdim.gif</code>). <code>ACAPI_Element_Create</code> (<code>ACAPinc.h</code>) lists <code>API_RadialDimensionID</code> without notes, and the DevKit&rsquo;s <code>Element_Test</code> example only edits a radial dimension placed by hand (<code>Do_RadialDimension_Edit</code>).",
+  "issues": [
+    2660
+  ]
+}

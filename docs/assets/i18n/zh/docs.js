@@ -114,5 +114,8 @@
     'What a script sends': '脚本发送的内容',
     'What Archicad answers': 'Archicad 的回答',
     'Coming from Dynamo?': '用过 Dynamo？',
-    'Looking for macros?': '在找宏？'
+    'Looking for macros?': '在找宏？',
+    // links between the pages (website link map)
+    'When Tapir does not load': 'Tapir 无法加载时',
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': '在找本网站的某个页面？<a href="../pager/">Pager</a>列出了每个页面，以及通往它的页面。'
 });

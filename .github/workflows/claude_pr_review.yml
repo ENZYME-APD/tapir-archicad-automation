@@ -470,6 +470,23 @@ jobs:
                (00000000-...) where a real element or attribute is meant, or
                one that calls a command neither main nor the pull request
                provides.
+               Checks are never weakened to pass (CLAUDE.md, "Checks: never
+               weaken to pass"): one expectation for every language and
+               version; a version gate (an `${acVersion}` expression, a raised
+               minArchicad) only with results from the older version showing
+               it behaves differently, never a language gate (skipInLanguage);
+               a failure only in a non-INT Archicad is a language or template
+               issue, no reason to change the check; a refused write is put
+               back and read back, and the check asserts the old values;
+               refusals are found by read-back, never predicted; no success
+               when Archicad kept nothing, and no silent fallback (an element
+               put on the Archicad Layer instead). On a pull request opened by
+               the issue bot, a change to the expectations of a check main
+               already has (a row removed or changed, an expectAny, a version
+               or language gate, a wider tol, a removed step; the `guardrails`
+               check names them) is blocking unless the pull request quotes
+               that evidence: ask for the command to be fixed and the old rows
+               kept.
 
             7. No new copies (#3214, the add-on is being made smaller). A
                change to archicad-addon/Sources/ reuses what exists: the
@@ -606,6 +623,29 @@ jobs:
               must change; a failure this pull request is not responsible
               for is named but does not block. Always post the summary for
               such a result, even when the rest of the review is unchanged.
+            - The international Archicad decides (the maintainer's rule): a
+              failure in another language's Archicad (GER, FRA, ...), on any
+              version, when a trusted tester passed the head in INT Archicad
+              (an `archicad-test/AC<version>` status says `PASS ... INT, ...
+              trusted tester`, and the other language's failures say
+              `outweighed by the INT pass`: `gh api
+              repos/${{ github.repository }}/commits/<head>/status`) does not
+              block and is not parked on an issue: name it as a difference of
+              that language's Archicad (its template, its names) for a later
+              fix of the check that never weakens it, and judge the rest. A
+              failure in another language without such an INT pass is judged
+              as above.
+            - A language version issue is never a new issue: when a failing
+              row's cause is the language of the tester's Archicad (a name,
+              default or element its template has under another name or not
+              at all: a translated layer, composite, surface or library part
+              name, a German default), say in the summary, in those words,
+              that it is a German (or that language's) version issue and not
+              the change's, and write no .review-context/test-blocker.md for
+              it: checks are not made to pass in other languages by new
+              issues. Name an open test-blocker issue that already describes
+              it if there is one; otherwise it waits for a test in INT
+              Archicad, so it does not block either.
             - A failed result still holds the pull request back when your
               verdict is clean, and a tester's runner tests a commit only
               once, so nothing would move it. (A run no comment started
@@ -648,7 +688,10 @@ jobs:
               head gets a new issue that names it. Never name the issue this
               pull request fixes (its `Fixes #<n>`): a failure that issue
               describes is this pull request's own, and the verdict is
-              blocking. Write neither marker when
+              blocking. A part of a split (`Part <k> of <N> of #<n>`) names
+              #<n> only when every failing row is another part's share (the
+              body or the split plan gives it to that part): the steward then
+              waits for the other parts, not for the issue. Write neither marker when
               any failing row is this pull request's fault (the verdict is
               then blocking), when the result tested an older commit, or on
               any other pull request. The marker only parks the pull request
@@ -951,7 +994,13 @@ jobs:
             testers=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" \
               --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description}' \
               | jq -rs '[group_by(.context)[] | max_by(.id) | select(.state == "failure") | (.description // "")
-                         | capture("tested by (?<t>[^,]+), trusted tester$").t] | unique[]') || testers=""
+                         | capture("tested by (?<t>[^,]+),.* trusted tester$").t] | unique[]') || testers=""
+            # A failure in another language's Archicad does not count when a trusted tester passed
+            # the head in INT Archicad (archicad_test_status.yml: the international Archicad decides).
+            intPassed=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" \
+              --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description}' \
+              | jq -rs '[group_by(.context)[] | max_by(.id) | select(.state == "success" and ((.description // "")
+                         | test("^PASS [0-9]+/[0-9]+ INT, .*trusted tester$")))] | length > 0') || intPassed=false
             if [ -n "$testers" ]; then
               checks="$RUNNER_TEMP/own-checks.tsv"
               : > "$checks"
@@ -965,12 +1014,13 @@ jobs:
               if [ -s "$checks" ]; then
                 gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" --jq '.[] | {user: .user.login, body}' \
                   | jq -s . > "$RUNNER_TEMP/comments.json" || echo '[]' > "$RUNNER_TEMP/comments.json"
-                ownCheck=$(TESTERS="$testers" SHA="$HEAD_SHA" python3 -I - "$checks" "$RUNNER_TEMP/comments.json" <<'PY'
+                ownCheck=$(TESTERS="$testers" SHA="$HEAD_SHA" INT_PASSED="$intPassed" python3 -I - "$checks" "$RUNNER_TEMP/comments.json" <<'PY'
           import json, os, re, sys
           own = dict(line.rstrip("\n").split("\t", 1) for line in open(sys.argv[1], encoding="utf-8") if "\t" in line)
           titles = {t: f for f, t in own.items() if t}
           testers = set(os.environ["TESTERS"].split())
-          first = re.compile(r"^tapir-test: AC\S+(?: [A-Z]{2,5})? FAIL \d+/\d+ build " + os.environ["SHA"][:7])
+          first = re.compile(r"^tapir-test: AC\S+(?: ([A-Za-z_-]{2,8}))? FAIL \d+/\d+ build " + os.environ["SHA"][:7])
+          int_passed = os.environ.get("INT_PASSED") == "true"
           heading = re.compile(r"^\*\*(.+?)\*\* \(`([^`]+[.]json)`\)\s*$")
           row = re.compile(r"^\| (.*) \|\s*$")
           found = []
@@ -978,6 +1028,9 @@ jobs:
               lines = (comment.get("body") or "").splitlines()
               if comment.get("user") not in testers or not lines or not first.match(lines[0]):
                   continue
+              language = (first.match(lines[0]).group(1) or "").upper()
+              if int_passed and language and language != "INT":
+                  continue  # another language's Archicad: the trusted INT pass outweighs it
               current = None  # the check file of the block (posted only failures), else of each row (every row)
               for line in lines:
                   m = heading.match(line)

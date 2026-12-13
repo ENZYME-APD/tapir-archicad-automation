@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change the surface of a curtain wall&rsquo;s corner frames, or flip its default junction and accessory",
+    "de": "Die Oberfläche der Eckrahmen einer Vorhangfassade ändern oder ihr Standard-Verbindungselement und -Zubehör spiegeln",
+    "es": "Cambiar la superficie de los montantes de esquina de un muro cortina, o invertir su junta y su accesorio por defecto",
+    "fr": "Changer la surface des cadres d’angle d’un mur-rideau, ou retourner sa jonction et son accessoire par défaut",
+    "hi": "किसी curtain wall के corner frames का surface बदलना, या उसके default junction और accessory को flip करना",
+    "it": "Cambiare la superficie dei telai d’angolo di una facciata continua, o ribaltarne il giunto e l’accessorio predefiniti",
+    "ja": "カーテンウォールのコーナーフレームの表面を変更する、または既定のジャンクションとアクセサリを反転する",
+    "zh": "修改幕墙转角框架的表面，或翻转其默认连接件和附件"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Change them in the curtain wall&rsquo;s settings in Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reads them.",
+    "de": "Ändern Sie sie in den Einstellungen der Vorhangfassade in Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> liest sie.",
+    "es": "Cámbielos en la configuración del muro cortina en Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> los lee.",
+    "fr": "Changez-les dans les paramètres du mur-rideau dans Archicad ; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> les lit.",
+    "hi": "इन्हें Archicad में curtain wall की settings में बदलें; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> इन्हें पढ़ता है।",
+    "it": "Cambiateli nelle impostazioni della facciata continua in Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> li legge.",
+    "ja": "Archicad のカーテンウォール設定で変更してください。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> で読み取れます。",
+    "zh": "请在 Archicad 的幕墙设置中修改；<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 可以读取它们。"
+  },
+  "evidence": "<code>API_CWFrameType::material</code> of the curtain wall&rsquo;s <code>cornerFrameData</code> and <code>flipped</code> of its <code>junctionData</code> and <code>accessoryData</code> (<code>APIdefs_Elements.h</code>) are not kept: on Archicad 30 neither <code>ACAPI_Element_Change</code> with the field&rsquo;s mask or with every mask bit nor <code>ACAPI_Element_ChangeParameters</code> with either mask changed them, read back from the stored curtain wall (the surface also with <code>useOwnMaterial</code> true), while the same write of <code>boundaryFrameData.material</code> is kept (<code>boundaryFrame.surfaceId</code> of <a href=\"../archicad-addon/#ModifyCurtainWalls\">ModifyCurtainWalls</a>). Archicad 26 and 28 did not keep the corner frames&rsquo; surface either (#3677), nor Archicad 27 the flip (#3682).",
+  "issues": [
+    3772
+  ]
+}

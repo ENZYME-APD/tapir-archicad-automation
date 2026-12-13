@@ -154,5 +154,8 @@
     'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
         '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>,在 <em>Get scripts</em> 选项卡中找到 <strong class="detail-name-ref"></strong>,然后点击 <em>Install</em>。',
     // What to do with each code box
-    'install it with the Script Manager': '用 Script Manager 安装'
+    'install it with the Script Manager': '用 Script Manager 安装',
+    // links between the pages (website link map)
+    'Looking for a macro recorder? <a href="../macros-in-archicad/">Macros in Archicad</a> explains why a script does that job instead.':
+        '在找宏录制器？<a href="../macros-in-archicad/">Archicad 中的宏</a>解释了为什么改用脚本来完成这项工作。'
 });

@@ -17,6 +17,18 @@ import sys
 
 OUTCOME = re.compile(r"^(skip: |would merge: |merged at )(.*)$")
 GROUP = re.compile(r"^::group::PR #(\d+)\s*$")
+CAP = re.compile(r"^daily-cap: (\d+) of (\d+) ")
+
+
+def read_cap(log_path):
+    """(merged today, cap) from the last daily-cap line of auto_merge.sh's output, or None."""
+    cap = None
+    with open(log_path, encoding="utf-8", errors="replace") as log:
+        for line in log:
+            found = CAP.match(line)
+            if found:
+                cap = (int(found.group(1)), int(found.group(2)))
+    return cap
 
 
 def read_outcomes(log_path):
@@ -110,6 +122,13 @@ def main():
     if unseen:
         counts.append(f"**{len(unseen)}** not looked at")
     out = [f"## {title}\n", f"**{len(prs)}** open pull requests: " + ", ".join(counts) + ".\n"]
+    cap = read_cap(log_path) if os.path.exists(log_path) else None
+    if cap:
+        done, most = cap
+        out.append(
+            f"Bot pull requests merged today (UTC): **{done}** of at most {most} (`BOT_AUTO_MERGE_MAX_PER_DAY`)"
+            + (": **the daily cap is reached**; the others wait for tomorrow or a person.\n" if done >= most else ".\n")
+        )
     if mode == "list":
         if ready:
             out.append(

@@ -1,5 +1,5 @@
 {
-  "title": "ModifyObjects and ModifyLamps write every field of the story visibility, not only showOnHome (#2821), and ModifyObjects fails a visibility Archicad did not keep (#3417)",
+  "title": "ModifyObjects and ModifyLamps write every field of the story visibility, not only showOnHome (#2821), and fail all stories below without all stories above, which Archicad does not keep on an Object (#3417)",
   "minTapir": "2.0.1",
   "minArchicad": "27",
   "steps": [
@@ -105,10 +105,9 @@
           }
         ]
       },
-      "save": { "objectRelSucceeded": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "exists": true, "name": "a result for the object" }
+        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
       ]
     },
     {
@@ -124,10 +123,9 @@
           }
         ]
       },
-      "save": { "lampRelSucceeded": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "exists": true, "name": "a result for the lamp" }
+        { "path": "executionResults[0].success", "eq": true, "name": "lamp modified" }
       ]
     },
     {
@@ -140,20 +138,13 @@
           { "elementId": { "guid": "${lamp}" } }
         ]
       },
-      "save": {
-        "objectRelAbove": "detailsOfElements[0].details.visibility.showRelAbove",
-        "objectRelBelow": "detailsOfElements[0].details.visibility.showRelBelow",
-        "lampRelAbove": "detailsOfElements[1].details.visibility.showRelAbove"
-      },
       "expect": [
         { "path": "detailsOfElements[0].details.isAutoOnStoryVisibility", "eq": false, "name": "object automatic visibility still off" },
         { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "object still shown on its home story" },
-        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "exists": true, "name": "object stories above read back" },
-        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "exists": true, "name": "object stories below read back" },
-        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "exists": true, "name": "lamp stories above read back" },
-        { "path": "detailsOfElements[1].details.visibility.showRelBelow", "eq": 0, "name": "lamp not shown below" },
-        { "expr": "${objectRelSucceeded} - ${objectRelAbove} * ${objectRelBelow}", "eq": 0, "name": "object: success only when one story above and below were kept, a failed item when Archicad did not keep them (the DevKit says relative stories were not extended to Objects and Lamps)" },
-        { "expr": "${lampRelSucceeded} - ${lampRelAbove}", "eq": 0, "name": "lamp: success only when one story above was kept, a failed item when Archicad did not keep it" }
+        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 1, "name": "object shown one story above" },
+        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "eq": 1, "name": "object shown one story below" },
+        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "eq": 1, "name": "lamp shown one story above" },
+        { "path": "detailsOfElements[1].details.visibility.showRelBelow", "eq": 0, "name": "lamp not shown below" }
       ]
     },
     {
@@ -218,10 +209,11 @@
           }
         ]
       },
-      "save": { "belowOnlySucceeded": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "exists": true, "name": "a result for the item" }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad does not keep all stories below without all stories above on an Object (#3417)" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply visibility.showAllBelow (read back false)", "name": "the error names showAllBelow and the kept false" },
+        { "path": "executionResults[0].error.message", "contains": "The story visibility was put back as it was.", "name": "the refused visibility was put back" }
       ]
     },
     {
@@ -233,14 +225,10 @@
           { "elementId": { "guid": "${belowObject}" } }
         ]
       },
-      "save": {
-        "belowOnlyShowsAbove": "detailsOfElements[0].details.visibility.showAllAbove",
-        "belowOnlyShowsBelow": "detailsOfElements[0].details.visibility.showAllBelow"
-      },
       "expect": [
-        { "path": "detailsOfElements[0].details.visibility.showAllAbove", "exists": true, "name": "showAllAbove read back" },
-        { "path": "detailsOfElements[0].details.visibility.showAllBelow", "exists": true, "name": "showAllBelow read back" },
-        { "expr": "${belowOnlySucceeded} - (1 - ${belowOnlyShowsAbove}) * ${belowOnlyShowsBelow}", "eq": 0, "name": "success only when showAllBelow was kept and showAllAbove stayed false, a failed item when Archicad set showAllAbove or dropped showAllBelow (#3417)" }
+        { "path": "detailsOfElements[0].details.visibility.showAllAbove", "eq": false, "name": "showAllAbove false, as before" },
+        { "path": "detailsOfElements[0].details.visibility.showAllBelow", "eq": false, "name": "showAllBelow false, as before" },
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "still shown on its home story" }
       ]
     }
   ],

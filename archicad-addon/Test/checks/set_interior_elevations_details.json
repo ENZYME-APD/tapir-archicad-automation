@@ -1,6 +1,6 @@
 {
-  "title": "SetInteriorElevationsDetails changes an Interior Elevation's settings and one segment's name, ID and settings, keeps its GUID and viewpoints, and refuses bad input (#2851), and changes the element's own settings without a segment change (#3485)",
-  "minTapir": "2.1.1",
+  "title": "SetInteriorElevationsDetails changes an Interior Elevation's settings and the name, ID and settings of a segment, keeps its GUID and viewpoints, refuses bad input (#2851), changes the element's own settings without a segment change (#3485), and fails and puts back a change Archicad does not keep or also writes onto another segment (#3567)",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "InteriorElevation", "CutPlane" ],
   "steps": [
     {
@@ -38,14 +38,24 @@
       "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
       "save": {
         "s1StartX": "detailsOfElements[0].details.segments[1].startCoordinate.x",
-        "s1EndY": "detailsOfElements[0].details.segments[1].endCoordinate.y"
+        "s1EndY": "detailsOfElements[0].details.segments[1].endCoordinate.y",
+        "oldShow": "detailsOfElements[0].details.showOnStories",
+        "oldPen": "detailsOfElements[0].details.commonMarkerPenIndex",
+        "oldUse": "detailsOfElements[0].details.useCommonMarker",
+        "oldSize": "detailsOfElements[0].details.commonMarkerSize",
+        "oldTextSize": "detailsOfElements[0].details.commonMarkerTextSize",
+        "s0Name": "detailsOfElements[0].details.segments[0].name",
+        "s1Name": "detailsOfElements[0].details.segments[1].name",
+        "s1Id": "detailsOfElements[0].details.segments[1].idStr",
+        "s1Range": "detailsOfElements[0].details.segments[1].settings.verticalRange",
+        "s1Pen": "detailsOfElements[0].details.segments[1].settings.linePenIndex"
       },
       "expect": [
         { "path": "detailsOfElements[0].details.segments", "len": 2, "name": "two segments" }
       ]
     },
     {
-      "id": "show on one story, common marker pen 7, rename and limit the second segment",
+      "id": "refused: show on one story, common marker pen 7, rename and limit the second segment (#3567)",
       "command": "SetInteriorElevationsDetails",
       "creates": false,
       "params": {
@@ -74,11 +84,14 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "every change applied (an unapplied one is reported here)" }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad keeps neither the common marker pen nor the change of only the second segment" },
+        { "path": "executionResults[0].error.message", "contains": "did not keep commonMarkerPenIndex", "name": "names the common marker pen" },
+        { "path": "executionResults[0].error.message", "contains": "segment 0 (name, id, settings)", "name": "names the first segment, which the change reached too" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "says it was put back" }
       ]
     },
     {
-      "id": "read the changes back",
+      "id": "read back: put back as it was",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
@@ -88,19 +101,110 @@
       },
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "InteriorElevation", "name": "same GUID, still an interior elevation" },
-        { "path": "detailsOfElements[0].details.showOnStories", "eq": "OneStory" },
-        { "path": "detailsOfElements[0].details.storyToShowOn", "eq": 0 },
-        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": 7 },
+        { "path": "detailsOfElements[0].details.showOnStories", "eq": "${oldShow}", "name": "showOnStories as it was" },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": "${oldPen}", "name": "common marker pen as it was" },
         { "path": "detailsOfElements[0].details.segments", "len": 2, "name": "still two segments" },
-        { "path": "detailsOfElements[0].details.segments[1].name", "eq": "TapirCheck IE East" },
-        { "path": "detailsOfElements[0].details.segments[1].idStr", "eq": "TC-IEE" },
-        { "path": "detailsOfElements[0].details.segments[1].settings.verticalRange", "eq": "Limited" },
-        { "path": "detailsOfElements[0].details.segments[1].settings.verticalRangeMin", "approx": 0.25 },
-        { "path": "detailsOfElements[0].details.segments[1].settings.verticalRangeMax", "approx": 2.75 },
-        { "path": "detailsOfElements[0].details.segments[1].settings.linePenIndex", "eq": 5 },
-        { "path": "detailsOfElements[0].details.segments[0].name", "contains": "TapirCheck IE Set", "name": "first segment keeps its name" },
+        { "path": "detailsOfElements[0].details.segments[1].name", "eq": "${s1Name}", "name": "second segment's name as it was" },
+        { "path": "detailsOfElements[0].details.segments[1].idStr", "eq": "${s1Id}", "name": "second segment's ID as it was" },
+        { "path": "detailsOfElements[0].details.segments[1].settings.verticalRange", "eq": "${s1Range}", "name": "second segment's vertical range as it was" },
+        { "path": "detailsOfElements[0].details.segments[1].settings.linePenIndex", "eq": "${s1Pen}", "name": "second segment's line pen as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].name", "eq": "${s0Name}", "name": "first segment keeps its name" },
+        { "path": "detailsOfElements[0].details.segments[0].name", "contains": "TapirCheck IE Set", "name": "first segment keeps its own name" },
         { "expr": "${s1StartXAfter} - ${s1StartX}", "approx": 0.0, "name": "geometry kept (x)" },
         { "expr": "${s1EndYAfter} - ${s1EndY}", "approx": 0.0, "name": "geometry kept (y)" },
+        { "path": "detailsOfElements[0].details.segments[0].depth", "approx": 2.0, "name": "depth kept" }
+      ]
+    },
+    {
+      "id": "interior elevation of one segment",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [ { "x": 950.0, "y": 940.0 }, { "x": 956.0, "y": 940.0 } ],
+            "depth": 2.0,
+            "name": "TapirCheck IE One",
+            "id": "TC-IEO",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "ie1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "one-segment interior elevation created" }
+      ]
+    },
+    {
+      "id": "the one segment before the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie1}" } } ] },
+      "save": {
+        "o0StartX": "detailsOfElements[0].details.segments[0].startCoordinate.x",
+        "o0EndY": "detailsOfElements[0].details.segments[0].endCoordinate.y",
+        "o0Pen": "detailsOfElements[0].details.commonMarkerPenIndex",
+        "o0Size": "detailsOfElements[0].details.commonMarkerSize"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 1, "name": "one segment" }
+      ]
+    },
+    {
+      "id": "show on one story, rename and limit the only segment",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": { "guid": "${ie1}" },
+            "details": {
+              "showOnStories": "OneStory",
+              "storyToShowOn": 0,
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "name": "TapirCheck IE East",
+                  "id": "TC-IEE",
+                  "settings": {
+                    "verticalRange": "Limited",
+                    "verticalRangeMin": 0.25,
+                    "verticalRangeMax": 2.75,
+                    "linePenIndex": 5
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "every change applied (an unapplied one is reported here)" }
+      ]
+    },
+    {
+      "id": "read the changes back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie1}" } } ] },
+      "save": {
+        "o0StartXAfter": "detailsOfElements[0].details.segments[0].startCoordinate.x",
+        "o0EndYAfter": "detailsOfElements[0].details.segments[0].endCoordinate.y"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "InteriorElevation", "name": "same GUID, still an interior elevation" },
+        { "path": "detailsOfElements[0].details.showOnStories", "eq": "OneStory" },
+        { "path": "detailsOfElements[0].details.storyToShowOn", "eq": 0 },
+        { "path": "detailsOfElements[0].details.segments", "len": 1, "name": "still one segment" },
+        { "path": "detailsOfElements[0].details.segments[0].name", "eq": "TapirCheck IE East" },
+        { "path": "detailsOfElements[0].details.segments[0].idStr", "eq": "TC-IEE" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRange", "eq": "Limited" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMin", "approx": 0.25 },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMax", "approx": 2.75 },
+        { "path": "detailsOfElements[0].details.segments[0].settings.linePenIndex", "eq": 5 },
+        { "expr": "${o0StartXAfter} - ${o0StartX}", "approx": 0.0, "name": "geometry kept (x)" },
+        { "expr": "${o0EndYAfter} - ${o0EndY}", "approx": 0.0, "name": "geometry kept (y)" },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": "${o0Pen}", "name": "the segment change keeps the common marker's pen (#3567)" },
+        { "path": "detailsOfElements[0].details.commonMarkerSize", "approx": "${o0Size}", "name": "the segment change keeps the common marker's size (#3567)" },
         { "path": "detailsOfElements[0].details.segments[0].depth", "approx": 2.0, "name": "depth kept" }
       ]
     },
@@ -110,7 +214,7 @@
       "creates": false,
       "params": { "types": [ "InteriorElevation" ] },
       "expect": [
-        { "path": "databases", "len": 2, "name": "still one viewpoint per segment" }
+        { "path": "databases", "len": 3, "name": "still one viewpoint per segment of both interior elevations" }
       ]
     },
     {
@@ -156,7 +260,7 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": 7, "name": "pen not changed by the refused call" },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": "${oldPen}", "name": "pen not changed by the refused call" },
         { "path": "detailsOfElements[0].details.segments[0].name", "contains": "TapirCheck IE Set", "name": "name not changed by the refused call" }
       ]
     },
@@ -174,24 +278,29 @@
       ]
     },
     {
-      "id": "element settings only: common marker off, size and text size (#3485)",
+      "id": "refused, element settings only: common marker pen, off, size and text size, which Archicad does not keep (#3485, #3567)",
       "command": "SetInteriorElevationsDetails",
       "creates": false,
       "params": {
         "interiorElevationsWithDetails": [
           { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerPenIndex": 5 } },
           { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerSize": 20.0 } },
-          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerTextSize": 3.0 } },
-          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerTextSize": 3.0 } },
+          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerTextSize": 3.7 } },
+          { "elementId": { "guid": "${ie}" }, "details": { "commonMarkerTextSize": 3.7 } },
           { "elementId": { "guid": "${ie}" }, "details": { "useCommonMarker": false } }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "commonMarkerPenIndex alone applied" },
-        { "path": "executionResults[1].success", "eq": true, "name": "commonMarkerSize alone applied" },
-        { "path": "executionResults[2].success", "eq": true, "name": "commonMarkerTextSize alone applied" },
-        { "path": "executionResults[3].success", "eq": true, "name": "the same commonMarkerTextSize again succeeds" },
-        { "path": "executionResults[4].success", "eq": true, "name": "useCommonMarker alone applied" }
+        { "path": "executionResults[0].success", "eq": false, "name": "commonMarkerPenIndex alone refused" },
+        { "path": "executionResults[0].error.message", "contains": "did not keep commonMarkerPenIndex. The interior elevation was put back as it was." },
+        { "path": "executionResults[1].success", "eq": false, "name": "commonMarkerSize alone refused" },
+        { "path": "executionResults[1].error.message", "contains": "did not keep commonMarkerSize. The interior elevation was put back as it was." },
+        { "path": "executionResults[2].success", "eq": false, "name": "commonMarkerTextSize alone refused" },
+        { "path": "executionResults[2].error.message", "contains": "did not keep commonMarkerTextSize. The interior elevation was put back as it was." },
+        { "path": "executionResults[3].success", "eq": false, "name": "the same commonMarkerTextSize again refused the same way" },
+        { "path": "executionResults[3].error.message", "contains": "did not keep commonMarkerTextSize." },
+        { "path": "executionResults[4].success", "eq": false, "name": "useCommonMarker alone refused" },
+        { "path": "executionResults[4].error.message", "contains": "did not keep useCommonMarker. The interior elevation was put back as it was." }
       ]
     },
     {
@@ -201,13 +310,13 @@
       "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.showOnStories", "eq": "All" },
-        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": 5 },
-        { "path": "detailsOfElements[0].details.commonMarkerSize", "approx": 20.0 },
-        { "path": "detailsOfElements[0].details.commonMarkerTextSize", "approx": 3.0 },
-        { "path": "detailsOfElements[0].details.useCommonMarker", "eq": false },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": "${oldPen}", "name": "common marker pen as it was" },
+        { "path": "detailsOfElements[0].details.commonMarkerSize", "approx": "${oldSize}", "name": "common marker size as it was" },
+        { "path": "detailsOfElements[0].details.commonMarkerTextSize", "approx": "${oldTextSize}", "name": "common marker text size as it was" },
+        { "path": "detailsOfElements[0].details.useCommonMarker", "eq": "${oldUse}", "name": "common marker shown as it was" },
         { "path": "detailsOfElements[0].details.segments", "len": 2, "name": "still two segments" },
-        { "path": "detailsOfElements[0].details.segments[1].name", "eq": "TapirCheck IE East", "name": "segment name kept" },
-        { "path": "detailsOfElements[0].details.segments[1].settings.linePenIndex", "eq": 5, "name": "segment settings kept" }
+        { "path": "detailsOfElements[0].details.segments[1].name", "eq": "${s1Name}", "name": "segment name kept" },
+        { "path": "detailsOfElements[0].details.segments[1].settings.linePenIndex", "eq": "${s1Pen}", "name": "segment settings kept" }
       ]
     },
     {
@@ -216,7 +325,7 @@
       "creates": false,
       "params": { "types": [ "InteriorElevation" ] },
       "expect": [
-        { "path": "databases", "len": 2, "name": "still one viewpoint per segment" }
+        { "path": "databases", "len": 3, "name": "still one viewpoint per segment of both interior elevations" }
       ]
     },
     {

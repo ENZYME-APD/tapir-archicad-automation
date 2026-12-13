@@ -73,9 +73,26 @@ class PlanTest (unittest.TestCase):
                      'detail': 'no project is open in Archicad (Invalid program status (no open project))'}]
             return {'user': {'login': login}, 'author_association': 'CONTRIBUTOR',
                     'created_at': (NOW - datetime.timedelta (hours=hoursAgo)).strftime ('%Y-%m-%dT%H:%M:%SZ'),
-                    'body': runner.comment_body (rows, '30 GER', '1.9.0', 'abcdef1234567')}
+                    'body': runner.comment_body (rows, '30', '1.9.0', 'abcdef1234567')}
         self.assertNotIn ('layers.json', baseline.Parse (Cascade ('tester', 2))['failures'])
         self.assertEqual ([p['file'] for p in Plan ([Cascade ('tester', 30), Cascade ('tester', 2)])], ['closes.json'])
+
+    def test_a_failure_only_in_german_archicad_opens_nothing(self):
+        # the international Archicad decides: a check is not made to pass in German Archicad by an issue
+        german = [Result ('tester', '30 GER', 30, ['layers.json']), Result ('tester', '30 GER', 2, ['layers.json']),
+                  Result ('other', '29 GER', 3, ['layers.json'], 'MEMBER')]
+        self.assertEqual (Plan (german), [])
+        self.assertEqual (Plan (german + [Result ('intl', '30 INT', 2, passing=['layers.json'], association='MEMBER')]), [])
+
+    def test_a_failure_in_international_archicad_still_opens_one(self):
+        plans = Plan ([Result ('tester', '30 GER', 2, ['layers.json']), Result ('intl', '30 INT', 3, ['layers.json'], 'MEMBER')])
+        self.assertEqual ([p['file'] for p in plans], ['layers.json'])
+
+    def test_a_german_failure_of_one_version_that_another_version_passes_still_opens_one(self):
+        # German Archicad 29 passes what German Archicad 30 fails: the version is the cause, not the language
+        plans = Plan ([Result ('tester', '30 GER', 30, ['layers.json']), Result ('tester', '30 GER', 2, ['layers.json']),
+                       Result ('tester', '29 GER', 2, passing=['layers.json'])])
+        self.assertEqual ([p['file'] for p in plans], ['layers.json'])
 
     def test_where_it_passes_is_named(self):
         plans = Plan ([Result ('tester', '31', 30, ['layers.json']), Result ('tester', '31', 2, ['layers.json']),

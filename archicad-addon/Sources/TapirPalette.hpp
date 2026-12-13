@@ -3,6 +3,7 @@
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "DGModule.hpp"
+#include "UCPopup.hpp"
 #include "ThreadedExecutor.hpp"
 #include "Process.hpp"
 #include "Config.hpp"
@@ -23,7 +24,7 @@
 class TapirPalette final : public DG::Palette,
     public DG::PanelObserver,
     public DG::ButtonItemObserver,
-    public DG::PopUpObserver,
+    public DG::UserControlObserver,
     public DG::CompoundItemObserver
 {
 public:
@@ -67,6 +68,12 @@ public:
     static bool ShowCommandProgress (const GS::UniString& text, double fraction, bool stopped);
     static void EndCommandProgress ();
     static bool GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom);
+    // ShowScriptProgress (the command): a script's own progress between its commands, in the same ring. A command's
+    // CommandProgress covers it while that command runs and gives it back. Returns false and shows nothing when the
+    // palette is not open; stopRequested tells whether the Stop button was clicked since the progress began.
+    // EndScriptProgress puts the buttons back (also when the palette's own script that showed it ends).
+    static bool ShowScriptProgress (const GS::UniString& text, double fraction, bool& stopRequested);
+    static void EndScriptProgress ();
 
     static constexpr short ScriptShortcutSlotCount = 6;
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
@@ -184,7 +191,9 @@ private:
     };
 
     DG::IconButton tapirButton;
-    DG::PopUp      scriptSelectionPopUp;
+    // The script list: Archicad's own pop-up control (UC263), as in its Info Box, not the system's combo box.
+    UC::PopupControl scriptSelectionPopUp;
+    short            scriptPopUpSelection = 0;   // the item selected before the latest change, for Reload scripts
     DG::IconButton runScriptButton;
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
@@ -203,6 +212,10 @@ private:
         UInt32        spinStep = 0;     // advances on each repaint of a spinning ring
     };
     CommandProgressState commandProgress;
+    CommandProgressState scriptProgress;   // ShowScriptProgress; stopped is set by a click on the Stop button
+    std::chrono::steady_clock::time_point scriptProgressUpdated;
+    void ShowProgressItems ();     // the ring and the text in place of the pop-up, Run and the star
+    void RestoreProgressItems ();  // the pop-up, Run and the star back
     std::chrono::steady_clock::time_point commandProgressEnded;
     bool IsJustAfterCommandProgress () const;   // a click queued while the ring showed may still arrive
 
@@ -358,7 +371,7 @@ private:
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
-    virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
+    virtual void UserControlChanged (const DG::UserControlChangeEvent& ev) override;
     // These override the ItemObserver functions of the button and pop-up observer bases.
     virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 
