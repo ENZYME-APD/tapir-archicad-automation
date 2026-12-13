@@ -5891,8 +5891,8 @@ GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::O
 // Whether the whole name matches the pattern, case-insensitively; * stands for any run of characters.
 static bool NameMatchesWildcardPattern (const GS::UniString& name, const GS::UniString& pattern)
 {
-    const GS::UniString text = name.ToLowerCase ();
-    const GS::UniString pat = pattern.ToLowerCase ();
+    const GS::UniString text = GetLowerCasedString (name);
+    const GS::UniString pat = GetLowerCasedString (pattern);
     const UIndex textLength = text.GetLength ();
     const UIndex patLength = pat.GetLength ();
     UIndex t = 0;
