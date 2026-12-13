@@ -43,7 +43,7 @@ def describe(ac: dict) -> str:
     except RuntimeError as exc:
         loaded = str(exc)
     template = ac["blankTemplate"] or "NO TEMPLATE FOUND"
-    return f"  Archicad {ac['version']}: {ac['archicadExe']}\n    template: {template}\n    your Tapir: {loaded}"
+    return f"  Archicad {r.ac_id(ac)}: {ac['archicadExe']}\n    template: {template}\n    your Tapir: {loaded}"
 
 
 def pick_template(ac: dict, stored: str, yes: bool) -> str:
@@ -146,14 +146,19 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
     for ac in found:
         print(describe(ac))
     usable = [a for a in found if a["blankTemplate"]]
+    # "30" chooses every Archicad 30, "30 INT" (or "30INT") one of two languages of it (#4003)
     chosen = ask("Which versions should the runner test? (comma-separated)",
-                 ",".join(a["version"] for a in usable), yes).replace(" ", "").split(",")
-    previous = {str(a["version"]): a for a in cfg.get("archicads", [])}
+                 ",".join(r.ac_id(a) for a in usable), yes).replace(" ", "").upper().split(",")
+    previous = {r.ac_id(a): a for a in cfg.get("archicads", [])}
+    by_exe = {str(a.get("archicadExe", "")).lower(): a for a in cfg.get("archicads", [])}
     archicads = []
     for ac in usable:
-        if ac["version"] in chosen:
+        if ac["version"] in chosen or r.ac_id(ac).replace(" ", "") in chosen:
             entry = dict(ac, startTimeout=300, quitTimeout=180)
-            entry.update({k: v for k, v in previous.get(ac["version"], {}).items() if k not in ("archicadExe",)})
+            # by its id, else by its program: an entry from before a second language was installed keeps its settings
+            before = previous.get(r.ac_id(ac)) or by_exe.get(ac["archicadExe"].lower(), {})
+            entry.update({k: v for k, v in before.items()
+                          if k != "archicadExe" and not (k == "language" and "language" in ac)})
             entry["blankTemplate"] = pick_template(ac, entry.get("blankTemplate") or "", yes)
             try:
                 swap = [] if entry.get("addonFile") else host.addon_list(ac).swap_files()
@@ -169,6 +174,10 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
                       f"({', '.join(str(p) for p in swap)}); keep one and run setup again, or the others load next "
                       "to every test build.")
             archicads.append(entry)
+    for entry in archicads:  # two of one version, one of them without a language: its results would count for both
+        if not entry.get("language") and sum(a["version"] == entry["version"] for a in archicads) > 1:
+            print(f"  Archicad {entry['version']} ({entry['archicadExe']}): its language is not in its name; add "
+                  f"\"language\" (e.g. \"GER\") to its entry in {config_path}, so its results are kept apart (#4003).")
     if os.name == "nt":  # a desktop of its own is Windows' only; on macOS Archicad starts as usual
         hidden = ask_yes("Start Archicad on a desktop of its own while testing, so it never takes the focus "
                          "or covers your work?", all(a.get("hidden", True) for a in archicads), yes)

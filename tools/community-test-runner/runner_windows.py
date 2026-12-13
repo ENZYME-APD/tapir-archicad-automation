@@ -17,6 +17,7 @@ import shutil
 import sys
 import urllib.parse
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 try:
@@ -68,22 +69,39 @@ def installed_programs() -> list[tuple[str, str]]:
     return programs
 
 
-def archicad_folders() -> list[tuple[str, Path]]:
-    """(version, folder) of every Archicad: from the installed programs, then <drive>:\\Program Files\\Graphisoft."""
+def archicad_folders() -> list[tuple[str, Path, str]]:
+    """(version, folder, language) of every Archicad: from the installed programs, then
+    <drive>:\\Program Files\\Graphisoft. The language is the code the name ends in ("INT"), else ""."""
     folders = []
     for name, location in installed_programs():
         match = re.match(r"Archicad (\d+)\b", name, re.IGNORECASE)  # "Archicad 29 R1 INT", or "ARCHICAD 24 ..." before
         if match and location:
-            folders.append((match.group(1), Path(location)))
+            folders.append((match.group(1), Path(location), name_language(name)))
     for drive in (f"{letter}:\\" for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
         if os.path.exists(drive):
             folders += graphisoft_folder(Path(drive) / GRAPHISOFT_FOLDER)
     return folders
 
 
-def graphisoft_folder(root: Path) -> list[tuple[str, Path]]:
-    return [(match.group(1), folder) for folder in sorted(root.glob("Archicad *"))
-            if (match := re.fullmatch(r"Archicad (\d+)", folder.name))]
+def name_language(name: str) -> str:
+    """The language code a program or folder name ends in ("Archicad 29 R1 INT": "INT"), else "". Graphisoft writes
+    it in capitals, so a last word such as "Fix" is none."""
+    match = re.search(r"\s([A-Z]{3})$", name.strip())
+    return match.group(1) if match else ""
+
+
+def graphisoft_folder(root: Path) -> list[tuple[str, Path, str]]:
+    """Archicad <version>, and Archicad <version> <language>: a second language of a version (#4003)."""
+    return [(match.group(1), folder, match.group(2) or "") for folder in sorted(root.glob("Archicad *"))
+            if (match := re.fullmatch(r"Archicad (\d+)(?: ([A-Z]{3}))?", folder.name))]
+
+
+def with_languages(found: list[dict]) -> list[dict]:
+    """Keeps "language" only on the Archicads of a version found more than once, where it is known: one that is
+    the only Archicad of its version is configured as before, by its version alone (#4003)."""
+    count = Counter(a["version"] for a in found)
+    return [a if count[a["version"]] > 1 and a.get("language") else {k: v for k, v in a.items() if k != "language"}
+            for a in found]
 
 
 # "Template" in the languages Archicad ships in: the defaults folder holds the stock template and special ones
@@ -116,15 +134,22 @@ def stock_template(folder: Path) -> str:
 
 def find_archicads(root: str | None = None) -> list[dict]:
     """Installed Archicads, newest first: version, executable and a stock template."""
-    found, seen = [], set()
-    for version, folder in graphisoft_folder(Path(root)) if root else archicad_folders():
+    found, exes = [], set()
+    languages: dict[str, set[str]] = {}
+    for version, folder, language in graphisoft_folder(Path(root)) if root else archicad_folders():
         exe = folder / "Archicad.exe"
-        if version in seen or not exe.exists():  # one per version: the installed programs list comes first
+        seen = languages.get(version)
+        # One per version, the installed programs list first; another of the same version only in a language
+        # not found yet (Archicad 30 GER next to Archicad 30 INT, #4003), never the same program twice.
+        key = (version, str(exe).lower())
+        if key in exes or not exe.exists() or (seen is not None and (not language or language in seen)):
             continue
-        seen.add(version)
+        exes.add(key)
+        languages.setdefault(version, set()).add(language)
         # The defaults folder is localized ("Defaults", "Grundeinstellungen", ...); the layout below it is not.
-        found.append({"version": version, "archicadExe": str(exe), "blankTemplate": stock_template(folder)})
-    return sorted(found, key=lambda a: -int(a["version"]))
+        found.append({"version": version, "archicadExe": str(exe), "blankTemplate": stock_template(folder),
+                      "language": language})
+    return sorted(with_languages(found), key=lambda a: -int(a["version"]))
 
 
 def to_url(path: Path | str) -> str:
@@ -177,10 +202,12 @@ class Registry:
 REG_SZ = 1  # winreg.REG_SZ, also when winreg is missing
 
 
-def manager_key(registry: Registry, version: str) -> str | None:
-    """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several)."""
+def manager_key(registry: Registry, version: str, language: str = "") -> str | None:
+    """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several); of its
+    language only when one is given, as two languages of a version have a key each (#4003)."""
     # Not by case: a key named "ARCHICAD 25.0.0 GER R1" is Archicad 25's too, and Windows reads it either way.
-    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")]
+    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")
+             and (not language or f" {language.lower()} " in f" {n.lower()} ")]
     keys = [f"{ARCHICAD_KEY}\\{n}\\Add-On Manager" for n in names]
     keys = [k for k in keys if registry.read(k + "\\Include") or registry.read(k)]
     return max(keys, key=lambda k: len(registry.read(k + "\\Include")), default=None)
@@ -214,13 +241,14 @@ class AddOnList:
     The backup is a file, so a list left changed by a crash or a power cut is put back the next time
     the runner starts (`restore_pending`)."""
 
-    def __init__(self, version: str, registry: Registry | None = None, folder: Path | None = None):
+    def __init__(self, version: str, registry: Registry | None = None, folder: Path | None = None, language: str = ""):
         self.version = str(version)
+        self.language = str(language or "").upper()  # set when two languages of this version are configured
         self.registry = registry or Registry()
-        self.backup_file = (folder or state_dir()) / f"addon-list-backup-AC{self.version}.json"
+        self.backup_file = (folder or state_dir()) / f"addon-list-backup-AC{self.version}{suffix(self.language)}.json"
 
     def key(self) -> str:
-        key = manager_key(self.registry, self.version)
+        key = manager_key(self.registry, self.version, self.language)
         if key is None:
             raise RuntimeError(no_manager(self.version))
         return key
@@ -286,12 +314,19 @@ class AddOnList:
         return True
 
 
+def suffix(language: str) -> str:
+    """What a file or folder of the runner adds for an Archicad configured with its language ("-INT"), so two
+    languages of one version keep their own; nothing without one, so the names stay as they were (#4003)."""
+    return f"-{language.upper()}" if language else ""
+
+
 def addon_list(ac: dict) -> AddOnList:
-    return AddOnList(str(ac["version"]))
+    return AddOnList(str(ac["version"]), language=str(ac.get("language") or ""))
 
 
-def kept_original(addon: Path, version: str) -> Path:
-    """Where the tester's own add-on waits while a test build takes its place (with 'addonFile')."""
+def kept_original(addon: Path, version: str, language: str = "") -> Path:
+    """Where the tester's own add-on waits while a test build takes its place (with 'addonFile'): next to it, in
+    that Archicad's own Add-Ons folder, so two Archicads of one version never share it."""
     return addon.with_name(addon.name + ".runner-original")
 
 
@@ -482,9 +517,9 @@ def back_button() -> None:
 
 
 
-def stage_build(build: Path, version: str) -> Path:
+def stage_build(build: Path, version: str, language: str = "") -> Path:
     """Copies a build to the runner's own folder, under the name Archicad expects."""
-    folder = state_dir() / "builds" / f"AC{version}"
+    folder = state_dir() / "builds" / f"AC{version}{suffix(language)}"
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"TapirAddOn_AC{version}_{PLATFORM}.apx"
     shutil.copy2(build, target)

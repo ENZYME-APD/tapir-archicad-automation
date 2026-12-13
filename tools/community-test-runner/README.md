@@ -222,6 +222,19 @@ own empty project: after the test the runner moves it to `autosave-of-tests` in 
 (the last five are kept), but only when that test found the folder empty and no Archicad of that
 version is running, so no other Archicad can have written it.
 
+**One Archicad version in two languages.** Archicad 30 GER and Archicad 30 INT on one computer can be
+tested side by side, each as its own entry in `runner.json` with `"language"` (`"GER"`, `"INT"`). `setup`
+finds `C:\Program Files\Graphisoft\Archicad 30 INT` next to `Archicad 30`, and on macOS
+`/Applications/Graphisoft/Archicad 30 GER`, and writes the language of every Archicad of a version it found
+more than once (from the folder's or the installed program's name; when a name has none, setup asks you to
+add it). The runner then keeps each language apart: its results (`tapir-test: AC30 INT ...`, so the other
+language does not take it for its own), the commits it found nothing to test in, the add-on list's backup,
+the staged build and the kept add-on. `--ac 30` tests every Archicad 30, `--ac "30 INT"` one of them. The
+commit status stays one per version, `archicad-test/AC30`, where a trusted INT pass outweighs another
+language's failure (`INT_DECIDES`). An entry without `"language"`, the only Archicad of its version, works
+as before, and the language it had at its last start is still what decides `INT_DECIDES` for it. Both
+languages share the version's AutoSave folders, so one that holds files keeps both from starting.
+
 **When the window seems stuck.** The window writes every line of its log, with the date, to
 `runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the
 questions it asked with their answers. When the window has not redrawn for a minute, or a test has
@@ -235,7 +248,7 @@ that stopped moving.
 |---|---|
 | `prs` | one line per open pull request: own branch or fork, commit, labels, checks, built versions, last results |
 | `test` | what is labelled `needs-test`; `test 869 870` those; `test --all` every open non-draft one |
-| | `--ac 30` (repeatable), `--every-check`, `--no-post`, `--retest`, `--brief` |
+| | `--ac 30` (repeatable; every Archicad 30), `--ac "30 INT"` (one of two languages), `--every-check`, `--no-post`, `--retest`, `--brief` |
 | `check [files]` | run checks against an Archicad that is open with an empty, untitled project (default: this checkout's `archicad-addon/Test/checks`); finds the port itself |
 | `try 3373` | try a change by hand (below): its build in an Archicad you see, your Tapir back when you quit it, then what you found is posted; `--ac 29`, `--no-post` |
 | `trial --ac 30 --build x.apx [files]` | the whole load, start, check, quit, restore cycle with a build of your own (an `.apx`, or a `.bundle` on macOS), no GitHub |
@@ -518,6 +531,8 @@ The runner installs native code from a pull request. Hence:
 
 ## Not verified yet
 
+- One Archicad version in two languages (#4003): `setup`, a pass and `restore` with Archicad 30 GER and
+  Archicad 30 INT on one Windows computer; only the unit tests have run. Not verified yet on a tester machine.
 - Unsaved work from a crash: the AutoSave folder's name and place come from Graphisoft's support
   articles and one Windows machine (Archicad 26 wrote `AutoSave-26`, Archicad 30 `AutoSave-Archicad-30`
   and `AutoSave-Archicad-30-1`, #3850); on macOS the runner looks in `~/Graphisoft` too, which is not

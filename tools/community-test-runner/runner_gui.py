@@ -101,7 +101,7 @@ class RunnerWindow:
         # whether it found one to put in place once no test runs (pump).
         self.next_update_check = time.monotonic() + r.UPDATE_CHECK_HOURS * 3600
         self.update_waiting = False
-        versions = ", ".join("AC" + str(a["version"]) for a in cfg["archicads"]) or "no Archicad configured"
+        versions = ", ".join("AC" + r.ac_id(a) for a in cfg["archicads"]) or "no Archicad configured"
 
         root.title(f"Tapir test runner {r.runner_version()}")
         root.geometry("980x560")
@@ -409,7 +409,7 @@ class RunnerWindow:
                 try:
                     self.events.put(("tapir", r.Installation(ac).in_place()))
                 except Exception:  # noqa: BLE001 - the line is information; a test still says what it finds
-                    self.events.put(("tapir", {"ac": str(ac["version"]), "own": None, "test": None}))
+                    self.events.put(("tapir", {"ac": r.ac_id(ac), "own": None, "test": None}))
         threading.Thread(target=job, daemon=True).start()
 
     def show_tapir(self, info: dict) -> None:
@@ -741,9 +741,9 @@ class TryWindow:
         start = ttk.Frame(frame)
         start.pack(fill="x", pady=(8, 0))
         ttk.Label(start, text="Archicad:").pack(side="left")
-        mine = [str(a["version"]) for a in owner.cfg["archicads"] if str(a["version"]) in built]
-        self.version = tk.StringVar(value=str(ac["version"]))
-        ttk.Combobox(start, textvariable=self.version, values=mine, width=6, state="readonly").pack(side="left", padx=6)
+        mine = [r.ac_id(a) for a in owner.cfg["archicads"] if str(a["version"]) in built]
+        self.version = tk.StringVar(value=r.ac_id(ac))
+        ttk.Combobox(start, textvariable=self.version, values=mine, width=8, state="readonly").pack(side="left", padx=6)
         self.start_button = ttk.Button(start, text="Start Archicad with this build", command=self.start)
         self.start_button.pack(side="left")
         ttk.Button(start, text="Open on GitHub", command=lambda: webbrowser.open(
