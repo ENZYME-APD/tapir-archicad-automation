@@ -399,7 +399,8 @@ GSErrCode PlaceNewLayout (const API_Guid& layoutDatabaseId, const API_Guid& pare
     }
 
     GSErrCode err = NoError;
-    ACAPI_CallUndoableCommand ("CreateLayoutCommand", [&]() -> GSErrCode {
+    // Inside an ExecuteCommands batch the move runs in the batch's undo step (CallUndoableCommand).
+    CallUndoableCommand ("CreateLayoutCommand", [&]() -> GSErrCode {
         err = ACAPI_Navigator_SetNavigatorItemPosition (&sourceGuid, &parentGSGuid, prevGuidPtr);
         return err;
     });
@@ -1893,7 +1894,7 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
         API_Coord    pos;
     };
     GS::Array<PlacementFixup> placementFixups;
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand", [&]() -> GSErrCode {
+    const GSErrCode undoErr = CallUndoableCommand ("CreateDrawingsCommand", [&]() -> GSErrCode {
         for (const auto& item : items) {
             if (startingDatabaseErr == NoError) {
                 const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
@@ -1938,7 +1939,32 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
         return NoError;
     });
 
-    if (undoErr == NoError && (!anchorFixups.IsEmpty () || !placementFixups.IsEmpty ())) {
+    if (undoErr == NoError && UndoableBatchScope::IsOpen () && (!anchorFixups.IsEmpty () || !placementFixups.IsEmpty ())) {
+        // Inside an ExecuteCommands batch there is no second undo step: the batch's one step created
+        // the Drawings, and changing a Drawing in the step that created it crashed Archicad (see
+        // ChangeDrawingLink). The batch refuses an anchorPoint before it runs; a clipped Drawing of
+        // a view that stores its zoom is only read back here, and fails its item, which rolls back
+        // the batch, when Archicad placed it elsewhere.
+        for (const PlacementFixup& fixup : placementFixups) {
+            GSErrCode err = NoError;
+            if (fixup.hasLayoutDatabase && startingDatabaseErr == NoError) {
+                err = ActivateLayoutDatabase (fixup.layoutDatabaseGuid);
+            }
+            API_Element created = {};
+            created.header.guid = fixup.drawingGuid;
+            if (err == NoError) {
+                err = ACAPI_Element_Get (&created);
+            }
+            if (err != NoError || !IsSame2DCoordinate (created.drawing.pos, fixup.pos)) {
+                elementResults[fixup.resultIndex] = CreateErrorResponse (err != NoError ? err : APIERR_GENERAL,
+                    "The Drawing was created, but Archicad did not keep the saved zoom view's origin at position, and inside an ExecuteCommands batch it cannot be moved there: that needs an undo step of its own. Run CreateDrawings on its own.");
+            }
+        }
+        for (const AnchorFixup& fixup : anchorFixups) {
+            elementResults[fixup.resultIndex] = CreateErrorResponse (APIERR_REFUSEDPAR,
+                "The Drawing was created, but an anchorPoint cannot be applied inside an ExecuteCommands batch: that needs an undo step of its own. Run CreateDrawings on its own.");
+        }
+    } else if (undoErr == NoError && (!anchorFixups.IsEmpty () || !placementFixups.IsEmpty ())) {
         // Each Drawing lives in its layout's database, so that database must be current again
         // before it can be read and changed.
         ACAPI_CallUndoableCommand ("CreateDrawingsCommand - anchor", [&]() -> GSErrCode {

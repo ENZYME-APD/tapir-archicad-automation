@@ -4083,11 +4083,13 @@ GS::ObjectState CreateExecutionResultResponse (const GS::Array<GS::ObjectState>&
     return response;
 }
 
+}
+
 // Replaces each "elementId" result whose element no longer exists with an error carrying
 // droppedMessage. Archicad can accept an element in ACAPI_Element_Create and remove it again
 // when the undoable command that created it ends, e.g. an associative dimension whose witness
 // points it cannot keep on the dimension line (#2505), so this runs after that command.
-static void ReplaceDroppedElementsWithErrors (GS::Array<GS::ObjectState>& results, const GS::UniString& droppedMessage)
+void ReplaceDroppedElementsWithErrors (GS::Array<GS::ObjectState>& results, const GS::UniString& droppedMessage)
 {
     for (auto& result : results) {
         const GS::ObjectState* elementId = result.Get ("elementId");
@@ -4101,6 +4103,23 @@ static void ReplaceDroppedElementsWithErrors (GS::Array<GS::ObjectState>& result
         }
     }
 }
+
+// Archicad removes a dimension at the end of the command when it cannot keep its witness
+// points on the dimension line: with wall-face points (line true) a dimension slightly off
+// the face normal is accepted by ACAPI_Element_Create and then removed (#2505).
+const char* const AssociativeDimensionDroppedMessage =
+    "Archicad removed the dimension right after creating it, because it could not keep its witness points. "
+    "Points on wall faces (line true) only work when the dimension direction is perpendicular to the faces.";
+
+// As in CreateAssociativeDimensions (#2505), Archicad can remove a section dimension when the
+// command ends, after the check above passed: a WallCompositeFaces dimension with a vertical
+// direction, whose points all lie at the same height, was gone once the command returned (#3922).
+const char* const AssociativeDimensionOnSectionDroppedMessage =
+    "Archicad removed the dimension right after creating it, because it could not keep its witness points. "
+    "This happens when the witness points do not spread along the dimension direction, e.g. WallCompositeFaces "
+    "with a vertical direction: give a direction along which the points lie apart.";
+
+namespace {
 
 template<typename Func>
 GS::ObjectState ExecuteCreateWithElements (const GS::String& commandName, Func&& createFunc, const GS::UniString& droppedMessage = GS::UniString ())
@@ -20600,11 +20619,7 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             elements.Push (CreateElementIdObjectState (element.header.guid));
         }
     },
-    // Archicad removes a dimension at the end of the command when it cannot keep its witness
-    // points on the dimension line: with wall-face points (line true) a dimension slightly off
-    // the face normal is accepted by ACAPI_Element_Create and then removed (#2505).
-    "Archicad removed the dimension right after creating it, because it could not keep its witness points. "
-    "Points on wall faces (line true) only work when the dimension direction is perpendicular to the faces.");
+    AssociativeDimensionDroppedMessage);
 }
 
 CreateAssociativeDimensionsOnSectionCommand::CreateAssociativeDimensionsOnSectionCommand () :
@@ -20824,12 +20839,7 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
             elements.Push (CreateElementIdObjectState (element.header.guid));
         }
     },
-    // As in CreateAssociativeDimensions (#2505), Archicad can remove a section dimension when the
-    // command ends, after the check above passed: a WallCompositeFaces dimension with a vertical
-    // direction, whose points all lie at the same height, was gone once the command returned (#3922).
-    "Archicad removed the dimension right after creating it, because it could not keep its witness points. "
-    "This happens when the witness points do not spread along the dimension direction, e.g. WallCompositeFaces "
-    "with a vertical direction: give a direction along which the points lie apart.");
+    AssociativeDimensionOnSectionDroppedMessage);
 }
 
 CreateWallThicknessDimensionsCommand::CreateWallThicknessDimensionsCommand () :
