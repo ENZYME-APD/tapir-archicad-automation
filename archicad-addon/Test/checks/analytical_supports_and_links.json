@@ -1,5 +1,5 @@
 {
-  "title": "CreateAnalyticalSupports and CreateAnalyticalLinks make supports and links on two beams that GetAnalyticalSupports and GetAnalyticalLinks read back, ConvertAnalyticalLinksToNonShortest fixes a shortest link's end, and each refuses a bad element",
+  "title": "CreateAnalyticalSupports and CreateAnalyticalLinks make supports and links on two beams and a column that GetAnalyticalSupports and GetAnalyticalLinks read back, ConvertAnalyticalLinksToNonShortest fixes a shortest link's end, and each refuses a bad element",
   "minTapir": "1.8.1",
   "minArchicad": "27",
   "requiresEmpty": [ "Wall", "Slab", "Roof", "Shell", "Beam", "Column" ],
@@ -52,18 +52,45 @@
       ]
     },
     {
+      "id": "column apart from the beams",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": { "x": 650.0, "y": 600.0, "z": 0.0 },
+            "floorIndex": 0,
+            "height": 3.0,
+            "coreAnchor": "Center",
+            "circleBased": false,
+            "isWidthAndHeightLinked": false,
+            "width": 0.3,
+            "depth": 0.3,
+            "axisRotationAngle": 0.0
+          }
+        ]
+      },
+      "save": {
+        "c1": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "column created" }
+      ]
+    },
+    {
       "id": "make them load-bearing",
       "command": "SetCategoryValuesOfElements",
       "creates": false,
       "params": {
         "elementCategoryValues": [
           { "elementId": { "guid": "${b1}" }, "type": "StructuralFunction", "categoryValueId": { "guid": "C852BD7D-1198-2802-7E37-E4925B997B8B" } },
-          { "elementId": { "guid": "${b2}" }, "type": "StructuralFunction", "categoryValueId": { "guid": "C852BD7D-1198-2802-7E37-E4925B997B8B" } }
+          { "elementId": { "guid": "${b2}" }, "type": "StructuralFunction", "categoryValueId": { "guid": "C852BD7D-1198-2802-7E37-E4925B997B8B" } },
+          { "elementId": { "guid": "${c1}" }, "type": "StructuralFunction", "categoryValueId": { "guid": "C852BD7D-1198-2802-7E37-E4925B997B8B" } }
         ]
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true },
-        { "path": "executionResults[1].success", "eq": true }
+        { "path": "executionResults[1].success", "eq": true },
+        { "path": "executionResults[2].success", "eq": true, "name": "column load-bearing" }
       ]
     },
     {
@@ -76,16 +103,16 @@
       ]
     },
     {
-      "id": "both beams are curve members",
+      "id": "both beams and the column are curve members",
       "command": "GetAnalyticalMembers",
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "curveMembers", "len": 2 }
+        { "path": "curveMembers", "len": 3 }
       ]
     },
     {
-      "id": "point support at the start of the first beam, line support along the second, one on a nonexistent member",
+      "id": "point support at the start of the first beam, line support along the second, pin support at the column's end vertex as GetAnalyticalSupports returns it",
       "command": "CreateAnalyticalSupports",
       "params": {
         "supports": [
@@ -115,6 +142,42 @@
             "supportSettings": {
               "supportType": "SimplePoint",
               "supportValues": {
+                "xType": "Rigid", "xValue": 0, "yType": "Rigid", "yValue": 0, "zType": "Rigid", "zValue": 0,
+                "rxType": "Free", "rxValue": 0, "ryType": "Free", "ryValue": 0, "rzType": "Free", "rzValue": 0
+              },
+              "coordinateSystem": "Global"
+            },
+            "supportedMemberPartRef": {
+              "elemGuid": { "guid": "${c1}" },
+              "partRefType": "EndVertex",
+              "partId": { "contourIdx": 0, "edgeOrVertexIdx": 0, "edgeFragmentIndex": 0 },
+              "customVertexData": { "customVertexCoord": { "x": 0, "y": 0, "z": 0 } },
+              "ratioEdgeData": { "ratioStart": 0, "ratioEnd": 0 }
+            }
+          }
+        ]
+      },
+      "save": {
+        "s1": "elements[0].elementId.guid",
+        "s2": "elements[1].elementId.guid",
+        "s3": "elements[2].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "line support created" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "pin support on the column created (#3606)" }
+      ]
+    },
+    {
+      "id": "a support on a nonexistent member makes nothing",
+      "command": "CreateAnalyticalSupports",
+      "creates": false,
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SimplePoint",
+              "supportValues": {
                 "xType": "Rigid", "yType": "Rigid", "zType": "Rigid",
                 "rxType": "Rigid", "ryType": "Rigid", "rzType": "Rigid"
               },
@@ -124,14 +187,8 @@
           }
         ]
       },
-      "save": {
-        "s1": "elements[0].elementId.guid",
-        "s2": "elements[1].elementId.guid"
-      },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" },
-        { "path": "elements[1].elementId.guid", "exists": true, "name": "line support created" },
-        { "path": "elements[2].error.code", "exists": true, "name": "support on a nonexistent member refused" }
+        { "path": "elements[0].elementId.guid", "exists": false, "name": "support on a nonexistent member refused" }
       ]
     },
     {
@@ -210,10 +267,15 @@
         "elements": [
           { "elementId": { "guid": "${s1}" } },
           { "elementId": { "guid": "${s2}" } },
-          { "elementId": { "guid": "${b1}" } }
+          { "elementId": { "guid": "${b1}" } },
+          { "elementId": { "guid": "${s3}" } }
         ]
       },
       "expect": [
+        { "path": "supports[3].support.supportSettings.supportValues.zType", "eq": "Rigid", "name": "pin support fixed in z" },
+        { "path": "supports[3].support.supportSettings.supportValues.rxType", "eq": "Free", "name": "pin support free to rotate" },
+        { "path": "supports[3].support.supportedMemberPartRef.elemGuid.guid", "eq": "${c1}", "name": "pin support on the column" },
+        { "path": "supports[3].support.supportedMemberPartRef.partRefType", "eq": "EndVertex" },
         { "path": "supports[0].support.supportSettings.supportType", "eq": "SimplePoint" },
         { "path": "supports[0].support.supportSettings.supportValues.ryType", "eq": "Custom" },
         { "path": "supports[0].support.supportSettings.supportValues.ryValue", "approx": 1500.0, "tol": 0.01 },
@@ -303,6 +365,8 @@
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${l2}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s2}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s3}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${b2}" } } ] } }
   ]

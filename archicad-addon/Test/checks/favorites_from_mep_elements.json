@@ -1,0 +1,420 @@
+{
+  "title": "CreateFavoritesFromElements and UpdateFavoritesFromElements take MEP elements, which are not API_Elements: a route, whose Favorite keeps its node and segment settings (#3746), and a terminal",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "an untouched duct route",
+      "command": "CreateMEPRoutingElements",
+      "stopOnFail": true,
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {
+                "x": 930,
+                "y": 936,
+                "z": 1
+              },
+              {
+                "x": 932,
+                "y": 936,
+                "z": 1
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "untouched": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite of the Ventilation tool's settings, to put them back",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${untouched}"
+            },
+            "favorite": "TapirCheck Ventilation tool before"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "the Ventilation tool's settings are not the duct's below",
+      "command": "GetMEPToolDefaults",
+      "creates": false,
+      "params": {
+        "domains": [
+          "Ventilation"
+        ]
+      },
+      "expect": [
+        {
+          "path": "toolDefaults[0].routingElement.routingNode.elbow.factorRadius",
+          "ne": 2.75
+        },
+        {
+          "path": "toolDefaults[0].routingElement.routingSegment.crossSectionWidth",
+          "ne": 0.45
+        }
+      ]
+    },
+    {
+      "id": "a duct route",
+      "command": "CreateMEPRoutingElements",
+      "stopOnFail": true,
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {
+                "x": 934,
+                "y": 936,
+                "z": 1
+              },
+              {
+                "x": 936,
+                "y": 936,
+                "z": 1
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "duct": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the duct's elbow radius factor and section",
+      "command": "SetMEPRoutingParameters",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${duct}"
+            },
+            "routingNodeParameters": {
+              "elbow": {
+                "factorRadius": 2.75
+              }
+            },
+            "routingSegmentParameters": {
+              "crossSectionWidth": 0.45,
+              "crossSectionHeight": 0.25
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite from the duct route",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${duct}"
+            },
+            "favorite": "TapirCheck Duct route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "the duct's Favorite made the Ventilation tool's settings",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": {
+        "favoriteName": "TapirCheck Duct route favorite"
+      },
+      "expect": [
+        {
+          "path": "elementType",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the tool now has the duct's node and segment settings",
+      "command": "GetMEPToolDefaults",
+      "creates": false,
+      "params": {
+        "domains": [
+          "Ventilation"
+        ]
+      },
+      "expect": [
+        {
+          "path": "toolDefaults[0].routingElement.routingNode.elbow.factorRadius",
+          "approx": 2.75,
+          "name": "elbow radius factor taken over (#3746)"
+        },
+        {
+          "path": "toolDefaults[0].routingElement.routingSegment.crossSectionWidth",
+          "approx": 0.45,
+          "name": "section width taken over (#3746)"
+        },
+        {
+          "path": "toolDefaults[0].routingElement.routingSegment.crossSectionHeight",
+          "approx": 0.25,
+          "name": "section height taken over (#3746)"
+        }
+      ]
+    },
+    {
+      "id": "a pipe route",
+      "command": "CreateMEPRoutingElements",
+      "stopOnFail": true,
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Piping",
+            "nodeCoordinates": [
+              {
+                "x": 940,
+                "y": 940,
+                "z": 1
+              },
+              {
+                "x": 942,
+                "y": 940,
+                "z": 1
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "route": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite from the route",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created (2.1.0: 'Failed to get details of the element')"
+        }
+      ]
+    },
+    {
+      "id": "the Favorite is listed",
+      "command": "GetAllFavorites",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "favorites[*].name",
+          "contains": "TapirCheck Pipe route favorite"
+        }
+      ]
+    },
+    {
+      "id": "updated from the route",
+      "command": "UpdateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "updated (main: 'Failed to get details of the element')"
+        }
+      ]
+    },
+    {
+      "id": "a second Favorite of the same name is refused",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "a Piping terminal",
+      "command": "CreateMEPElements",
+      "stopOnFail": true,
+      "params": {
+        "elementsData": [
+          {
+            "type": "Terminal",
+            "domain": "Piping",
+            "position": {
+              "x": 944,
+              "y": 940,
+              "z": 1
+            }
+          }
+        ]
+      },
+      "save": {
+        "terminal": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite from the terminal",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${terminal}"
+            },
+            "favorite": "TapirCheck Piping terminal favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created (main: 'Failed to create the favorite')"
+        }
+      ]
+    },
+    {
+      "id": "updated from the terminal",
+      "command": "UpdateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${terminal}"
+            },
+            "favorite": "TapirCheck Piping terminal favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "updated (main: 'Failed to update the favorite')"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "the Ventilation tool's settings put back",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": {
+        "favoriteName": "TapirCheck Ventilation tool before"
+      }
+    },
+    {
+      "id": "delete the Favorites",
+      "command": "DeleteFavorites",
+      "creates": false,
+      "params": {
+        "favorites": [
+          "TapirCheck Pipe route favorite",
+          "TapirCheck Duct route favorite",
+          "TapirCheck Ventilation tool before",
+          "TapirCheck Piping terminal favorite"
+        ]
+      }
+    }
+  ]
+}

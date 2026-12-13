@@ -1,6 +1,8 @@
 /* Español: the Help test page (test/index.html). See ../README.md.
    Command names, file names, code, button and menu names of the runner window, and texts the runner or Windows shows stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'A change that passes goes out in the next Monday\'s release. The <a href="../roadmap/">Roadmap</a> shows what is coming, and <a href="../community/#bots">How fixes happen</a> follows a change from a report to a release.':
+        'Un cambio que pasa sale en la versión del lunes siguiente. La <a href="../roadmap/">Hoja de ruta</a> muestra lo que viene, y <a href="../community/#bots">Cómo se corrigen los errores</a> sigue un cambio desde el aviso hasta la versión.',
     'Help test Tapir in your own Archicad | Tapir': 'Ayude a probar Tapir en su propio Archicad | Tapir',
     'Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.':
         'Configure el test runner de Tapir en Windows: prueba las nuevas funciones y correcciones de Tapir en su propio Archicad mientras está cerrado, vuelve a poner su Tapir y publica el resultado en GitHub.',
@@ -73,8 +75,8 @@
     'The list and the buttons': 'La lista y los botones',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>La lista</strong> muestra los cambios (<em>pull requests</em>) que esperan una prueba, qué versiones de Archicad están listas y los últimos resultados. Las filas grises son las que no puede probar; no pasa nada.',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.':
-        '<strong>Prueba automática:</strong> cada 15 minutos prueba lo que los desarrolladores han marcado para probar. Marque <em>Pause automatic testing</em> para detenerla.',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
+        '<strong>Prueba automática:</strong> cada 15 minutos prueba lo que los desarrolladores han marcado para probar. Marque <em>Pause automatic testing</em> para detenerla. Dos veces al día todo lo marcado para probar se combina en una <em>Combined test build</em>, que prueba de una vez: cada cambio recibe de ella su propio resultado. Una vez al día también prueba el Tapir actual con todas las comprobaciones, para que un fallo que ya existía no se atribuya a un cambio.',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> prueba las filas en las que hizo clic (mantenga pulsado Ctrl para elegir varias); <strong>Test everything due</strong> prueba ahora lo que está marcado.',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
@@ -83,6 +85,8 @@
         '<strong>Put my add-on back</strong> vuelve a poner su propio Tapir tras una prueba que se interrumpió.',
     '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
         '<strong>Try selected by hand</strong> es para cambios que una prueba automática no puede comprobar, como un nuevo cuadro de diálogo o menú: su columna Checks dice <em>try</em>. Archicad se abre donde usted lo ve, con el cambio cargado, y el runner muestra qué probar. Pruébelo, cierre Archicad (su propio Tapir vuelve al instante) y haga clic en <em>It works</em> o <em>Something is wrong</em> y cuente lo que vio.',
+    '<strong>Try it again</strong> when a row\'s Last column starts with <em>try again</em>: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.':
+        '<strong>Pruébelo de nuevo</strong> cuando la columna Last de una fila empiece por <em>try again</em>: el cambio se actualizó después de que usted lo probara, y una prueba solo cuenta para lo que usted probó. GitHub también le menciona en la pull request.',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub:</strong> desmárquelo para probar el runner sin publicar nada.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -134,8 +138,8 @@
     // Update or remove it
     'Update or remove it': 'Actualizar o desinstalar',
     'Updating': 'Actualizar',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        'Cuando el runner de GitHub es más reciente que el suyo, el runner lo indica en su registro al iniciarse. Descárguelo de nuevo (paso 2) y extráigalo sobre la carpeta antigua. Sus respuestas y su token se conservan.',
+    'The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.':
+        'El runner se mantiene actualizado solo: cuando el runner de GitHub es más reciente que el suyo, se actualiza entre dos pruebas y se vuelve a iniciar. Sus respuestas y su token se conservan. Un runner más antiguo aún no puede hacerlo: descárguelo de nuevo una vez (paso 2) y extráigalo sobre la carpeta antigua.',
     'Removing it': 'Desinstalar',
     'Close Archicad and the runner\'s window.': 'Cierre Archicad y la ventana del runner.',
     'Open the runner\'s folder, click the address bar, type <code>cmd</code> and press Enter.':

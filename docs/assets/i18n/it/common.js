@@ -3,8 +3,10 @@
     'Skip to content': 'Vai al contenuto',
     'Site': 'Sito',
     'Get started': 'Inizia',
+    'Troubleshooting': 'Risoluzione dei problemi',
     'Docs': 'Docs',
     'Scripts': 'Script',
+    'In Archicad': 'In Archicad',
     'Share': 'Condividi',
     'Community': 'Community',
     'About': 'Chi siamo',
@@ -76,5 +78,8 @@
     'Page': 'Pagina',
     'Section': 'Sezione',
     'Command': 'Comando',
-    'Built-in script': 'Script incluso'
+    'Built-in script': 'Script incluso',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir: automazione per Archicad',
+    'Tapir Archicad MCP server': 'Server MCP Tapir Archicad'
 });

@@ -807,6 +807,8 @@ const char* WallOpeningFlagReadOnlyReason = "Archicad sets it from the windows a
 
 const char* NoteLeaderLineReadOnlyReason = "Archicad gives a leader line only to the notes of angle dimensions, floor plan dimensions and hatches (API_NoteType), and refuses the leader line fields of the notes of a level dimension";
 
+const char* CurtainWallCornerFrameDepthReadOnlyReason = "Archicad does not keep a written value and sets the stored one to 0, which cannot be written back (seen in Archicad 29, #3054)";
+
 bool EndsWith (const std::string& text, const char* suffix)
 {
     const size_t n = std::strlen (suffix);
@@ -863,6 +865,8 @@ const char* GetReadOnlyReason (API_ElemTypeID typeId, const FieldInfo& field, bo
             return path == "u.symbol.libInd" ? LibraryPartReadOnlyReason : nullptr;
         case API_LevelDimensionID:
             return IsNoteLeaderLineField (path, "note1.") || IsNoteLeaderLineField (path, "note2.") ? NoteLeaderLineReadOnlyReason : nullptr;
+        case API_CurtainWallID:
+            return path == "cornerFrameData.d" ? CurtainWallCornerFrameDepthReadOnlyReason : nullptr;
         default:
             return nullptr;
     }

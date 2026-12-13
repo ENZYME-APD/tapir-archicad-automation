@@ -1,0 +1,72 @@
+{
+  "title": "DeleteElements deletes a camera and its Camera Set given in the same call (#3432)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "create a Camera Set",
+      "command": "CreateCameraSets",
+      "params": {
+        "cameraSets": [
+          { "name": "Tapir check delete camera with set" }
+        ]
+      },
+      "save": {
+        "set": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "set created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "create a camera in the set",
+      "command": "CreateCameras",
+      "params": {
+        "cameras": [
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 801.25, "y": 802.5, "z": 1.75 },
+            "targetPosition": { "x": 811.25, "y": 802.5, "z": 1.5 }
+          }
+        ]
+      },
+      "save": {
+        "cam": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "camera created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "delete the camera and its set in one call",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${cam}" } },
+          { "elementId": { "guid": "${set}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "camera deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "Camera Set deleted" }
+      ]
+    },
+    {
+      "id": "both are gone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${cam}" } },
+          { "elementId": { "guid": "${set}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].error.code", "exists": true, "name": "the camera no longer exists" },
+        { "path": "detailsOfElements[1].error.code", "exists": true, "name": "the Camera Set no longer exists" }
+      ]
+    }
+  ]
+}

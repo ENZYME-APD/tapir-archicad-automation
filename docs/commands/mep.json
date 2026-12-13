@@ -378,7 +378,9 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RebuildMEPRoutingElementsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/MEP/RebuildMEPRoutingElements.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/RebuildMEPRoutingElements.py",
@@ -3911,10 +3913,12 @@
      "$ref": "#/ElectricalLoads"
     },
     "voltageDrop": {
-     "type": "number"
+     "type": "number",
+     "description": "The voltage drop as Archicad's API reports it (ElectricalCircuit::GetVoltageDrop), passed on unchanged. Not a voltage drop in volts or percent: in Archicad 30 build 3001 it equals the wiring type's cross-sectional area (mm2) times estimatedCableLength (m), and the load has no effect on it (#3451). To estimate the drop, use the circuit's demandLoad, voltage and estimatedCableLength with the crossSectionalArea of its wiring type from GetElectricalProjectSettings."
     },
     "estimatedCableLength": {
-     "type": "number"
+     "type": "number",
+     "description": "The estimated cable length of the circuit, in meters."
     }
    },
    "additionalProperties": false,

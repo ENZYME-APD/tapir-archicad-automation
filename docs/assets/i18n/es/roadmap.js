@@ -45,6 +45,29 @@
         'Cada versión, con sus notas y descargas. La <span class="nowrap">referencia de comandos</span> muestra la versión en la que llegó cada comando.',
     'See the releases': 'Ver las versiones',
 
+    // Coming next (next-release.js)
+    'Coming next': 'Próximamente',
+    'Coming <em>on Monday.</em>': 'Llega <em>el lunes.</em>',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Incorporado desde la versión {version} y disponible en la versión del {date}. Cada línea es la de las notas de la versión, en inglés.',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Todavía no hay nada incorporado desde la versión {version} para la versión del {date}. Un cambio aparece aquí en menos de una hora tras incorporarse, con la línea de las notas de la versión.',
+    'Version {next}: merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Versión {next}: incorporado desde la versión {version} y disponible en la versión del {date}. Cada línea es la de las notas de la versión, en inglés.',
+    'Nothing merged since version {version} is listed for version {next}, the release on {date}, yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Todavía no hay nada incorporado desde la versión {version} para la versión {next}, la del {date}. Un cambio aparece aquí en menos de una hora tras incorporarse, con la línea de las notas de la versión.',
+    'For scripts and AI assistants': 'Para scripts y asistentes de IA',
+    'Fixed': 'Corregido',
+    'What changes': 'Qué cambia',
+    '1 new script': '1 script nuevo',
+    '{count} new scripts': '{count} scripts nuevos',
+    '1 new component': '1 componente nuevo',
+    '{count} new components': '{count} componentes nuevos',
+    '1 new command': '1 comando nuevo',
+    '{count} new commands': '{count} comandos nuevos',
+    '1 fix': '1 corrección',
+    '{count} fixes': '{count} correcciones',
+    '1 change': '1 cambio',
+    '{count} changes': '{count} cambios',
+    'The new commands': 'Los comandos nuevos',
+    'Show 1 more': 'Mostrar 1 más',
+    'Show {count} more': 'Mostrar {count} más',
     // Recently shipped
     'Recently shipped': 'Publicado recientemente',
     'Already <em>here.</em>': 'Ya <em>está aquí.</em>',
@@ -115,5 +138,8 @@
     'The update in Archicad':
         'La actualización en Archicad',
     '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
-        '<strong>El lunes, en Archicad.</strong> Tapir te ofrece la nueva versión, y se actualiza y reinicia Archicad cuando aceptas.'
+        '<strong>El lunes, en Archicad.</strong> Tapir te ofrece la nueva versión, y se actualiza y reinicia Archicad cuando aceptas.',
+    // links between the pages (website link map)
+    'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
+        'Los instaladores de la última versión, y cuántas veces se descarga cada versión, están en la página <a href="../downloads/">Descargas</a>.'
 });

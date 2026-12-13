@@ -1,0 +1,269 @@
+{
+  "title": "Walls of the floor plan stay editable and can be deleted after a worksheet, a layout with a Drawing and GetDetailsOfElements with readFromOtherDatabases (#3802: on Archicad 29 the wall of get_details_of_elements_other_databases.json could not be deleted, 'the element itself is locked')",
+  "minTapir": "2.0.2",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "wall B, made first and never read",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 720, "y": 720 }, "endCoordinate": { "x": 723, "y": 720 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wallB": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "case 1: wall B is editable on an empty floor plan",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallB}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "wall B editable" }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": { "subsetsData": [ { "name": "Tapir check walls stay editable" } ] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" }
+    },
+    {
+      "id": "source worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {
+        "worksheetsData": [
+          { "name": "Tapir check walls stay editable source", "referenceId": "TCWSE1" }
+        ]
+      },
+      "save": {
+        "wsDb": "databases[0].databaseId.guid",
+        "ws": "databases[0].navigatorItemId.guid"
+      }
+    },
+    {
+      "id": "polyline in the worksheet",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": { "guid": "${wsDb}" },
+        "polylinesData": [ { "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
+      },
+      "save": { "polyline": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "case 2: wall B is editable after the worksheet and its polyline",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallB}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "wall B editable" }
+      ]
+    },
+    {
+      "id": "layout in the subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check walls stay editable layout",
+            "masterLayoutName": "Tapir check walls stay editable master",
+            "parentNavigatorItemId": { "guid": "${subset}" },
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": { "layoutDb": "databases[0].databaseId.guid" }
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
+      "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid" }
+    },
+    {
+      "id": "Drawing of the worksheet on the layout",
+      "command": "CreateDrawings",
+      "params": {
+        "drawingsData": [
+          {
+            "navigatorItemId": { "guid": "${ws}" },
+            "layoutDatabaseId": { "guid": "${layoutDb}" },
+            "position": { "x": 0.1, "y": 0.08 },
+            "nameType": "ViewOrSourceFileName",
+            "scale": 1,
+            "angle": 0
+          }
+        ]
+      },
+      "save": { "drawing": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 3: wall B is editable after the layout and its Drawing",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallB}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "wall B editable" }
+      ]
+    },
+    {
+      "id": "wall A on the floor plan",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 703, "y": 700 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wallA": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "case 4: walls A and B are editable before any read",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallA}" } }, { "elementId": { "guid": "${wallB}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "both walls editable" }
+      ]
+    },
+    {
+      "id": "read [Drawing, wall A, polyline] without readFromOtherDatabases",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${drawing}" } },
+          { "elementId": { "guid": "${wallA}" } },
+          { "elementId": { "guid": "${polyline}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements", "len": 3, "name": "an answer for each element" },
+        { "path": "detailsOfElements[1].type", "eq": "Wall" }
+      ]
+    },
+    {
+      "id": "case 5: walls A and B are editable after a read without readFromOtherDatabases",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallA}" } }, { "elementId": { "guid": "${wallB}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "both walls editable" }
+      ]
+    },
+    {
+      "id": "read [Drawing, wall A, polyline] with readFromOtherDatabases",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${drawing}" } },
+          { "elementId": { "guid": "${wallA}" } },
+          { "elementId": { "guid": "${polyline}" } }
+        ],
+        "readFromOtherDatabases": true
+      },
+      "expect": [
+        { "path": "detailsOfElements", "len": 3, "name": "an answer for each element" },
+        { "path": "detailsOfElements[1].type", "eq": "Wall" }
+      ]
+    },
+    {
+      "id": "case 6: walls A and B are editable after a read with readFromOtherDatabases",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallA}" } }, { "elementId": { "guid": "${wallB}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "both walls editable" }
+      ]
+    },
+    {
+      "id": "delete the polyline of the worksheet",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${polyline}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "delete the Drawing of the layout",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 7: walls A and B are editable after deleting the polyline and the Drawing",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallA}" } }, { "elementId": { "guid": "${wallB}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "both walls editable" }
+      ]
+    },
+    {
+      "id": "case 8 (the reported one): wall A is deleted",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallA}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall A deleted" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no 'element itself is locked'" }
+      ]
+    },
+    {
+      "id": "case 9: wall B is deleted",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wallB}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall B deleted" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "UnlockElements", "params": { "elements": [ { "elementId": { "guid": "${wallA}" } }, { "elementId": { "guid": "${wallB}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${wallA}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${wallB}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${ws}" } } ] } }
+  ]
+}

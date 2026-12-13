@@ -1,7 +1,7 @@
 {
   "title": "ModifyHatches changes the pens, background color, line type, fill category, area text, zone area percentage, fill orientation, fill or building material and polygon of a hatch, keeps what is not given and refuses bad input",
   "minTapir": "2.0.1",
-  "requiresEmpty": [ "Hatch" ],
+  "requiresEmpty": [],
   "steps": [
     {
       "id": "a vector fill, so the fill orientation is kept",
@@ -52,6 +52,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "coordinates": [ { "x": 1040.0, "y": 900.0 }, { "x": 1044.0, "y": 900.0 }, { "x": 1044.0, "y": 904.0 }, { "x": 1040.0, "y": 904.0 } ],
             "fillId": { "guid": "${fill}" },
             "contourPenIndex": 1,

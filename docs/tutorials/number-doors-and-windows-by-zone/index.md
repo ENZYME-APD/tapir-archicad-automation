@@ -12,7 +12,7 @@ Door and Window Numbering by Zone, a script that comes with Tapir, gives every d
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Door and Window Numbering by Zone is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Available* tab): select *Door and Window Numbering by Zone* and click *Install*. With a Tapir whose Script Manager has no *Available* tab, download it from the Scripts page, [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then open the floor plan, pick it in the palette's list and click *Run Script*. It reads the doors and windows of the current story and shows the new IDs next to the current ones; nothing is changed yet.
+Door and Window Numbering by Zone is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Get scripts* tab): select *Door and Window Numbering by Zone* and click *Install*. With a Tapir whose Script Manager has no *Get scripts* tab, download it from the Scripts page, [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then open the floor plan, pick it in the palette's list and click *Run Script*. It reads the doors and windows of the current story and shows the new IDs next to the current ones; nothing is changed yet.
 
 ## Choose the elements
 

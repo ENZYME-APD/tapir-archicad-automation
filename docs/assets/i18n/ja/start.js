@@ -26,6 +26,8 @@
         '<strong>手動でインストールしたい場合：</strong><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">最新リリース</a>からお使いの Archicad バージョン用の <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> または <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> をダウンロードし、Archicad で <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em> を開いてファイルを選び、<em>OK</em> をクリックします。',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir は自動で最新の状態を保ちます。新しいバージョンが出ると知らせ、インストールまで行います。',
+    'No <em>Tapir</em> menu after a restart, or the installer blocked? <a href="../help/">Troubleshooting</a> walks through the checks.':
+        '再起動しても <em>Tapir</em> メニューが出ない、またはインストーラーがブロックされた場合は、<a href="../help/">トラブルシューティング</a>で順に確認できます。',
     'Uninstall or remove Tapir': 'Tapir のアンインストール・削除',
     'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
         'Archicad を閉じ、インストーラーをもう一度実行して Archicad のバージョンを選び、<em>アンインストール</em>をクリックします。このコンピューターのすべてのユーザー用にインストールした場合は、先にそのオプションを選んでください（管理者権限が必要です）。',
@@ -47,8 +49,8 @@
         'ほかのサーバーがすでに書かれている場合は残したまま、<span class="mono">mcpServers</span> の中に <span class="mono">ArchicadTapir</span> の項目だけを追加し、その前の項目の後ろにカンマを付けます。',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Archicad でプロジェクトを開いた状態で、「開いている Archicad プロジェクトはどれですか?」と聞いてください。AI アシスタントはモデルを変更することもできるので、変更はまずプロジェクトのコピーで試してください。',
-    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
-        '<a href="../ai/#mcp-servers">Claude、Antigravity、Codex、ローカルモデルの詳しい設定と、うまくいかないときの対処法</a>',
+    '<a href="../mcp/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../mcp/#mcp-servers">Claude、Antigravity、Codex、ローカルモデルの詳しい設定と、うまくいかないときの対処法</a>',
 
     // 4. More scripts
     'Add more scripts': 'スクリプトを追加',
@@ -113,18 +115,18 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> を使うと、最大 6 つのスクリプトを <em>Run Script Shortcut 1</em> 〜 <em>6</em> として Tapir メニューに置けます。',
     'Show the text to paste':
         '貼り付けるテキストを表示',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        '<a href="../scripts/">スクリプト</a>ページには、コミュニティが共有したスクリプトが集まっています。どれも掲載前にレビューされています。Archicad からインストールできます。<em>Tapir &gt; Script Manager...</em> を選び、<em>Available</em> タブを開いてスクリプトを選び、<em>Install</em> をクリックします。するとパレットの一覧の <em>Marketplace</em> の下に表示されます。',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">スクリプト</a>ページには、コミュニティが共有したスクリプトが集まっています。どれも掲載前にレビューされています。Archicad からインストールできます。<em>Tapir &gt; Script Manager...</em> を選び、<em>Get scripts</em> タブを開いてスクリプトを選び、<em>Install</em> をクリックします。するとパレットの一覧の <em>Marketplace</em> の下に表示されます。',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         'お使いの Tapir にまだ <em>Script Manager...</em> がない場合、これは Tapir 2.0.1 で追加されたものです。<em>Tapir</em> メニューの <em>Check for Updates...</em> を選んでください。',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>インストールする。</strong><em>Tapir &gt; Script Manager...</em> の <em>Available</em> タブに、スクリプトページのスクリプトが並びます。1 つ選んで <em>Install</em> をクリックします。',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>インストールする。</strong><em>Tapir &gt; Script Manager...</em> の <em>Get scripts</em> タブに、スクリプトページのスクリプトが並びます。1 つ選んで <em>Install</em> をクリックします。',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>パレットから実行する。</strong>スクリプトはパレットの一覧の <em>Marketplace</em> の下にあります。',
     'A script from somewhere else, or a folder of your own':
         'ほかから入手したスクリプト、または自分のフォルダー',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'ダウンロードしたスクリプトや自分で書いたスクリプトは、ユーザーフォルダーの <code>Documents/Tapir/custom-scripts</code> フォルダーに入れます（Script Manager の <em>Scripts folder</em> で開けます）。その後、パレットの一覧の一番下にある <em>Reload scripts...</em> を選びます。',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'ダウンロードしたスクリプトや自分で書いたスクリプトは、ユーザーフォルダーの <code>Documents/Tapir/custom-scripts</code> フォルダーに入れます（Script Manager の <em>Add scripts... &gt; Open my scripts folder</em> で開けます）。その後、パレットの一覧の一番下にある <em>Reload scripts...</em> を選びます。',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         '事務所で共有しているフォルダーなど、別の場所にあるフォルダーは、Tapir の設定ファイル、ユーザーフォルダーの <code>Documents/Tapir/config.json</code> で指定します（初回起動時に Tapir が作成します）。ファイルのほかの部分はそのままにして、<code>localFolders</code> の一覧にフォルダーを追加します:',
 

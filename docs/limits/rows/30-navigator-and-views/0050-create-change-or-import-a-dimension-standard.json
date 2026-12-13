@@ -1,0 +1,28 @@
+{
+  "want": {
+    "en": "Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)",
+    "de": "Einen Bemaßungsstandard anlegen, ändern oder importieren (Options &gt; Project Preferences &gt; Dimensions)",
+    "es": "Crear, cambiar o importar un estándar de acotación (Options &gt; Project Preferences &gt; Dimensions)",
+    "fr": "Créer, modifier ou importer un standard de cotation (Options &gt; Project Preferences &gt; Dimensions)",
+    "hi": "Dimension standard बनाना, बदलना या import करना (Options &gt; Project Preferences &gt; Dimensions)",
+    "it": "Creare, modificare o importare uno standard di quotatura (Options &gt; Project Preferences &gt; Dimensions)",
+    "ja": "寸法標準を作成、変更、またはインポートする (Options &gt; Project Preferences &gt; Dimensions)",
+    "zh": "新建、修改或导入尺寸标准 (Options &gt; Project Preferences &gt; Dimensions)"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Read the dimension standards with <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>.",
+    "de": "Lesen Sie die Bemaßungsstandards mit <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> (ab Archicad 27) und legen Sie sie in Archicad von Hand an. Eine Ansicht übernimmt einen vorhandenen Standard über seinen Namen mit <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>.",
+    "es": "Lea los estándares de acotación con <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> (desde Archicad 27) y créelos a mano en Archicad. Una vista toma uno existente por su nombre con <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>.",
+    "fr": "Lisez les standards de cotation avec <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> (à partir d’Archicad 27) et créez-les à la main dans Archicad. Une vue prend un standard existant par son nom avec <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>.",
+    "hi": "Dimension standards को <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> से पढ़ें (Archicad 27 से) और उन्हें Archicad में हाथ से बनाएँ। कोई view किसी मौजूदा standard को उसके नाम से <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> के ज़रिए लेता है।",
+    "it": "Leggete gli standard di quotatura con <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> (da Archicad 27) e createli a mano in Archicad. Una vista prende uno standard esistente per nome con <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>.",
+    "ja": "寸法標準は <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> で読み取り (Archicad 27 以降)、Archicad で手作業で作成します。ビューには <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> で既存の寸法標準を名前で指定できます。",
+    "zh": "用 <a href=\"../archicad-addon/#GetDimensionStandards\">GetDimensionStandards</a> 读取尺寸标准 (Archicad 27 起)，并在 Archicad 中手动创建。视图可用 <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> 按名称使用已有的尺寸标准。"
+  },
+  "evidence": "<code>ACAPinc.h</code> has only <code>ACAPI_Navigator_DimStand_Get</code>, <code>_GetNum</code> and <code>_Search</code> (AC27&ndash;AC30); no function creates, changes or deletes one. From AC27 they are not attributes, so <code>ACAPI_Attribute_GetAttributesFromProject</code> does not read them from another project file either (the same holds for Model View Options). In AC25&ndash;AC26 <code>API_DimStandID</code> is an attribute type, but <code>API_Attribute</code> has no member for its data. <code>ACAPI_ProjectSetting_SetPreferences</code> with <code>APIPrefs_DimensionsID</code> answers <code>NoError</code> in AC29 but keeps the formats of the Dimensions page (only <code>API_DimensionPrefs::index</code>, the standard, changes), so <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a> fails and names the kept fields.",
+  "issues": [
+    3318,
+    3428
+  ]
+}

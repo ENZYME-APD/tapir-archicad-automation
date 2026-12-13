@@ -34,6 +34,8 @@ A clear, wanted request is built like a fix: the bot writes it and opens a pull 
 
 Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.
 
+The installers of the newest release, and how often each release is downloaded, are on the [Downloads](https://archicad-api.com/downloads/) page.
+
   1. **On Monday, in Archicad.** Tapir offers the new version itself, and updates and restarts Archicad when you agree.
 
 ## What is being asked for now

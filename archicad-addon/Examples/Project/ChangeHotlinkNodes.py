@@ -1,6 +1,7 @@
 """Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back.
 
-Needs at least one hotlink whose source is a file on disk.
+Needs at least one hotlink whose source is a file on disk. Archicad may give a relinked node a new id,
+so each step goes on with the hotlinkNodeId the previous one returned.
 """
 import os
 import shutil
@@ -15,13 +16,16 @@ node = hotlinks[0]
 copyPath = os.path.join (tempfile.mkdtemp (), os.path.basename (node['location']))
 shutil.copyfile (node['location'], copyPath)
 
-aclib.PrintJson (aclib.RunTapirCommand ('ChangeHotlinkNodes', {
-    'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId'], 'sourceLocation': copyPath}]
-}))
-aclib.RunTapirCommand ('UpdateHotlinks', {'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId']}]})
-aclib.RunTapirCommand ('GetHotlinks')
+def Relink (nodeId, path):
+    changed = aclib.RunTapirCommand ('ChangeHotlinkNodes', {
+        'hotlinkNodes': [{'hotlinkNodeId': nodeId, 'sourceLocation': path}]
+    })
+    aclib.PrintJson (changed)
+    updated = aclib.RunTapirCommand ('UpdateHotlinks', {
+        'hotlinkNodes': [{'hotlinkNodeId': changed['executionResults'][0]['hotlinkNodeId']}]
+    })
+    return updated['executionResults'][0]['hotlinkNodeId']
 
-aclib.PrintJson (aclib.RunTapirCommand ('ChangeHotlinkNodes', {
-    'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId'], 'sourceLocation': node['location']}]
-}))
-aclib.RunTapirCommand ('UpdateHotlinks', {'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId']}]})
+nodeId = Relink (node['hotlinkNodeId'], copyPath)
+aclib.RunTapirCommand ('GetHotlinks')
+Relink (nodeId, node['location'])

@@ -24,6 +24,7 @@
           {
             "level": 0.0,
             "floorIndex": 0,
+            "structureType": "Basic",
             "thickness": 0.25,
             "polygonCoordinates": [
               { "x": 800.0, "y": 800.0 },

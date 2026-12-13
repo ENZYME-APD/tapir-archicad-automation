@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Rename a Camera Set, or make another Camera Set the active one",
+    "de": "Ein Camera Set umbenennen oder ein anderes Camera Set zum aktiven machen",
+    "es": "Renombrar un Camera Set o hacer activo otro Camera Set",
+    "fr": "Renommer un Camera Set ou rendre actif un autre Camera Set",
+    "hi": "किसी Camera Set का नाम बदलना, या किसी दूसरे Camera Set को सक्रिय बनाना",
+    "it": "Rinominare un Camera Set o rendere attivo un altro Camera Set",
+    "ja": "Camera Set の名前を変える、または別の Camera Set をアクティブにする",
+    "zh": "重命名 Camera Set，或让另一个 Camera Set 成为活动的"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Rename it and make it active in Archicad. <a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).",
+    "de": "Benennen Sie es in Archicad um und machen Sie es dort aktiv. <a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> benennt ein neues Camera Set und macht es zum aktiven (<code>isActive</code>).",
+    "es": "Renómbrelo y actívelo en Archicad. <a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> da nombre a un Camera Set nuevo y lo hace el activo (<code>isActive</code>).",
+    "fr": "Renommez-le et rendez-le actif dans Archicad. <a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> nomme un nouveau Camera Set et le rend actif (<code>isActive</code>).",
+    "hi": "Archicad में उसका नाम बदलें और उसे सक्रिय करें। <a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> नए Camera Set को नाम देता है और उसे सक्रिय बनाता है (<code>isActive</code>)।",
+    "it": "Rinominatelo e rendetelo attivo in Archicad. <a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> dà il nome a un nuovo Camera Set e lo rende quello attivo (<code>isActive</code>).",
+    "ja": "Archicad で名前を変えてアクティブにしてください。<a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> は新しい Camera Set に名前を付け、アクティブにします（<code>isActive</code>）。",
+    "zh": "请在 Archicad 中重命名并激活它。<a href=\"../archicad-addon/#CreateCameraSets\">CreateCameraSets</a> 为新的 Camera Set 命名并使其成为活动的（<code>isActive</code>）。"
+  },
+  "evidence": "<code>ACAPI_Element_ChangeParameters</code> and <code>ACAPI_Element_Change</code> answer <code>APIERR_BADID</code> for <code>API_CamSetType::name</code> and <code>active</code>; <code>ACAPI_View_Change3DProjectionSets</code> with the set and its camera as <code>actCamSet</code> and <code>camGuid</code> answers <code>NoError</code>, and <code>ACAPI_View_Get3DProjectionSets</code> reads no <code>actCamSet</code> back (AC26 GER, AC29 INT, AC30 GER and INT).",
+  "issues": [
+    3483
+  ]
+}

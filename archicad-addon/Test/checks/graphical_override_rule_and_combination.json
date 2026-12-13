@@ -11,7 +11,7 @@
         "name": "TapirCheck legacy rule",
         "ruleGroupName": "TapirCheck legacy",
         "criterionXML": "",
-        "surfaceRGB": { "red": 1.0, "green": 0.5, "blue": 0.25 },
+        "surfaceRGB": { "red": 1.0, "green": 0.6, "blue": 0.2 },
         "linePenIndex": 21,
         "overrideContours": true
       },
@@ -26,8 +26,8 @@
         { "path": "graphicOverrideRules[0].ruleGroupName", "eq": "TapirCheck legacy" },
         { "path": "graphicOverrideRules[0].style.lineMarkerTextPen", "eq": 21 },
         { "path": "graphicOverrideRules[0].style.surfaceColor.red", "approx": 1, "tol": 1e-3 },
-        { "path": "graphicOverrideRules[0].style.surfaceColor.green", "approx": 0.5, "tol": 1e-3 },
-        { "path": "graphicOverrideRules[0].style.surfaceColor.blue", "approx": 0.25, "tol": 1e-3 },
+        { "path": "graphicOverrideRules[0].style.surfaceColor.green", "approx": 0.6, "tol": 1e-3 },
+        { "path": "graphicOverrideRules[0].style.surfaceColor.blue", "approx": 0.2, "tol": 1e-3 },
         { "path": "graphicOverrideRules[0].style.surfaceAppliesTo.cutSurface", "eq": true },
         { "path": "graphicOverrideRules[0].style.surfaceAppliesTo.uncutSurface", "eq": true },
         { "path": "graphicOverrideRules[0].style.overrideContours", "eq": true }

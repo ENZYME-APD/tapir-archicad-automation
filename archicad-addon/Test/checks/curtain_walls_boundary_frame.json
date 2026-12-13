@@ -1,0 +1,292 @@
+{
+  "title": "Curtain walls: the boundary frame settings (boundaryFrame) are written by ModifyCurtainWalls and read back by GetDetailsOfElements, with the read-only boundaryFrameInfo, apart from the corner frames (#3671)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "two building materials of the project",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "BuildingMaterial" },
+      "save": {
+        "bmatA": "attributes[0].attributeId.guid",
+        "bmatB": "attributes[1].attributeId.guid"
+      },
+      "expect": [
+        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two building materials" }
+      ]
+    },
+    {
+      "id": "create a two-segment curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 990.0, "y": 990.0 },
+              { "x": 996.0, "y": 990.0 },
+              { "x": 996.0, "y": 995.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the boundary frame as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "cornerPriority": "detailsOfElements[0].details.cornerFrame.connectionPriority" },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.cutLinePen", "exists": true, "name": "details report the boundary frame cut line pen" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.useOwnSurface", "exists": true, "name": "details report whether the boundary frame uses its own surface" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.panelConnectionHole.d", "exists": true, "name": "details report the boundary frame panel connection hole" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.frameContour.a1", "exists": true, "name": "details report the boundary frame contour" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.angle", "exists": true, "name": "details report the boundary frame angle" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.objectType", "exists": true, "name": "details report the boundary frame object type" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.connectionPriority", "exists": true, "name": "details report the boundary frame connection priority" },
+        { "path": "detailsOfElements[0].details.boundaryFrameInfo.classIndex", "exists": true, "name": "details report the boundary frame class" },
+        { "path": "detailsOfElements[0].details.boundaryFrameInfo.className", "exists": true, "name": "details report the boundary frame class name" },
+        { "path": "detailsOfElements[0].details.boundaryFrameInfo.libraryPartGuid", "exists": true, "name": "details report the boundary frame library part" },
+        { "path": "detailsOfElements[0].details.boundaryFrameInfo.contourId", "exists": true, "name": "details report the boundary frame contour id" },
+        { "path": "detailsOfElements[0].details.cornerFrame.connectionPriority", "exists": true, "name": "details still report the corner frame" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: an empty boundaryFrame is refused",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": {} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a boundaryFrame without keys fails the item" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame connectionPriority 13",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "connectionPriority": 13 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "connectionPriority 13 applied" }
+      ]
+    },
+    {
+      "id": "boundary connectionPriority read back as 13, corner frame unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.connectionPriority", "eq": 13, "name": "boundary connectionPriority is 13" },
+        { "path": "detailsOfElements[0].details.cornerFrame.connectionPriority", "eq": "${cornerPriority}", "name": "corner connectionPriority not changed by boundaryFrame" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame cutLinePen 5, useOwnSurface true",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "cutLinePen": 5, "useOwnSurface": true } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "cutLinePen 5 and useOwnSurface true applied" }
+      ]
+    },
+    {
+      "id": "cutLinePen and useOwnSurface read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.cutLinePen", "eq": 5, "name": "cutLinePen is 5" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.useOwnSurface", "eq": true, "name": "useOwnSurface is true" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.connectionPriority", "eq": 13, "name": "connectionPriority not given, so unchanged" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame cutLinePen 9, useOwnSurface false",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "cutLinePen": 9, "useOwnSurface": false } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "cutLinePen 9 and useOwnSurface false applied" }
+      ]
+    },
+    {
+      "id": "cutLinePen 9 and useOwnSurface false read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.cutLinePen", "eq": 9, "name": "cutLinePen is 9" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.useOwnSurface", "eq": false, "name": "useOwnSurface is false" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame building material A",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "buildingMaterialId": { "guid": "${bmatA}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "building material A applied" }
+      ]
+    },
+    {
+      "id": "building material A read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.buildingMaterialId.guid", "eq": "${bmatA}", "name": "building material is A" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame building material B",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "buildingMaterialId": { "guid": "${bmatB}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "building material B applied" }
+      ]
+    },
+    {
+      "id": "building material B read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.buildingMaterialId.guid", "eq": "${bmatB}", "name": "building material is B" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame panel connection hole and contour",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "boundaryFrame": {
+              "panelConnectionHole": { "d": 0.019, "w": 0.027 },
+              "frameContour": { "a1": 0.04, "a2": 0.04, "b1": 0.12, "b2": 0.07 }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "panel connection hole and contour applied" }
+      ]
+    },
+    {
+      "id": "panel connection hole and contour read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.panelConnectionHole.d", "approx": 0.019, "name": "hole depth is 0.019" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.panelConnectionHole.w", "approx": 0.027, "name": "hole width is 0.027" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.frameContour.a1", "approx": 0.04, "name": "contour a1 is 0.04" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.frameContour.a2", "approx": 0.04, "name": "contour a2 is 0.04" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.frameContour.b1", "approx": 0.12, "name": "contour b1 is 0.12" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.frameContour.b2", "approx": 0.07, "name": "contour b2 is 0.07" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame angle 0.25",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "angle": 0.25 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "angle 0.25 applied" }
+      ]
+    },
+    {
+      "id": "angle read back as 0.25",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.angle", "approx": 0.25, "name": "angle is 0.25" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame and boundaryFrame together, with different priorities",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "connectionPriority": 7 }, "boundaryFrame": { "connectionPriority": 15 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "both frame priorities applied" }
+      ]
+    },
+    {
+      "id": "each frame keeps its own priority",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.connectionPriority", "eq": 7, "name": "corner connectionPriority is 7" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.connectionPriority", "eq": 15, "name": "boundary connectionPriority is 15" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFrame objectType Invisible",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "objectType": "Invisible" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "objectType Invisible applied" }
+      ]
+    },
+    {
+      "id": "objectType read back as Invisible",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.objectType", "eq": "Invisible", "name": "objectType is Invisible" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.cutLinePen", "eq": 9, "name": "cutLinePen unchanged" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height unchanged" }
+      ]
+    }
+  ]
+}

@@ -15,7 +15,9 @@ Each script is a marketplace/<slug>/ folder of the checked-out commit (see marke
   - screenshots: the PNG and JPG files in its screenshots/ folder, by name, at most 5;
   - per version, commit: the newest commit of the folder at which that version was the newest one
     in listing.json, so the page reads the README, screenshots and code at it; url: the entry file
-    on raw.githubusercontent.com at that commit; sha256: the SHA-256 of the entry file there, which
+    on jsDelivr's CDN at that commit (cdn.jsdelivr.net/gh/<repo>@<commit>/...), where the add-on's
+    Script Manager downloads it, so jsDelivr's public per-file statistics count the installs
+    (tools/generate_script_downloads.py adds them as each script's "downloads"); sha256: the SHA-256 of the entry file there, which
     the page checks before it shows the code. A version that was never the newest in a commit (it
     was added below a newer one) gets no commit, url or sha256; date: the day (UTC, YYYY-MM-DD) of the
     oldest commit at which that version was the newest, so when it came out, not when its README last
@@ -121,7 +123,7 @@ def catalogue_entry (root, path, repo):
             code = git (root, 'show', f'{commit}:{folder}/{entry_file}', binary=True)
             if code is not None:
                 entry['commit'] = commit
-                entry['url'] = f'https://raw.githubusercontent.com/{repo}/{commit}/{folder}/{entry_file}'
+                entry['url'] = f'https://cdn.jsdelivr.net/gh/{repo}@{commit}/{folder}/{entry_file}'
                 entry['sha256'] = hashlib.sha256 (code).hexdigest ()
                 entry['date'] = date
         versions.append (entry)
@@ -234,7 +236,7 @@ def self_test ():
         assert oldest['version'] == '1.0.0' and oldest['commit'] == first, oldest
         code = git (work, 'show', f'{second}:marketplace/area-check/area_check.py', binary=True)
         assert newest['sha256'] == hashlib.sha256 (code).hexdigest (), newest
-        assert newest['url'] == f'https://raw.githubusercontent.com/owner/repo/{third}/marketplace/area-check/area_check.py', newest
+        assert newest['url'] == f'https://cdn.jsdelivr.net/gh/owner/repo@{third}/marketplace/area-check/area_check.py', newest
         # The day 1.1.0 came out (the second commit), not the README-only third one.
         def day (commit):
             return datetime.datetime.fromtimestamp (int (git (work, 'log', '-1', '--format=%ct', commit).strip ()),
@@ -250,7 +252,7 @@ def self_test ():
 def main ():
     parser = argparse.ArgumentParser (description='Write catalogue.json from the marketplace/<slug>/ folders.')
     parser.add_argument ('--root', default=ROOT, help='the repository checkout (default: this one)')
-    parser.add_argument ('--repo', default=DEFAULT_REPO, help=f'owner/name for the raw.githubusercontent.com addresses (default: {DEFAULT_REPO})')
+    parser.add_argument ('--repo', default=DEFAULT_REPO, help=f'owner/name for the jsDelivr addresses (default: {DEFAULT_REPO})')
     parser.add_argument ('--out', default='catalogue.json', help='where to write it (default: catalogue.json)')
     parser.add_argument ('--self-test', action='store_true', help='build a sample repository and check the output')
     args = parser.parse_args ()

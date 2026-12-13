@@ -1,0 +1,169 @@
+{
+  "title": "CreateSkylights and ModifySkylights write a skylight's oSide and refSide (mirrored to its X axis), GetDetailsOfElements reads them back",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "single-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0,
+            "polygonCoordinates": [
+              { "x": 2100, "y": 1100 },
+              { "x": 2108, "y": 1100 },
+              { "x": 2108, "y": 1108 },
+              { "x": 2100, "y": 1108 }
+            ],
+            "pivotLine": {
+              "begCoordinate": { "x": 2100, "y": 1100 },
+              "endCoordinate": { "x": 2108, "y": 1100 }
+            },
+            "angle": 0.5
+          }
+        ]
+      },
+      "save": {
+        "roof": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "skylight created without the keys",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          {
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 2104, "y": 1103 },
+            "width": 0.9,
+            "height": 1.1
+          }
+        ]
+      },
+      "save": {
+        "plain": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "skylight created" }
+      ]
+    },
+    {
+      "id": "the default skylight's mirroring is read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${plain}" } }
+        ]
+      },
+      "save": {
+        "plainWidth": "detailsOfElements[0].details.width"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.oSide", "exists": true, "name": "oSide read" },
+        { "path": "detailsOfElements[0].details.refSide", "exists": true, "name": "refSide read" }
+      ]
+    },
+    {
+      "id": "ModifySkylights mirrors it to its X axis",
+      "command": "ModifySkylights",
+      "creates": false,
+      "params": {
+        "skylightsWithDetails": [
+          {
+            "elementId": { "guid": "${plain}" },
+            "oSide": true,
+            "refSide": true
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Archicad kept both (the item names a key it did not keep)" }
+      ]
+    },
+    {
+      "id": "read back the mirrored skylight",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${plain}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.oSide", "eq": true, "name": "oSide set" },
+        { "path": "detailsOfElements[0].details.refSide", "eq": true, "name": "refSide set" },
+        { "path": "detailsOfElements[0].details.width", "approx": "${plainWidth}", "tol": 1e-6, "name": "width as before the mirroring" }
+      ]
+    },
+    {
+      "id": "ModifySkylights clears the mirroring again",
+      "command": "ModifySkylights",
+      "creates": false,
+      "params": {
+        "skylightsWithDetails": [
+          {
+            "elementId": { "guid": "${plain}" },
+            "oSide": false,
+            "refSide": false
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Archicad kept both" }
+      ]
+    },
+    {
+      "id": "read back the cleared mirroring",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${plain}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.oSide", "eq": false, "name": "oSide cleared" },
+        { "path": "detailsOfElements[0].details.refSide", "eq": false, "name": "refSide cleared" }
+      ]
+    },
+    {
+      "id": "skylight created mirrored to its X axis",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          {
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 2104, "y": 1106 },
+            "width": 0.9,
+            "height": 1.1,
+            "oSide": true,
+            "refSide": true
+          }
+        ]
+      },
+      "save": {
+        "mirrored": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "skylight created" }
+      ]
+    },
+    {
+      "id": "read back the skylight created mirrored",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${mirrored}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.oSide", "eq": true, "name": "oSide kept on creation" },
+        { "path": "detailsOfElements[0].details.refSide", "eq": true, "name": "refSide kept on creation" }
+      ]
+    }
+  ]
+}

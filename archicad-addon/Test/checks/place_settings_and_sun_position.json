@@ -133,6 +133,28 @@
       "expect": [ { "path": "altitude", "approx": 14.8, "tol": 4, "name": "low sun at 18:00 solar time" } ]
     },
     {
+      "id": "the sun at 9:00 on 21 June with north 0: in the east-southeast (compass bearing about 100), so the counterclockwise azimuth is about 260 (#3507)",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "dateTime": { "hour": 9 }, "location": { "north": 0.0 } },
+      "save": { "az9": "azimuth" },
+      "expect": [
+        { "path": "altitude", "approx": 48.8, "tol": 3, "name": "the morning altitude" },
+        { "path": "azimuth", "approx": 260.2, "tol": 4, "name": "azimuth = 360 - compass bearing, not the bearing (about 100)" }
+      ]
+    },
+    {
+      "id": "the same sun with north 0.5 radians: the azimuth turns by 0.5 radians (28.6 degrees) counterclockwise (#3507)",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "dateTime": { "hour": 9 }, "location": { "north": 0.5 } },
+      "save": { "az9North": "azimuth" },
+      "expect": [
+        { "expr": "${az9North} - ${az9}", "approx": 28.65, "tol": 1, "name": "north is in radians and turns the azimuth by the same angle" },
+        { "path": "altitude", "approx": 48.8, "tol": 3, "name": "the altitude does not depend on north" }
+      ]
+    },
+    {
       "id": "the calculations changed nothing",
       "command": "SetPlaceSettings",
       "creates": false,

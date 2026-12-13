@@ -1,0 +1,76 @@
+{
+  "title": "CreateCurtainWalls takes offset and flipped, so the segments lie on the given coordinates whatever the template's default offset (#3782)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [ "CurtainWall" ],
+  "steps": [
+    {
+      "id": "curtain wall Z with offset 0, and curtain wall F with offset 0.2, flipped",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 1100.0, "y": 1100.0 }, { "x": 1103.0, "y": 1100.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 2.0,
+            "offset": 0.0,
+            "flipped": false,
+            "primaryPattern": { "sizes": [ 1.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          },
+          {
+            "coordinates": [ { "x": 1100.0, "y": 1110.0 }, { "x": 1103.0, "y": 1110.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 2.0,
+            "offset": 0.2,
+            "flipped": true
+          }
+        ]
+      },
+      "save": { "z": "elements[0].elementId.guid", "f": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 2 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall with offset 0 created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "flipped curtain wall with offset 0.2 created" }
+      ]
+    },
+    {
+      "id": "offset and flipped read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } }, { "elementId": { "guid": "${f}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.offset", "approx": 0.0, "name": "offset 0 applied" },
+        { "path": "detailsOfElements[0].details.flipped", "eq": false, "name": "flipped false applied" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 1103.0, "name": "reference line as given" },
+        { "path": "detailsOfElements[1].details.offset", "approx": 0.2, "name": "offset 0.2 applied" },
+        { "path": "detailsOfElements[1].details.flipped", "eq": true, "name": "flipped true applied" },
+        { "path": "detailsOfElements[1].details.referenceLine[1].x", "approx": 1103.0, "name": "reference line of the flipped one as given" }
+      ]
+    },
+    {
+      "id": "segment and panels of the curtain wall with offset 0",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ] },
+      "save": { "seg": "subelements[0].cWallSegments[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallSegments", "len": 1, "name": "one segment" },
+        { "path": "subelements[0].cWallPanels", "len": 6, "name": "3 columns of 1 m times 2 rows of 1 m give 6 panels" }
+      ]
+    },
+    {
+      "id": "the segment lies on the given coordinates",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${seg}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1100.0, "name": "segment begins at x 1100" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1100.0, "name": "segment begins at y 1100" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1103.0, "name": "segment ends at x 1103" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1100.0, "name": "segment ends at y 1100" }
+      ]
+    }
+  ]
+}

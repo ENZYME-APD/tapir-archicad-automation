@@ -388,15 +388,21 @@
    "properties": {
     "red": {
      "type": "number",
-     "description": "Red value between 0.0 and 1.0"
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "green": {
      "type": "number",
-     "description": "Green value between 0.0 and 1.0"
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "blue": {
      "type": "number",
-     "description": "Blue value between 0.0 and 1.0"
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     }
    },
    "additionalProperties": false,

@@ -1,6 +1,6 @@
 {
-  "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings, and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
-  "minTapir": "2.0.1",
+  "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings (Archicad refuses its own layer and keeps it on the layer of its wall, which it follows), and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
+  "minTapir": "2.2.1",
   "minArchicad": "29",
   "requiresEmpty": ["Wall", "Opening"],
   "steps": [
@@ -61,6 +61,18 @@
       ]
     },
     {
+      "id": "the layer of the wall",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ]
+      },
+      "save": { "wallLayerIndex": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "expr": "${wallLayerIndex} - ${layerIndex}", "ne": 0, "name": "the wall is on another layer" }
+      ]
+    },
+    {
       "id": "set id and layer of the opening",
       "command": "SetDetailsOfElements",
       "creates": false,
@@ -70,7 +82,11 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "id and layer set" }
+        { "path": "executionResults[0].success", "eq": false, "name": "the Opening's own layer refused: Archicad keeps it on the layer of its wall" },
+        { "path": "executionResults[0].error.code", "eq": -2130313115, "name": "with Archicad's APIERR_BADID" },
+        { "path": "executionResults[0].error.message", "contains": "its layerIndex ${layerIndex} was not applied; it stayed ${wallLayerIndex}", "name": "the message names the layer it stayed on" },
+        { "path": "executionResults[0].error.message", "contains": "the layer of the element it is cut into", "name": "and why" },
+        { "path": "executionResults[0].error.message", "contains": "set the layer of that element instead. Only its id was set.", "name": "and that the id was set" }
       ]
     },
     {
@@ -84,7 +100,33 @@
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "Opening" },
         { "path": "detailsOfElements[0].id", "eq": "T-O1", "name": "id applied" },
-        { "expr": "${readLayerIndex} - ${layerIndex}", "approx": 0, "name": "layer applied" },
+        { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" },
+        { "expr": "${readLayerIndex} - ${wallLayerIndex}", "approx": 0, "name": "still on the layer of its wall" }
+      ]
+    },
+    {
+      "id": "the wall on the layer",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${wall}" }, "details": { "layerIndex": "${layerIndex}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall layer set" }
+      ]
+    },
+    {
+      "id": "the opening with its wall on the layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": { "followedLayerIndex": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "expr": "${followedLayerIndex} - ${layerIndex}", "approx": 0, "name": "the opening is on the layer" },
         { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" }
       ]
     },

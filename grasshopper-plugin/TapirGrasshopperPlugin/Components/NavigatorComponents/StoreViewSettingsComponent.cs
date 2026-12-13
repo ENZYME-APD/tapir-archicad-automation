@@ -15,7 +15,8 @@ namespace TapirGrasshopperPlugin.Components.NavigatorComponents
                 "StoreViewSettings",
                 "Store the current view settings (Action Store) and put them back later (Action Restore), for " +
                 "example before and after a definition that changes the view. The two must be used in pairs and " +
-                "cannot be stacked. Restoring may rebuild the view.",
+                "cannot be stacked. Restoring may rebuild the view. It does not bring back the zoom or the Partial " +
+                "Structure Display of the window.",
                 GroupNames.Navigator)
         {
         }

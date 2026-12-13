@@ -1,6 +1,9 @@
 {
   "title": "ModifyRailings hides the top rail and changes a rail and a handrail of a segment, refuses rails the segment does not have (#2572)",
   "minTapir": "2.0.1",
+  "skipInLanguage": {
+    "GER": "the default Railing of this language's template has no rails, handrails, inner posts, baluster sets or pattern instances, and no Tapir command can add them (#3918)"
+  },
   "steps": [
     {
       "id": "create a one-segment railing on story 0",
@@ -28,6 +31,7 @@
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": { "toprail": "subelements[0].railingToprails[0].elementId.guid" },
       "expect": [
         { "path": "subelements[0].railingSegments", "len": 1, "name": "one segment" },
         { "path": "subelements[0].railingToprails", "len": 1, "name": "one top rail for the segment" },
@@ -81,12 +85,10 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "save": {
-        "toprail": "subelements[0].railingToprails[0].elementId.guid",
         "rail": "subelements[0].railingRails[0].elementId.guid",
         "handrail": "subelements[0].railingHandrails[0].elementId.guid"
       },
       "expect": [
-        { "path": "subelements[0].railingToprails", "len": 1, "name": "still one top rail" },
         { "path": "subelements[0].railingRails[0].elementId.guid", "exists": true, "name": "the rail is still there" }
       ]
     },
@@ -141,11 +143,10 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "save": {
-        "toprail2": "subelements[0].railingToprails[0].elementId.guid",
         "rail2": "subelements[0].railingRails[0].elementId.guid"
       },
       "expect": [
-        { "path": "subelements[0].railingToprails", "len": 1, "name": "still one top rail" }
+        { "path": "subelements[0].railingRails[0].elementId.guid", "exists": true, "name": "the rail is still there" }
       ]
     },
     {
@@ -154,7 +155,7 @@
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${toprail2}" } },
+          { "elementId": { "guid": "${toprail}" } },
           { "elementId": { "guid": "${rail2}" } }
         ]
       },

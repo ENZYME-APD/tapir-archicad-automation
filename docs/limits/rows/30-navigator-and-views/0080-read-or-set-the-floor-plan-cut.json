@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Read or set the floor plan cut plane or the structural analytical model settings saved in a view",
+    "de": "Die Grundriss-Schnittebene oder die Einstellungen des statischen Analysemodells lesen oder einstellen, die in einem Ausschnitt gespeichert sind",
+    "es": "Leer o fijar el plano de corte de la planta o los ajustes del modelo analítico estructural guardados en una vista",
+    "fr": "Lire ou régler le plan de coupe du plan d’étage ou les paramètres du modèle analytique structurel enregistrés dans une vue",
+    "hi": "किसी view में saved floor plan cut plane या structural analytical model settings पढ़ना या सेट करना",
+    "it": "Leggere o impostare il piano di taglio della pianta o le impostazioni del modello analitico strutturale salvati in una vista",
+    "ja": "ビューに保存された平面図の切断面、または構造解析モデルの設定を読み取る、または設定する",
+    "zh": "读取或设置视图中保存的平面图剖切面或结构分析模型设置"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set them in the view's View Settings in Archicad. The project's floor plan cut plane can be set with <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a>.",
+    "de": "Stellen Sie sie in Archicad in den View Settings des Ausschnitts ein. Die Grundriss-Schnittebene des Projekts lässt sich mit <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a> einstellen.",
+    "es": "Ajústelos en los View Settings de la vista en Archicad. El plano de corte de la planta del proyecto se puede fijar con <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a>.",
+    "fr": "Réglez-les dans les View Settings de la vue dans Archicad. Le plan de coupe du plan d’étage du projet peut être réglé avec <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a>.",
+    "hi": "इन्हें Archicad में view की View Settings में सेट करें। Project का floor plan cut plane <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a> से सेट किया जा सकता है।",
+    "it": "Impostateli nelle View Settings della vista in Archicad. Il piano di taglio della pianta del progetto si può impostare con <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a>.",
+    "ja": "Archicad でそのビューの View Settings から設定してください。プロジェクトの平面図の切断面は <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a> で設定できます。",
+    "zh": "请在 Archicad 中该视图的 View Settings 里设置。项目的平面图剖切面可以用 <a href=\"../archicad-addon/#SetProjectPreferences\">SetProjectPreferences</a> 设置。"
+  },
+  "evidence": "<code>API_NavigatorView</code> (<code>APIdefs_Navigator.h</code>, AC25&ndash;AC30), which <code>ACAPI_Navigator_GetNavigatorView</code>, <code>_ChangeNavigatorView</code> and <code>_NewNavigatorView</code> read and write, has no cut plane and no structural analytical field. <code>API_FloorPlanCutDefinition</code> (<code>APIdefs_Environment.h</code>) is the project setting (<code>APIPrefs_FloorPlanCutPlaneDef</code>), not one per view.",
+  "issues": [
+    2701
+  ]
+}

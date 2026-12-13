@@ -284,6 +284,8 @@ Returns:
 
 - `story` (StoryParameters, required): The new story, as GetStories reports it after the insertion.
 
+Grasshopper: `InsertStoryComponent`
+
 Example: [archicad-addon/Examples/Project/InsertStory.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/InsertStory.py): Inserts a new story above the top story with InsertStory, prints it, then deletes it again with DeleteStory. Unlike SetStories, InsertStory only adds a story; no other story is deleted.
 
 ### DeleteStory
@@ -306,11 +308,13 @@ Returns:
 - `elementCount` (integer): The number of elements whose home story is the story (in the floor plan database): the elements deleted with it, or that kept it from being deleted. Absent when the story was not found.
 - `dryRun` (DryRunFlag)
 
+Grasshopper: `DeleteStoryComponent`
+
 Example: [archicad-addon/Examples/Project/DeleteStory.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/DeleteStory.py): Inserts a story, places a wall on it, and deletes the story with DeleteStory. A story that is the home story of elements is only deleted with deleteElements: true, because Archicad deletes those elements with it. A dry run first tells how many elements that would be.
 
 ### ModifyStory
 
-Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it. It never adds or deletes a story. level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it.
+Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it. It never adds or deletes a story. level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it. It works from any window: Archicad changes stories only in the floor plan, so the floor plan is brought to the front for the change and the window that was in front is put back afterwards.
 
 Group: Project Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#ModifyStory
 
@@ -325,6 +329,8 @@ Parameters:
 Returns:
 
 - `story` (StoryParameters, required): The modified story, as GetStories reports it after the change.
+
+Grasshopper: `ModifyStoryComponent`
 
 Example: [archicad-addon/Examples/Project/ModifyStory.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ModifyStory.py): Inserts a story above the top story, renames it, changes its height and level with ModifyStory, then deletes it again. Unlike SetStories, ModifyStory changes one story and never adds or deletes one. A new height moves the stories above with the top of the story; a new level moves only the story itself.
 
@@ -368,7 +374,7 @@ Example: [archicad-addon/Examples/Project/GetAutoTextName.py](https://github.com
 
 ### GetAllAutoTextKeys
 
-Retrieves every autotext key Archicad knows (not only the property-based ones returned by GetAutoTextKeys) with its current value, resolved without an element context.
+Retrieves the autotext keys Archicad resolves without a context (Project Info, date and similar autotexts), each with its current value. It is not a complete list: it leaves out the property-based keys (PROPERTY-...) and the autotexts that need a layout, drawing or revision context (e.g. MASTERLAYOUTNAME, CURRENTISSUEID). GetAutoTextKeys lists every key with its name; InterpretAutoTexts resolves any key, optionally for an element.
 
 Group: Project Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetAllAutoTextKeys
 
@@ -378,11 +384,11 @@ Returns:
 
 - `autoTexts` (array of object, required)
   - `key` (string, required): The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>'.
-  - `value` (string, required): The autotext's current value, as Archicad resolves it without an element context.
+  - `value` (string, required): The autotext's current value, as Archicad resolves it without a context.
 
 Grasshopper: `GetAllAutoTextKeysComponent`
 
-Example: [archicad-addon/Examples/Project/GetAllAutoTextKeys.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetAllAutoTextKeys.py): Prints the first autotext keys Archicad knows, each with its current value, with GetAllAutoTextKeys. The values are resolved without an element context; the keys and values depend on the project, the Archicad version and the UI language.
+Example: [archicad-addon/Examples/Project/GetAllAutoTextKeys.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetAllAutoTextKeys.py): Prints the first autotext keys Archicad resolves without a context, each with its current value, with GetAllAutoTextKeys. Property based keys and the ones that need a layout, drawing or revision context are not listed; GetAutoTextKeys lists every key. The keys and values depend on the project, the Archicad version and the UI language.
 
 ### InterpretAutoTexts
 
@@ -466,7 +472,7 @@ Parameters:
 
 - `hotlinkNodes` (array of object, required): The hotlink module nodes to create. A node that already points at the same source file (compared case-insensitively) is returned as it is, with existing: true, and the name and story settings asked for are ignored. On Archicad 25 a node that has not been placed yet cannot be found, so a repeated request there creates a second node.
   - `sourceLocation` (string, required): Absolute path of the module source file (.mod or .pln).
-  - `name` (string): Optional display name of the node. Defaults to the file name. Ignored when a node for the same file already exists.
+  - `name` (string): Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists.
   - `storyRangeType` (string ("AllStories", "SingleStory")): Optional. Which stories of the source are placed: all of them, or the single reference story. Ignored when a node for the same file already exists.
   - `refFloorIndex` (integer): Optional index of the reference story in the source file. Defaults to 0. Ignored when a node for the same file already exists.
 
@@ -522,11 +528,11 @@ Group: Project Commands. Added in Tapir 1.7.1. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `hotlinkNodes` (array of HotlinkNodeReference, required): The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.
+- `hotlinkNodes` (array of HotlinkNodeReference, required): The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does. Each result gives the id the node has afterwards, which after a relink may be a new one.
 
 Returns:
 
-- `executionResults` (ExecutionResults, required)
+- `executionResults` (HotlinkNodeChangeResults, required)
 
 Grasshopper: `UpdateHotlinksComponent`
 
@@ -540,15 +546,15 @@ Group: Project Commands. Added in Tapir 1.7.1. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `hotlinkNodes` (array of HotlinkNodeChange, required): The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.
+- `hotlinkNodes` (array of HotlinkNodeChange, required): The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks to re-read the content from the new file, giving it the hotlinkNodeId each result returns: Archicad may give a relinked node a new id, and the id given then no longer has the placed instances.
 
 Returns:
 
-- `executionResults` (ExecutionResults, required)
+- `executionResults` (HotlinkNodeChangeResults, required)
 
 Grasshopper: `ChangeHotlinkNodesComponent`
 
-Example: [archicad-addon/Examples/Project/ChangeHotlinkNodes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ChangeHotlinkNodes.py): Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back. Needs at least one hotlink whose source is a file on disk.
+Example: [archicad-addon/Examples/Project/ChangeHotlinkNodes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ChangeHotlinkNodes.py): Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back. Needs at least one hotlink whose source is a file on disk. Archicad may give a relinked node a new id, so each step goes on with the hotlinkNodeId the previous one returned.
 
 ### BreakHotlinkNodes
 
@@ -604,6 +610,8 @@ Returns:
 
 - `elements` (Elements, required): The elements the merge added to the model, every element of the file's model. Archicad leaves them grouped together, as it leaves the elements of a broken hotlink; UngroupElements dissolves the group.
 
+Grasshopper: `MergeFileComponent`
+
 Example: [archicad-addon/Examples/Project/MergeFile.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/MergeFile.py): Merges a module file into the project with MergeFile, 10 m north of where it was saved. The script saves a wall it creates as a module in a temporary folder first; the wall and the merged elements are deleted at the end. Requires Archicad 27 or later (SaveAsModuleFile with an element list).
 
 ### GetHotlinkOwnersOfElements
@@ -644,13 +652,13 @@ Example: [archicad-addon/Examples/Project/GetHotlinkProxyElementTable.py](https:
 
 ### GetHotlinkSourceStatus
 
-Tells for each hotlink source file whether it is available, missing, not accessible, incompatible or offline. Available from Archicad 27.
+Tells for each source file of a hotlink of the project (the locations GetHotlinks returns) whether it is available, missing, not accessible, incompatible or offline; any other path gets an error item. Available from Archicad 27.
 
 Group: Project Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetHotlinkSourceStatus
 
 Parameters:
 
-- `hotlinks` (array of HotlinkSourceReference, required): The source files of hotlinks of the project, for example the location of each node GetHotlinks returns.
+- `hotlinks` (array of HotlinkSourceReference, required): The source files of hotlinks of the project: the location of each node GetHotlinks returns. Archicad tells the status only of these; any other path, an existing file or not, gets an error item saying it is not the source of a hotlink of this project.
 
 Returns:
 
@@ -1143,7 +1151,7 @@ Example: [archicad-addon/Examples/Project/SetGeoLocation.py](https://github.com/
 
 ### SetPlaceSettings
 
-Changes the place settings of the project: location (longitude, latitude, altitude, north), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad calculated for them. Available from Archicad 27.
+Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, north in radians), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad calculated for them. Available from Archicad 27.
 
 Group: Project Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#SetPlaceSettings
 
@@ -1154,10 +1162,10 @@ Parameters:
 Returns:
 
 - `placeInfo` (object, required): The place settings read back after the change. sunAngXY and sunAngZ are the sun position Archicad calculated for the place, date and time, in radians.
-  - `longitude` (number, required)
-  - `latitude` (number, required)
-  - `altitude` (number, required)
-  - `north` (number, required)
+  - `longitude` (number, required): Longitude in degrees.
+  - `latitude` (number, required): Latitude in degrees.
+  - `altitude` (number, required): Altitude in meters.
+  - `north` (number, required): The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like sunAngXY, which it turns by the same angle.
   - `year` (integer, required)
   - `month` (integer, required)
   - `day` (integer, required)
@@ -1167,8 +1175,8 @@ Returns:
   - `sumTime` (boolean, required)
   - `timeZoneInMinutes` (integer, required)
   - `timeZoneOffset` (integer, required)
-  - `sunAngXY` (number, required)
-  - `sunAngZ` (number, required)
+  - `sunAngXY` (number, required): The sun azimuth in radians, counted counterclockwise, not clockwise like a compass bearing: sunAngXY = north - the compass bearing of the sun (clockwise from geographic north, in radians), modulo 2 pi. CalculateSunPosition and GetSunSettings return it in degrees as azimuth.
+  - `sunAngZ` (number, required): The sun altitude in radians: its elevation above the horizon.
 
 Grasshopper: `SetPlaceSettingsComponent`
 
@@ -1275,7 +1283,7 @@ Example: [archicad-addon/Examples/Project/GetSunSettings.py](https://github.com/
 
 ### CalculateSunPosition
 
-Calculates the sun position (azimuth and altitude in degrees) for a date and time, at the project location unless another one is given, without changing the project.
+Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not clockwise like a compass bearing, and turned by the location's north) for a date and time, at the project location unless another one is given, without changing the project.
 
 Group: Project Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#CalculateSunPosition
 
@@ -1458,7 +1466,7 @@ object: The place settings to change (API_PlaceInfo), with its field names. Only
 - `longitude` (number): Longitude in degrees.
 - `latitude` (number): Latitude in degrees.
 - `altitude` (number): Altitude in meters.
-- `north` (number): The north direction in radians.
+- `north` (number): The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle.
 - `year` (integer)
 - `month` (integer)
 - `day` (integer)
@@ -1620,6 +1628,20 @@ object
 ### HotlinkNodeCreatedOrError
 
 HotlinkNodeCreated or ErrorItem: The created (or already existing) node's guid, or an error.
+
+### HotlinkNodeChanged
+
+object: The result of a successful relink or update of a hotlink node.
+- `success` (boolean (true), required)
+- `hotlinkNodeId` (HotlinkNodeId, required): The id the node has afterwards, the one GetHotlinks lists and the commands that take a node need from now on. Archicad may give a relinked or updated node a new id and move its placed instances to it; the id given is then no longer the node.
+
+### HotlinkNodeChangedOrFailed
+
+HotlinkNodeChanged or FailedExecutionResult: The node's id afterwards, or why the change failed.
+
+### HotlinkNodeChangeResults
+
+array of HotlinkNodeChangedOrFailed: One result per requested node, in order: success with the id the node has afterwards, or why it failed.
 
 ### HotlinkOwnersOfElement
 
@@ -1879,7 +1901,7 @@ object
 - `longitude` (number, required): longitude in degrees
 - `latitude` (number, required): latitude in degrees
 - `altitude` (number, required): altitude in meters
-- `north` (number, required): north direction in radians
+- `north` (number, required): The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle.
 
 ### SurveyPoint
 
@@ -1896,7 +1918,7 @@ object
 - `longitude` (number): longitude in degrees
 - `latitude` (number): latitude in degrees
 - `altitude` (number): altitude in meters
-- `north` (number): north direction in radians
+- `north` (number): The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle.
 
 ### SurveyPointUpdate
 
@@ -1932,7 +1954,7 @@ object: The fields of the date and time to use instead of the project's; the fie
 ### SunPosition
 
 object: The position of the sun as Archicad calculates it from a date, time and location, in degrees.
-- `azimuth` (number, required): The sun azimuth in degrees: the direction of the sun in the project's XY plane, as the 3D Projection Settings show it.
+- `azimuth` (number, required): The sun azimuth in degrees: the direction of the sun in the project's XY plane, as the 3D Projection Settings show it. It is counted counterclockwise, not clockwise like a compass bearing: azimuth = north of the project location (converted from radians to degrees) - the compass bearing of the sun (clockwise from geographic north), modulo 360. With north 0 it is 360 - the compass bearing: a morning sun at bearing 100 (east) has azimuth 260.
 - `altitude` (number, required): The sun altitude in degrees: the elevation of the sun above the horizon, as the 3D Projection Settings show it.
 
 ### StoryParameters
@@ -2173,7 +2195,7 @@ object
 
 ### DimensionPreferencesUpdate
 
-object: The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.
+object: The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type. The page is read back after writing; a given field Archicad kept (Archicad 29 keeps the formats of the dimension standard) fails the item, naming the field.
 - `dimensionStandardIndex` (integer): The index of the dimension standard the page follows.
 - `linear` (LengthDimensionFormatUpdate): The format of the linear dimensions.
 - `angle` (AngleDimensionFormatUpdate)

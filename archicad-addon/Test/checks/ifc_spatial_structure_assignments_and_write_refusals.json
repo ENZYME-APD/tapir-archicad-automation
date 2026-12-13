@@ -1,5 +1,5 @@
 {
-  "title": "Archicad 28 and later: GetIFCSpatialStructure gives the IfcProject, IfcSite and IfcBuilding with GlobalIds and the IFC story of a wall, GetIFCAssignments lists the project's assignments, and the five IFC write commands (properties, attributes, classification references) refuse with an error instead of claiming success. Their Archicad 25-27 write paths are not checked here: the runner cannot limit a check to older Archicad versions (#3283)",
+  "title": "Archicad 28 and later: GetIFCSpatialStructure gives the IfcProject, IfcSite and IfcBuilding with GlobalIds and the IFC story of a wall (its home story, with its IfcBuildingStorey, #3529), GetIFCAssignments lists the project's assignments, and the five IFC write commands (properties, attributes, classification references) refuse with an error instead of claiming success. Their Archicad 25-27 write paths are not checked here: the runner cannot limit a check to older Archicad versions (#3283)",
   "minTapir": "2.0.0",
   "minArchicad": "28",
   "steps": [
@@ -35,7 +35,9 @@
         { "path": "building.globalId", "exists": true, "name": "with a GlobalId" },
         { "path": "elements", "len": 2, "name": "one item per given element" },
         { "path": "elements[0].elementId.guid", "eq": "${wall}", "name": "the wall's item names the wall" },
-        { "path": "elements[0].storyIndex", "exists": true, "name": "the wall's IFC story" },
+        { "path": "elements[0].storyIndex", "eq": 0, "name": "the wall's IFC story is its home story, 0 (#3529)" },
+        { "path": "elements[0].story.ifcType", "eq": "IfcBuildingStorey", "name": "the wall's story is an IfcBuildingStorey" },
+        { "path": "elements[0].story.globalId", "exists": true, "name": "with a GlobalId" },
         { "path": "elements[1].error.message", "contains": "not found", "name": "a missing element gets an error item" }
       ]
     },

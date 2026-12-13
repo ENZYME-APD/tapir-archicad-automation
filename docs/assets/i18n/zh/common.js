@@ -3,8 +3,10 @@
     'Skip to content': '跳到正文',
     'Site': '网站',
     'Get started': '快速开始',
+    'Troubleshooting': '故障排除',
     'Docs': '文档',
     'Scripts': '脚本',
+    'In Archicad': '在 Archicad 中',
     'Share': '分享',
     'Community': '社区',
     'About': '关于',
@@ -76,5 +78,8 @@
     'Page': '页面',
     'Section': '章节',
     'Command': '命令',
-    'Built-in script': '内置脚本'
+    'Built-in script': '内置脚本',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir：Archicad 自动化',
+    'Tapir Archicad MCP server': 'Tapir Archicad MCP 服务器'
 });

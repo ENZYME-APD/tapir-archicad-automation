@@ -22,6 +22,8 @@ Which Tapir commands have a component, and which settings each covers, is on the
 
 Every component with its inputs, outputs and JSON keys is in the [Grasshopper components](https://archicad-api.com/grasshopper-components/) reference.
 
+Coming from Revit and Dynamo? [Dynamo for Archicad](https://archicad-api.com/dynamo-for-archicad/) compares Grasshopper with the other ways Archicad offers.
+
 ## One per Archicad *tool.*
 
 A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as `Wall Height`.

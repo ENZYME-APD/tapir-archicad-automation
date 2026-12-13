@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the default edge type of a shell, or turn the profile of an extruded shell in its plane",
+    "de": "Den Standard-Kantentyp einer Schale setzen oder das Profil einer extrudierten Schale in seiner Ebene drehen",
+    "es": "Definir el tipo de borde por defecto de una lámina, o girar el perfil de una lámina extruida en su plano",
+    "fr": "Définir le type d’arête par défaut d’une coque, ou tourner le profil d’une coque extrudée dans son plan",
+    "hi": "Shell का default edge type सेट करना, या extruded shell के profile को उसके plane में घुमाना",
+    "it": "Impostare il tipo di bordo predefinito di un guscio, o ruotare il profilo di un guscio estruso nel suo piano",
+    "ja": "シェルの既定のエッジタイプを設定する、または押し出しシェルのプロファイルをその平面内で回転する",
+    "zh": "设置壳体的默认边类型，或在其平面内旋转拉伸壳体的轮廓"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set them in the Shell Settings in Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reads both (defaultEdgeType, shapeDirection); <a href=\"../archicad-addon/#CreateShells\">CreateShells</a> and <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> fail an item that gives them and name the fields; ModifyShells puts the shell back.",
+    "de": "Setzen Sie beides in den Schaleneinstellungen in Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> liest beides (defaultEdgeType, shapeDirection); <a href=\"../archicad-addon/#CreateShells\">CreateShells</a> und <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> lassen ein Element, das sie angibt, scheitern und nennen die Felder; ModifyShells stellt die Schale wieder her.",
+    "es": "Ajústelos en la Configuración de lámina en Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> lee ambos (defaultEdgeType, shapeDirection); <a href=\"../archicad-addon/#CreateShells\">CreateShells</a> y <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> hacen fallar un elemento que los da y nombran los campos; ModifyShells deja la lámina como estaba.",
+    "fr": "Réglez-les dans les Paramètres de coque dans Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> lit les deux (defaultEdgeType, shapeDirection) ; <a href=\"../archicad-addon/#CreateShells\">CreateShells</a> et <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> font échouer un élément qui les donne et nomment les champs ; ModifyShells remet la coque en l’état.",
+    "hi": "इन्हें Archicad की Shell Settings में सेट करें। <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> दोनों पढ़ता है (defaultEdgeType, shapeDirection); <a href=\"../archicad-addon/#CreateShells\">CreateShells</a> और <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> इन्हें देने वाले item को fail करते हैं और fields का नाम बताते हैं; ModifyShells shell को पहले जैसा कर देता है।",
+    "it": "Impostateli nelle Impostazioni guscio in Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> legge entrambi (defaultEdgeType, shapeDirection); <a href=\"../archicad-addon/#CreateShells\">CreateShells</a> e <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> fanno fallire un elemento che li indica e nominano i campi; ModifyShells rimette il guscio com’era.",
+    "ja": "Archicad のシェル設定で設定してください。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> は両方（defaultEdgeType、shapeDirection）を読み取ります。<a href=\"../archicad-addon/#CreateShells\">CreateShells</a> と <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> はそれらを指定した項目を失敗とし、フィールドを示します。ModifyShells はシェルを元に戻します。",
+    "zh": "请在 Archicad 的壳体设置中设置。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 可读取两者（defaultEdgeType、shapeDirection）；<a href=\"../archicad-addon/#CreateShells\">CreateShells</a> 和 <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> 会让给出它们的条目失败并指出字段；ModifyShells 会把壳体恢复原状。"
+  },
+  "evidence": "<code>API_ShellType::defEdgeType</code> and <code>API_ShellType::u.extrudedShell.shapeDirection</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30). In Archicad 30 INT 3001 a placed shell read both back unchanged after <code>ACAPI_Element_Change</code> with their mask bits, after <code>ACAPI_Element_ChangeParameters</code> and after <code>ACAPI_Element_Change</code> with every mask bit set. <code>ACAPI_Element_Create</code> dropped <code>defEdgeType</code> at once and <code>shapeDirection</code>, still held at the end of the create, once the undoable command ended (read back 1, 0). The Shell tool defaults kept neither (SetFieldsOfElementDefaults).",
+  "issues": [
+    3693
+  ]
+}

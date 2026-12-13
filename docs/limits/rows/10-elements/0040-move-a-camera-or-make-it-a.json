@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Move a camera, or make it a two-point perspective",
+    "de": "Eine Kamera verschieben oder zu einer Zweipunktperspektive machen",
+    "es": "Mover una cámara o convertirla en una perspectiva de dos puntos",
+    "fr": "Déplacer une caméra ou en faire une perspective à deux points de fuite",
+    "hi": "किसी कैमरे को हिलाना, या उसे दो-बिंदु परिप्रेक्ष्य बनाना",
+    "it": "Spostare una camera o renderla una prospettiva a due punti",
+    "ja": "カメラを移動する、または2点透視にする",
+    "zh": "移动相机，或把它设为两点透视"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Place a new camera where it should be with <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> and delete the old one with <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>; set the two-point perspective in Archicad&rsquo;s Camera Settings. <a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.",
+    "de": "Platzieren Sie eine neue Kamera an der gewünschten Stelle mit <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> und löschen Sie die alte mit <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>; stellen Sie die Zweipunktperspektive in den Kameraeinstellungen von Archicad ein. <a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> ändert die Höhe, den Blickwinkel, den Rollwinkel, die Sonne, den Stift und die Warteframes einer Kamera.",
+    "es": "Coloque una cámara nueva donde debe estar con <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> y borre la antigua con <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>; ajuste la perspectiva de dos puntos en la configuración de cámara de Archicad. <a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> cambia la altura, el cono de visión, el ángulo de giro, el sol, la pluma y los fotogramas de espera de una cámara.",
+    "fr": "Placez une nouvelle caméra à l’endroit voulu avec <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> et supprimez l’ancienne avec <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a> ; réglez la perspective à deux points de fuite dans les réglages de caméra d’Archicad. <a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> change la hauteur, le cône de vision, l’angle de roulis, le soleil, la plume et les images d’attente d’une caméra.",
+    "hi": "<a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> से नया कैमरा सही जगह रखें और पुराने को <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a> से हटाएँ; दो-बिंदु परिप्रेक्ष्य Archicad की Camera Settings में सेट करें। <a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> कैमरे की ऊँचाई, व्यू कोन, रोल कोण, सूर्य, पेन और प्रतीक्षा फ़्रेम बदलता है।",
+    "it": "Posizionate una nuova camera dove deve stare con <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> ed eliminate la vecchia con <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>; impostate la prospettiva a due punti nelle impostazioni della camera di Archicad. <a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> cambia l’altezza, il cono visivo, l’angolo di rollio, il sole, la penna e i fotogrammi di attesa di una camera.",
+    "ja": "<a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> で新しいカメラを目的の位置に置き、古いものを <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a> で削除してください。2点透視は Archicad のカメラ設定で設定します。<a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> はカメラの高さ、視野角、ロール角、太陽、ペン、待機フレームを変更します。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> 在需要的位置放置新相机，并用 <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a> 删除旧相机；两点透视请在 Archicad 的相机设置中设定。<a href=\"../archicad-addon/#ModifyCameras\">ModifyCameras</a> 可更改相机的高度、视锥、滚转角、太阳、笔和等待帧。"
+  },
+  "evidence": "<code>ACAPI_Element_Change</code> answers <code>APIERR_BADID</code> for a camera. <code>ACAPI_Element_ChangeParameters</code> with <code>perspCam.persp.pos</code>, <code>target</code>, <code>azimuth</code> and <code>distance</code> in the mask (also a full mask) answers <code>NoError</code> and keeps their x and y, and keeps <code>isTwoPointPersp</code> false, which <code>ACAPI_Element_Create</code> also does (AC26 GER, AC29 INT, AC30 GER and INT).",
+  "issues": [
+    2657
+  ]
+}

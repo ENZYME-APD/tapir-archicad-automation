@@ -1,8 +1,16 @@
 {
   "title": "RegularizePolygons feeds CreateHatches; CreateHatches keeps the outline, holes, arcs, pens, colors, story, layer and id, and refuses bad items",
-  "minTapir": "1.8.1",
-  "requiresEmpty": [ "Hatch" ],
+  "minTapir": "2.2.0",
+  "requiresEmpty": [],
   "steps": [
+    {
+      "id": "the hatches the template already has (Archicad 26 GER's has one)",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": { "filter": { "types": [ "Hatch" ] } },
+      "save": { "hatchesBefore": "elementCount" },
+      "expect": [ { "path": "elementCount", "exists": true } ]
+    },
     {
       "id": "regularize a square with a repeated point and a hole, a bow tie, a flat polygon and one with a bad arc",
       "command": "RegularizePolygons",
@@ -224,10 +232,11 @@
     },
     {
       "id": "only the valid hatches were created",
-      "command": "GetElementsByType",
+      "command": "GetModelSummary",
       "creates": false,
-      "params": { "elementType": "Hatch" },
-      "expect": [ { "path": "elements", "len": 2 } ]
+      "params": { "filter": { "types": [ "Hatch" ] } },
+      "save": { "hatchesAfter": "elementCount" },
+      "expect": [ { "expr": "${hatchesAfter} - ${hatchesBefore}", "eq": 2, "name": "two hatches more than the template has" } ]
     }
   ],
   "teardown": [
