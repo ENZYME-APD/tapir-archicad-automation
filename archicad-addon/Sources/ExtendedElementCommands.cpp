@@ -360,10 +360,8 @@ GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_El
 {
     API_Element toWrite = wanted;
     API_Element mask = fieldMask;
-    err = ACAPI_Element_Change (&toWrite, &mask, nullptr, 0, true);
-    if (err != NoError) {
-        return GS::UniString::Printf ("Archicad refused the change (error %d).", static_cast<int> (err));
-    }
+    // An error of ACAPI_Element_Change does not end it: the other write paths are tried too.
+    const GSErrCode changeErr = ACAPI_Element_Change (&toWrite, &mask, nullptr, 0, true);
     const auto readBack = [&] (GS::UniString& differs) -> bool {
         API_Element got = {};
         got.header.guid = wanted.header.guid;
@@ -375,11 +373,13 @@ GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_El
         return true;
     };
     GS::UniString differs;
-    if (!readBack (differs)) {
-        return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
-    }
-    if (differs.IsEmpty ()) {
-        return {};
+    if (changeErr == NoError) {
+        if (!readBack (differs)) {
+            return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
+        }
+        if (differs.IsEmpty ()) {
+            return {};
+        }
     }
     // Written once more through the other write path of the API.
     toWrite = wanted;
@@ -417,6 +417,11 @@ GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_El
         }
     }
     err = APIERR_REFUSEDPAR;
+    if (differs.IsEmpty ()) {
+        // Every write path answered an error: the given fields as they differ from the element as it was.
+        err = changeErr != NoError ? changeErr : APIERR_REFUSEDPAR;
+        differs = notKept (wanted, original) + GS::UniString::Printf (" (every write path refused it, error %d)", static_cast<int> (err));
+    }
     if (!putBack) {
         return differs + ".";
     }
@@ -449,6 +454,34 @@ GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Gu
     }
     const GS::UniString text = ChangeFieldsAndReadBack (created, wanted, fieldMask, notKept, err, false);
     return text.IsEmpty () ? text : " " + text;
+}
+
+GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (API_Element& element, const char* what, std::initializer_list<API_ElemTypeID> types,
+                                                           const std::function<bool (API_Element& wanted, API_Element& mask)>& apply,
+                                                           const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept,
+                                                           bool& written)
+{
+    API_Element wanted = element;
+    API_Element fieldMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+    if (!apply (wanted, fieldMask)) {
+        return {};
+    }
+    if (std::find (types.begin (), types.end (), GetElemTypeId (element.header)) == types.end ()) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("These keys can only be given for a ") + what + ": nothing was changed.");
+    }
+    GSErrCode err = NoError;
+    const GS::UniString text = ChangeFieldsAndReadBack (element, wanted, fieldMask,
+        [&notKept, &fieldMask] (const API_Element& w, const API_Element& g) { return notKept (w, g, fieldMask); }, err);
+    if (!text.IsEmpty ()) {
+        return CreateFailedExecutionResult (err, GS::UniString ("The ") + what + " was not changed: " + text);
+    }
+    err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString ("The ") + what + " was changed, but it could not be read back.");
+    }
+    written = true;
+    return {};
 }
 
 GS::UniString FieldsNotKeptOnElement (const API_Guid& elementGuid,
@@ -5269,9 +5302,9 @@ GS::Optional<GS::UniString> ApplySlabStructure (
     }
 
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_SlabType, modelElemStructureType);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_SlabType, buildingMaterial);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_SlabType, composite);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_SlabType, modelElemStructureType);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_SlabType, buildingMaterial);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_SlabType, composite);
     }
     changed = true;
     return {};
@@ -5653,12 +5686,22 @@ GS::Optional<GS::UniString> ApplySlabSurfaceAndFillSettings (API_Element& elemen
     if (details.Get ("visibility", visibilityOs)) {
         MergeStoryVisibility (visibilityOs, element.slab.visibilityCont);
         MaskWholeMember (mask.slab.visibilityCont);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityCont.showOnHome);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityCont.showAllAbove);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityCont.showAllBelow);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityCont.showRelAbove);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityCont.showRelBelow);
         changed = true;
     }
     GS::ObjectState fillVisibilityOs;
     if (details.Get ("fillVisibility", fillVisibilityOs)) {
         MergeStoryVisibility (fillVisibilityOs, element.slab.visibilityFill);
         MaskWholeMember (mask.slab.visibilityFill);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityFill.showOnHome);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityFill.showAllAbove);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityFill.showAllBelow);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityFill.showRelAbove);
+        ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, visibilityFill.showRelBelow);
         changed = true;
     }
 #ifdef ServerMainVers_2900
@@ -10705,6 +10748,7 @@ void AddSkylightDetails (const API_Element& elem, GS::ObjectState& typeSpecificD
     typeSpecificDetails.Add ("anchorLevel", skylight.anchorLevel);
     typeSpecificDetails.Add ("width", opening.width);
     typeSpecificDetails.Add ("height", opening.height);
+    typeSpecificDetails.Add ("wallCutUsing", opening.wallCutUsing);
     typeSpecificDetails.Add ("azimuthAngle", skylight.azimuthAngle);
     typeSpecificDetails.Add ("elevationAngle", skylight.elevationAngle);
     typeSpecificDetails.Add ("reflected", opening.reflected);
@@ -21753,6 +21797,412 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
     });
 }
 
+// The keys of the Modify commands that write their fields on their own, first, and read them back
+// (WriteFieldsFirstAndReadBack): settings of the Archicad dialogs that GetDetailsOfElements returns
+// and no other key wrote. Each Apply* writes the given keys by name and answers whether any was given;
+// each *NotKept names those Archicad did not keep, with the value it kept.
+namespace {
+
+void AddFieldNotKept (GS::UniString& list, const GS::UniString& text)
+{
+    list += (list.IsEmpty () ? "" : ", ") + text;
+}
+
+bool IsSameReal (double a, double b)
+{
+    return std::fabs (a - b) <= 1e-6;
+}
+
+// linkToSettings.homeStoryDifference and newCreationMode of an item, when given.
+struct GivenLinkToSettings {
+    GS::Optional<short> homeStoryDifference;
+    GS::Optional<bool>  newCreationMode;
+    bool Any () const { return homeStoryDifference.HasValue () || newCreationMode.HasValue (); }
+};
+
+GivenLinkToSettings GetGivenLinkToSettings (const GS::ObjectState& item)
+{
+    GivenLinkToSettings given;
+    const GS::ObjectState* link = item.Get ("linkToSettings");
+    if (link == nullptr) {
+        return given;
+    }
+    Int32 homeStoryDifference = 0;
+    if (link->Get ("homeStoryDifference", homeStoryDifference)) {
+        given.homeStoryDifference = static_cast<short> (homeStoryDifference);
+    }
+    bool newCreationMode = false;
+    if (link->Get ("newCreationMode", newCreationMode)) {
+        given.newCreationMode = newCreationMode;
+    }
+    return given;
+}
+
+void AddLinkToSettingsNotKept (GS::UniString& list, const GivenLinkToSettings& given, const API_LinkToSettings& wanted, const API_LinkToSettings& got)
+{
+    if (given.homeStoryDifference.HasValue () && wanted.homeStoryDifference != got.homeStoryDifference) {
+        AddFieldNotKept (list, GS::UniString::Printf ("linkToSettings.homeStoryDifference (it stayed %d)", static_cast<int> (got.homeStoryDifference)));
+    }
+    if (given.newCreationMode.HasValue () && wanted.newCreationMode != got.newCreationMode) {
+        AddFieldNotKept (list, GS::UniString ("linkToSettings.newCreationMode (it stayed ") + (got.newCreationMode ? "true" : "false") + ")");
+    }
+}
+
+} // namespace
+
+static bool ApplyBeamFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool given = false;
+    Int32 junctionSequence = 0;
+    if (item.Get ("junctionSequence", junctionSequence)) {
+        wanted.beam.sequence = junctionSequence;
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, sequence);
+        given = true;
+    }
+    const GivenLinkToSettings link = GetGivenLinkToSettings (item);
+    if (link.homeStoryDifference.HasValue ()) {
+        wanted.beam.linkToSettings.homeStoryDifference = link.homeStoryDifference.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, linkToSettings.homeStoryDifference);
+    }
+    if (link.newCreationMode.HasValue ()) {
+        wanted.beam.linkToSettings.newCreationMode = link.newCreationMode.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, linkToSettings.newCreationMode);
+    }
+    if (link.Any ()) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, linkToSettings);
+        given = true;
+    }
+    return given;
+}
+
+static GS::UniString BeamFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    if (item.Contains ("junctionSequence") && wanted.beam.sequence != got.beam.sequence) {
+        AddFieldNotKept (list, GS::UniString::Printf ("junctionSequence (it stayed %d)", static_cast<int> (got.beam.sequence)));
+    }
+    AddLinkToSettingsNotKept (list, GetGivenLinkToSettings (item), wanted.beam.linkToSettings, got.beam.linkToSettings);
+    return list;
+}
+
+static bool ApplyColumnFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    const GivenLinkToSettings link = GetGivenLinkToSettings (item);
+    if (link.homeStoryDifference.HasValue ()) {
+        wanted.column.linkToSettings.homeStoryDifference = link.homeStoryDifference.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_ColumnType, linkToSettings.homeStoryDifference);
+    }
+    if (link.newCreationMode.HasValue ()) {
+        wanted.column.linkToSettings.newCreationMode = link.newCreationMode.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_ColumnType, linkToSettings.newCreationMode);
+    }
+    if (link.Any ()) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_ColumnType, linkToSettings);
+    }
+    return link.Any ();
+}
+
+static GS::UniString ColumnFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    AddLinkToSettingsNotKept (list, GetGivenLinkToSettings (item), wanted.column.linkToSettings, got.column.linkToSettings);
+    return list;
+}
+
+// item is a meshData of ModifyMeshes.
+static bool ApplyMeshFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool given = false;
+    const GivenLinkToSettings link = GetGivenLinkToSettings (item);
+    if (link.homeStoryDifference.HasValue ()) {
+        wanted.mesh.linkToSettings.homeStoryDifference = link.homeStoryDifference.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, linkToSettings.homeStoryDifference);
+    }
+    if (link.newCreationMode.HasValue ()) {
+        wanted.mesh.linkToSettings.newCreationMode = link.newCreationMode.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, linkToSettings.newCreationMode);
+    }
+    if (link.Any ()) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, linkToSettings);
+        given = true;
+    }
+    return given;
+}
+
+static GS::UniString MeshFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    AddLinkToSettingsNotKept (list, GetGivenLinkToSettings (item), wanted.mesh.linkToSettings, got.mesh.linkToSettings);
+    return list;
+}
+
+static bool ApplyWallFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    Int32 connectionPriority = 0;
+    if (!item.Get ("connectionPriority", connectionPriority)) {
+        return false;
+    }
+    wanted.wall.wallConnPriority = connectionPriority;
+    ACAPI_ELEMENT_MASK_SET (mask, API_WallType, wallConnPriority);
+    return true;
+}
+
+static GS::UniString WallFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    if (item.Contains ("connectionPriority") && wanted.wall.wallConnPriority != got.wall.wallConnPriority) {
+        AddFieldNotKept (list, GS::UniString::Printf ("connectionPriority (it stayed %d)", static_cast<int> (got.wall.wallConnPriority)));
+    }
+    return list;
+}
+
+// A Window and a Door share API_WindowType (element.window).
+static bool ApplyWindowOrDoorFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool given = false;
+    double value = 0.0;
+    if (item.Get ("jambDepthLeft", value)) {
+        wanted.window.jambDepth = value;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, jambDepth);
+        given = true;
+    }
+    if (item.Get ("jambDepthRight", value)) {
+        wanted.window.jambDepth2 = value;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, jambDepth2);
+        given = true;
+    }
+    if (item.Get ("jambDepthHead", value)) {
+        wanted.window.jambDepthHead = value;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, jambDepthHead);
+        given = true;
+    }
+    if (item.Get ("jambDepthSill", value)) {
+        wanted.window.jambDepthSill = value;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, jambDepthSill);
+        given = true;
+    }
+    bool wallCutUsing = false;
+    if (item.Get ("wallCutUsing", wallCutUsing)) {
+        wanted.window.openingBase.wallCutUsing = wallCutUsing;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, openingBase.wallCutUsing);
+        given = true;
+    }
+    return given;
+}
+
+static GS::UniString WindowOrDoorFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    const std::pair<const char*, std::pair<double, double>> lengths[] = {
+        { "jambDepthLeft", { wanted.window.jambDepth, got.window.jambDepth } },
+        { "jambDepthRight", { wanted.window.jambDepth2, got.window.jambDepth2 } },
+        { "jambDepthHead", { wanted.window.jambDepthHead, got.window.jambDepthHead } },
+        { "jambDepthSill", { wanted.window.jambDepthSill, got.window.jambDepthSill } }
+    };
+    for (const auto& length : lengths) {
+        if (item.Contains (length.first) && !IsSameReal (length.second.first, length.second.second)) {
+            AddFieldNotKept (list, GS::UniString::Printf ("%s (it stayed %g)", length.first, length.second.second));
+        }
+    }
+    if (item.Contains ("wallCutUsing") && wanted.window.openingBase.wallCutUsing != got.window.openingBase.wallCutUsing) {
+        AddFieldNotKept (list, GS::UniString ("wallCutUsing (it stayed ") + (got.window.openingBase.wallCutUsing ? "true" : "false") + ")");
+    }
+    return list;
+}
+
+static bool ApplySkylightFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool wallCutUsing = false;
+    if (!item.Get ("wallCutUsing", wallCutUsing)) {
+        return false;
+    }
+    wanted.skylight.openingBase.wallCutUsing = wallCutUsing;
+    ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.wallCutUsing);
+    return true;
+}
+
+static GS::UniString SkylightFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    if (item.Contains ("wallCutUsing") && wanted.skylight.openingBase.wallCutUsing != got.skylight.openingBase.wallCutUsing) {
+        AddFieldNotKept (list, GS::UniString ("wallCutUsing (it stayed ") + (got.skylight.openingBase.wallCutUsing ? "true" : "false") + ")");
+    }
+    return list;
+}
+
+// The story visibility of the contour and the fill (with isAutoOnStoryVisibility, which decides
+// whether Archicad recomputes them) and the cover fill orientation of a Morph, as ModifyMorphs takes
+// them. A visibility is only compared while the automatic story visibility is off.
+static bool ApplyMorphFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool given = false;
+    bool isAutoOnStoryVisibility = false;
+    if (item.Get ("isAutoOnStoryVisibility", isAutoOnStoryVisibility)) {
+        wanted.morph.isAutoOnStoryVisibility = isAutoOnStoryVisibility;
+        ACAPI_ELEMENT_MASK_SET (mask, API_MorphType, isAutoOnStoryVisibility);
+    }
+    const GS::ObjectState* contour = item.Get ("showContour");
+    if (contour != nullptr) {
+        API_StoryVisibility v = wanted.morph.showContour;
+        MergeStoryVisibility (*contour, v);
+        wanted.morph.showContour.showOnHome = v.showOnHome;
+        wanted.morph.showContour.showAllAbove = v.showAllAbove;
+        wanted.morph.showContour.showAllBelow = v.showAllBelow;
+        wanted.morph.showContour.showRelAbove = v.showRelAbove;
+        wanted.morph.showContour.showRelBelow = v.showRelBelow;
+        MaskWholeMember (mask.morph.showContour);
+        given = true;
+    }
+    const GS::ObjectState* fill = item.Get ("showFill");
+    if (fill != nullptr) {
+        API_StoryVisibility v = wanted.morph.showFill;
+        MergeStoryVisibility (*fill, v);
+        wanted.morph.showFill.showOnHome = v.showOnHome;
+        wanted.morph.showFill.showAllAbove = v.showAllAbove;
+        wanted.morph.showFill.showAllBelow = v.showAllBelow;
+        wanted.morph.showFill.showRelAbove = v.showRelAbove;
+        wanted.morph.showFill.showRelBelow = v.showRelBelow;
+        MaskWholeMember (mask.morph.showFill);
+        given = true;
+    }
+    const GS::ObjectState* orientation = item.Get ("coverFillOrientation");
+    if (orientation != nullptr) {
+        double value = 0.0;
+        if (orientation->Get ("matrix00", value)) { wanted.morph.coverFillOrientation.matrix00 = value; given = true; }
+        if (orientation->Get ("matrix10", value)) { wanted.morph.coverFillOrientation.matrix10 = value; given = true; }
+        if (orientation->Get ("matrix01", value)) { wanted.morph.coverFillOrientation.matrix01 = value; given = true; }
+        if (orientation->Get ("matrix11", value)) { wanted.morph.coverFillOrientation.matrix11 = value; given = true; }
+        if (orientation->Get ("innerRadius", value)) { wanted.morph.coverFillOrientation.innerRadius = value; given = true; }
+        ACAPI_ELEMENT_MASK_SET (mask, API_MorphType, coverFillOrientation);
+    }
+    return given;
+}
+
+static GS::UniString MorphFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    if (item.Contains ("isAutoOnStoryVisibility") && wanted.morph.isAutoOnStoryVisibility != got.morph.isAutoOnStoryVisibility) {
+        AddFieldNotKept (list, GS::UniString ("isAutoOnStoryVisibility (it stayed ") + (got.morph.isAutoOnStoryVisibility ? "true" : "false") + ")");
+    }
+    if (!got.morph.isAutoOnStoryVisibility && !wanted.morph.isAutoOnStoryVisibility) {
+        const std::pair<const char*, std::pair<const API_StoryVisibility*, const API_StoryVisibility*>> visibilities[] = {
+            { "showContour", { &wanted.morph.showContour, &got.morph.showContour } },
+            { "showFill", { &wanted.morph.showFill, &got.morph.showFill } }
+        };
+        for (const auto& visibility : visibilities) {
+            const GS::ObjectState* given = item.Get (visibility.first);
+            if (given == nullptr) {
+                continue;
+            }
+            const API_StoryVisibility& w = *visibility.second.first;
+            const API_StoryVisibility& g = *visibility.second.second;
+            const auto addBool = [&] (const char* key, bool wv, bool gv) {
+                if (given->Contains (key) && wv != gv) {
+                    AddFieldNotKept (list, GS::UniString::Printf ("%s.%s (it stayed %s)", visibility.first, key, gv ? "true" : "false"));
+                }
+            };
+            const auto addCount = [&] (const char* key, Int32 wv, Int32 gv) {
+                if (given->Contains (key) && wv != gv) {
+                    AddFieldNotKept (list, GS::UniString::Printf ("%s.%s (it stayed %d)", visibility.first, key, static_cast<int> (gv)));
+                }
+            };
+            addBool ("showOnHome", w.showOnHome, g.showOnHome);
+            addBool ("showAllAbove", w.showAllAbove, g.showAllAbove);
+            addBool ("showAllBelow", w.showAllBelow, g.showAllBelow);
+            addCount ("showRelAbove", w.showRelAbove, g.showRelAbove);
+            addCount ("showRelBelow", w.showRelBelow, g.showRelBelow);
+        }
+    }
+    const GS::ObjectState* orientation = item.Get ("coverFillOrientation");
+    if (orientation != nullptr) {
+        const API_HatchOrientation& w = wanted.morph.coverFillOrientation;
+        const API_HatchOrientation& g = got.morph.coverFillOrientation;
+        const std::pair<const char*, std::pair<double, double>> values[] = {
+            { "matrix00", { w.matrix00, g.matrix00 } }, { "matrix10", { w.matrix10, g.matrix10 } },
+            { "matrix01", { w.matrix01, g.matrix01 } }, { "matrix11", { w.matrix11, g.matrix11 } },
+            { "innerRadius", { w.innerRadius, g.innerRadius } }
+        };
+        for (const auto& value : values) {
+            if (orientation->Contains (value.first) && !IsSameReal (value.second.first, value.second.second)) {
+                AddFieldNotKept (list, GS::UniString::Printf ("coverFillOrientation.%s (it stayed %g)", value.first, value.second.second));
+            }
+        }
+    }
+    return list;
+}
+
+// The cover fill orientation of a Slab (floorFill.orientation) when it gives an origin, a distortion
+// matrix or an inner radius, which Archicad may reset (#662): written on its own, first, with the type
+// given with it, and read back.
+static bool SlabOrientationGiven (const GS::ObjectState& item, GS::ObjectState& orientationOs)
+{
+    GS::ObjectState floorFillOs;
+    if (!item.Get ("floorFill", floorFillOs) || !floorFillOs.Get ("orientation", orientationOs)) {
+        return false;
+    }
+    return orientationOs.Contains ("origin") || orientationOs.Contains ("matrix00") || orientationOs.Contains ("matrix10") ||
+           orientationOs.Contains ("matrix01") || orientationOs.Contains ("matrix11") || orientationOs.Contains ("innerRadius");
+}
+
+static bool ApplySlabFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    GS::ObjectState orientationOs;
+    if (!SlabOrientationGiven (item, orientationOs)) {
+        return false;
+    }
+    const API_HatchOrientation given = GetHatchOrientationFromObjectState (orientationOs, wanted.slab.hatchOrientation);
+    wanted.slab.hatchOrientation.type = given.type;
+    wanted.slab.hatchOrientation.origo.x = given.origo.x;
+    wanted.slab.hatchOrientation.origo.y = given.origo.y;
+    wanted.slab.hatchOrientation.matrix00 = given.matrix00;
+    wanted.slab.hatchOrientation.matrix10 = given.matrix10;
+    wanted.slab.hatchOrientation.matrix01 = given.matrix01;
+    wanted.slab.hatchOrientation.matrix11 = given.matrix11;
+    wanted.slab.hatchOrientation.innerRadius = given.innerRadius;
+    ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, hatchOrientation);
+    return true;
+}
+
+static GS::UniString SlabFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    GS::ObjectState orientationOs;
+    if (!SlabOrientationGiven (item, orientationOs)) {
+        return list;
+    }
+    const API_HatchOrientation& w = wanted.slab.hatchOrientation;
+    const API_HatchOrientation& g = got.slab.hatchOrientation;
+    if (orientationOs.Contains ("type") && w.type != g.type) {
+        AddFieldNotKept (list, "floorFill.orientation.type");
+    }
+    if (orientationOs.Contains ("origin") && (!IsSameReal (w.origo.x, g.origo.x) || !IsSameReal (w.origo.y, g.origo.y))) {
+        AddFieldNotKept (list, GS::UniString::Printf ("floorFill.orientation.origin (it stayed %g, %g)", g.origo.x, g.origo.y));
+    }
+    const std::pair<const char*, std::pair<double, double>> values[] = {
+        { "matrix00", { w.matrix00, g.matrix00 } }, { "matrix10", { w.matrix10, g.matrix10 } },
+        { "matrix01", { w.matrix01, g.matrix01 } }, { "matrix11", { w.matrix11, g.matrix11 } },
+        { "innerRadius", { w.innerRadius, g.innerRadius } }
+    };
+    for (const auto& value : values) {
+        if (orientationOs.Contains (value.first) && !IsSameReal (value.second.first, value.second.second)) {
+            AddFieldNotKept (list, GS::UniString::Printf ("floorFill.orientation.%s (it stayed %g)", value.first, value.second.second));
+        }
+    }
+    return list;
+}
+
+// The keys ModifyWindows and ModifyDoors write on their own, first, and read back (#write coverage).
+static const char* ModifyWindowOrDoorFieldsWrittenFirstSchema = R"(,
+                        "jambDepthLeft": { "type": "number", "description": "The inset of the opening on the left (jambDepth of the Archicad API), as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming it, when Archicad does not keep it, and the element is put back as it was." },
+                        "jambDepthRight": { "type": "number", "description": "The inset of the opening on the right (jambDepth2), as jambDepthLeft." },
+                        "jambDepthHead": { "type": "number", "description": "The inset of the opening at the head, as jambDepthLeft." },
+                        "jambDepthSill": { "type": "number", "description": "The inset of the opening at the sill, as jambDepthLeft." },
+                        "wallCutUsing": { "type": "boolean", "description": "Whether the opening inherits the gables of its wall (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Read back as jambDepthLeft." })";
+
+// The key ModifySkylights writes on its own, first, and reads back.
+static const char* ModifySkylightFieldsWrittenFirstSchema = R"(,
+                        "wallCutUsing": { "type": "boolean", "description": "Whether the skylight inherits the gables of its owner (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Written on its own, first, and read back: Archicad keeps no new value, so an item that changes it fails, naming it, and the skylight is put back as it was (see the limits page)." })";
+
 ModifyWallsCommand::ModifyWallsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -21833,6 +22283,10 @@ GS::Optional<GS::UniString> ModifyWallsCommand::GetInputParametersSchema () cons
                             "type": "boolean",
                             "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority."
                         },
+                        "connectionPriority": {
+                            "type": "integer",
+                            "description": "The priority of the wall where it meets other elements (wallConnPriority of the Archicad API), as GetDetailsOfElements returns it. Archicad keeps no value written through any write path of the API: an item that changes it fails, naming it, and the wall is put back as it was (see the limits page)."
+                        },
                         "linkToSettings": {
                             "$ref": "#/LinkToSettings"
                         },
@@ -21897,6 +22351,18 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "wall", { API_WallID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWallFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WallFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             const double previousSlantAlpha = element.wall.slantAlpha;
@@ -21951,7 +22417,7 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
             if (!changed) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No wall fields to modify."));
+                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No wall fields to modify."));
                 continue;
             }
 
@@ -22093,6 +22559,8 @@ GS::Optional<GS::UniString> ModifyBeamsCommand::GetInputParametersSchema () cons
                             }
                         },
                         "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page)." },
+                        "junctionSequence": { "type": "integer", "minimum": 0, "maximum": 999, "description": "The order of the beam where beams of the same priority meet (sequence of the Archicad API), as GetDetailsOfElements returns it. Archicad numbers it itself and keeps no value written through any write path of the API: an item that changes it fails, naming it, and the beam is put back as it was (see the limits page)." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the beam to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the beam is put back as it was." },
                         "segments": {
                             "type": "array",
                             "description": "Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.",
@@ -22185,6 +22653,18 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                         continue;
                     }
                     holeDefaultsWritten = true;
+                }
+            }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "beam", { API_BeamID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyBeamFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return BeamFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
                 }
             }
             if (item.Contains ("verticalCurveHeight") || item.Contains ("beamShape") || item.Contains ("isWidthAndHeightLinked") || item.Contains ("circleBased")) {
@@ -22297,7 +22777,7 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
             }
 
             if (!changed && !hasSectionFields && !hasSegments && !endCuts.HasAny ()) {
-                results.Push (holeDefaultsWritten ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No beam fields to modify."));
+                results.Push ((holeDefaultsWritten || fieldsWrittenFirst) ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No beam fields to modify."));
                 continue;
             }
 
@@ -22578,6 +23058,18 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "slab", { API_SlabID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplySlabFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return SlabFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = ApplySlabDetails (element, mask, item, stories);
@@ -22770,7 +23262,7 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
             }
 
             if (!changed) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No slab fields to modify."));
+                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No slab fields to modify."));
                 continue;
             }
 
@@ -28408,6 +28900,7 @@ GS::Optional<GS::UniString> ModifyColumnsCommand::GetInputParametersSchema () co
                         "buildingMaterialId": { "$ref": "#/AttributeId", "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments." },
                         "profileId": { "$ref": "#/AttributeId", "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments." },
                         "veneer": { "$ref": "#/ColumnVeneer", "description": "Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the column to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the column is put back as it was." },
                         "begCut": { "$ref": "#/BeamEndCut", "description": "The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
                         "endCut": { "$ref": "#/BeamEndCut", "description": "The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)." },
                         "segments": {
@@ -28510,6 +29003,18 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "column", { API_ColumnID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyColumnFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return ColumnFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = ApplyColumnDetails (element, mask, item, stories);
@@ -28534,7 +29039,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
             }
             const bool hasSectionFields = item.Contains ("width") || item.Contains ("depth") || item.Contains ("isWidthAndHeightLinked") || item.Contains ("circleBased") || item.Contains ("buildingMaterialId") || item.Contains ("profileId") || item.Contains ("veneer") || item.Contains ("segments");
             if (!changed && !hasSectionFields && !endCuts.HasAny ()) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No column fields to modify."));
+                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No column fields to modify."));
                 continue;
             }
 
@@ -28645,7 +29150,7 @@ GS::Optional<GS::UniString> ModifyWindowsCommand::GetInputParametersSchema () co
                 "items": {
                     "type": "object",
                     "properties": {
-                        "elementId": { "$ref": "#/ElementId" },)") + WindowOrDoorDetailSchemaFields () + R"(
+                        "elementId": { "$ref": "#/ElementId" },)") + WindowOrDoorDetailSchemaFields () + ModifyWindowOrDoorFieldsWrittenFirstSchema + R"(
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -28690,6 +29195,19 @@ GS::ObjectState ModifyWindowsCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "window or door", { API_WindowID, API_DoorID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWindowOrDoorFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WindowOrDoorFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = false;
@@ -28699,7 +29217,7 @@ GS::ObjectState ModifyWindowsCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
             if (!changed) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No window fields to modify."));
+                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No window fields to modify."));
                 continue;
             }
 
@@ -28733,7 +29251,7 @@ GS::Optional<GS::UniString> ModifyDoorsCommand::GetInputParametersSchema () cons
                 "items": {
                     "type": "object",
                     "properties": {
-                        "elementId": { "$ref": "#/ElementId" },)") + WindowOrDoorDetailSchemaFields () + R"(
+                        "elementId": { "$ref": "#/ElementId" },)") + WindowOrDoorDetailSchemaFields () + ModifyWindowOrDoorFieldsWrittenFirstSchema + R"(
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -28777,6 +29295,19 @@ GS::ObjectState ModifyDoorsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "window or door", { API_WindowID, API_DoorID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWindowOrDoorFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WindowOrDoorFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = false;
@@ -28786,7 +29317,7 @@ GS::ObjectState ModifyDoorsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
             if (!changed) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No door fields to modify."));
+                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No door fields to modify."));
                 continue;
             }
 
@@ -28821,7 +29352,7 @@ GS::Optional<GS::UniString> ModifySkylightsCommand::GetInputParametersSchema () 
                 "items": {
                     "type": "object",
                     "properties": {
-                        "elementId": { "$ref": "#/ElementId" },)") + SkylightDetailSchemaFields () + R"(
+                        "elementId": { "$ref": "#/ElementId" },)") + SkylightDetailSchemaFields () + ModifySkylightFieldsWrittenFirstSchema + R"(
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -28864,6 +29395,18 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "skylight", { API_SkylightID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplySkylightFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return SkylightFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
             const API_Element original = element;
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -28874,7 +29417,7 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 continue;
             }
             if (!changed) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No skylight fields to modify."));
+                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No skylight fields to modify."));
                 continue;
             }
 
@@ -29231,6 +29774,18 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false;
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "morph", { API_MorphID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyMorphFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return MorphFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = false;
@@ -29268,7 +29823,9 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
             double level = 0.0;
             if (item.Get ("level", level)) {
                 element.morph.tranmat.tmx[11] = GetZPos (element.header.floorInd, level, stories);
+                element.morph.level = level;
                 ACAPI_ELEMENT_MASK_SET (mask, API_MorphType, tranmat);
+                ACAPI_ELEMENT_MASK_SET (mask, API_MorphType, level);
                 changed = true;
             }
 
@@ -29327,7 +29884,7 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
             }
 
             if (!changed) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No morph fields to modify."));
+                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No morph fields to modify."));
                 continue;
             }
 
@@ -33071,6 +33628,18 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
             if (meshData == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "meshData is missing"));
                 continue;
+            }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            bool fieldsWrittenFirst = false; // the mesh is changed below in any case
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (elem, "mesh", { API_MeshID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyMeshFieldsWrittenFirst (*meshData, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return MeshFieldsWrittenFirstNotKept (*meshData, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    executionResults (fieldsError.Get ());
+                    continue;
+                }
             }
 
             GS::Array<GS::ObjectState> polygonCoordinates;

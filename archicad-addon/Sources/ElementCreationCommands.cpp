@@ -1447,7 +1447,11 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     details.Get ("linkToSettings", linkToSettings);
     Int32 homeStoryDifference = 0;
     const bool hasHomeStoryDifference = linkToSettings.Get ("homeStoryDifference", homeStoryDifference);
-    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference) {
+    bool newCreationMode = false;
+    const bool hasNewCreationMode = linkToSettings.Get ("newCreationMode", newCreationMode);
+    GS::UniString boundaryMethod;
+    const bool hasBoundaryMethod = details.Get ("boundaryMethod", boundaryMethod);
+    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference && !hasNewCreationMode && !hasBoundaryMethod) {
         return {};
     }
 
@@ -1479,6 +1483,12 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     }
     if (hasHomeStoryDifference && zone.linkToSettings.homeStoryDifference != homeStoryDifference) {
         add (GS::UniString::Printf ("linkToSettings.homeStoryDifference (it stayed %d)", static_cast<int> (zone.linkToSettings.homeStoryDifference)));
+    }
+    if (hasNewCreationMode && zone.linkToSettings.newCreationMode != newCreationMode) {
+        add (GS::UniString ("linkToSettings.newCreationMode (it stayed ") + (zone.linkToSettings.newCreationMode ? "true" : "false") + ")");
+    }
+    if (hasBoundaryMethod && zone.refLineFlag != (boundaryMethod == "ReferenceLine")) {
+        add (GS::UniString ("boundaryMethod (it stayed ") + (zone.refLineFlag ? "ReferenceLine" : "InnerEdge") + ")");
     }
     if (list.IsEmpty ()) {
         return {};
@@ -2046,25 +2056,26 @@ static GS::Optional<GS::ObjectState> ApplyZoneLetterSize (const GS::ObjectState&
 }
 
 // The link of the zone to its home story (linkToSettings, #3773). Applied by CreateZones (no
-// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements. newCreationMode
-// is an instruction for creating an element, which Archicad does not keep on a change (measured
-// by the field round trip audit), so it is refused there instead of being reported as applied.
+// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements, which read it back
+// (GetUnappliedZoneSettings): a value Archicad does not keep fails the item, and the zone is put back.
 static GS::Optional<GS::ObjectState> ApplyZoneLinkToSettings (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask)
 {
     const GS::ObjectState* linkOS = details.Get ("linkToSettings");
     if (linkOS == nullptr) {
         return {};
     }
-    if (mask != nullptr && linkOS->Contains ("newCreationMode")) {
-        return CreateErrorResponse (APIERR_BADPARS, "linkToSettings.newCreationMode only applies when a zone is created (CreateZones); Archicad does not keep it on an existing zone.");
-    }
     Int32 homeStoryDifference = zone.linkToSettings.homeStoryDifference;
     if (linkOS->Get ("homeStoryDifference", homeStoryDifference)) {
         zone.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
     }
-    linkOS->Get ("newCreationMode", zone.linkToSettings.newCreationMode);
+    bool newCreationMode = false;
+    if (linkOS->Get ("newCreationMode", newCreationMode)) {
+        zone.linkToSettings.newCreationMode = newCreationMode;
+    }
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ZoneType, linkToSettings);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings.homeStoryDifference);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings.newCreationMode);
     }
     return {};
 }
@@ -2133,6 +2144,17 @@ GS::Optional<GS::ObjectState> ApplyZoneSettings (const GS::ObjectState& details,
     const GS::Optional<GS::ObjectState> linkError = ApplyZoneLinkToSettings (details, element.zone, &mask);
     if (linkError.HasValue ()) {
         return linkError;
+    }
+
+    // How an automatic zone finds its boundary: the walls' reference lines or their inner edges
+    // (refLineFlag), as GetDetailsOfElements returns it; read back by GetUnappliedZoneSettings.
+    GS::UniString boundaryMethod;
+    if (details.Get ("boundaryMethod", boundaryMethod)) {
+        if (boundaryMethod != "ReferenceLine" && boundaryMethod != "InnerEdge") {
+            return CreateErrorResponse (APIERR_BADPARS, "boundaryMethod must be ReferenceLine or InnerEdge.");
+        }
+        element.zone.refLineFlag = boundaryMethod == "ReferenceLine";
+        ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, refLineFlag);
     }
 
     return ApplyZoneLevels (details, element.zone, &mask);
@@ -2638,7 +2660,8 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetInputParametersSchema () cons
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
                         "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
                         "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
-                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode, an instruction for creating an element, is written and read back too: Archicad does not keep it on an existing zone, so the item fails and the zone is put back as it was." },
+                        "boundaryMethod": { "type": "string", "enum": [ "ReferenceLine", "InnerEdge" ], "description": "How an automatic zone finds its boundary: the reference lines of the walls around it or their inner edges, as GetDetailsOfElements returns it. Written on its own, first, with every write path of the API, and read back: Archicad keeps it on an automatic zone; on a manual zone it keeps none, and the item fails, naming it, and the zone is put back as it was." },
                         "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
                         "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
                         "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
@@ -2668,6 +2691,27 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetRawResponseSchema () const
         "additionalProperties": false,
         "required": ["executionResults"]
     })";
+}
+
+// boundaryMethod of ModifyZones (refLineFlag), written on its own, first, and read back with every
+// write path (WriteFieldsFirstAndReadBack); ApplyZoneSettings writes it again with the other keys.
+static bool ApplyZoneFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    GS::UniString boundaryMethod;
+    if (!item.Get ("boundaryMethod", boundaryMethod) || (boundaryMethod != "ReferenceLine" && boundaryMethod != "InnerEdge")) {
+        return false;
+    }
+    wanted.zone.refLineFlag = boundaryMethod == "ReferenceLine";
+    ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, refLineFlag);
+    return true;
+}
+
+static GS::UniString ZoneFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    if (!item.Contains ("boundaryMethod") || wanted.zone.refLineFlag == got.zone.refLineFlag) {
+        return {};
+    }
+    return GS::UniString ("boundaryMethod (it stayed ") + (got.zone.refLineFlag ? "ReferenceLine" : "InnerEdge") + ")";
 }
 
 GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -2704,6 +2748,19 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
             if (GetElemTypeId (element.header) != API_ZoneID) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Zone."));
                 continue;
+            }
+
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+            {
+                bool fieldsWrittenFirst = false;
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "zone", { API_ZoneID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyZoneFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return ZoneFieldsWrittenFirstNotKept (item, wanted, got); },
+                    fieldsWrittenFirst);
+                if (fieldsError.HasValue ()) {
+                    executionResults (fieldsError.Get ());
+                    continue;
+                }
             }
 
             // The zone as it was, to put it back when Archicad does not keep a cover fill origin or angle.
@@ -4834,6 +4891,24 @@ GS::Optional<GS::UniString> ModifyHatchesCommand::GetInputParametersSchema () co
                     "holes": {
                         "$ref": "#/Holes2D",
                         "description": "The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes."
+                    },
+                    "areaTextLeaderPoints": {
+                        "type": "object",
+                        "description": "The points of the leader line of the area text (note.begC, midC and endC of the Archicad API), as GetElementFields reads them. Written on their own, first, with every write path of the API, and read back: Archicad keeps none of them, so the item fails, naming them, and the hatch is put back as it was (see the limits page).",
+                        "properties": {
+                            "begin": { "$ref": "#/Coordinate2D" },
+                            "middle": { "$ref": "#/Coordinate2D" },
+                            "end": { "$ref": "#/Coordinate2D" }
+                        },
+                        "additionalProperties": false
+                    },
+                    "areaTextContent": {
+                        "type": "string",
+                        "description": "The text of the area text (note.content), at most 63 bytes. Written and read back as areaTextLeaderPoints: Archicad keeps none (it writes the area itself)."
+                    },
+                    "areaTextLayerId": {
+                        "$ref": "#/AttributeId",
+                        "description": "The layer of the area text (note.noteLayer). Written and read back as areaTextLeaderPoints: Archicad keeps none."
                     },)") + HatchSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -4891,6 +4966,129 @@ static bool IsSameColor (const API_RGBColor& color1, const API_RGBColor& color2)
     return std::abs (color1.f_red - color2.f_red) < tolerance &&
            std::abs (color1.f_green - color2.f_green) < tolerance &&
            std::abs (color1.f_blue - color2.f_blue) < tolerance;
+}
+
+// The keys of ModifyHatches written on their own, first, and read back (WriteFieldsFirstAndReadBack):
+// the distortion and the origin of the fill orientation of a hatch that shows it, and the leader line
+// points, the text and the layer of the area text (note.begC, midC, endC, content, noteLayer).
+static bool HatchOrientationWrittenFirst (const GS::ObjectState& item, const API_HatchType& hatch, GS::ObjectState& orientationOs)
+{
+    if (!item.Get ("fillOrientation", orientationOs) || !HatchKeepsFillOrientation (hatch)) {
+        return false;
+    }
+    return orientationOs.Contains ("origin") || orientationOs.Contains ("matrix00") || orientationOs.Contains ("matrix10") ||
+           orientationOs.Contains ("matrix01") || orientationOs.Contains ("matrix11") || orientationOs.Contains ("innerRadius");
+}
+
+static bool ApplyHatchFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool given = false;
+    GS::ObjectState orientationOs;
+    if (HatchOrientationWrittenFirst (item, wanted.hatch, orientationOs)) {
+        API_HatchOrientation orientation = wanted.hatch.hatchOrientation;
+        ApplyHatchFillOrientation (orientationOs, orientation);
+        wanted.hatch.hatchOrientation.type = orientation.type;
+        wanted.hatch.hatchOrientation.flags = orientation.flags;
+        wanted.hatch.hatchOrientation.origo.x = orientation.origo.x;
+        wanted.hatch.hatchOrientation.origo.y = orientation.origo.y;
+        wanted.hatch.hatchOrientation.matrix00 = orientation.matrix00;
+        wanted.hatch.hatchOrientation.matrix10 = orientation.matrix10;
+        wanted.hatch.hatchOrientation.matrix01 = orientation.matrix01;
+        wanted.hatch.hatchOrientation.matrix11 = orientation.matrix11;
+        wanted.hatch.hatchOrientation.innerRadius = orientation.innerRadius;
+        TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_HatchType, hatchOrientation);
+        given = true;
+    }
+    const GS::ObjectState* leader = item.Get ("areaTextLeaderPoints");
+    if (leader != nullptr) {
+        const GS::ObjectState* begin = leader->Get ("begin");
+        const GS::ObjectState* middle = leader->Get ("middle");
+        const GS::ObjectState* end = leader->Get ("end");
+        if (begin != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*begin);
+            wanted.hatch.note.begC.x = c.x;
+            wanted.hatch.note.begC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.begC);
+        }
+        if (middle != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*middle);
+            wanted.hatch.note.midC.x = c.x;
+            wanted.hatch.note.midC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.midC);
+        }
+        if (end != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*end);
+            wanted.hatch.note.endC.x = c.x;
+            wanted.hatch.note.endC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.endC);
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    GS::UniString content;
+    if (item.Get ("areaTextContent", content)) {
+        wanted.hatch.note.contentUStr = nullptr;
+        std::strncpy (wanted.hatch.note.content, content.ToCStr (0, MaxUSize, CC_UTF8).Get (), sizeof (wanted.hatch.note.content) - 1);
+        wanted.hatch.note.content[sizeof (wanted.hatch.note.content) - 1] = '\0';
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.content);
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    const GS::ObjectState* layerId = item.Get ("areaTextLayerId");
+    if (layerId != nullptr) {
+        wanted.hatch.note.noteLayer = GetAttributeIndexFromGuid (API_LayerID, GetGuidFromObjectState (*layerId));
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.noteLayer);
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    return given;
+}
+
+static GS::UniString HatchFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& text) {
+        list += (list.IsEmpty () ? "" : ", ") + text;
+    };
+    const auto same = [] (double a, double b) { return std::abs (a - b) <= 1e-6; };
+    GS::ObjectState orientationOs;
+    if (item.Get ("fillOrientation", orientationOs)) {
+        const API_HatchOrientation& w = wanted.hatch.hatchOrientation;
+        const API_HatchOrientation& g = got.hatch.hatchOrientation;
+        if (orientationOs.Contains ("origin") && (!same (w.origo.x, g.origo.x) || !same (w.origo.y, g.origo.y))) {
+            add (GS::UniString::Printf ("fillOrientation.origin (it stayed %g, %g)", g.origo.x, g.origo.y));
+        }
+        const std::pair<const char*, std::pair<double, double>> values[] = {
+            { "matrix00", { w.matrix00, g.matrix00 } }, { "matrix10", { w.matrix10, g.matrix10 } },
+            { "matrix01", { w.matrix01, g.matrix01 } }, { "matrix11", { w.matrix11, g.matrix11 } },
+            { "innerRadius", { w.innerRadius, g.innerRadius } }
+        };
+        for (const auto& value : values) {
+            if (orientationOs.Contains (value.first) && !same (value.second.first, value.second.second)) {
+                add (GS::UniString::Printf ("fillOrientation.%s (it stayed %g)", value.first, value.second.second));
+            }
+        }
+    }
+    const GS::ObjectState* leader = item.Get ("areaTextLeaderPoints");
+    if (leader != nullptr) {
+        const std::pair<const char*, std::pair<API_Coord, API_Coord>> points[] = {
+            { "begin", { wanted.hatch.note.begC, got.hatch.note.begC } },
+            { "middle", { wanted.hatch.note.midC, got.hatch.note.midC } },
+            { "end", { wanted.hatch.note.endC, got.hatch.note.endC } }
+        };
+        for (const auto& point : points) {
+            if (leader->Contains (point.first) && (!same (point.second.first.x, point.second.second.x) || !same (point.second.first.y, point.second.second.y))) {
+                add (GS::UniString::Printf ("areaTextLeaderPoints.%s (it stayed %g, %g)", point.first, point.second.second.x, point.second.second.y));
+            }
+        }
+    }
+    if (item.Contains ("areaTextContent") && std::strncmp (wanted.hatch.note.content, got.hatch.note.content, sizeof (wanted.hatch.note.content)) != 0) {
+        add (GS::UniString ("areaTextContent (it stayed \"") + GS::UniString (got.hatch.note.content, CC_UTF8) + "\")");
+    }
+    if (item.Contains ("areaTextLayerId") && !(wanted.hatch.note.noteLayer == got.hatch.note.noteLayer)) {
+        add (GS::UniString::Printf ("areaTextLayerId (it stayed layer %d)", static_cast<int> (GetAttributeIndex (got.hatch.note.noteLayer))));
+    }
+    return list;
 }
 
 // Changes one hatch: the settings through ApplyHatchSettings, as in CreateHatches, and the polygon
@@ -4966,6 +5164,23 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
             if (item.GetFieldCount () <= 2) {
                 return CreateSuccessfulExecutionResult ();
             }
+        }
+    }
+
+    // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+    {
+        bool fieldsWrittenFirst = false;
+        const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "hatch", { API_HatchID },
+            [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyHatchFieldsWrittenFirst (item, wanted, fieldMask); },
+            [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return HatchFieldsWrittenFirstNotKept (item, wanted, got); },
+            fieldsWrittenFirst);
+        if (fieldsError.HasValue ()) {
+            return fieldsError.Get ();
+        }
+        const bool onlyFieldsWrittenFirst = fieldsWrittenFirst && !item.Contains ("coordinates") &&
+            static_cast<Int32> (item.GetFieldCount ()) <= 1 + (item.Contains ("areaTextLeaderPoints") ? 1 : 0) + (item.Contains ("areaTextContent") ? 1 : 0) + (item.Contains ("areaTextLayerId") ? 1 : 0);
+        if (onlyFieldsWrittenFirst) {
+            return CreateSuccessfulExecutionResult ();
         }
     }
 
@@ -5223,7 +5438,10 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
 
     GS::Array<GS::ObjectState> coordinates;
     parameters.Get ("coordinates", coordinates);
-    parameters.Get ("closed", element.spline.closed);
+    bool closed = false;
+    if (parameters.Get ("closed", closed)) {
+        element.spline.closed = closed;
+    }
     element.spline.autoSmooth = true; // bezierDirs handle-editing not supported by this command
 
     const Int32 nPoints = (Int32) coordinates.GetSize ();
