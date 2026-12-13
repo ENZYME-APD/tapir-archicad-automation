@@ -5828,8 +5828,7 @@ GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetInput
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own.",
-                "minLength": 1
+                "description": "The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own. An empty name gives an error."
             }
         },
         "additionalProperties": false,
@@ -5879,7 +5878,8 @@ GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::O
 
     bool exists = false;
     if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
-        return CreateErrorResponse (APIERR_GENERAL, "The embedded library has no valid library part named '" + name + "'.");
+        // Name the location Archicad answered, so a lookup that misses tells where Archicad looked.
+        return CreateErrorResponse (APIERR_GENERAL, "The embedded library has no valid library part named '" + name + "': Archicad answered '" + location.ToDisplayText () + "', where there is no file.");
     }
 
     GS::ObjectState response;
