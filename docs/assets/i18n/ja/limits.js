@@ -197,6 +197,10 @@
         '屋根またはシェルの表面塗りつぶしを変形する、または放射状の内側半径を設定する',
     'Set the orientation type and the other cover fill settings with floorFill in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, which answer an error naming <code>matrix00</code>–<code>matrix11</code> or <code>innerRadius</code> when Archicad did not keep them and put the element back, and distort the fill in Archicad.':
         '<a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> または <a href="../archicad-addon/#ModifyShells">ModifyShells</a> の floorFill で方向タイプとその他の表面塗りつぶし設定を指定してください。Archicad が保持しなかった場合は <code>matrix00</code>&ndash;<code>matrix11</code> または <code>innerRadius</code> を名指しするエラーを返し、要素を元に戻します。変形は Archicad で行ってください。',
+    'Set the text layer, the default text, the leader line points or the 3D placement of a dimension, or its measured value':
+        '寸法のテキストのレイヤー、既定テキスト、引出線の点、3D配置、または測定値を設定する',
+    'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
+        '寸法のテキストは寸法のレイヤーにあります。寸法を別のレイヤーに移動してください（SetDetailsOfElementsのlayerIndex）。測定点の独自テキストは寸法コマンドで、引出線はArchicadが持つ場所（直線寸法と角度寸法）で書き込みます。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、寸法は元のままです。',
     'Give one edge of a shell its own surface': 'シェルの1つのエッジに独自の表面を付ける',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep and puts the shell back.':
         'シェル全体の側面の表面は <a href="../archicad-addon/#ModifyShells">ModifyShells</a> の sideMaterial で指定してください。Archicad が保持しなかった edgeMaterials には <a href="../archicad-addon/#ModifyShells">ModifyShells</a> がエラーを返し、シェルを元に戻します。',
@@ -208,6 +212,10 @@
         '既存の屋根またはシェルの linkToSettings.newCreationMode を設定する',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep and put the element back.':
         'ホームストーリーへのリンクは <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> または <a href="../archicad-addon/#ModifyShells">ModifyShells</a> の linkToSettings.homeStoryDifference で指定してください。newCreationMode は作成中の要素のホームストーリーの読み方を Archicad に伝えるだけです。Archicad が保持しなかった newCreationMode には両方ともエラーを返し、要素を元に戻します。',
+    'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
+        'パス内のカメラのベジェ方向を設定する、またはそれをパスのアクティブなカメラにする',
+    'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
+        'Archicadはベジェ方向をパスのカメラから計算します。<a href="../archicad-addon/#CreateCameras">CreateCameras</a>でカメラを配置し、<a href="../archicad-addon/#GetCameras">GetCameras</a>で読み取ります。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、カメラは元のままです。',
     'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
         'カーテンウォールのフレーム、パネル、セグメントを個別に移動・変形する、クラス名を変更する、フラグやライブラリ部品を変更する、またはセグメントを円弧にする',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
@@ -356,6 +364,10 @@
         'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。',
+    'Set the bounds, page offset, sort index or multi-page flag of a placed Drawing':
+        '配置された図面の境界、ページオフセット、並べ替えインデックス、または複数ページフラグを設定する',
+    'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
+        'Archicadはこれらを図面のソースと配置から計算します。位置、角度、比率、切り抜きポリゴンは<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>で設定してください。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はそれぞれを名指すエラーを返し、図面は元のままです。',
 
     // Library parts and GDL
     'Library parts and GDL': 'ライブラリパーツとGDL',

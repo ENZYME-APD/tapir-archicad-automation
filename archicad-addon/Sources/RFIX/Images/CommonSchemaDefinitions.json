@@ -24109,6 +24109,14 @@
                 "type": "integer",
                 "description": "Pen index of the dimension text."
             },
+            "textContent": {
+                "$ref": "#/LevelDimensionTextContent",
+                "description": "Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as CreateAngleDimensions and ModifyAngleDimensions take it."
+            },
+            "customText": {
+                "type": "string",
+                "description": "The custom content of the dimension text, with its Autotext keys as keys (read with the autotext flag off), in the form CreateAngleDimensions and ModifyAngleDimensions take. Present when textContent is 'Custom'."
+            },
             "onlyDimensionText": {
                 "type": "boolean",
                 "description": "Whether only the dimension text is shown, without the dimension arc and the witness lines (API onlyDimensionText)."
@@ -24760,7 +24768,7 @@
             },
             "layerId": {
                 "$ref": "#/AttributeId",
-                "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
+                "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. The commands that take a textBox write it and read it back: where Archicad keeps the text on the dimension's layer, the item fails naming textBox.layerId and the dimension is put back (a new one is deleted)."
             },
             "justification": {
                 "$ref": "#/Justification",

@@ -1,0 +1,21 @@
+{
+    "_comment": "Field coverage rules of cameras; see README.md in this folder.",
+    "refused": [
+        {
+            "struct": "API_CameraType",
+            "paths": [
+                "perspCam.active",
+                "perspCam.dirAng",
+                "perspCam.lenNext",
+                "perspCam.lenPrev"
+            ],
+            "reason": "the Bezier direction and the active flag of a camera in its path, which Archicad computes from the cameras of the path",
+            "limits": "Set a camera's Bezier direction in its path, or make it the active camera of the path",
+            "check": {
+                "file": "camera_path_fields_refused.json",
+                "row": "camera: the Bezier direction angle is refused"
+            },
+            "note": "APIdefs_Elements.h (AC30), API_PerspCamPars: lenPrev, lenNext 'Bezier direction length previous/next.', dirAng 'Bezier direction angle (radian).', active 'Active in the path?'. ACAPI_Element_Change answers APIERR_BADID for every camera; ACAPI_Element_ChangeParameters read each back unchanged in Archicad 26 (ModifyCameras, d866a1753, #3693) and Archicad 30 INT 3001."
+        }
+    ]
+}

@@ -1396,7 +1396,16 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.isTwoPointPersp);
             }
             if (data.Contains ("sun")) {
-                memset (&mask.camera.perspCam.persp.sunAngSets, 0xFF, sizeof (API_SunAngleSettings));
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunAzimuth);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunAltitude);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunPosOpt);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.year);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.month);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.day);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.hour);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.minute);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.second);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.summerTime);
             }
             if (data.Contains ("pen")) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.pen);

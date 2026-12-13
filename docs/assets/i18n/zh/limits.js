@@ -191,6 +191,10 @@
     'Distort the cover fill of a roof or shell, or set the inner radius of a radial one': '扭曲屋顶或壳体的覆盖填充，或设置径向填充的内半径',
     'Set the orientation type and the other cover fill settings with floorFill in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, which answer an error naming <code>matrix00</code>–<code>matrix11</code> or <code>innerRadius</code> when Archicad did not keep them and put the element back, and distort the fill in Archicad.':
         '用 <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> 或 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 floorFill 设置方向类型和其他覆盖填充设置；Archicad 未保留时它们会返回指明 <code>matrix00</code>&ndash;<code>matrix11</code> 或 <code>innerRadius</code> 的错误并将元素恢复原样；请在 Archicad 中扭曲填充。',
+    'Set the text layer, the default text, the leader line points or the 3D placement of a dimension, or its measured value':
+        '设置尺寸标注文字的图层、默认文字、引线点或三维位置，或其测量值',
+    'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
+        '尺寸标注的文字位于尺寸标注的图层上：将尺寸标注移到另一个图层（SetDetailsOfElements 的 layerIndex）。用尺寸标注命令写入测量点自己的文字，在 Archicad 有引线的地方（线性和角度标注）写入引线。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名这些字段的错误，尺寸标注保持原样。',
     'Give one edge of a shell its own surface': '为壳体的一条边指定单独的表面',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep and puts the shell back.':
         '用 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 sideMaterial 设置整个壳体的侧面表面。对于 Archicad 未保留的 edgeMaterials，<a href="../archicad-addon/#ModifyShells">ModifyShells</a> 会返回错误并将壳体恢复原样。',
@@ -201,6 +205,10 @@
     'Set linkToSettings.newCreationMode of an existing roof or shell': '设置现有屋顶或壳体的 linkToSettings.newCreationMode',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep and put the element back.':
         '用 <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> 或 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 linkToSettings.homeStoryDifference 设置与所属楼层的链接：newCreationMode 只告诉 Archicad 如何读取正在创建的元素的所属楼层。对于 Archicad 未保留的 newCreationMode，两者都会返回错误并将元素恢复原样。',
+    'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
+        '设置相机在其路径中的贝塞尔方向，或将其设为路径的活动相机',
+    'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
+        'Archicad 根据路径中的相机计算贝塞尔方向：用 <a href="../archicad-addon/#CreateCameras">CreateCameras</a> 放置相机，<a href="../archicad-addon/#GetCameras">GetCameras</a> 读取它。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名这些字段的错误，相机保持原样。',
     'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
         '逐个移动或改变幕墙框架、面板或分段的形状，重命名其类别，修改其标志或库部件，或将分段改为弧形',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
@@ -344,6 +352,9 @@
     'Read the Drawing Manager status of a drawing placed on a master layout': '读取放置在主布局上的图纸在 Drawing Manager 中的状态',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         '请在 Archicad 的 Drawing Manager 中查看。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 仍会读取图纸的来源和路径，但不返回其 <code>status</code>。',
+    'Set the bounds, page offset, sort index or multi-page flag of a placed Drawing': '设置已放置图纸的边界、页面偏移、排序索引或多页标志',
+    'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
+        'Archicad 根据图纸的来源和放置计算这些值：用 <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> 设置位置、角度、比例和裁剪多边形。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名每个字段的错误，图纸保持原样。',
 
     // Library parts and GDL
     'Library parts and GDL': '库部件与 GDL',

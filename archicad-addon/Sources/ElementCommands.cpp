@@ -5916,6 +5916,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("textHeight", elem.angleDimension.note.noteSize);
                 typeSpecificDetails.Add ("textPen", (Int32) elem.angleDimension.note.notePen);
                 AddAngleDimensionSettingsDetails (elem.angleDimension, typeSpecificDetails);
+                typeSpecificDetails.Add ("textContent", LevelDimensionContentTypeToString (elem.angleDimension.note.contentType));
+                if (elem.angleDimension.note.contentType == API_NoteContent_Custom) {
+                    typeSpecificDetails.Add ("customText", ReadAngleDimensionCustomText (elem.header.guid));
+                }
                 break;
             }
 

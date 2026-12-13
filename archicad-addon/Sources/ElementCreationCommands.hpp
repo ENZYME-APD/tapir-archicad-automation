@@ -380,7 +380,16 @@ public:
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
     virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+
+private:
+    // The custom text the new dimension's note.contentUStr points to, which must outlive
+    // SetTypeSpecificParameters until the element is created.
+    mutable GS::UniString customText;
 };
+
+// The custom text of an angle dimension (note.contentUStr), read with the autotext flag off so
+// its Autotext keys stay keys; empty when it cannot be read.
+GS::UniString ReadAngleDimensionCustomText (const API_Guid& guid);
 
 // Shared with GetDetailsOfElementsCommand (ElementCommands.cpp): the settings of an angle dimension
 // that CreateAngleDimensions and ModifyAngleDimensions take beside smallArc, pen, textHeight and
