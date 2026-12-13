@@ -260,8 +260,8 @@
     'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
         '打开一个项目，运行 <code>GetAddOnVersion</code> 的示例。你的构建会回答 <span class="mono">main</span> 所带的版本号，比最新发布高一个补丁版本，因此你能把它和已安装的 Tapir 区分开。',
     'Change it, and build again': '修改并重新构建',
-    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
-        'Archicad 在启动时加载插件，所以重新构建前请先退出 Archicad，然后再启动它并试用你的更改：用一个像示例那样的简短脚本，或者在<a href="../test/">测试运行器</a>中运行这项更改的检查。',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="#test-it">test runner</a>.':
+        'Archicad 在启动时加载插件，所以重新构建前请先退出 Archicad，然后再启动它并试用你的更改：用一个像示例那样的简短脚本，或者在<a href="#test-it">测试运行器</a>中运行这项更改的检查。',
 
     // Add a command
     'Add a command': '添加命令',

@@ -97,7 +97,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          one page that calls it),
                          dev/ page (for developers: the map of the pieces, and a finder of their
                          folders and files that shows each file's code at the line to read first, read from
-                         main by dev.js and found by the line's text),
+                         main by dev.js and found by the line's text; then where to start, how to build,
+                         try and test a change, and what a pull request needs and goes through),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,

@@ -279,8 +279,8 @@
     'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
         'कोई project खुला रखकर <code>GetAddOnVersion</code> का उदाहरण चलाएँ। आपका build वह संस्करण बताता है जो <span class="mono">main</span> में है, यानी नवीनतम release से एक patch आगे, ताकि आप उसे इंस्टॉल किए हुए Tapir से अलग पहचान सकें।',
     'Change it, and build again': 'बदलाव करें, और फिर से build करें',
-    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
-        'Archicad शुरू होते समय add-on load करता है, इसलिए फिर से build करने से पहले Archicad बंद करें, फिर उसे शुरू करें और अपना बदलाव आज़माएँ: उदाहरण जैसी किसी छोटी script से, या <a href="../test/">test runner</a> में बदलाव के check से।',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="#test-it">test runner</a>.':
+        'Archicad शुरू होते समय add-on load करता है, इसलिए फिर से build करने से पहले Archicad बंद करें, फिर उसे शुरू करें और अपना बदलाव आज़माएँ: उदाहरण जैसी किसी छोटी script से, या <a href="#test-it">test runner</a> में बदलाव के check से।',
 
     // Add a command
     'Add a command': 'कमांड जोड़ें',

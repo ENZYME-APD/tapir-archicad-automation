@@ -268,8 +268,8 @@
     'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
         'プロジェクトを開いた状態で、<code>GetAddOnVersion</code> の例を実行します。あなたのビルドは <span class="mono">main</span> のバージョン、つまり最新リリースより 1 パッチ先のバージョンを返すので、インストール済みの Tapir と見分けられます。',
     'Change it, and build again': '変更して、もう一度ビルドする',
-    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
-        'Archicad は起動時にアドオンを読み込むので、もう一度ビルドする前に Archicad を終了し、それから起動して変更を試します。例のような短いスクリプトを使うか、<a href="../test/">テストランナー</a>でその変更のチェックを実行します。',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="#test-it">test runner</a>.':
+        'Archicad は起動時にアドオンを読み込むので、もう一度ビルドする前に Archicad を終了し、それから起動して変更を試します。例のような短いスクリプトを使うか、<a href="#test-it">テストランナー</a>でその変更のチェックを実行します。',
 
     // Add a command
     'Add a command': 'コマンドを追加する',

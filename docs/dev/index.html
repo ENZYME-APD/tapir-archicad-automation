@@ -455,6 +455,21 @@
             </div>
         </section>
 
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Where to start</span><i></i></div>
+        <section aria-labelledby="start-here">
+            <div class="sec-head">
+                <h2 id="start-here" data-i18n>Something to <em>work on.</em></h2>
+                <p data-i18n>The bots try most issues within the hour, so the work that waits for a person is where they got stuck. Say in the issue or pull request that you are on it, so nobody does it twice.</p>
+            </div>
+            <ul class="uses-grid">
+                <li><h3 data-i18n>What fails on main</h3><p data-i18n>Issues labelled <span class="mono">test-blocker</span>: a check that fails in a real Archicad on <span class="mono">main</span> itself, with the failing rows. Fixing one unblocks every pull request that waits for it. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">See them</a>.</p></li>
+                <li><h3 data-i18n>Where a bot stopped</h3><p data-i18n>Bot pull requests labelled <span class="mono">needs-maintainer</span>, each with a comment that says why it stopped. Find the cause, then say what you found or fix it in a pull request of your own. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">See them</a>.</p></li>
+                <li><h3 data-i18n>What no command reaches</h3><p data-i18n>The <a href="../api-coverage/">API coverage</a>, <a href="../field-coverage/">field coverage</a> and <a href="../gh-coverage/">Grasshopper coverage</a> list what is still open. An item already in an issue or pull request is marked as claimed or in progress.</p></li>
+                <li><h3 data-i18n>Read this first</h3><p data-i18n><a href="../limits/">What the Archicad API can't do</a> lists what no command can do, with the headers that were checked, so nobody spends a week on one of them.</p></li>
+            </ul>
+            <p class="lead-out" data-i18n>Not sure where your idea fits? Ask on <a href="https://discord.gg/NAnSennmpY">Discord</a> before you start.</p>
+        </section>
+
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Build it</span><i></i></div>
         <section aria-labelledby="build">
             <div class="sec-head">
@@ -518,7 +533,7 @@ cmake --build archicad-addon/Build/AC30 --config RelWithDebInfo</code></pre>
                     <span class="n" aria-hidden="true">5</span>
                     <div class="body">
                         <h3 id="build-again" data-i18n>Change it, and build again</h3>
-                        <p data-i18n>Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change's check in the <a href="../test/">test runner</a>.</p>
+                        <p data-i18n>Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change's check in the <a href="#test-it">test runner</a>.</p>
                     </div>
                 </li>
             </ol>
@@ -539,6 +554,97 @@ cmake --build archicad-addon/Build/AC30 --config RelWithDebInfo</code></pre>
                 <div data-i18n><b aria-hidden="true">6</b><strong>Open a pull request</strong><span>It is built for every Archicad version, reviewed and tested in Archicad, then released on a Monday.</span></div>
             </div>
             <p class="lead-out" data-i18n>Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.</p>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Try it by hand</span><i></i></div>
+        <section aria-labelledby="try">
+            <div class="two">
+                <div>
+                    <h2 id="try" class="col-head" data-i18n>One command, <em>by hand.</em></h2>
+                    <div class="prose">
+                        <p data-i18n>The quickest loop while you write a command: run its example against your build and read the whole answer, before a script or Grasshopper is involved. <span class="mono">tools/new_command.py</span> writes a starter example for a new command, and with <code>debug = True</code> the <span class="mono">aclib</span> helper prints what it sends and what Archicad answers.</p>
+                        <ul>
+                            <li data-i18n><strong>Refused by Archicad.</strong> Archicad checks the parameters against the command's schema before your code runs, and <span class="mono">aclib</span> prints its error. When Tapir is not loaded at all, it says that instead.</li>
+                            <li data-i18n><strong>Failed as a whole.</strong> The command answers with an <code>error</code> that has a <code>code</code> and a <code>message</code>.</li>
+                            <li data-i18n><strong>Failed for one item.</strong> A command that works on a list answers with <code>executionResults</code>, one for each item, each with <code>success</code> and, when it failed, its <code>error</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="prose">
+                    <div class="term">
+                        <div class="bar"><span data-i18n>An example, with debug on</span><span>GetProjectInfo.py</span></div>
+<pre><code><span class="s">"""Prints the name, path and Teamwork state of the open project with GetProjectInfo."""</span>
+import aclib
+
+aclib.RunTapirCommand ('GetProjectInfo', {}, debug = True)</code></pre>
+                    </div>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>python <span class="nowrap">archicad-addon/</span><wbr>Examples/<wbr>Project/<wbr>GetProjectInfo.py</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Test it</span><i></i></div>
+        <section aria-labelledby="test-it">
+            <div class="sec-head">
+                <h2 id="test-it" data-i18n>Test it <em>before you push.</em></h2>
+                <p data-i18n>The build checks run these too, but a failure there costs you a round trip. Run the quick ones after every change, and your check in Archicad before you open the pull request.</p>
+            </div>
+            <div class="two">
+                <div class="prose">
+                    <h3 data-i18n>Without Archicad, in a minute</h3>
+                    <p data-i18n>The first line writes the command reference from your code, so the next two see your command: one example for each command, and every check's steps against the schemas of the commands they call. The last line puts the reference back, as the Monday release writes it.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>python tools/generate_addon_docs.py
+python tools/check_examples.py
+python tools/check_contracts.py <span class="nowrap">--strict</span>
+python -m unittest discover tools/tests
+git checkout <span class="nowrap">-- docs/</span><wbr>archicad-addon</code></pre>
+                    </div>
+                </div>
+                <div class="prose">
+                    <h3 data-i18n>In Archicad, with your build</h3>
+                    <p data-i18n>Start Archicad with your build loaded and a new, empty project, then run your check with the test runner. It finds Archicad's port itself and needs no GitHub account.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>cd tools/community-test-runner
+python tapir_test_runner.py check <span class="nowrap">--brief</span> ../../<span class="nowrap">archicad-addon/</span><wbr>Test/checks/my_check.json</code></pre>
+                    </div>
+                    <p data-i18n>After <span class="mono">setup</span>, which asks a few questions once, <span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> runs the whole round for you: it loads your build, starts Archicad, runs the checks, quits and puts your own Tapir back. The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">runner's guide</a> has every command.</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>The other pieces</span><i></i></div>
+        <section aria-labelledby="others">
+            <div class="sec-head">
+                <h2 id="others" data-i18n>The plugin and the website, <em>too.</em></h2>
+                <p data-i18n>Each builds on its own, without the add-on.</p>
+            </div>
+            <div class="two">
+                <div class="prose">
+                    <h3 data-i18n>The Grasshopper plugin</h3>
+                    <p data-i18n>On Windows, with Visual Studio and its .NET desktop workload. Run it in the Developer Command Prompt that Visual Studio installs.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Windows</span></div>
+<pre><code>msbuild -restore -p:Configuration=Debug <span class="nowrap">grasshopper-plugin/</span><wbr>TapirGrasshopperPlugin.sln</code></pre>
+                    </div>
+                    <p data-i18n>In Rhino, run <span class="mono">GrasshopperDeveloperSettings</span>, add the build's folder, <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span> for Rhino 7 or <span class="mono">net7.0</span> next to it for Rhino 8, and start Grasshopper. If the tapir package is installed from the Package Manager, uninstall it first, so only yours loads.</p>
+                </div>
+                <div class="prose">
+                    <h3 data-i18n>The website</h3>
+                    <p data-i18n>Plain HTML, CSS and JavaScript in <span class="mono">docs/</span>, with nothing to build. Serve the folder and open <span class="mono">http://localhost:8000/</span>; add <span class="mono">?lang=de</span> to a page's address to see it in German.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>cd docs
+python -m http.server 8000</code></pre>
+                    </div>
+                    <p data-i18n>Every page follows <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">the style rules</a>, and every text it shows needs its seven translations in <span class="mono">docs/assets/i18n/</span>. Before you push, <span class="mono">tools/<wbr>check_site_lists.py</span> checks the links and the lists against the code.</p>
+                </div>
+            </div>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Before you open it</span><i></i></div>

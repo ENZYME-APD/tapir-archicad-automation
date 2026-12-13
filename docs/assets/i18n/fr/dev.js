@@ -275,8 +275,8 @@
     'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
         'Avec un projet ouvert, lancez l\'exemple de <code>GetAddOnVersion</code>. Votre compilation répond avec la version que porte <span class="mono">main</span>, un correctif en avance sur la dernière version publiée : vous la distinguez ainsi d\'un Tapir installé.',
     'Change it, and build again': 'Le modifier et recompiler',
-    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
-        'Archicad charge l\'add-on à son démarrage : quittez donc Archicad avant de recompiler, puis relancez-le et essayez votre modification, avec un court script comme l\'exemple, ou avec la vérification de la modification dans le <a href="../test/">test runner</a>.',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="#test-it">test runner</a>.':
+        'Archicad charge l\'add-on à son démarrage : quittez donc Archicad avant de recompiler, puis relancez-le et essayez votre modification, avec un court script comme l\'exemple, ou avec la vérification de la modification dans le <a href="#test-it">test runner</a>.',
 
     // Add a command
     'Add a command': 'Ajouter une commande',
