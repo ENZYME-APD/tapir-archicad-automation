@@ -15087,58 +15087,7 @@ GS::Optional<GS::UniString> GetPolygonVertexIdsOfElementsCommand::GetRawResponse
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "contours": {
-                                    "type": "array",
-                                    "description": "The contours of the element's polygon in the order of its memo: the first is the outline (polygonOutline of GetDetailsOfElements), the others are the holes in the order of holes.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "points": {
-                                                "type": "array",
-                                                "description": "The points of the contour in the order of its polygonOutline in GetDetailsOfElements, the closing point included: the last point repeats the first one's position and vertexId.",
-                                                "items": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "coordinate": {
-                                                            "$ref": "#/Coordinate2D"
-                                                        },
-                                                        "inIndex": {
-                                                            "type": "integer",
-                                                            "description": "The 1-based index of the point among all the coordinates of the element's memo, across every contour. Give it as the inIndex of a witness point of CreateAssociativeDimensions, together with vertexId as its nodeId, for a point on this vertex; with line true and a coordinate on the edge from this point to the next, for a point on that edge."
-                                                        },
-                                                        "vertexId": {
-                                                            "type": "integer",
-                                                            "minimum": 0,
-                                                            "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex, or with line true on the edge from this point to the next one."
-                                                        },
-                                                        "edgeId": {
-                                                            "type": "integer",
-                                                            "minimum": 0,
-                                                            "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. It is not the nodeId of a witness point of CreateAssociativeDimensions on this edge: that is the vertexId of this point, with line true and the inIndex of this point (#633). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
-                                                        }
-                                                    },
-                                                    "additionalProperties": false,
-                                                    "required": [
-                                                        "coordinate",
-                                                        "inIndex",
-                                                        "vertexId"
-                                                    ]
-                                                }
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "points"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "contours"
-                            ]
+                            "$ref": "#/ElementPolygonVertexIds"
                         },
                         {
                             "$ref": "#/ErrorItem"

@@ -17885,18 +17885,21 @@
             "bottomOffset"
         ]
     },
+    "BeamEndCutType": {
+        "type": "string",
+        "enum": [
+            "Horizontal",
+            "Vertical",
+            "Custom"
+        ],
+        "description": "Horizontal or Vertical cut the end along that plane; Custom cuts it at customAngle."
+    },
     "BeamEndCut": {
         "type": "object",
         "description": "The cut at one end of a beam or a column (the end cuts of the Beam Settings and the Column Settings): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.",
         "properties": {
             "cutType": {
-                "type": "string",
-                "enum": [
-                    "Horizontal",
-                    "Vertical",
-                    "Custom"
-                ],
-                "description": "Horizontal or Vertical cut the end along that plane; Custom cuts it at customAngle."
+                "$ref": "#/BeamEndCutType"
             },
             "customAngle": {
                 "type": "number",
@@ -21500,6 +21503,67 @@
         },
         "additionalProperties": false
     },
+    "RailingPatternPanelChange": {
+        "type": "object",
+        "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
+        "properties": {
+            "symbolId": {
+                "type": "string",
+                "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Archicad 30 INT keeps the symbol of a library part in the subtype of the panel the railing uses."
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the panels are shown (API_RailingPanelType::visible)."
+            },
+            "frame": {
+                "$ref": "#/RailingFrameChange"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingPatternBalusterSetChange": {
+        "type": "object",
+        "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
+        "properties": {
+            "frame": {
+                "$ref": "#/RailingFrameChange"
+            },
+            "distribution": {
+                "$ref": "#/RailingDistributionChange"
+            },
+            "baluster": {
+                "$ref": "#/RailingBalusterChange"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingPatternInnerPostChange": {
+        "type": "object",
+        "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
+        "properties": {
+            "symbolId": {
+                "type": "string",
+                "description": "The library part the inner posts are made of (API_RailingInnerPostType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.innerPost or GetDetailsOfElements for a RailingInnerPost. Only the symbol of a railing inner post already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken."
+            },
+            "doublePostOffset": {
+                "type": "number",
+                "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+            },
+            "postCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2,
+                "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+            },
+            "verticalPosition": {
+                "$ref": "#/RailingVerticalPositionChange"
+            },
+            "horizontalPosition": {
+                "$ref": "#/RailingHorizontalPositionChange"
+            }
+        },
+        "additionalProperties": false
+    },
     "RailingPatternChange": {
         "type": "object",
         "properties": {
@@ -21508,65 +21572,13 @@
                 "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
             },
             "innerPost": {
-                "type": "object",
-                "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
-                "properties": {
-                    "symbolId": {
-                        "type": "string",
-                        "description": "The library part the inner posts are made of (API_RailingInnerPostType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.innerPost or GetDetailsOfElements for a RailingInnerPost. Only the symbol of a railing inner post already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken."
-                    },
-                    "doublePostOffset": {
-                        "type": "number",
-                        "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
-                    },
-                    "postCount": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 2,
-                        "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
-                    },
-                    "verticalPosition": {
-                        "$ref": "#/RailingVerticalPositionChange"
-                    },
-                    "horizontalPosition": {
-                        "$ref": "#/RailingHorizontalPositionChange"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/RailingPatternInnerPostChange"
             },
             "panel": {
-                "type": "object",
-                "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
-                "properties": {
-                    "symbolId": {
-                        "type": "string",
-                        "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Archicad 30 INT keeps the symbol of a library part in the subtype of the panel the railing uses."
-                    },
-                    "visible": {
-                        "type": "boolean",
-                        "description": "Whether the panels are shown (API_RailingPanelType::visible)."
-                    },
-                    "frame": {
-                        "$ref": "#/RailingFrameChange"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/RailingPatternPanelChange"
             },
             "balusterSet": {
-                "type": "object",
-                "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
-                "properties": {
-                    "frame": {
-                        "$ref": "#/RailingFrameChange"
-                    },
-                    "distribution": {
-                        "$ref": "#/RailingDistributionChange"
-                    },
-                    "baluster": {
-                        "$ref": "#/RailingBalusterChange"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/RailingPatternBalusterSetChange"
             }
         },
         "additionalProperties": false,
@@ -22287,6 +22299,35 @@
             "aboveViewLinePen"
         ]
     },
+    "CurtainWallFrameContour": {
+        "type": "object",
+        "description": "The contour of a curtain wall frame. The two halves a1 and a2 add up to the width in Frame Settings (a 60 mm wide frame has a1 and a2 of 0.03). The outside depth (h) is b2 and the total depth (b) is b1 + b2.",
+        "properties": {
+            "a1": {
+                "type": "number",
+                "description": "Contour width inside: half of the frame width."
+            },
+            "a2": {
+                "type": "number",
+                "description": "Contour width outside: half of the frame width."
+            },
+            "b1": {
+                "type": "number",
+                "description": "Contour length inside: the frame depth minus b2."
+            },
+            "b2": {
+                "type": "number",
+                "description": "Contour length outside."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "a1",
+            "a2",
+            "b1",
+            "b2"
+        ]
+    },
     "CurtainWallFrameClass": {
         "type": "object",
         "description": "A custom frame class of a curtain wall: the defaults its frames of that class take.",
@@ -22300,33 +22341,7 @@
                 "description": "The name of the frame class, as the Curtain Wall Settings list it and GetDetailsOfElements returns it for a frame."
             },
             "frameContour": {
-                "type": "object",
-                "description": "The contour of the frames of the class. a1 and a2 are equal and add up to the width of the frame in its Frame Settings (a 60 mm wide frame has a1 and a2 of 0.03); b2 is its depth outside (h) and b1 + b2 its whole depth (b).",
-                "properties": {
-                    "a1": {
-                        "type": "number",
-                        "description": "Contour width inside: half of the frame width."
-                    },
-                    "a2": {
-                        "type": "number",
-                        "description": "Contour width outside: half of the frame width."
-                    },
-                    "b1": {
-                        "type": "number",
-                        "description": "Contour length inside: the frame depth minus b2."
-                    },
-                    "b2": {
-                        "type": "number",
-                        "description": "Contour length outside."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "a1",
-                    "a2",
-                    "b1",
-                    "b2"
-                ]
+                "$ref": "#/CurtainWallFrameContour"
             }
         },
         "additionalProperties": false,
@@ -22854,33 +22869,7 @@
                 ]
             },
             "frameContour": {
-                "type": "object",
-                "description": "The parameters of the frame contour.",
-                "properties": {
-                    "a1": {
-                        "type": "number",
-                        "description": "Width1 of the frame contour."
-                    },
-                    "a2": {
-                        "type": "number",
-                        "description": "Width2 of the frame contour."
-                    },
-                    "b1": {
-                        "type": "number",
-                        "description": "Length1 of the frame contour."
-                    },
-                    "b2": {
-                        "type": "number",
-                        "description": "Length2 of the frame contour."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "a1",
-                    "a2",
-                    "b1",
-                    "b2"
-                ]
+                "$ref": "#/CurtainWallFrameContour"
             },
             "segmentIndex": {
                 "type": "number",
@@ -41558,6 +41547,66 @@
         "required": [
             "polygonCoordinates",
             "holes"
+        ]
+    },
+    "ElementPolygonVertexIds": {
+        "type": "object",
+        "properties": {
+            "contours": {
+                "type": "array",
+                "description": "The contours of the element's polygon in the order of its memo: the first is the outline (polygonOutline of GetDetailsOfElements), the others are the holes in the order of holes.",
+                "items": {
+                    "$ref": "#/PolygonVertexIdContour"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "contours"
+        ]
+    },
+    "PolygonVertexIdContour": {
+        "type": "object",
+        "properties": {
+            "points": {
+                "type": "array",
+                "description": "The points of the contour in the order of its polygonOutline in GetDetailsOfElements, the closing point included: the last point repeats the first one's position and vertexId.",
+                "items": {
+                    "$ref": "#/PolygonVertexId"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "points"
+        ]
+    },
+    "PolygonVertexId": {
+        "type": "object",
+        "properties": {
+            "coordinate": {
+                "$ref": "#/Coordinate2D"
+            },
+            "inIndex": {
+                "type": "integer",
+                "description": "The 1-based index of the point among all the coordinates of the element's memo, across every contour. Give it as the inIndex of a witness point of CreateAssociativeDimensions, together with vertexId as its nodeId, for a point on this vertex; with line true and a coordinate on the edge from this point to the next, for a point on that edge."
+            },
+            "vertexId": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex, or with line true on the edge from this point to the next one."
+            },
+            "edgeId": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. It is not the nodeId of a witness point of CreateAssociativeDimensions on this edge: that is the vertexId of this point, with line true and the inIndex of this point (#633). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "coordinate",
+            "inIndex",
+            "vertexId"
         ]
     },
     "PolygonAncestry": {
