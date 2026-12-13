@@ -1224,6 +1224,13 @@ jobs:
         if: env.BOT_PR == 'true'
         run: |
           set -euo pipefail
+          # A workflow a person switched off (Actions > Disable workflow) is left alone: starting it
+          # fails, which turned this job red on every passing review while Auto Merge was off.
+          state=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml" --jq .state)
+          if [ "$state" != "active" ]; then
+            echo "::notice::claude_bot_pr_steward.yml is $state, so the steward is not started."
+            exit 0
+          fi
           # Only when no sweep is waiting yet: a queued sweep already sees
           # this change, and every further start would only replace it, each
           # replaced run showing as cancelled on main.
@@ -1244,6 +1251,13 @@ jobs:
         if: env.VERDICT == 'clean' && vars.RELEASE_FIX != 'false'
         run: |
           set -euo pipefail
+          # A workflow a person switched off (Actions > Disable workflow) is left alone: starting it
+          # fails, which turned this job red on every passing review while Auto Merge was off.
+          state=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml" --jq .state)
+          if [ "$state" != "active" ]; then
+            echo "::notice::claude_auto_merge.yml is $state, so auto-merge is not started."
+            exit 0
+          fi
           waiting=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
             --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length')
           if [ "$waiting" -eq 0 ]; then

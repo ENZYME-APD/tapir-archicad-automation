@@ -200,5 +200,8 @@
     '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
         '<strong>日志会说明哪里出了问题。</strong>最后几行写明问题和能解决它的按钮，最常见的是 <em>Put my add-on back</em>。',
     '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
-        '<strong>在运行器自己的桌面上。</strong><em>Show Archicad</em> 带你去那里回答 Archicad 的问题；这个窗口带你回来。'
+        '<strong>在运行器自己的桌面上。</strong><em>Show Archicad</em> 带你去那里回答 Archicad 的问题；这个窗口带你回来。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Where your test fits, from a pull request to its release, is on <a href="../dev/#pr">How Tapir works</a>.':
+        '你的测试在从 pull request 到发布的过程中处于哪一步，请看<a href="../dev/#pr">Tapir 的工作原理</a>。',
 });

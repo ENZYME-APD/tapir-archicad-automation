@@ -13,6 +13,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import xml.etree.ElementTree as ET
 
 TOOLS = pathlib.Path (__file__).resolve ().parent.parent
 sys.path.insert (0, str (TOOLS))
@@ -365,8 +366,14 @@ class FieldCoverageTest (unittest.TestCase):
             (sources / 'ElementFieldTable.cpp').write_text (table (ROWS), encoding='utf-8')
             types = fc.build (root / 'Support', sources, 30)
             total = fc.write_outputs (types, 30, root / 'out', generated_at='now')
-            for name in ('field-coverage.json', 'field-coverage.md', 'field-coverage-summary.md', 'field-coverage-badge.json'):
+            for name in ('field-coverage.json', 'field-coverage.md', 'field-coverage-summary.md', 'field-coverage-badge.json',
+                         'field-coverage.svg', 'field-coverage-dark.svg'):
                 self.assertTrue ((root / 'out' / name).is_file (), name)
+            # The README's summary images: valid SVG, each with the share a command can set.
+            for name in ('field-coverage.svg', 'field-coverage-dark.svg'):
+                image = ET.parse (root / 'out' / name).getroot ()
+                self.assertTrue (image.tag.endswith ('svg'), name)
+                self.assertIn ('can be set', image.get ('aria-label'))
             summary = (root / 'out' / 'field-coverage-summary.md').read_text (encoding='utf-8')
             badge = json.loads ((root / 'out' / 'field-coverage-badge.json').read_text (encoding='utf-8'))
         # The home page reads the share from the start of the message, as it does the API coverage badge's.

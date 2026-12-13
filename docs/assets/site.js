@@ -1212,6 +1212,19 @@
 
     // ---- Copy buttons, also on code blocks a page adds later (the command reference's examples) ----
 
+    // The text a code block copies: a block of numbered lines (.term.lines, one .ln-row per line) without
+    // its numbers.
+    function codeText (pre) {
+        var rows = pre.querySelectorAll ('.ln-row');
+        if (!rows.length) {
+            return pre.innerText.replace (/\n$/, '');
+        }
+        return Array.prototype.map.call (rows, function (row) {
+            var number = row.querySelector ('.ln');
+            return row.textContent.slice (number ? number.textContent.length : 0);
+        }).join ('\n');
+    }
+
     function addCopyButton (pre, label, doneLabel) {
         if (pre.parentNode && pre.parentNode.classList && pre.parentNode.classList.contains ('code-block')) {
             return;
@@ -1226,7 +1239,7 @@
         button.textContent = label;
         wrapper.appendChild (button);
         button.addEventListener ('click', function () {
-            navigator.clipboard.writeText (pre.innerText.replace (/\n$/, '')).then (function () {
+            navigator.clipboard.writeText (codeText (pre)).then (function () {
                 button.textContent = doneLabel || label;
                 setTimeout (function () { button.textContent = label; }, 2000);
             }, function () {});
