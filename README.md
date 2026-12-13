@@ -12,6 +12,7 @@ Tapir adds hundreds of JSON commands to Graphisoft Archicad, on top of the offic
 [![Tapir Installer Build Check](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/installer_build_check.yml/badge.svg)](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/installer_build_check.yml)
 [![Archicad API coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fapi-coverage-badge.json)](https://archicad-api.com/api-coverage/)
 [![Grasshopper coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fgh-coverage-badge.json)](https://archicad-api.com/gh-coverage/)
+[![Field coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Ffield-coverage-badge.json)](https://archicad-api.com/field-coverage/)
 
 ## Get started
 
@@ -183,6 +184,20 @@ How many of the Tapir Add-On's commands the Grasshopper plugin's components call
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/gh-coverage-dark.svg">
     <img alt="Grasshopper coverage of the Tapir commands" src="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/gh-coverage.svg">
+  </picture>
+</a>
+
+### Field coverage
+
+How many of the settings of Archicad's element types (every field of each element struct) a Tapir command can set by
+name, updated the same way; the [full list](https://archicad-api.com/field-coverage/) shows every element type and
+field. On Archicad 29 and 30, `GetElementFields` and `SetElementFields` reach every field by its path, also the ones
+without a key of their own.
+
+<a href="https://archicad-api.com/field-coverage/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage-dark.svg">
+    <img alt="Archicad element fields in Tapir" src="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage.svg">
   </picture>
 </a>
 
