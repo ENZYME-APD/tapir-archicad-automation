@@ -5035,9 +5035,9 @@ GS::Optional<GS::UniString> ApplyRoofStructure (
     }
 
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_RoofType, shellBase.modelElemStructureType);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_RoofType, shellBase.buildingMaterial);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_RoofType, shellBase.composite);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_RoofType, shellBase.modelElemStructureType);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_RoofType, shellBase.buildingMaterial);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_RoofType, shellBase.composite);
     }
     changed = true;
     return {};
@@ -5061,35 +5061,140 @@ GS::Optional<GS::UniString> ApplyShellStructure (
     }
 
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.modelElemStructureType);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.buildingMaterial);
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.composite);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ShellType, shellBase.modelElemStructureType);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ShellType, shellBase.buildingMaterial);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ShellType, shellBase.composite);
     }
     changed = true;
     return {};
 }
 
-// The Junction Order of a shell (API_ShellBaseType::compositionPriority, #3693), which
-// CreateShells and ModifyShells take and GetDetailsOfElements reads as junctionOrder.
-static GS::Optional<GS::UniString> ApplyShellJunctionOrder (
-    API_Element& element,
-    API_Element* mask,
-    const GS::ObjectState& details,
-    bool& changed)
+static bool ShellBaseEdgeTrimTypeFromString (const GS::UniString& name, API_EdgeTrimID& sideType)
 {
-    if (!details.Contains ("junctionOrder")) {
-        return {};
-    }
+    if (name == "Vertical")      { sideType = APIEdgeTrim_Vertical;      return true; }
+    if (name == "Perpendicular") { sideType = APIEdgeTrim_Perpendicular; return true; }
+    if (name == "Horizontal")    { sideType = APIEdgeTrim_Horizontal;    return true; }
+    if (name == "CustomAngle")   { sideType = APIEdgeTrim_CustomAngle;   return true; }
+    return false;
+}
+
+// The settings of API_ShellBaseType that Roofs and Shells share outside the floor plan tab: the
+// Junction Order (compositionPriority, #3693), the home story link (linkToSettings) and the trim
+// Archicad keeps for the element as a whole (edgeTrim). CreateShells, ModifyShells and ModifyRoofs
+// take them (each command's schema says which) and GetDetailsOfElements reads them with the same
+// keys. Every value is checked before anything is written. GetUnappliedShellBaseSettings reads them
+// back; WriteShellBaseSettingsFirst writes them before the rest of a Modify item and puts the element
+// back when Archicad did not keep one (linkToSettings.newCreationMode, which Archicad does not keep on
+// an existing element: APIdefs_Elements.h "Use this structure during element creation").
+template <typename ElemType>
+GS::Optional<GS::UniString> ApplyShellBaseSettings (API_ShellBaseType& base, API_Element* mask, const GS::ObjectState& details, bool& changed)
+{
     Int32 junctionOrder = 0;
-    if (!details.Get ("junctionOrder", junctionOrder)) {
+    const bool junctionOrderGiven = details.Contains ("junctionOrder");
+    if (junctionOrderGiven && !details.Get ("junctionOrder", junctionOrder)) {
         return GS::UniString ("'junctionOrder' must be an integer.");
     }
-    element.shell.shellBase.compositionPriority = junctionOrder;
-    if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.compositionPriority);
+    const GS::ObjectState* linkOs = details.Get ("linkToSettings");
+    Int32 homeStoryDifference = 0;
+    const bool homeStoryGiven = linkOs != nullptr && linkOs->Contains ("homeStoryDifference");
+    bool newCreationMode = false;
+    const bool newCreationModeGiven = linkOs != nullptr && linkOs->Contains ("newCreationMode");
+    if (newCreationModeGiven && !linkOs->Get ("newCreationMode", newCreationMode)) {
+        return GS::UniString ("'linkToSettings.newCreationMode' must be a boolean.");
     }
-    changed = true;
+    if (linkOs != nullptr) {
+        if (homeStoryGiven && !linkOs->Get ("homeStoryDifference", homeStoryDifference)) {
+            return GS::UniString ("'linkToSettings.homeStoryDifference' must be an integer.");
+        }
+    }
+    const GS::ObjectState* trimOs = details.Get ("edgeTrim");
+    API_EdgeTrim edgeTrim = base.edgeTrim;
+    if (trimOs != nullptr) {
+        GS::UniString trimType;
+        if (trimOs->Get ("trimType", trimType) && !ShellBaseEdgeTrimTypeFromString (trimType, edgeTrim.sideType)) {
+            return GS::UniString ("Invalid 'edgeTrim.trimType'.");
+        }
+        trimOs->Get ("angle", edgeTrim.sideAngle);
+    }
+
+    if (junctionOrderGiven) {
+        base.compositionPriority = junctionOrder;
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET ((*mask), ElemType, shellBase.compositionPriority);
+        }
+        changed = true;
+    }
+    if (homeStoryGiven) {
+        base.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET ((*mask), ElemType, shellBase.linkToSettings.homeStoryDifference);
+        }
+        changed = true;
+    }
+    if (newCreationModeGiven) {
+        base.linkToSettings.newCreationMode = newCreationMode;
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET ((*mask), ElemType, shellBase.linkToSettings.newCreationMode);
+        }
+        changed = true;
+    }
+    if (trimOs != nullptr) {
+        base.edgeTrim = edgeTrim;
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET ((*mask), ElemType, shellBase.edgeTrim.sideType);
+            ACAPI_ELEMENT_MASK_SET ((*mask), ElemType, shellBase.edgeTrim.sideAngle);
+        }
+        changed = true;
+    }
     return {};
+}
+
+// Reads a Roof or Shell back after ModifyRoofs or ModifyShells and names each key of
+// ApplyShellBaseSettings given in item that Archicad did not keep, so a value it dropped is no success.
+static GS::Optional<GS::UniString> GetUnappliedShellBaseSettings (const API_Guid& guid, const GS::ObjectState& item, const char* elementName)
+{
+    const GS::ObjectState* linkOs = item.Get ("linkToSettings");
+    const GS::ObjectState* trimOs = item.Get ("edgeTrim");
+    if (!item.Contains ("junctionOrder") && linkOs == nullptr && trimOs == nullptr) {
+        return {};
+    }
+    API_Element readBack = {};
+    readBack.header.guid = guid;
+    if (ACAPI_Element_Get (&readBack) != NoError) {
+        return GS::UniString ("Modified the ") + elementName + ", but failed to read it back to check junctionOrder, linkToSettings and edgeTrim.";
+    }
+    const API_ShellBaseType& base = GetElemTypeId (readBack.header) == API_RoofID ? readBack.roof.shellBase : readBack.shell.shellBase;
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& text) {
+        list += (list.IsEmpty () ? "" : ", ") + text;
+    };
+    Int32 junctionOrder = 0;
+    if (item.Get ("junctionOrder", junctionOrder) && base.compositionPriority != junctionOrder) {
+        add (GS::UniString::Printf ("junctionOrder (it is %d)", static_cast<int> (base.compositionPriority)));
+    }
+    Int32 homeStoryDifference = 0;
+    if (linkOs != nullptr && linkOs->Get ("homeStoryDifference", homeStoryDifference) && base.linkToSettings.homeStoryDifference != homeStoryDifference) {
+        add (GS::UniString::Printf ("linkToSettings.homeStoryDifference (it is %d)", static_cast<int> (base.linkToSettings.homeStoryDifference)));
+    }
+    bool newCreationMode = false;
+    if (linkOs != nullptr && linkOs->Get ("newCreationMode", newCreationMode) && base.linkToSettings.newCreationMode != newCreationMode) {
+        add (base.linkToSettings.newCreationMode ? "linkToSettings.newCreationMode (it is true)" : "linkToSettings.newCreationMode (it is false: it only tells Archicad how to place a new element on its home story)");
+    }
+    if (trimOs != nullptr) {
+        GS::UniString trimType;
+        API_EdgeTrimID sideType = base.edgeTrim.sideType;
+        if (trimOs->Get ("trimType", trimType) && ShellBaseEdgeTrimTypeFromString (trimType, sideType) && sideType != base.edgeTrim.sideType) {
+            add ("edgeTrim.trimType");
+        }
+        double angle = 0.0;
+        if (trimOs->Get ("angle", angle) && std::abs (angle - base.edgeTrim.sideAngle) > 1e-9) {
+            add (GS::UniString::Printf ("edgeTrim.angle (it is %g)", base.edgeTrim.sideAngle));
+        }
+    }
+    if (list.IsEmpty ()) {
+        return {};
+    }
+    return "Archicad did not keep " + list + " on the " + elementName + ".";
 }
 
 // The extrusion of an existing extruded shell (#2425): only the vector changes, so the profile,
@@ -5713,6 +5818,12 @@ namespace {
 // The floor plan and section settings of a Roof or Shell (API_ShellBaseType) that ModifyRoofs and
 // ModifyShells write (#2434), with the keys GetDetailsOfElements reads them with (#1787). Ends the
 // item schema of both commands.
+// The keys of ApplyShellBaseSettings, in the ModifyRoofs and ModifyShells schemas.
+const char* ShellBaseSettingsSchemaProperties = R"(
+                        "junctionOrder": { "type": "integer", "description": "The new Junction Order: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: an element of the default settings reads 5200. The item fails when Archicad does not keep it." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The home story link: homeStoryDifference, as GetDetailsOfElements returns it. newCreationMode only applies when an element is created and is refused here. The item fails when Archicad does not keep it." },
+                        "edgeTrim": { "$ref": "#/ShellEdgeTrim", "description": "The edge trim Archicad keeps for the element as a whole (API_ShellBaseType::edgeTrim), as GetDetailsOfElements returns it: its type and, for CustomAngle, its angle in radians. The item fails when Archicad does not keep it." },)";
+
 const char* ShellBaseFloorPlanAndSectionSchemaProperties = R"(
                         "displayOption": { "$ref": "#/DisplayOption", "description": "Floor Plan Display of the element." },
                         "viewDepthLimitation": { "$ref": "#/ViewDepthLimitation", "description": "Show Projection: how far the element is shown on the floor plan." },
@@ -5817,7 +5928,6 @@ GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& gui
     if (contourOnHomeRequestedOff) {
         message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' stays true; use 'fillVisibility' to hide the cover fill there.";
     }
-    message += " The other details given were applied.";
     return message;
 }
 
@@ -5869,19 +5979,26 @@ static GS::Optional<GS::UniString> GetUnappliedShellBaseFillOrientation (const A
     }
     // Archicad 30 resets a Roof's cover fill origin through ACAPI_Element_Change also with the
     // GlobalOrigo flag cleared and the type Rotated (#3233), and the API has no other way to set it.
-    return "Archicad did not apply floorFill.orientation " + list + " to the " + elementName + ": Archicad does not keep them when the API changes a Roof or Shell, and the API has no other way to set them (see https://archicad-api.com/limits/). The other details given were applied.";
+    return "Archicad did not apply floorFill.orientation " + list + " to the " + elementName + ": Archicad does not keep them when the API changes a Roof or Shell, and the API has no other way to set them (see https://archicad-api.com/limits/).";
 }
 
 // The floor plan settings of a changed Roof or Shell that Archicad did not apply: the story
-// visibilities (#3091) and the cover fill orientation (#3233), each named in one message.
+// visibilities (#3091), the cover fill orientation (#3233) and the shared settings of
+// ApplyShellBaseSettings, each named in one message.
 GS::Optional<GS::UniString> GetUnappliedShellBaseFloorPlanSettings (const API_Guid& guid, const GS::ObjectState& item, const char* elementName)
 {
-    const GS::Optional<GS::UniString> visibilityError = GetUnappliedShellBaseVisibility (guid, item, elementName);
-    const GS::Optional<GS::UniString> orientationError = GetUnappliedShellBaseFillOrientation (guid, item, elementName);
-    if (visibilityError.HasValue () && orientationError.HasValue ()) {
-        return visibilityError.Get () + " " + orientationError.Get ();
+    GS::UniString message;
+    for (const GS::Optional<GS::UniString>& error : { GetUnappliedShellBaseVisibility (guid, item, elementName),
+                                                      GetUnappliedShellBaseFillOrientation (guid, item, elementName),
+                                                      GetUnappliedShellBaseSettings (guid, item, elementName) }) {
+        if (error.HasValue ()) {
+            message += (message.IsEmpty () ? "" : " ") + error.Get ();
+        }
     }
-    return visibilityError.HasValue () ? visibilityError : orientationError;
+    if (message.IsEmpty ()) {
+        return {};
+    }
+    return message;
 }
 
 GS::Optional<GS::UniString> CheckLineTypeId (const GS::ObjectState& details, const char* key)
@@ -5934,7 +6051,9 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
 
     GS::ObjectState visibilityOs;
     if (details.Get ("visibility", visibilityOs)) {
-        MergeStoryVisibility (visibilityOs, base.visibilityCont);
+        API_StoryVisibility visibilityCont = base.visibilityCont;
+        MergeStoryVisibility (visibilityOs, visibilityCont);
+        base.visibilityCont = visibilityCont;
         // Archicad always draws the contour on the home story, also when it stores showOnHome
         // false (#3091), so false is never written: the read-back then matches the drawing, and
         // GetUnappliedShellBaseVisibility fails the item and names the field.
@@ -5948,7 +6067,9 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
     }
     GS::ObjectState fillVisibilityOs;
     if (details.Get ("fillVisibility", fillVisibilityOs)) {
-        MergeStoryVisibility (fillVisibilityOs, base.visibilityFill);
+        API_StoryVisibility visibilityFill = base.visibilityFill;
+        MergeStoryVisibility (fillVisibilityOs, visibilityFill);
+        base.visibilityFill = visibilityFill;
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityFill.showOnHome);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityFill.showAllAbove);
         ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.visibilityFill.showAllBelow);
@@ -6081,6 +6202,99 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
         changed = true;
     }
     return {};
+}
+
+// Compares the shellBase of a Roof or Shell before and after (PutElementBack): empty when the same,
+// otherwise the parts that differ.
+static GS::UniString CompareShellBase (const API_Element& before, const API_Element& after)
+{
+    const API_ShellBaseType& a = GetElemTypeId (before.header) == API_RoofID ? before.roof.shellBase : before.shell.shellBase;
+    const API_ShellBaseType& b = GetElemTypeId (after.header) == API_RoofID ? after.roof.shellBase : after.shell.shellBase;
+    GS::UniString differs;
+    const auto check = [&differs] (const char* name, const void* x, const void* y, size_t size) {
+        if (std::memcmp (x, y, size) != 0) {
+            differs += (differs.IsEmpty () ? "" : ", ") + GS::UniString (name);
+        }
+    };
+    check ("visibility", &a.visibilityCont, &b.visibilityCont, sizeof (a.visibilityCont));
+    check ("fillVisibility", &a.visibilityFill, &b.visibilityFill, sizeof (a.visibilityFill));
+    check ("isAutoOnStoryVisibility", &a.isAutoOnStoryVisibility, &b.isAutoOnStoryVisibility, sizeof (a.isAutoOnStoryVisibility));
+    check ("floorFill.orientation", &a.hatchOrientation, &b.hatchOrientation, sizeof (a.hatchOrientation));
+    check ("junctionOrder", &a.compositionPriority, &b.compositionPriority, sizeof (a.compositionPriority));
+    check ("linkToSettings", &a.linkToSettings, &b.linkToSettings, sizeof (a.linkToSettings));
+    check ("edgeTrim", &a.edgeTrim, &b.edgeTrim, sizeof (a.edgeTrim));
+    check ("the pens, line types and cover fill", &a.pen, &b.pen, reinterpret_cast<const char*> (&a.hatchOrientation) - reinterpret_cast<const char*> (&a.pen));
+    return differs;
+}
+
+// Writes the shellBase settings a Modify item gives that Archicad may not keep (the floor plan keys
+// of ApplyShellBaseFloorPlanAndSection, with the story visibilities and the cover fill orientation,
+// and those of ApplyShellBaseSettings) on their own, before the rest of the item, and reads them back:
+// ChangeFieldsAndReadBack tries ACAPI_Element_Change, ACAPI_Element_ChangeParameters and the whole
+// element. Archicad took edgeTrim and linkToSettings only with every byte of the field marked in the
+// mask, as SetElementFields marks a field, so they are marked so. When Archicad did not keep one, the
+// element is put back as original (PutElementBack, read back) and the item fails naming them; then the
+// rest of the item is not written. original is the element as read before the item; extraMask names
+// what the item wrote before (put back too). Answers the failure text, or nothing when all was kept.
+template <typename ElemType>
+GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (const API_Element& original, const API_Element& extraMask, const GS::ObjectState& item, const char* elementName, API_Element& writtenMask)
+{
+    static const char* const keys[] = { "visibility", "fillVisibility", "isAutoOnStoryVisibility", "floorFill", "cutFillPen", "cutFillBackgroundPen",
+        "sectionContourPen", "contourPen", "aboveViewLinePen", "sectionContourLineTypeId", "contourLineTypeId", "aboveViewLineTypeId",
+        "displayOption", "viewDepthLimitation", "junctionOrder", "linkToSettings", "edgeTrim" };
+    bool any = false;
+    for (const char* key : keys) {
+        any = any || item.Contains (key);
+    }
+    if (!any) {
+        return {};
+    }
+    API_Element wanted = original;
+    API_ShellBaseType& base = GetElemTypeId (wanted.header) == API_RoofID ? wanted.roof.shellBase : wanted.shell.shellBase;
+    ACAPI_ELEMENT_MASK_CLEAR (writtenMask);
+    bool changed = false;
+    GS::Optional<GS::UniString> error = ApplyShellBaseFloorPlanAndSection<ElemType> (base, writtenMask, item, changed);
+    if (!error.HasValue ()) {
+        error = ApplyShellBaseSettings<ElemType> (base, &writtenMask, item, changed);
+    }
+    if (error.HasValue ()) {
+        return error;
+    }
+    char* maskBytes = reinterpret_cast<char*> (&writtenMask);
+    const char* elementBytes = reinterpret_cast<const char*> (&wanted);
+    const auto markWhole = [&] (const void* field, size_t size) {
+        std::memset (maskBytes + (reinterpret_cast<const char*> (field) - elementBytes), 0xFF, size);
+    };
+    if (item.Contains ("edgeTrim")) {
+        markWhole (&base.edgeTrim, sizeof (base.edgeTrim));
+    }
+    if (item.Contains ("linkToSettings")) {
+        markWhole (&base.linkToSettings, sizeof (base.linkToSettings));
+    }
+    markWhole (&base, 1);
+    const API_Guid guid = original.header.guid;
+    GSErrCode err = NoError;
+    const GS::UniString notKept = ChangeFieldsAndReadBack (original, wanted, writtenMask,
+        [&] (const API_Element&, const API_Element&) -> GS::UniString {
+            const GS::Optional<GS::UniString> unapplied = GetUnappliedShellBaseFloorPlanSettings (guid, item, elementName);
+            return unapplied.HasValue () ? unapplied.Get () : GS::UniString ();
+        }, err, false);
+    if (notKept.IsEmpty ()) {
+        return {};
+    }
+    API_Element putBackMask = writtenMask;
+    char* putBackBytes = reinterpret_cast<char*> (&putBackMask);
+    const char* extraBytes = reinterpret_cast<const char*> (&extraMask);
+    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+        putBackBytes[i] |= extraBytes[i];
+    }
+    const GS::UniString notPutBack = PutElementBack (original, putBackMask, nullptr, 0, CompareShellBase);
+    GS::UniString text = notKept;
+    while (text.EndsWith (".")) {
+        text.DeleteLast ();
+    }
+    return text + ". The " + elementName + " was not changed by this item" +
+        (notPutBack.IsEmpty () ? GS::UniString (": it was put back as it was and read back.") : ", but it was not put back as it was: " + notPutBack + ".");
 }
 
 } // namespace
@@ -12363,9 +12577,19 @@ GS::Optional<GS::UniString> ApplyShellClassParameters (API_Element& element, API
                 extruded.begC = extrusionStart.Get ();
             }
             parameters.Get ("slantAngle", extruded.slantAngle);
-            parameters.Get ("shapePlaneTilt", extruded.shapePlaneTilt);
-            parameters.Get ("begPlaneTilt", extruded.begPlaneTilt);
-            parameters.Get ("endPlaneTilt", extruded.endPlaneTilt);
+            // The tilts of the profile, start and end planes, which GetDetailsOfElements reads with the same keys.
+            const auto shapePlaneTilt = GetOptionalDouble (parameters, "shapePlaneTilt");
+            if (shapePlaneTilt.HasValue ()) {
+                extruded.shapePlaneTilt = shapePlaneTilt.Get ();
+            }
+            const auto begPlaneTilt = GetOptionalDouble (parameters, "begPlaneTilt");
+            if (begPlaneTilt.HasValue ()) {
+                extruded.begPlaneTilt = begPlaneTilt.Get ();
+            }
+            const auto endPlaneTilt = GetOptionalDouble (parameters, "endPlaneTilt");
+            if (endPlaneTilt.HasValue ()) {
+                extruded.endPlaneTilt = endPlaneTilt.Get ();
+            }
             return FillShellShape (*profile, extruded.shellShape, memo.shellShapes[0]);
         }
         case API_RevolvedShellID: {
@@ -12596,54 +12820,54 @@ GS::Optional<GS::UniString> ApplyShellCutPolygonChanges (
 
 // The Shell tool defaults hold Vertical trims at 1 degree, which the Shell tool never stores: a shell
 // drawn in the Archicad 30 GUI has every shape edge Perpendicular at pi/2.
-void ApplyShellEdgeTrim (const GS::ObjectState& parameters, const char* name, API_ContourEdgeData& edge)
+static API_EdgeTrim GetShellEdgeTrim (const GS::ObjectState& parameters, const char* name)
 {
-    edge.edgeTrim.sideType = APIEdgeTrim_Perpendicular;
-    edge.edgeTrim.sideAngle = HalfTurn / 2.0;
+    API_EdgeTrim edgeTrim = {};
+    edgeTrim.sideType = APIEdgeTrim_Perpendicular;
+    edgeTrim.sideAngle = HalfTurn / 2.0;
     const GS::ObjectState* trim = parameters.Get (name);
     if (trim == nullptr) {
-        return;
+        return edgeTrim;
     }
     GS::UniString trimType;
     trim->Get ("trimType", trimType);
     if (trimType == "Vertical") {
-        edge.edgeTrim.sideType = APIEdgeTrim_Vertical;
+        edgeTrim.sideType = APIEdgeTrim_Vertical;
     } else if (trimType == "Horizontal") {
-        edge.edgeTrim.sideType = APIEdgeTrim_Horizontal;
+        edgeTrim.sideType = APIEdgeTrim_Horizontal;
     } else if (trimType == "CustomAngle") {
-        edge.edgeTrim.sideType = APIEdgeTrim_CustomAngle;
+        edgeTrim.sideType = APIEdgeTrim_CustomAngle;
     }
-    trim->Get ("angle", edge.edgeTrim.sideAngle);
+    trim->Get ("angle", edgeTrim.sideAngle);
+    return edgeTrim;
 }
 
+// The trims of a new shell's own edges (begShapeEdgeTrim, endShapeEdgeTrim, begSideEdgeTrim,
+// endSideEdgeTrim), which GetDetailsOfElements reads with the same keys.
 void ApplyShellEdgeTrims (API_Element& element, const GS::ObjectState& parameters)
 {
-    API_ContourEdgeData* begEdge = nullptr;
-    API_ContourEdgeData* endEdge = nullptr;
-    API_ContourEdgeData* sideEdges = nullptr;
     switch (element.shell.shellClass) {
         case API_ExtrudedShellID:
-            begEdge = &element.shell.u.extrudedShell.begShapeEdgeData;
-            endEdge = &element.shell.u.extrudedShell.endShapeEdgeData;
-            sideEdges = element.shell.u.extrudedShell.extrudedEdgeDatas;
+            element.shell.u.extrudedShell.begShapeEdgeData.edgeTrim = GetShellEdgeTrim (parameters, "begShapeEdgeTrim");
+            element.shell.u.extrudedShell.endShapeEdgeData.edgeTrim = GetShellEdgeTrim (parameters, "endShapeEdgeTrim");
+            element.shell.u.extrudedShell.extrudedEdgeDatas[0].edgeTrim = GetShellEdgeTrim (parameters, "begSideEdgeTrim");
+            element.shell.u.extrudedShell.extrudedEdgeDatas[1].edgeTrim = GetShellEdgeTrim (parameters, "endSideEdgeTrim");
             break;
         case API_RevolvedShellID:
-            begEdge = &element.shell.u.revolvedShell.begShapeEdgeData;
-            endEdge = &element.shell.u.revolvedShell.endShapeEdgeData;
-            sideEdges = element.shell.u.revolvedShell.revolvedEdgeDatas;
+            element.shell.u.revolvedShell.begShapeEdgeData.edgeTrim = GetShellEdgeTrim (parameters, "begShapeEdgeTrim");
+            element.shell.u.revolvedShell.endShapeEdgeData.edgeTrim = GetShellEdgeTrim (parameters, "endShapeEdgeTrim");
+            element.shell.u.revolvedShell.revolvedEdgeDatas[0].edgeTrim = GetShellEdgeTrim (parameters, "begSideEdgeTrim");
+            element.shell.u.revolvedShell.revolvedEdgeDatas[1].edgeTrim = GetShellEdgeTrim (parameters, "endSideEdgeTrim");
             break;
         case API_RuledShellID:
-            begEdge = &element.shell.u.ruledShell.begShapeEdgeData;
-            endEdge = &element.shell.u.ruledShell.endShapeEdgeData;
-            sideEdges = element.shell.u.ruledShell.ruledEdgeDatas;
+            element.shell.u.ruledShell.begShapeEdgeData.edgeTrim = GetShellEdgeTrim (parameters, "begShapeEdgeTrim");
+            element.shell.u.ruledShell.endShapeEdgeData.edgeTrim = GetShellEdgeTrim (parameters, "endShapeEdgeTrim");
+            element.shell.u.ruledShell.ruledEdgeDatas[0].edgeTrim = GetShellEdgeTrim (parameters, "begSideEdgeTrim");
+            element.shell.u.ruledShell.ruledEdgeDatas[1].edgeTrim = GetShellEdgeTrim (parameters, "endSideEdgeTrim");
             break;
         default:
-            return;
+            break;
     }
-    ApplyShellEdgeTrim (parameters, "begShapeEdgeTrim", *begEdge);
-    ApplyShellEdgeTrim (parameters, "endShapeEdgeTrim", *endEdge);
-    ApplyShellEdgeTrim (parameters, "begSideEdgeTrim", sideEdges[0]);
-    ApplyShellEdgeTrim (parameters, "endSideEdgeTrim", sideEdges[1]);
 }
 
 void KillShellShapeHandles (API_ShellShapeData& shapeData, bool withIds)
@@ -12761,7 +12985,7 @@ GS::Optional<GS::UniString> ApplyShellClassGeometry (
     const GS::ObjectState& details,
     bool& changed)
 {
-    static const char* const revolvedKeys[] = { "axis", "revolutionAngle", "beginAngle", "slantAngle", "distortionAngle", "segmentType", "segmentsByCircle", "segmentsByArc", "segmentedSurfaces" };
+    static const char* const revolvedKeys[] = { "axis", "revolutionAngle", "beginAngle", "slantAngle", "distortionAngle", "distortionDirection", "segmentType", "segmentsByCircle", "segmentsByArc", "segmentedSurfaces" };
     static const char* const ruledKeys[] = { "profilePlane", "secondProfilePlane", "morphingRule" };
     if (element.shell.shellClass != API_RevolvedShellID) {
         for (const char* key : revolvedKeys) {
@@ -12794,6 +13018,19 @@ GS::Optional<GS::UniString> ApplyShellClassGeometry (
         const auto distortionAngle = GetOptionalDouble (details, "distortionAngle");
         if (distortionAngle.HasValue () && (distortionAngle.Get () <= 0.0 || distortionAngle.Get () >= HalfTurn)) {
             return GS::UniString ("'distortionAngle' must be between 0 and pi (pi/2 is no shear).");
+        }
+        // The shear as Archicad keeps it (API_RevolvedShellData::distortionVector): its direction, and
+        // by its length the shear angle (the length is the cotangent of distortionAngle, which Archicad
+        // makes again from it), so the two are not taken together.
+        const GS::ObjectState* distortionDirectionOs = details.Get ("distortionDirection");
+        API_Vector distortionDirection = revolved.distortionVector;
+        if (distortionDirectionOs != nullptr) {
+            if (distortionAngle.HasValue ()) {
+                return GS::UniString ("Give 'distortionAngle' or 'distortionDirection', not both: the length of distortionDirection is the cotangent of distortionAngle.");
+            }
+            if (!distortionDirectionOs->Get ("x", distortionDirection.x) || !distortionDirectionOs->Get ("y", distortionDirection.y)) {
+                return GS::UniString ("'distortionDirection' needs x and y.");
+            }
         }
         GS::UniString segmentType;
         const bool hasSegmentType = details.Get ("segmentType", segmentType);
@@ -12836,6 +13073,12 @@ GS::Optional<GS::UniString> ApplyShellClassGeometry (
         if (distortionAngle.HasValue ()) {
             revolved.distortionAngle = distortionAngle.Get ();
             ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, u.revolvedShell.distortionAngle);
+            changed = true;
+        }
+        if (distortionDirectionOs != nullptr) {
+            revolved.distortionVector = distortionDirection;
+            ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, u.revolvedShell.distortionVector.x);
+            ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, u.revolvedShell.distortionVector.y);
             changed = true;
         }
         if (hasSegmentType) {
@@ -13105,7 +13348,7 @@ GS::Optional<GS::ObjectState> CreateShellsCommand::SetTypeSpecificParameters (AP
     parameters.Get ("thickness", element.shell.shellBase.thickness);
     parameters.Get ("isFlipped", element.shell.isFlipped);
     bool junctionOrderApplied = false;
-    error = ApplyShellJunctionOrder (element, nullptr, parameters, junctionOrderApplied);
+    error = ApplyShellBaseSettings<API_ShellType> (element.shell.shellBase, nullptr, parameters, junctionOrderApplied);
     if (error.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, error.Get ());
     }
@@ -13133,7 +13376,38 @@ GS::Optional<GS::ObjectState> CreateShellsCommand::SetTypeSpecificParameters (AP
 
 bool CreateShellsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const
 {
-    return parameters.Contains ("defaultEdgeType") || parameters.Contains ("shapeDirection");
+    return parameters.Contains ("defaultEdgeType") || parameters.Contains ("shapeDirection") || parameters.Contains ("slantAngle");
+}
+
+// The settings of a new shell that GetSettingsNotKept writes once more and reads back: the default
+// edge type and the profile direction (#3693), and the slant of an extruded shell. Archicad makes an
+// extruded shell's slantAngle from its extrusionVector at the create, so a slantAngle given with the
+// vector was dropped; written on the new shell it is kept and tilts the extrusion vector by it, as
+// SetElementFields showed (Archicad 30 INT).
+static GS::Optional<GS::UniString> ApplyShellSettingsToKeep (const GS::ObjectState& parameters, API_Element& element, API_Element& mask, bool& given)
+{
+    auto error = ApplyShellEdgeTypeAndShapeDirection (parameters, element, mask, given);
+    if (error.HasValue ()) {
+        return error;
+    }
+    const auto slantAngle = GetOptionalDouble (parameters, "slantAngle");
+    if (slantAngle.HasValue () && element.shell.shellClass == API_ExtrudedShellID) {
+        element.shell.u.extrudedShell.slantAngle = slantAngle.Get ();
+        // Every byte of the angle, as SetElementFields marks a field, which kept it.
+        std::memset (reinterpret_cast<char*> (&mask) + (reinterpret_cast<const char*> (&element.shell.u.extrudedShell.slantAngle) - reinterpret_cast<const char*> (&element)), 0xFF, sizeof (double));
+        given = true;
+    }
+    return {};
+}
+
+static GS::UniString ShellSettingsToKeepNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    GS::UniString text = ShellEdgeTypeAndShapeDirectionNotKept (wanted, got, mask);
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_ShellType, u.extrudedShell.slantAngle) &&
+        std::abs (wanted.shell.u.extrudedShell.slantAngle - got.shell.u.extrudedShell.slantAngle) > 1e-9) {
+        text += (text.IsEmpty () ? "" : ", ") + GS::UniString::Printf ("slantAngle (it is %g)", got.shell.u.extrudedShell.slantAngle);
+    }
+    return text;
 }
 
 // Archicad still held the profile direction of a new shell at the end of the create and dropped
@@ -13141,8 +13415,8 @@ bool CreateShellsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState&
 GS::UniString CreateShellsCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
     return FieldsNotKeptOnElement (newElementGuid,
-        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyShellEdgeTypeAndShapeDirection (parameters, wanted, mask, given); },
-        ShellEdgeTypeAndShapeDirectionNotKept);
+        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyShellSettingsToKeep (parameters, wanted, mask, given); },
+        ShellSettingsToKeepNotKept);
 }
 
 // The default edge type and the profile direction given to CreateShells (#3693): the ones Archicad
@@ -13155,11 +13429,11 @@ GS::UniString CreateShellsCommand::GetSettingsNotKept (const API_Element& reques
     API_Element fieldMask = {};
     ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
     bool given = false;
-    if (ApplyShellEdgeTypeAndShapeDirection (parameters, scratch, fieldMask, given).HasValue () || !given) {
+    if (ApplyShellSettingsToKeep (parameters, scratch, fieldMask, given).HasValue () || !given) {
         return {};
     }
     return KeepFieldsOfNewElement (requestedElement, newElementGuid, fieldMask,
-        [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellEdgeTypeAndShapeDirectionNotKept (w, g, fieldMask); });
+        [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellSettingsToKeepNotKept (w, g, fieldMask); });
 }
 
 CreateSkylightsCommand::CreateSkylightsCommand () :
@@ -26470,7 +26744,7 @@ GS::Optional<GS::UniString> ModifyRoofsCommand::GetInputParametersSchema () cons
                             "type": "array",
                             "description": "Multi-plane roofs only: the roof planes of each edge of the pivot polygon, one item per edge in the order GetDetailsOfElements reports them (the outline, then each hole). Only the given fields change; an item without levels keeps its edge. Cannot be combined with polygonOutline or holes.",
                             "items": { "$ref": "#/RoofPivotEdgeChange" }
-                        },)") + ShellBaseFloorPlanAndSectionSchemaProperties + R"(
+                        },)") + ShellBaseSettingsSchemaProperties + ShellBaseFloorPlanAndSectionSchemaProperties + R"(
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -26510,6 +26784,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (err, "Failed to load roof."));
                 continue;
             }
+            const API_Element originalElement = element;
             const bool isPlaneRoof = element.roof.roofClass == API_PlaneRoofID;
             if (!isPlaneRoof && element.roof.roofClass != API_PolyRoofID) {
                 results.Push (CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "Only single-plane and multi-plane roofs are supported."));
@@ -26578,6 +26853,11 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, floorPlanError.Get ()));
                 continue;
             }
+            auto settingsError = ApplyShellBaseSettings<API_RoofType> (element.roof.shellBase, &mask, item, changed);
+            if (settingsError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, settingsError.Get ()));
+                continue;
+            }
             bool segmentationGiven = false;
             if (!isPlaneRoof) {
                 auto segmentationError = ApplyRoofSegmentation (element, mask, item, segmentationGiven);
@@ -26605,10 +26885,10 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     return result;
                 }
                 // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091),
-                // and the cover fill orientation, e.g. its origin (#3233).
+                // the cover fill orientation, e.g. its origin (#3233), and the shared settings.
                 const auto visibilityError = GetUnappliedShellBaseFloorPlanSettings (roofGuid, item, "Roof");
                 if (visibilityError.HasValue ()) {
-                    return CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ());
+                    return CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get () + " The other details given were applied.");
                 }
                 if (segmentationGiven) {
                     const auto checkError = CheckRoofSegmentation (roofGuid, item);
@@ -26653,6 +26933,18 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 auto planeError = ApplyPlaneRoofPivot (element, mask, item, changed);
                 if (planeError.HasValue ()) {
                     results.Push (CreateFailedExecutionResult (APIERR_BADPARS, planeError.Get ()));
+                    continue;
+                }
+            }
+            // The shellBase settings Archicad may not keep, written first and read back: one it did
+            // not keep fails the item, and the roof is put back as it was (#3091, #3233, #3693).
+            {
+                API_Element nothingEarlier = {};
+                ACAPI_ELEMENT_MASK_CLEAR (nothingEarlier);
+                API_Element shellBaseMask = {};
+                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_RoofType> (originalElement, nothingEarlier, item, "Roof", shellBaseMask);
+                if (notKept.HasValue ()) {
+                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, notKept.Get ()));
                     continue;
                 }
             }
@@ -27435,6 +27727,14 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                             "maximum": 3.141592653589793, "not": {"enum": [0.0, 3.141592653589793]},
                             "description": "Revolved shells only: the new shear of the revolution, in radians, between 0 and pi; pi/2 is no shear."
                         },
+                        "distortionDirection": {
+                            "$ref": "#/Coordinate2D",
+                            "description": "Revolved shells only: the shear as GetDetailsOfElements returns it (API_RevolvedShellData::distortionVector): its direction in the XY plane of axis, and its length the cotangent of the shear angle, which Archicad makes distortionAngle from. Not together with distortionAngle. The item fails when Archicad does not keep it."
+                        },
+                        "level": {
+                            "type": "number",
+                            "description": "The new base level of the shell (API_ShellBaseType::level), in meters: it lifts the whole shell above its base plane. GetDetailsOfElements returns it with the same key. The item fails when Archicad does not keep it."
+                        },
                         "segmentType": {
                             "$ref": "#/ShellSegmentType",
                             "description": "Revolved shells only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc)."
@@ -27455,11 +27755,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "cutBodyType": {
                             "$ref": "#/ShellCutBodyTypeUpdate"
-                        },
-                        "junctionOrder": {
-                            "type": "integer",
-                            "description": "The new Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: a shell of the default settings reads 5200. The item fails when Archicad does not keep it."
-                        },)") + ShellBaseFloorPlanAndSectionSchemaProperties + R"(
+                        },)") + ShellBaseSettingsSchemaProperties + ShellBaseFloorPlanAndSectionSchemaProperties + R"(
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -27501,6 +27797,11 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The element is not a shell."));
                 continue;
             }
+            // The shell as it was, and what the item wrote before its shellBase settings, for putting
+            // it back when Archicad does not keep one of those (WriteShellBaseSettingsFirst).
+            const API_Element originalElement = element;
+            API_Element earlierMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (earlierMask);
             // The default edge type and the profile direction (#3693) are written first, on their
             // own, and read back: one Archicad does not keep fails the item, naming it, and the shell
             // is put back as it was before anything else of the item is written.
@@ -27529,6 +27830,7 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                         continue;
                     }
                     edgeTypeOrDirectionWritten = true;
+                    earlierMask = fieldMask;
                 }
             }
 
@@ -27541,6 +27843,7 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 API_Element flipMask = {};
                 ACAPI_ELEMENT_MASK_CLEAR (flipMask);
                 ACAPI_ELEMENT_MASK_SET (flipMask, API_ShellType, isFlipped);
+                ACAPI_ELEMENT_MASK_SET (earlierMask, API_ShellType, isFlipped);
                 err = ACAPI_Element_Change (&flipElement, &flipMask, nullptr, 0, true);
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify shell.", err, element.header)));
@@ -27638,6 +27941,13 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, shellBase.thickness);
                 changed = true;
             }
+            // The base level (API_ShellBaseType::level): lifts the whole shell above its base plane.
+            const GS::Optional<double> level = GetOptionalDouble (item, "level");
+            if (level.HasValue ()) {
+                element.shell.shellBase.level = level.Get ();
+                ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, shellBase.level);
+                changed = true;
+            }
 
             bool isFlipped = false;
             if (item.Get ("isFlipped", isFlipped)) {
@@ -27646,10 +27956,45 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 changed = true;
             }
 
-            error = ApplyShellJunctionOrder (element, &mask, item, changed);
+            error = ApplyShellBaseSettings<API_ShellType> (element.shell.shellBase, &mask, item, changed);
             if (error.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, error.Get ()));
                 continue;
+            }
+            // The shellBase settings Archicad may not keep, written first and read back: one it did
+            // not keep fails the item, and the shell is put back as it was (#3091, #3233, #3693).
+            API_Element shellBaseMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (shellBaseMask);
+            {
+                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_ShellType> (originalElement, earlierMask, item, "Shell", shellBaseMask);
+                if (notKept.HasValue ()) {
+                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, notKept.Get ()));
+                    continue;
+                }
+            }
+            // The edge surfaces before the rest of the item too: Archicad keeps none of them through
+            // any write path (WriteShellEdgeMaterials), and then the shell is put back as it was.
+            if (edgeMaterials.any) {
+                err = WriteShellEdgeMaterials (element.header.guid, edgeMaterials);
+                if (err != NoError) {
+                    API_Element putBackMask = shellBaseMask;
+                    char* putBackBytes = reinterpret_cast<char*> (&putBackMask);
+                    const char* earlierBytes = reinterpret_cast<const char*> (&earlierMask);
+                    bool anyWritten = false;
+                    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+                        putBackBytes[i] |= earlierBytes[i];
+                        anyWritten = anyWritten || putBackBytes[i] != 0;
+                    }
+                    GS::UniString message = err == APIERR_REFUSEDPAR ? "Archicad did not keep the shell's edge surfaces (edgeMaterials)." : "Failed to write the shell's edge surfaces (edgeMaterials).";
+                    if (anyWritten) {
+                        const GS::UniString notPutBack = PutElementBack (originalElement, putBackMask, nullptr, 0, CompareShellBase);
+                        message += notPutBack.IsEmpty () ? GS::UniString (" The shell was not changed by this item: it was put back as it was and read back.") : GS::UniString (" The shell was not put back as it was: ") + notPutBack + ".";
+                    } else if (changed) {
+                        message += " The shell was not changed by this item: the rest of it was not written, so nothing had to be put back as it was.";
+                    }
+                    results.Push (CreateFailedExecutionResult (err, message));
+                    continue;
+                }
             }
 
             if (!changed && !edgeMaterials.any) {
@@ -27678,19 +28023,24 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                     continue;
                 }
             }
-            // The Junction Order, read back (#3693): a value Archicad does not keep is not reported as done.
-            if (item.Contains ("junctionOrder")) {
+            // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091),
+            // the cover fill orientation (#3233) and the Junction Order, home story link and edge
+            // trim (#3693), read back: a value Archicad does not keep is not reported as done.
+            GS::Optional<GS::UniString> visibilityError = GetUnappliedShellBaseFloorPlanSettings (element.header.guid, item, "Shell");
+            if (!visibilityError.HasValue () && (level.HasValue () || item.Contains ("distortionDirection"))) {
                 API_Element stored = {};
                 stored.header.guid = element.header.guid;
-                if (ACAPI_Element_Get (&stored) != NoError || stored.shell.shellBase.compositionPriority != element.shell.shellBase.compositionPriority) {
-                    results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep the shell's junctionOrder."));
-                    continue;
+                if (ACAPI_Element_Get (&stored) != NoError) {
+                    visibilityError = GS::UniString ("Modified the shell, but failed to read it back to check level and distortionDirection.");
+                } else if (level.HasValue () && std::abs (stored.shell.shellBase.level - level.Get ()) > 1e-9) {
+                    visibilityError = GS::UniString::Printf ("Archicad did not keep level (it is %g).", stored.shell.shellBase.level);
+                } else if (item.Contains ("distortionDirection") &&
+                           (std::abs (stored.shell.u.revolvedShell.distortionVector.x - element.shell.u.revolvedShell.distortionVector.x) > 1e-9 ||
+                            std::abs (stored.shell.u.revolvedShell.distortionVector.y - element.shell.u.revolvedShell.distortionVector.y) > 1e-9)) {
+                    visibilityError = GS::UniString::Printf ("Archicad did not keep distortionDirection (it is %g, %g).", stored.shell.u.revolvedShell.distortionVector.x, stored.shell.u.revolvedShell.distortionVector.y);
                 }
             }
-            // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091),
-            // and the cover fill orientation (#3233).
-            const auto visibilityError = GetUnappliedShellBaseFloorPlanSettings (element.header.guid, item, "Shell");
-            results.Push (visibilityError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ()) : CreateSuccessfulExecutionResult ());
+            results.Push (visibilityError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get () + " The other details given were applied.") : CreateSuccessfulExecutionResult ());
         }
     });
 }

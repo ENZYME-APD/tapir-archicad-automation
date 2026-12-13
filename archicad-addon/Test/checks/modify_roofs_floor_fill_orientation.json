@@ -1,6 +1,6 @@
 {
   "title": "ModifyRoofs applies the rest of the call and reports the cover fill origin Archicad drops (#3233)",
-  "minTapir": "2.0.3",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Roof" ],
   "steps": [
     {
@@ -46,6 +46,16 @@
       ]
     },
     {
+      "id": "the cover fill pen before the refused item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "save": { "penBefore": "detailsOfElements[0].details.floorFill.foregroundPen" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "exists": true, "name": "cover fill pen read" }
+      ]
+    },
+    {
       "id": "the request of the issue",
       "command": "ModifyRoofs",
       "creates": false,
@@ -69,17 +79,18 @@
       "expect": [
         { "path": "executionResults", "len": 1 },
         { "path": "executionResults[0].success", "eq": false, "name": "no success while the origin is dropped" },
-        { "path": "executionResults[0].error.message", "contains": "floorFill.orientation origin", "name": "the dropped origin is named" }
+        { "path": "executionResults[0].error.message", "contains": "floorFill.orientation origin", "name": "the dropped origin is named" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "the roof is put back" }
       ]
     },
     {
-      "id": "the rest of the call was applied",
+      "id": "the rest of the refused item was put back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.floorFill.use", "eq": true, "name": "cover fill on" },
-        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 13, "name": "cover fill pen applied" },
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": "${penBefore}", "name": "cover fill pen put back" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Rotated", "name": "orientation type kept" }
       ]
     }

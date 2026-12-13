@@ -1,6 +1,6 @@
 {
-  "title": "ModifyShells reports that Archicad does not keep the custom surface of individual shell edges (#2433), refuses bad edge items, and writes the faces; GetDetailsOfElements reads the edges back unchanged",
-  "minTapir": "2.0.2",
+  "title": "ModifyShells reports that Archicad does not keep the custom surface of individual shell edges (#2433), refuses bad edge items, and puts the shell back when the item also gives the faces; GetDetailsOfElements reads the edges back unchanged",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
@@ -91,6 +91,7 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "save": { "chainedBefore": "detailsOfElements[0].details.materialsChained" },
       "expect": [
         { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "begin profile edges not overridden (refused)" },
         { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge not overridden (refused)" },
@@ -150,24 +151,25 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "edge refused" },
         { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "refusal code" },
-        { "path": "executionResults[0].error.message", "eq": "Modified the shell, but Archicad did not keep its edge surfaces (edgeMaterials).", "name": "the faces were written, the edge was not" }
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not keep the shell's edge surfaces (edgeMaterials).", "name": "the edge was not kept, so the faces were not written" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "the shell is put back" }
       ]
     },
     {
-      "id": "the faces written; the edges show the side surface",
+      "id": "the refused item changed nothing: no face written, no edge overridden",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfA}", "name": "last side edge shows the side surface A (its own surface B was not kept)" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfA}", "name": "first side edge shows the side surface A" },
-        { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": true, "name": "top surface overridden" },
-        { "path": "detailsOfElements[0].details.topMaterial.attributeId.guid", "eq": "${surfA}", "name": "top surface written" },
-        { "path": "detailsOfElements[0].details.sideMaterial.overridden", "eq": true, "name": "side surface overridden" },
-        { "path": "detailsOfElements[0].details.sideMaterial.attributeId.guid", "eq": "${surfA}", "name": "side surface written" },
-        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": true, "name": "bottom surface overridden" },
-        { "path": "detailsOfElements[0].details.bottomMaterial.attributeId.guid", "eq": "${surfA}", "name": "bottom surface written" },
-        { "path": "detailsOfElements[0].details.materialsChained", "eq": false, "name": "chaining written" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge as before (its surface B was not kept)" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge as before" },
+        { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface not overridden, as before" },
+        { "path": "detailsOfElements[0].details.topMaterial.attributeId", "exists": false, "name": "top surface not written" },
+        { "path": "detailsOfElements[0].details.sideMaterial.overridden", "eq": false, "name": "side surface not overridden, as before" },
+        { "path": "detailsOfElements[0].details.sideMaterial.attributeId", "exists": false, "name": "side surface not written" },
+        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface not overridden, as before" },
+        { "path": "detailsOfElements[0].details.bottomMaterial.attributeId", "exists": false, "name": "bottom surface not written" },
+        { "path": "detailsOfElements[0].details.materialsChained", "eq": "${chainedBefore}", "name": "chaining as before" },
         { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
       ]
     }
