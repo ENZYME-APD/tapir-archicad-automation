@@ -203,5 +203,63 @@ class KeysTest(unittest.TestCase):
         self.assertNotEqual(rw.kept_original(ger, "30", "GER"), rw.kept_original(int_, "30", "INT"))
 
 
+class IntLastTest(unittest.TestCase):
+    """Both languages post to archicad-test/AC30, whose newest result stands, and auto-merge counts only a trusted
+    INT pass at its tester's last place: within a version the INT Archicad is tested last."""
+
+    def test_int_comes_last_within_its_version_and_versions_keep_their_order(self):
+        cfg = {"archicads": [INT, AC29, GER]}
+        self.assertEqual(r.pick_archicads(cfg, None), [GER, INT, AC29])
+        self.assertEqual(r.pick_archicads(cfg, ["30"]), [GER, INT])
+        self.assertEqual(r.pick_archicads({"archicads": [AC29, INT, GER]}, None), [AC29, GER, INT])
+        plain = [AC29, {"version": "30", "archicadExe": "x"}]
+        self.assertEqual(r.pick_archicads({"archicads": plain}, None), plain)  # without languages: as before
+
+    @staticmethod
+    def run_pass(archicads: list[dict]) -> list[tuple[str, tuple[int, int]]]:
+        """The (ac_id, place) of each test of one pull request in a pass over these configured Archicads."""
+        tested = []
+        gh = mock.Mock()
+        gh.login.return_value = "me"
+        gh.open_blockers.return_value = {}
+        gh.already_reported.return_value = False
+        gh.reports.return_value = []
+        pulls = [{"number": 1, "title": "t", "body": "", "head": {"sha": SHA * 4}}]
+
+        def test_pull(gh, cfg, p, ac, login, post, every, retest, control, place):
+            tested.append((r.ac_id(ac), place))
+            return r.outcome(p, ac, "tested", "x")
+        with tempfile.TemporaryDirectory() as state, \
+                mock.patch.object(r.host, "state_dir", return_value=Path(state)), \
+                mock.patch.object(r, "get_token", return_value="t"), \
+                mock.patch.object(r, "GitHub", return_value=gh), \
+                mock.patch.object(r, "restore_all", return_value=0), \
+                mock.patch.object(r, "select_pulls", return_value=pulls), \
+                mock.patch.object(r, "failed_already", return_value=[]), \
+                mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "autosave_folders", return_value=[]), \
+                mock.patch.object(r, "test_baseline", return_value=None), \
+                mock.patch.object(r, "plan_versions", lambda gh, cfg, p, ready, blockers: (ready, "")), \
+                mock.patch.object(r, "test_pull", test_pull):
+            r.run_pass({"repo": "o/r", "archicads": archicads}, True, log=lambda line: None)
+        return tested
+
+    def test_the_int_result_is_the_versions_last_and_the_last_place(self):
+        self.assertEqual(self.run_pass([INT, GER, AC29]), [("30 GER", (1, 3)), ("30 INT", (2, 3)), ("29", (3, 3))])
+        # the INT pass of the last version is "3 of 3", the tester's last word auto-merge waits for
+        self.assertEqual(self.run_pass([AC29, INT, GER]), [("29", (1, 3)), ("30 GER", (2, 3)), ("30 INT", (3, 3))])
+
+    def test_a_combined_builds_member_gets_the_int_entry_as_its_last_place(self):
+        gh = mock.Mock()
+        gh.build_state.return_value = {"versions": ["29", "30"]}
+        gh._pages.return_value = [{"filename": "archicad-addon/Sources/X.cpp"}]
+        pull = {"number": 5, "head": {"ref": "x", "sha": SHA}, "body": ""}
+        versions = [r.ac_id(a) for a in r.pick_archicads({"archicads": [INT, GER, AC29]}, None)]
+        places = r.member_places(gh, {5: pull}, [5], {5: set()}, [5], [], {"sha": SHA}, INT, (2, 3), versions=versions)
+        self.assertEqual(places, {5: (2, 3)})
+        places = r.member_places(gh, {5: pull}, [5], {5: set()}, [5], [], {"sha": SHA}, GER, (1, 3), versions=versions)
+        self.assertEqual(places, {5: (1, 3)})
+
+
 if __name__ == "__main__":
     unittest.main()

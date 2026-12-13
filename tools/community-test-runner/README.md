@@ -231,7 +231,9 @@ add it). The runner then keeps each language apart: its results (`tapir-test: AC
 language does not take it for its own), the commits it found nothing to test in, the add-on list's backup,
 the staged build and the kept add-on. `--ac 30` tests every Archicad 30, `--ac "30 INT"` one of them. The
 commit status stays one per version, `archicad-test/AC30`, where a trusted INT pass outweighs another
-language's failure (`INT_DECIDES`). An entry without `"language"`, the only Archicad of its version, works
+language's failure (`INT_DECIDES`). As the newest result there stands, a pass tests the INT Archicad of a version
+after its other languages, whatever their order in `runner.json`, so its result is the version's last and,
+for the last version, the last place (`3 of 3 versions`) auto-merge waits for. An entry without `"language"`, the only Archicad of its version, works
 as before, and the language it had at its last start is still what decides `INT_DECIDES` for it. Both
 languages share the version's AutoSave folders, so one that holds files keeps both from starting.
 

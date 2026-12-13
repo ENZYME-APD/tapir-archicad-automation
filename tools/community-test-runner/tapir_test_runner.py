@@ -1068,12 +1068,25 @@ def archicad_language(ac: dict) -> str:
 
 
 def pick_archicads(cfg: dict, versions: list[str] | None) -> list[dict]:
-    """The configured Archicads asked for: "30" is every Archicad 30, "30 INT" only that one (#4003)."""
+    """The configured Archicads asked for: "30" is every Archicad 30, "30 INT" only that one (#4003), in the
+    pass's order (pass_order)."""
     wanted = {" ".join(str(v).split()).upper() for v in versions or []}
     chosen = [a for a in cfg["archicads"] if not versions or str(a["version"]) in wanted or ac_id(a) in wanted]
     if not chosen:
         sys.exit(f"no Archicad {', '.join(versions or [])} in {cfg.get('_path')}; run 'setup' again to add it")
-    return chosen
+    return pass_order(chosen)
+
+
+def pass_order(archicads: list[dict]) -> list[dict]:
+    """The Archicads in runner.json's order, except that within a version the one configured as INT_DECIDES comes
+    last (#4003). Both languages post to the one status of their version (archicad-test/AC30), whose newest
+    result stands, and auto-merge counts only a trusted INT pass that is its tester's last place ("3 of 3
+    versions"): an INT pass followed by the GER one was replaced by it, and was never the last place."""
+    first: dict[str, int] = {}
+    for index, ac in enumerate(archicads):
+        first.setdefault(str(ac["version"]), index)
+    return sorted(archicads, key=lambda ac: (first[str(ac["version"])],
+                                             str(ac.get("language") or "").strip().upper() == INT_DECIDES))
 
 
 # --- Archicad lifecycle ----------------------------------------------------------------------
