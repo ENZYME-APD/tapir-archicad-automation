@@ -28324,6 +28324,20 @@
         "additionalProperties": false,
         "required": []
     },
+    "StairSubelementSettings": {
+        "type": "object",
+        "description": "Settings for modifying one placed tread, riser or structure of a stair (StairTread, StairRiser, StairStructure; GetSubelementsOfHierarchicalElements lists them). Only visible: whether this one part is shown. It is read back, and a value Archicad did not keep is an error. The settings of all treads, risers and structures of a role are those of the stair (treads, risers and structures of ModifyStairs).",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether this placed tread, riser or structure is shown."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible"
+        ]
+    },
     "HotspotSettings": {
         "type": "object",
         "description": "Settings for modifying a Hotspot.",
@@ -28734,6 +28748,9 @@
             },
             {
                 "$ref": "#/TextSettings"
+            },
+            {
+                "$ref": "#/StairSubelementSettings"
             }
         ]
     },

@@ -7467,6 +7467,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 continue;
             }
             GS::Optional<double> requestedDrawingScale;
+            GS::Optional<bool> requestedSubelementVisible;
             RequestedDrawingSettings requestedDrawingSettings;
             GS::Optional<short> requestedLineCategory;
 
@@ -7598,6 +7599,27 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, arrowsError.Get ()));
                             continue;
+                        }
+                    } break;
+                    // One placed tread, riser or structure of a stair: whether it is shown. Archicad 30 INT
+                    // kept it through ACAPI_Element_Change of the subelement; it is read back below.
+                    case API_TreadID:
+                    case API_RiserID:
+                    case API_StairStructureID: {
+                        bool visible = false;
+                        if (typeSpecificDetails->Get ("visible", visible)) {
+                            const API_ElemTypeID subelementType = GetElemTypeId (elem.header);
+                            if (subelementType == API_TreadID) {
+                                elem.stairTread.visible = visible;
+                                ACAPI_ELEMENT_MASK_SET (mask, API_StairTreadType, visible);
+                            } else if (subelementType == API_RiserID) {
+                                elem.stairRiser.visible = visible;
+                                ACAPI_ELEMENT_MASK_SET (mask, API_StairRiserType, visible);
+                            } else {
+                                elem.stairStructure.visible = visible;
+                                ACAPI_ELEMENT_MASK_SET (mask, API_StairStructureType, visible);
+                            }
+                            requestedSubelementVisible = visible;
                         }
                     } break;
                     case API_HotspotID: {
@@ -8377,6 +8399,21 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf (
                         "Archicad did not apply drawingScale: it stayed %g instead of %g. The other details given were applied.",
                         changedElem.drawing.drawingScale, *requestedDrawingScale)));
+                    continue;
+                }
+            }
+            if (requestedSubelementVisible.HasValue ()) {
+                API_Element changedElem = {};
+                changedElem.header.guid = elem.header.guid;
+                bool keptVisible = !*requestedSubelementVisible;
+                if (ACAPI_Element_Get (&changedElem) == NoError) {
+                    const API_ElemTypeID subelementType = GetElemTypeId (changedElem.header);
+                    keptVisible = subelementType == API_TreadID ? changedElem.stairTread.visible :
+                                  subelementType == API_RiserID ? changedElem.stairRiser.visible : changedElem.stairStructure.visible;
+                }
+                if (keptVisible != *requestedSubelementVisible) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply visible: it reads ") +
+                        (keptVisible ? "true" : "false") + ". The other details given were applied."));
                     continue;
                 }
             }
