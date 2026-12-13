@@ -1,0 +1,307 @@
+/* 中文 (简体): the How Tapir works page (how-it-works/index.html). See ../README.md. */
+(window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir':
+        'Tapir 的工作原理：Archicad、插件、MCP、Python 和 Grasshopper | Tapir',
+    'How the pieces of Tapir fit together: the add-on inside Archicad, the MCP server, the Python client multiconn_archicad and the Grasshopper plugin all use one JSON port. With a map of the repository, for developers.':
+        'Tapir 的各个部分如何配合：Archicad 中的插件、MCP 服务器、Python 客户端 multiconn_archicad 和 Grasshopper 插件都使用同一个 JSON 端口。另附一张面向开发者的仓库地图。',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / How Tapir works':
+        '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / Tapir 的工作原理',
+    'How Tapir <em>works.</em>': 'Tapir 的<em>工作原理。</em>',
+    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, and where each one lives in the code.':
+        'AI 助手、Python 脚本和 Grasshopper 都向端口 19723 上的 Archicad 发送同样的 JSON 消息，Tapir Add-On 在那里响应 800 多个命令。本页介绍各个部分如何连接，以及每个部分在代码中的位置。',
+
+    // The diagram
+    'Three ways in, <em>one door.</em>': '三条路，<em>一扇门。</em>',
+    '<strong>AI assistant</strong><span>Claude, Codex, Cursor, a local model</span>':
+        '<strong>AI 助手</strong><span>Claude、Codex、Cursor、本地模型</span>',
+    '<strong>Tapir MCP server</strong><span>Started by the AI app with uvx, built on multiconn_archicad</span>':
+        '<strong>Tapir MCP 服务器</strong><span>由 AI 应用用 uvx 启动，基于 multiconn_archicad 构建</span>',
+    '<strong>Grasshopper</strong><span>In Rhino, with the tapir plugin</span>':
+        '<strong>Grasshopper</strong><span>在 Rhino 中，使用 tapir 插件</span>',
+    'JSON over HTTP, from C#': '通过 HTTP 发送 JSON，来自 C#',
+    '<strong>Python script</strong><span>Yours, built-in or from the Script Manager</span>':
+        '<strong>Python 脚本</strong><span>你自己的、内置的或来自 Script Manager 的</span>',
+    '<strong>multiconn_<wbr>archicad</strong><span>The official Python client (or plain JSON)</span>':
+        '<strong>multiconn_<wbr>archicad</strong><span>官方 Python 客户端（或直接发送 JSON）</span>',
+    '<strong>Official commands</strong><span>Built into Archicad by Graphisoft</span>':
+        '<strong>官方命令</strong><span>由 Graphisoft 内置于 Archicad</span>',
+    '<strong>Tapir Add-On</strong><span>C++, 800+ commands in the namespace TapirCommand</span>':
+        '<strong>Tapir Add-On</strong><span>C++，命名空间 TapirCommand 中的 800 多个命令</span>',
+    'calls': '调用',
+    '<strong>Archicad API</strong><span>The C++ DevKit</span>':
+        '<strong>Archicad API</strong><span>C++ DevKit</span>',
+    'reads and writes': '读取和写入',
+    '<strong>Your open project</strong><span>Walls, doors, properties, views, layouts</span>':
+        '<strong>你打开的项目</strong><span>墙、门、属性、视图、布图</span>',
+    'Archicad runs the official commands itself, and hands every <code>API.ExecuteAddOnCommand</code> request whose namespace is <code>TapirCommand</code> to the Tapir Add-On. The Tapir palette, which the add-on adds to Archicad, runs Python scripts with uv, and they reach Archicad through the same port.':
+        'Archicad 自己执行官方命令，并把命名空间为 <code>TapirCommand</code> 的每个 <code>API.ExecuteAddOnCommand</code> 请求交给 Tapir Add-On。 插件添加到 Archicad 中的 Tapir 面板用 uv 运行 Python 脚本，这些脚本也通过同一个端口访问 Archicad。',
+    'An AI assistant through the Tapir MCP server, Grasshopper, and a Python script through multiconn_archicad all send JSON over HTTP to Archicad on port 19723. Archicad runs official commands on the open project itself, and hands Tapir commands to the Tapir Add-On, which reads and writes the project through Archicad\'s C++ API.':
+        '通过 Tapir MCP 服务器的 AI 助手、Grasshopper，以及通过 multiconn_archicad 的 Python 脚本，都通过 HTTP 向 Archicad 的端口 19723 发送 JSON。Archicad 自己在打开的项目上执行官方命令，并把 Tapir 命令交给 Tapir Add-On，由它通过 Archicad 的 C++ API 读写项目。',
+
+    // The message
+    'The message': '消息',
+    'Every sender writes the same <em>message.</em>': '每个发送方都写同样的<em>消息。</em>',
+    'Archicad has a small web server built in. A Tapir command is wrapped in the official command <code>API.ExecuteAddOnCommand</code>, with the namespace <code>TapirCommand</code>; only <code>commandName</code> and <code>addOnCommandParameters</code> change from one command to the next.':
+        'Archicad 内置了一个小型 Web 服务器。Tapir 命令包装在官方命令 <code>API.ExecuteAddOnCommand</code> 中，命名空间为 <code>TapirCommand</code>；不同命令之间只有 <code>commandName</code> 和 <code>addOnCommandParameters</code> 不同。',
+    '<strong>Port.</strong> The first Archicad you open listens on 19723, and the next ones on the next free ports, up to 19743. <span class="mono">multiconn_archicad</span> finds them all.':
+        '<strong>端口。</strong>你打开的第一个 Archicad 监听 19723，之后打开的依次使用下一个空闲端口，最多到 19743。<span class="mono">multiconn_archicad</span> 能找到它们全部。',
+    '<strong>Two kinds of command.</strong> Official commands such as <code>API.GetElementsByType</code> are built into Archicad. Tapir\'s, such as <a href="../archicad-addon/#GetDetailsOfElements"><code>GetDetailsOfElements</code></a> and <a href="../archicad-addon/#CreateWalls"><code>CreateWalls</code></a>, are there only while the add-on is loaded.':
+        '<strong>两类命令。</strong>官方命令（例如 <code>API.GetElementsByType</code>）内置于 Archicad。Tapir 的命令（例如 <a href="../archicad-addon/#GetDetailsOfElements"><code>GetDetailsOfElements</code></a> 和 <a href="../archicad-addon/#CreateWalls"><code>CreateWalls</code></a>）只有在插件加载后才可用。',
+    '<strong>On your computer.</strong> Every request goes to 127.0.0.1; an AI app sees only what the MCP server hands it.':
+        '<strong>在你的电脑上。</strong>每个请求都发往 127.0.0.1；AI 应用只能看到 MCP 服务器交给它的内容。',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> No Tapir loaded?</strong> Archicad still answers its official commands, but refuses Tapir\'s. Check that Tapir is listed in Options &gt; Add-On Manager.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 没有加载 Tapir？</strong>Archicad 仍会响应它的官方命令，但会拒绝 Tapir 的命令。请检查 Tapir 是否列在 Options &gt; Add-On Manager 中。',
+    'What is sent, and what Archicad answers': '发送的内容，以及 Archicad 的回答',
+
+    // The pieces
+    'The pieces': '组成部分',
+    'Who builds <em>what.</em>': '谁<em>负责什么。</em>',
+    'The MCP server and <span class="mono">multiconn_archicad</span> are projects of their own, published on PyPI; the rest is in Tapir\'s repository.':
+        'MCP 服务器和 <span class="mono">multiconn_archicad</span> 是独立的项目，发布在 PyPI 上；其余部分都在 Tapir 的仓库中。',
+    'Piece': '部分',
+    'What it does': '作用',
+    'Where': '位置',
+    'Tapir Add-On': 'Tapir Add-On',
+    'Adds 800+ JSON commands to Archicad, and the Tapir menu, palette and updates.':
+        '为 Archicad 增加 800 多个 JSON 命令，以及 Tapir 菜单、面板和更新功能。',
+    'Grasshopper plugin': 'Grasshopper 插件',
+    'Components in Rhino\'s Grasshopper that send Tapir and official commands.':
+        'Rhino 的 Grasshopper 中发送 Tapir 命令和官方命令的组件。',
+    'Palette scripts': '面板脚本',
+    'The built-in scripts packed into the add-on, and the scripts people share for the Script Manager.':
+        '打包在插件中的内置脚本，以及大家通过 Script Manager 分享的脚本。',
+    'Tapir Installer': 'Tapir 安装程序',
+    'Finds the Archicad versions on a computer and installs the add-on for each; it also runs the updates.':
+        '找到电脑上的各个 Archicad 版本，并为每个版本安装插件；它也负责执行更新。',
+    'This website': '本网站',
+    'The guides, and the references that are generated from the code every week.':
+        '各类指南，以及每周根据代码生成的参考资料。',
+    'The official Python client: a method for every command, parameters checked before they are sent, typed answers, one or many Archicads.':
+        '官方 Python 客户端：每个命令都有对应的方法，参数在发送前经过检查，返回结果带有类型，可连接一个或多个 Archicad。',
+    'PyPI, its own repository': 'PyPI，独立仓库',
+    '<a href="../mcp/">Tapir MCP server</a>': '<a href="../mcp/">Tapir MCP 服务器</a>',
+    'Lets an AI app use Tapir\'s commands as tools while you chat.':
+        '让 AI 应用在你聊天时把 Tapir 的命令当作工具使用。',
+    'PyPI (<span class="mono">tapir-archicad-mcp</span>), its own repository':
+        'PyPI（<span class="mono">tapir-archicad-mcp</span>），独立仓库',
+    'Archicad\'s JSON API and DevKit': 'Archicad 的 JSON API 和 DevKit',
+    'Archicad\'s built-in JSON server, and the C++ API the add-on is compiled against, one DevKit per Archicad version.':
+        'Archicad 内置的 JSON 服务器，以及编译插件所依据的 C++ API，每个 Archicad 版本一个 DevKit。',
+    'Graphisoft; the build downloads it': 'Graphisoft；构建时自动下载',
+
+    // Which way in
+    'Which way in': '选择哪条路',
+    'Pick the way that <em>suits you.</em>': '选择<em>适合你的方式。</em>',
+    'All of them end at the same commands, so pick by how you like to work.':
+        '它们最终都使用相同的命令，所以按你喜欢的工作方式来选。',
+    'Chat': '聊天',
+    'The Tapir MCP server': 'Tapir MCP 服务器',
+    'Ask Claude, Codex or Cursor in plain words. It takes about ten minutes to set up, and the AI asks before each change.':
+        '用日常语言向 Claude、Codex 或 Cursor 提问。设置大约需要十分钟，AI 在每次修改前都会先询问。',
+    'Set it up': '开始设置',
+    'Visual': '可视化',
+    'The Grasshopper plugin': 'Grasshopper 插件',
+    'Install <span class="mono">tapir</span> from Rhino\'s Package Manager and connect components, with no code.':
+        '从 Rhino 的 Package Manager 安装 <span class="mono">tapir</span>，连接组件即可，无需代码。',
+    'Read the guide': '阅读指南',
+    'Python with multiconn_archicad': '使用 multiconn_archicad 的 Python',
+    'For a task you repeat. Save the script in Documents/Tapir/custom-scripts and run it from the Tapir palette or a terminal. A quick test needs only Python\'s standard library and the message above.':
+        '适合需要重复执行的任务。把脚本保存在 Documents/Tapir/custom-scripts 中，然后从 Tapir 面板或终端运行。快速测试只需要 Python 标准库和上面的消息。',
+    'Write a first script': '编写第一个脚本',
+    'Extend': '扩展',
+    'A command of your own': '你自己的命令',
+    'When no command does what you need: C++ in <span class="mono">archicad-addon/Sources/</span>, built for every Archicad version.':
+        '当没有命令能满足需要时：在 <span class="mono">archicad-addon/Sources/</span> 中编写 C++，为每个 Archicad 版本构建。',
+    'See the steps': '查看步骤',
+
+    // A round trip
+    'A round trip': '一次往返',
+    'From a question to an <em>answer.</em>': '从提问到<em>回答。</em>',
+    'You ask Claude which doors on the ground floor have no fire rating. This happens before the answer appears.':
+        '你问 Claude 首层哪些门没有防火等级。在回答出现之前，会发生以下过程。',
+    '<b aria-hidden="true">1</b><strong>Claude picks a tool</strong><span>It needs data from Archicad, so it picks a tool of the Tapir MCP server and asks you to allow it.</span>':
+        '<b aria-hidden="true">1</b><strong>Claude 选择一个工具</strong><span>它需要 Archicad 中的数据，于是选择 Tapir MCP 服务器的一个工具，并请你允许。</span>',
+    '<b aria-hidden="true">2</b><strong>The server builds the command</strong><span>It turns the tool call into a Tapir command with <span class="mono">multiconn_archicad</span>, which checks the parameters against the command\'s schema.</span>':
+        '<b aria-hidden="true">2</b><strong>服务器构建命令</strong><span>它用 <span class="mono">multiconn_archicad</span> 把工具调用转换成 Tapir 命令，并按命令的结构定义检查参数。</span>',
+    '<b aria-hidden="true">3</b><strong>The message goes to the port</strong><span>The JSON message is sent to 127.0.0.1:19723, on your own computer.</span>':
+        '<b aria-hidden="true">3</b><strong>消息发往端口</strong><span>JSON 消息被发送到你自己电脑上的 127.0.0.1:19723。</span>',
+    '<b aria-hidden="true">4</b><strong>Archicad hands it to Tapir</strong><span>It sees <code>API.ExecuteAddOnCommand</code> with the namespace <code>TapirCommand</code> and passes it to the add-on.</span>':
+        '<b aria-hidden="true">4</b><strong>Archicad 把它交给 Tapir</strong><span>它看到命名空间为 <code>TapirCommand</code> 的 <code>API.ExecuteAddOnCommand</code>，于是把它交给插件。</span>',
+    '<b aria-hidden="true">5</b><strong>Tapir reads the model</strong><span>The add-on\'s C++ code runs the command, such as <code>GetDetailsOfElements</code>, and reads the doors and their properties through Archicad\'s API.</span>':
+        '<b aria-hidden="true">5</b><strong>Tapir 读取模型</strong><span>插件的 C++ 代码执行命令（例如 <code>GetDetailsOfElements</code>），并通过 Archicad 的 API 读取门及其属性。</span>',
+    '<b aria-hidden="true">6</b><strong>The answer comes back</strong><span>The answer goes back the same way, and Claude writes the table. A change, once you allow it, makes the same trip with a command that writes.</span>':
+        '<b aria-hidden="true">6</b><strong>回答返回</strong><span>回答沿原路返回，Claude 写出表格。修改在你允许后，也会用一个写入命令走同样的路径。</span>',
+
+    // The repository
+    'The repository': '仓库',
+    'Where things <em>live.</em>': '各部分<em>在哪里。</em>',
+
+    // Where things live: the finder
+    'Each arrow carries a JSON request, and the answer comes back along the same arrow. Pick a box to find its code.':
+        '每个箭头传递一个 JSON 请求，回答沿着同一个箭头返回。点选一个方框，找到它的代码。',
+    'Pick a piece to see its folders and files. A file opens at the line to read first, straight from <code>main</code> on GitHub.':
+        '选择一个部分，查看它的文件夹和文件。文件直接从 GitHub 上的 <code>main</code> 打开，并定位到最先要读的那一行。',
+    'Archicad API': 'Archicad API',
+    'JSON port': 'JSON 端口',
+    'Python scripts': 'Python 脚本',
+    'Tapir MCP server': 'Tapir MCP 服务器',
+    'Tests': '测试',
+    'Website': '网站',
+    'Open it to fix a command or add one. The same C++ is built for every Archicad version.':
+        '打开它来修复或添加命令。同一套 C++ 代码为每个 Archicad 版本构建。',
+    'Every command is registered here, with the version it came in and its description.':
+        '每个命令都在这里注册，附带它加入时的版本和说明。',
+    'The smallest command, from its name to its answer: read it first.': '最小的命令，从名称到回答：先读它。',
+    'The base class of every command, and the helpers they share.': '所有命令的基类，以及它们共享的辅助函数。',
+    'The shapes several commands share, which a schema refers to with <code>$ref</code>.':
+        '多个命令共享的结构定义，命令的结构定义用 <code>$ref</code> 引用它们。',
+    'Writes the repeated parts of a new command from a short spec.': '根据简短规格写出新命令中重复的部分。',
+    'One file per command group, such as <span class="mono">ElementCommands.cpp</span>.':
+        '每个命令组一个文件，例如 <span class="mono">ElementCommands.cpp</span>。',
+    'Open on GitHub': '在 GitHub 上打开',
+    'This file could not be read just now. Open it on GitHub instead.':
+        '暂时无法读取此文件。请改为在 GitHub 上打开。',
+    'Archicad API and versions': 'Archicad API 和版本',
+    'Open it to see which Archicads Tapir is built for, and how the build finds Graphisoft\'s C++ API.':
+        '打开它，查看 Tapir 为哪些 Archicad 版本构建，以及构建如何找到 Graphisoft 的 C++ API。',
+    'The Archicad versions Tapir is built for, with the DevKit release of each.':
+        'Tapir 所构建的 Archicad 版本，以及各自的 DevKit 版本。',
+    'The build: one add-on for the Archicad version and DevKit it is given.':
+        '构建：为给定的 Archicad 版本和 DevKit 生成一个插件。',
+    'Downloads the DevKits and builds every version on Windows.': '下载 DevKit，并在 Windows 上构建每个版本。',
+    'Graphisoft\'s DevKits: the headers and examples of the C++ API.':
+        'Graphisoft 的 DevKit：C++ API 的头文件和示例。',
+    'What the API can\'t do': 'API 做不到的事',
+    'What no command can do, because Archicad\'s API has no way to.':
+        '任何命令都做不到的事，因为 Archicad 的 API 没有办法做到。',
+    'The JSON port': 'JSON 端口',
+    'Open it to see the message itself: plain JSON over HTTP, which any language can send.':
+        '打开它，查看消息本身：通过 HTTP 发送的普通 JSON，任何语言都能发送。',
+    'The ports Archicad listens on, one for each Archicad that is open.':
+        'Archicad 监听的端口，每个打开的 Archicad 一个。',
+    'How a Tapir command is wrapped in <code>API.ExecuteAddOnCommand</code>.':
+        'Tapir 命令如何包装在 <code>API.ExecuteAddOnCommand</code> 中。',
+    'How the request is sent, with Python\'s standard library only.': '如何只用 Python 标准库发送请求。',
+    'Graphisoft\'s own Python package for the official commands.':
+        'Graphisoft 自己为官方命令提供的 Python 包。',
+    'Open it to fix a component or add one.': '打开它来修复或添加组件。',
+    'Every component sends its Tapir command through <code>ToAddOn</code>.':
+        '每个组件都通过 <code>ToAddOn</code> 发送它的 Tapir 命令。',
+    'Wraps the command in <code>API.ExecuteAddOnCommand</code> and posts it to the port.':
+        '把命令包装在 <code>API.ExecuteAddOnCommand</code> 中，并发送到端口。',
+    'Turns a command\'s schema into a component\'s inputs and outputs.': '把命令的结构定义转换为组件的输入和输出。',
+    'Writes a component from a command\'s schemas.': '根据命令的结构定义写出组件。',
+    'The components, one folder per command group.': '各个组件，每个命令组一个文件夹。',
+    'The labels of Archicad\'s settings dialogs, which components use as names.':
+        'Archicad 设置对话框的标签，组件用它们作为名称。',
+    'Open it to write a script, change a built-in one or share yours.': '打开它来编写脚本、修改内置脚本或分享你的脚本。',
+    'One of the examples: every command has a short one.': '示例之一：每个命令都有一个简短示例。',
+    'How the palette starts a script with uv, and tells it the port.': '面板如何用 uv 启动脚本，并告诉它端口。',
+    'How a shared script is laid out, for the Scripts page and the Script Manager.':
+        '共享脚本的组织方式，供脚本页面和 Script Manager 使用。',
+    'The palette\'s built-in scripts, packed into the add-on.': '面板的内置脚本，打包在插件中。',
+    'The scripts people share, one folder each.': '大家分享的脚本，每个脚本一个文件夹。',
+    'Your first Python script': '你的第一个 Python 脚本',
+    'A tutorial: a script with <span class="mono">multiconn_archicad</span>, run from the palette.':
+        '教程：一个使用 <span class="mono">multiconn_archicad</span> 的脚本，从面板运行。',
+    'A project of its own, by SzamosiMate. What Python users need from Tapir goes there.':
+        '一个独立的项目，由 SzamosiMate 开发。Python 用户需要 Tapir 提供的功能都加到那里。',
+    'Its repository: a method for every command, with typed answers.': '它的仓库：每个命令都有对应的方法，返回结果带有类型。',
+    'Its documentation starts with one Archicad and <code>UnifiedApi()</code>.':
+        '它的文档从一个 Archicad 和 <code>UnifiedApi()</code> 开始。',
+    'The package on PyPI.': 'PyPI 上的包。',
+    'A project of its own, built on <span class="mono">multiconn_archicad</span>. Open it to change the tools an AI app sees.':
+        '一个独立的项目，基于 <span class="mono">multiconn_archicad</span> 构建。打开它来修改 AI 应用看到的工具。',
+    'Its repository.': '它的仓库。',
+    'How to set it up in Claude, Codex, Cursor and other AI apps.':
+        '如何在 Claude、Codex、Cursor 和其他 AI 应用中设置它。',
+    'This website for AI assistants, with every command in <span class="mono">commands.json</span>.':
+        '面向 AI 助手的本网站，所有命令都在 <span class="mono">commands.json</span> 中。',
+    'Tests in Archicad': '在 Archicad 中测试',
+    'Open it to prove a change works: checks run in a real Archicad, on an empty project.':
+        '打开它来证明更改有效：检查在真实的 Archicad 中、在空项目上运行。',
+    'A short check: it places a wall, then reads the answer and tests it.':
+        '一个简短的检查：它放置一面墙，然后读取回答并加以检验。',
+    'How to write a check.': '如何编写检查。',
+    'Checks every step against the schema of the command it calls, without Archicad.':
+        '无需 Archicad，按所调用命令的结构定义检查每个步骤。',
+    'Every check: the requests, and the answers they must get.': '所有检查：请求，以及它们必须得到的回答。',
+    'Test pull requests on your own Archicad with the test runner.':
+        '用测试运行器在你自己的 Archicad 中测试 pull request。',
+    'Website and automation': '网站和自动化',
+    'Open it to change a page, or to see how a pull request is built, tested and released.':
+        '打开它来修改页面，或查看 pull request 如何构建、测试和发布。',
+    'The rules every page of this website follows.': '本网站每个页面都遵循的规则。',
+    'How to contribute, and what helps most.': '如何贡献，以及最有帮助的贡献。',
+    'This website. The references are generated from the code every week.': '本网站。参考资料每周根据代码生成。',
+    'The generators, and the checks every pull request runs.': '生成器，以及每个 pull request 都要运行的检查。',
+    'The builds, the tests, the bots and the Monday release.': '构建、测试、机器人和周一的发布。',
+    'Pieces of Tapir': 'Tapir 的组成部分',
+
+    // Add a command
+    'Add a command': '添加命令',
+    'A new command, <em>in short.</em>': '新命令，<em>简要步骤。</em>',
+    '<span class="mono">tools/new_command.py</span> writes most of this from a short spec; the code that calls Archicad\'s API and a real test are yours.':
+        '<span class="mono">tools/new_command.py</span> 会根据简短规格写出其中大部分内容；调用 Archicad API 的代码和真正的测试由你来写。',
+    '<b aria-hidden="true">1</b><strong>Write the class</strong><span>In the right <span class="mono">Sources/*Commands.cpp</span>, with its input and response schemas, reusing the helpers of <span class="mono">CommandBase</span> and the shared schema definitions.</span>':
+        '<b aria-hidden="true">1</b><strong>编写类</strong><span>在合适的 <span class="mono">Sources/*Commands.cpp</span> 中编写，包括其输入和响应结构定义，并复用 <span class="mono">CommandBase</span> 的辅助函数和共享结构定义。</span>',
+    '<b aria-hidden="true">2</b><strong>Register it</strong><span>In <span class="mono">AddOnMain.cpp</span>, with the version Tapir is at and a clear description, which becomes its entry in the command reference.</span>':
+        '<b aria-hidden="true">2</b><strong>注册它</strong><span>在 <span class="mono">AddOnMain.cpp</span> 中注册，注明 Tapir 当前的版本和清楚的说明，这段说明会成为它在命令参考中的条目。</span>',
+    '<b aria-hidden="true">3</b><strong>Add an example</strong><span>A short script in <span class="mono">Examples/</span> that calls it, shown with the command.</span>':
+        '<b aria-hidden="true">3</b><strong>添加示例</strong><span>在 <span class="mono">Examples/</span> 中写一个调用它的简短脚本，与命令一起显示。</span>',
+    '<b aria-hidden="true">4</b><strong>Add a check</strong><span>A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change.</span>':
+        '<b aria-hidden="true">4</b><strong>添加检查</strong><span>在 <span class="mono">Test/checks/</span> 中添加一个文件，它自己创建元素并读回结果，这样没有你的更改时它就会失败。</span>',
+    '<b aria-hidden="true">5</b><strong>Write a release note</strong><span>End the commit with a <span class="mono">Release-note:</span> line: one plain sentence for an architect.</span>':
+        '<b aria-hidden="true">5</b><strong>编写版本说明</strong><span>在提交信息末尾加一行 <span class="mono">Release-note:</span>：一句写给建筑师的简明说明。</span>',
+    '<b aria-hidden="true">6</b><strong>Open a pull request</strong><span>It is built for every Archicad version, reviewed and tested in Archicad, then released on a Monday.</span>':
+        '<b aria-hidden="true">6</b><strong>创建 pull request</strong><span>它会为每个 Archicad 版本构建，经过审查并在 Archicad 中测试，然后在某个周一发布。</span>',
+    'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
+        '如何构建插件、检查的规则以及最有帮助的贡献，请见<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">贡献指南</a>。在你自己的 Archicad 中测试 pull request，请见<a href="../test/">帮助测试</a>。',
+
+    // Words to know
+    'Words to know': '术语',
+    'Words you will <em>meet.</em>': '你会<em>遇到的术语。</em>',
+    'The terms the code, the issues and this website use.': '代码、issue 和本网站中使用的术语。',
+    'Add-On': 'Add-On',
+    'A plug-in compiled for one Archicad version: <span class="mono">.apx</span> on Windows, <span class="mono">.bundle</span> on macOS.':
+        '为某个 Archicad 版本编译的插件：Windows 上是 <span class="mono">.apx</span>，macOS 上是 <span class="mono">.bundle</span>。',
+    'DevKit': 'DevKit',
+    'Graphisoft\'s C++ headers and libraries for add-ons, one per Archicad version.':
+        'Graphisoft 为插件提供的 C++ 头文件和库，每个 Archicad 版本一套。',
+    'JSON command': 'JSON 命令',
+    'A named request with JSON parameters and a JSON answer, sent to Archicad\'s port.':
+        '一个带名称的请求，参数和回答都是 JSON，发送到 Archicad 的端口。',
+    'Schema': '结构定义（Schema）',
+    'What a command accepts and returns; the command reference and the Python client are built from it.':
+        '命令接受和返回的内容；命令参考和 Python 客户端都由它生成。',
+    'Official command': '官方命令',
+    'Built into Archicad, named <span class="mono">API.…</span>, and there without Tapir.':
+        '内置于 Archicad，名称为 <span class="mono">API.…</span>，没有 Tapir 也可用。',
+    'Tapir command': 'Tapir 命令',
+    'There only with the add-on, and sent through <span class="mono">API.ExecuteAddOnCommand</span>.':
+        '只有加载插件后才可用，通过 <span class="mono">API.ExecuteAddOnCommand</span> 发送。',
+    'The Model Context Protocol, through which an AI app uses tools. The Tapir MCP server makes Tapir\'s commands into tools.':
+        'Model Context Protocol，AI 应用通过它使用工具。Tapir MCP 服务器把 Tapir 的命令变成工具。',
+    'Tapir\'s official Python client, which can also talk to several Archicads at once.':
+        'Tapir 的官方 Python 客户端，也能同时与多个 Archicad 通信。',
+    'uv and uvx': 'uv 和 uvx',
+    'A Python launcher. The palette runs scripts with uv, and AI apps start the MCP server with uvx.':
+        '一个 Python 启动器。面板用 uv 运行脚本，AI 应用用 uvx 启动 MCP 服务器。',
+    'Palette': '面板',
+    'Tapir\'s window in Archicad that lists scripts and runs them.': 'Tapir 在 Archicad 中的窗口，列出脚本并运行它们。',
+    'Check': '检查',
+    'A test of a command, in <span class="mono">archicad-addon/Test/checks/</span>, played in a real Archicad.':
+        '对命令的测试，位于 <span class="mono">archicad-addon/Test/checks/</span> 中，在真实的 Archicad 中运行。',
+    'Test runner': '测试运行器',
+    'A program testers run that installs a pull request\'s add-on in their Archicad and plays its checks.':
+        '测试者运行的程序，它把 pull request 的插件安装到他们的 Archicad 中，并运行其检查。',
+
+    // Next step
+    'Next step': '下一步',
+    'Code': '代码',
+    'Read the code': '阅读代码',
+    'Start with AddOnMain.cpp and one of the command files, then pick an issue to work on.':
+        '从 AddOnMain.cpp 和一个命令文件开始，然后挑一个 issue 来做。',
+    'Open the repository': '打开仓库',
+    'Read the contributing guide': '阅读贡献指南'
+});
