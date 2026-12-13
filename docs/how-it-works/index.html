@@ -76,7 +76,7 @@
         <div class="wrap">
             <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / How Tapir works</p>
             <h1 data-i18n>How Tapir <em>works.</em></h1>
-            <p data-i18n>An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, and where each one lives in the code.</p>
+            <p data-i18n>An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, where each one lives in the code, how to build your own and what happens to your pull request.</p>
         </div>
     </div>
 
@@ -455,6 +455,75 @@
             </div>
         </section>
 
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Build it</span><i></i></div>
+        <section aria-labelledby="build">
+            <div class="sec-head">
+                <h2 id="build" data-i18n>Your own build, <em>in Archicad.</em></h2>
+                <p data-i18n>You need CMake 3.17 or newer, Python 3, and Visual Studio 2026 on Windows or Xcode on a Mac. The build downloads Graphisoft's DevKits itself; they are not in the repository.</p>
+            </div>
+            <ol class="timeline">
+                <li>
+                    <span class="n" aria-hidden="true">1</span>
+                    <div class="body">
+                        <h3 id="build-clone" data-i18n>Get the code</h3>
+                        <p data-i18n>Clone the repository, or your fork of it if you will open a pull request.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run once in a terminal</span><span>Git</span></div>
+<pre><code>git clone https://github.com/ENZYME-APD/tapir-archicad-automation.git
+cd tapir-archicad-automation</code></pre>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">2</span>
+                    <div class="body">
+                        <h3 id="build-build" data-i18n>Build the add-on</h3>
+                        <p data-i18n>On Windows, <span class="mono">build_all_win.bat</span> builds every Archicad version in <span class="mono">devkits.json</span>, which takes a while the first time.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run in the repository folder</span><span>Windows</span></div>
+<pre><code>cd archicad-addon\Tools
+build_all_win.bat</code></pre>
+                        </div>
+                        <p class="gap-top-sm" data-i18n>On a Mac, build one version. The first line prints the DevKit address of each Archicad version: put the one of Archicad 30 in the second line.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run in the repository folder</span><span>macOS, Archicad 30</span></div>
+<pre><code>python3 tools/devkits.py lines MAC
+python3 archicad-addon/Tools/download_and_unzip.py \
+    &lt;DevKit address&gt; archicad-addon/Build/DevKits/AC30
+cmake -B archicad-addon/Build/AC30 -G Xcode -DAC_VERSION=30 \
+    -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC30/Support" archicad-addon
+cmake --build archicad-addon/Build/AC30 --config RelWithDebInfo</code></pre>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">3</span>
+                    <div class="body">
+                        <h3 id="build-load" data-i18n>Load it in Archicad</h3>
+                        <p data-i18n>In Archicad, open <em>Options &gt; Add-On Manager</em>, choose <em>Edit List of Available Add-Ons</em>, then <em>Add</em>, and pick the file the build wrote: for Archicad 30, <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> on Windows or <span class="mono">TapirAddOn_AC30_Mac.bundle</span> in the same folder on a Mac. If the installer put Tapir in that Archicad too, turn that one off, so only yours loads.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">4</span>
+                    <div class="body">
+                        <h3 id="build-check" data-i18n>Check that it is yours</h3>
+                        <p data-i18n>With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>python archicad-addon/Examples/Application/GetAddOnVersion.py</code></pre>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">5</span>
+                    <div class="body">
+                        <h3 id="build-again" data-i18n>Change it, and build again</h3>
+                        <p data-i18n>Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change's check in the <a href="../test/">test runner</a>.</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Add a command</span><i></i></div>
         <section aria-labelledby="add">
             <div class="sec-head">
@@ -470,6 +539,41 @@
                 <div data-i18n><b aria-hidden="true">6</b><strong>Open a pull request</strong><span>It is built for every Archicad version, reviewed and tested in Archicad, then released on a Monday.</span></div>
             </div>
             <p class="lead-out" data-i18n>Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.</p>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Before you open it</span><i></i></div>
+        <section aria-labelledby="before">
+            <div class="sec-head">
+                <h2 id="before" data-i18n>What every pull request <em>needs.</em></h2>
+                <p data-i18n>The build checks and the review look for these, so they are the quickest way to a merge.</p>
+            </div>
+            <ul class="uses-grid">
+                <li><h3 data-i18n>A check of its own</h3><p data-i18n>A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change. <a href="#find-checks">See one</a>.</p></li>
+                <li><h3 data-i18n>Checks only get stricter</h3><p data-i18n>No removed row, wider tolerance or answer that accepts either outcome to make a check pass: the guardrails job fails it.</p></li>
+                <li><h3 data-i18n>Shared shapes, once</h3><p data-i18n>A shape two commands use is a definition in <span class="mono">CommonSchemaDefinitions.json</span>, which they refer to with <code>$ref</code>.</p></li>
+                <li><h3 data-i18n>No success for nothing</h3><p data-i18n>When Archicad refuses or ignores a change, the command reads back and returns an error that says so.</p></li>
+                <li><h3 data-i18n>Every Archicad version</h3><p data-i18n>Code that needs a newer API goes inside <code>#if ServerMainVers_…</code>, so the older versions still build.</p></li>
+                <li><h3 data-i18n>The version main carries</h3><p data-i18n>Register a new command with the version in <span class="mono">tools/package_info.json</span>; the release corrects it when it needs to.</p></li>
+                <li><h3 data-i18n>A line for the notes</h3><p data-i18n>End the commit with <span class="mono">Release-note:</span> or <span class="mono">Release-fix:</span> and one plain sentence for an architect.</p></li>
+                <li><h3 data-i18n>No generated files</h3><p data-i18n>The command reference and the copies for AI assistants are written by the Monday release: leave them out.</p></li>
+            </ul>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Your pull request</span><i></i></div>
+        <section aria-labelledby="pr">
+            <div class="sec-head">
+                <h2 id="pr" data-i18n>From pull request to <em>release.</em></h2>
+                <p data-i18n>Most of it runs by itself, and a person decides what a machine cannot.</p>
+            </div>
+            <div class="flow flow-3 steps">
+                <div data-i18n><b aria-hidden="true">1</b><strong>It is built</strong><span>For every Archicad version on Windows, and the oldest and newest on a Mac. A change only to docs, tests or examples skips the builds.</span></div>
+                <div data-i18n><b aria-hidden="true">2</b><strong>It is checked</strong><span>The examples, every check against the schemas of the commands it calls, the website's lists and the guardrails, all without Archicad.</span></div>
+                <div data-i18n><b aria-hidden="true">3</b><strong>Claude reviews it</strong><span>The review bot reads it against the repository's rules and sets the <span class="mono">claude-review</span> status. Answer a finding in a comment and it looks again.</span></div>
+                <div data-i18n><b aria-hidden="true">4</b><strong>Testers run it in Archicad</strong><span>With the <span class="mono">needs-test</span> label, which a maintainer sets, testers' runners install its build and run its checks and the existing checks it reaches.</span></div>
+                <div data-i18n><b aria-hidden="true">5</b><strong>It is merged</strong><span>Green builds, a passing review and a trusted tester's pass in the international Archicad: then auto-merge or a maintainer merges it.</span></div>
+                <div data-i18n><b aria-hidden="true">6</b><strong>It ships on Monday</strong><span>The weekly release puts your <span class="mono">Release-note:</span> line in its notes and thanks everyone whose pull request it carries.</span></div>
+            </div>
+            <p class="lead-out" data-i18n>The bots' comments are part of the process, not a verdict on you, and a person reads every pull request too. Ask in the pull request itself, or on <a href="https://discord.gg/NAnSennmpY">Discord</a>.</p>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Words to know</span><i></i></div>
