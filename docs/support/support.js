@@ -475,12 +475,15 @@
         var lang = document.documentElement.lang || 'en';
         LOCALE = lang === 'en' ? 'en-GB' : lang;
         var isSample = /[?&]sample(=|&|$)/.test (location.search);
-        fetch (isSample ? SAMPLE_URL : DATA_URL, { cache: 'no-cache' }).then (function (response) {
+        // The site-data file through TapirData.read (site.js), which reads jsDelivr's copy when GitHub
+        // is slow; the sample is a file of the site itself.
+        var read = !isSample && window.TapirData ? window.TapirData.read (DATA_URL, 'json') : fetch (isSample ? SAMPLE_URL : DATA_URL, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
             return response.json ();
-        }).then (function (data) {
+        });
+        read.then (function (data) {
             render (data, isSample);
         }).catch (function () {
             section.hidden = true;

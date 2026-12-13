@@ -89,8 +89,6 @@ Everyone
 
 Small contributions from many users make a big difference: regular small pledges can fund maintainers who update Tapir for each new Archicad version.
 
-[Buy us a coffee](https://archicad-api.com/support/)
-
 Practices and firms
 
 ### Corporate sponsoring
