@@ -27,8 +27,8 @@ request that changes what it describes. This checks what a script can compare:
 - The links of the hand-written pages and their translations into this repository on GitHub
   (github.com/ENZYME-APD/tapir-archicad-automation/blob/main/<path> or tree/main/<path>): each path
   must exist on the branch. So must each file a page shows code of (data-code-file, the finder of
-  docs/how-it-works/), and the line it starts at (data-code-at) must still be in that file, as
-  how-it-works.js finds the line by its text: a pull request that renames, moves or rewrites it
+  docs/dev/), and the line it starts at (data-code-at) must still be in that file, as
+  dev.js finds the line by its text: a pull request that renames, moves or rewrites it
   changes the page too.
 
 - The lines contributors write about their own work for the Community page

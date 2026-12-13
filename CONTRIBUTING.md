@@ -8,7 +8,7 @@ marketplace script, or a new command.
 
 For a picture of how the pieces fit together (the add-on, the Grasshopper plugin, the MCP server
 and the Python client multiconn_archicad, and where to find each one), see
-[How Tapir works](https://archicad-api.com/how-it-works/).
+[How Tapir works](https://archicad-api.com/dev/).
 
 If you are unsure where something belongs, open an issue first: the
 [issue templates](.github/ISSUE_TEMPLATE) ask for what a maintainer needs to answer.

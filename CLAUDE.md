@@ -95,9 +95,9 @@ docs/                    Generated docs (archicad-addon command reference),
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
                          one page that calls it),
-                         how-it-works/ page (for developers: the map of the pieces, and a finder of their
+                         dev/ page (for developers: the map of the pieces, and a finder of their
                          folders and files that shows each file's code at the line to read first, read from
-                         main by how-it-works.js and found by the line's text),
+                         main by dev.js and found by the line's text),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,

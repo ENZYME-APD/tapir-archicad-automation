@@ -1,4 +1,4 @@
-/* Deutsch: the How Tapir works page (how-it-works/index.html). See ../README.md. */
+/* Deutsch: the How Tapir works page (dev/index.html). See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir':
         'So funktioniert Tapir: Archicad, das Add-On, MCP, Python und Grasshopper | Tapir',

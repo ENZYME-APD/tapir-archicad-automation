@@ -141,5 +141,8 @@
         '<strong>月曜日、Archicad で。</strong>Tapir が新しいバージョンを自ら知らせ、同意すると更新して Archicad を再起動します。',
     // links between the pages (website link map)
     'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
-        '最新リリースのインストーラーと、各リリースのダウンロード数は<a href="../downloads/">ダウンロード</a>ページにあります。'
+        '最新リリースのインストーラーと、各リリースのダウンロード数は<a href="../downloads/">ダウンロード</a>ページにあります。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Rather write it yourself? <a href="../dev/">How Tapir works</a> shows where the code lives and what a pull request needs.':
+        '自分で書きたいですか？<a href="../dev/">Tapir の仕組み</a>では、コードの場所と pull request に必要なものを紹介しています。',
 });

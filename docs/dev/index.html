@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-copy="Copy" data-copied="Copied" data-i18n-pages="how-it-works">
+<html lang="en" data-copy="Copy" data-copied="Copied" data-i18n-pages="dev">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n>How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir</title>
 <meta name="description" data-i18n-attrs="content" content="How the pieces of Tapir fit together: the add-on inside Archicad, the MCP server, the Python client multiconn_archicad and the Grasshopper plugin all use one JSON port. With a map of the repository, for developers.">
-<link rel="canonical" href="https://archicad-api.com/how-it-works/">
+<link rel="canonical" href="https://archicad-api.com/dev/">
 <!-- For AI assistants and search engines: the site as Markdown (tools/generate_llm_files.py) and what Tapir is. -->
 <link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
@@ -17,7 +17,7 @@
     "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
         { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/" },
-        { "@type": "ListItem", "position": 3, "name": "How Tapir works", "item": "https://archicad-api.com/how-it-works/" }
+        { "@type": "ListItem", "position": 3, "name": "How Tapir works", "item": "https://archicad-api.com/dev/" }
     ]
 }
 </script>
@@ -26,8 +26,8 @@
 <meta property="og:site_name" content="Tapir">
 <meta property="og:title" content="How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir">
 <meta property="og:description" content="How the pieces of Tapir fit together: the add-on inside Archicad, the MCP server, the Python client multiconn_archicad and the Grasshopper plugin all use one JSON port. With a map of the repository, for developers.">
-<meta property="og:url" content="https://archicad-api.com/how-it-works/">
-<meta property="og:image" content="https://archicad-api.com/assets/share/how-it-works.png">
+<meta property="og:url" content="https://archicad-api.com/dev/">
+<meta property="og:image" content="https://archicad-api.com/assets/share/dev.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
@@ -43,11 +43,11 @@
 <script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../assets/site.js" defer></script>
-<script src="how-it-works.js" defer></script>
+<script src="dev.js" defer></script>
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
 <script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
-<link rel="stylesheet" href="how-it-works.css">
+<link rel="stylesheet" href="dev.css">
 </head>
 <body>
 <!-- site-header -->
@@ -642,7 +642,7 @@ cmake --build archicad-addon/Build/AC30 --config RelWithDebInfo</code></pre>
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
                     <li><a href="../tutorials/">Tutorials</a></li>
-                    <li><a href="../how-it-works/">How Tapir works</a></li>
+                    <li><a href="../dev/">How Tapir works</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
                     <li><a href="../field-coverage/">Field coverage</a></li>

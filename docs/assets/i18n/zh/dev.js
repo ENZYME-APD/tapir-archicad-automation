@@ -1,4 +1,4 @@
-/* 中文 (简体): the How Tapir works page (how-it-works/index.html). See ../README.md. */
+/* 中文 (简体): the How Tapir works page (dev/index.html). See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir':
         'Tapir 的工作原理：Archicad、插件、MCP、Python 和 Grasshopper | Tapir',

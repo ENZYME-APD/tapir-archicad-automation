@@ -188,9 +188,6 @@
     'See the roadmap': '查看路线图',
     'Code': '代码',
     'Write a command': '编写命令',
-    'The add-on is C++ on the Archicad API. The development guide shows how to add a command.':
-        '插件基于 Archicad API，用 C++ 编写。开发指南介绍了如何添加命令。',
-    'Read the guide': '阅读指南',
     'Get involved': '参与进来',
     'We\'re building a motivated, diverse community around Archicad automation.':
         '我们正在围绕 Archicad 自动化建设一个积极而多元的社区。',
@@ -246,5 +243,10 @@
     'Where Tapir came from': 'Tapir 的由来',
     'Why it exists, how it started, the people behind it and how to support it.':
         '为何存在、如何起步、背后的人，以及如何支持它。',
-    'Read the story': '阅读由来'
+    'Read the story': '阅读由来',
+    // Links to How Tapir works (dev/), the page for developers
+    'The add-on is C++ on the Archicad API. How Tapir works shows where its code lives, how to build it and how to add a command.':
+        '这个插件是基于 Archicad API 的 C++ 代码。Tapir 的工作原理介绍了代码在哪里、如何构建以及如何添加命令。',
+    'For developers':
+        '面向开发者',
 });

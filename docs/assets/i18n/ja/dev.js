@@ -1,4 +1,4 @@
-/* 日本語: the How Tapir works page (how-it-works/index.html). See ../README.md. */
+/* 日本語: the How Tapir works page (dev/index.html). See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir':
         'Tapir の仕組み：Archicad、アドオン、MCP、Python、Grasshopper | Tapir',

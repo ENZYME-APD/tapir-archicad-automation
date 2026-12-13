@@ -51,7 +51,7 @@ const CARDS = {
     'ai': ['ai/', 'main .two'],
     'mcp': ['mcp/', 'figure.ui-chat'],
     'grasshopper': ['grasshopper/', 'main div.ui-frame'],
-    'how-it-works': ['how-it-works/', '.map'],
+    'dev': ['dev/', '.map'],
     'batch-rename-views': ['tutorials/batch-rename-views/', 'figure.ui-result > .ui-frame'],
     'connect-grasshopper-to-archicad': ['tutorials/connect-grasshopper-to-archicad/', 'figure.ui-result > .ui-frame'],
     'export-properties-to-excel': ['tutorials/export-properties-to-excel/', 'figure.ui-result > .ui-frame'],

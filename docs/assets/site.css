@@ -260,7 +260,7 @@ div.teaser.dark .ctas { margin-top: 8px }
 .term .bar > span { min-width: 0; overflow-wrap: anywhere }
 /* Long lines wrap inside the box instead of scrolling sideways (#2723). */
 .term pre { margin: 0; padding: 18px; background: transparent; border-radius: 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 .8125rem/1.65 var(--mono); color: var(--cream) }
-.term.lines pre { padding: 12px 0 } /* code at a line (how-it-works/): one row per line, numbered */
+.term.lines pre { padding: 12px 0 } /* code at a line (dev/): one row per line, numbered */
 .term.lines .ln-row { display: block; padding: 0 16px 0 calc(6ch + 16px); text-indent: -6ch; min-height: 1.65em }
 .term.lines .ln { display: inline-block; width: 6ch; padding-right: 2ch; box-sizing: border-box; text-align: right; text-indent: 0; color: var(--slate-light); user-select: none }
 .term.lines .bar a { color: inherit; text-underline-offset: 2px }

@@ -200,5 +200,8 @@
     '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
         '<strong>ログが原因を教えてくれます。</strong>最後の数行に問題と、それを直すボタン（多くは <em>Put my add-on back</em>）が書かれています。',
     '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
-        '<strong>ランナー専用のデスクトップで。</strong><em>Show Archicad</em> でそこへ移り Archicad の質問に答えます。このウィンドウで元に戻ります。'
+        '<strong>ランナー専用のデスクトップで。</strong><em>Show Archicad</em> でそこへ移り Archicad の質問に答えます。このウィンドウで元に戻ります。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Where your test fits, from a pull request to its release, is on <a href="../dev/#pr">How Tapir works</a>.':
+        'pull request からリリースまでの流れの中で、あなたのテストがどこに位置するかは<a href="../dev/#pr">Tapir の仕組み</a>にあります。',
 });

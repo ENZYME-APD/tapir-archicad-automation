@@ -288,7 +288,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Callout | `p.callout` with `strong.callout-label` | One note the reader must not miss |
 | Prose | `.prose` | Running text, at most 46 em wide |
 | Terminal | `.term > .bar + pre` | Code with a title bar. The bar's first span says what to do with the code and where, in words: "Paste into mcp.json", "Run once in a terminal", "Save as CountWalls.py in Documents/Tapir/custom-scripts", "Type in the chat"; the second names the app, system or format it is for. Never only a file name or "terminal" |
-| Code at a line | `.term.lines > .bar + pre > code > .ln-row > .ln` | Lines of a file of the repository, numbered, that a page script reads from `main` and finds by the text of their first line (the finder of `how-it-works/`; `tools/check_site_lists.py` fails when the file or the line is gone). The bar names the file and its lines and links to them on GitHub; the Copy button copies the code without the numbers |
+| Code at a line | `.term.lines > .bar + pre > code > .ln-row > .ln` | Lines of a file of the repository, numbered, that a page script reads from `main` and finds by the text of their first line (the finder of `dev/`; `tools/check_site_lists.py` fails when the file or the line is gone). The bar names the file and its lines and links to them on GitHub; the Copy button copies the code without the numbers |
 | Pills, chips | `.pill`, `.chip` (a button with `aria-pressed`) | Tags, filters |
 | Keyboard | `.kbd` | A key or a button name in Archicad or Grasshopper |
 | Video | `a.video > .frame + .text` in `ul.videos` | Video links |

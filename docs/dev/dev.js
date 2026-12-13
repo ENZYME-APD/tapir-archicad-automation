@@ -1,4 +1,4 @@
-/* How Tapir works (/how-it-works/): the finder of "Where things live" (#repo), and the map's boxes that open it.
+/* How Tapir works (/dev/): the finder of "Where things live" (#repo), and the map's boxes that open it.
 
    The finder is in the page's HTML, one .finder-panel per piece of Tapir (#find-<piece>), each with its
    folders and files, so every text is translated like the rest of the page (assets/i18n/README.md) and,

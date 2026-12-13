@@ -107,5 +107,8 @@
     'Type into a Panel connected to GeometryAndPositioning_JSON': 'Escribir en un Panel conectado a GeometryAndPositioning_JSON',
     // links between the pages (website link map)
     'Coming from Revit and Dynamo? <a href="../dynamo-for-archicad/">Dynamo for Archicad</a> compares Grasshopper with the other ways Archicad offers.':
-        '¿Vienes de Revit y Dynamo? <a href="../dynamo-for-archicad/">Dynamo para Archicad</a> compara Grasshopper con las otras opciones que ofrece Archicad.'
+        '¿Vienes de Revit y Dynamo? <a href="../dynamo-for-archicad/">Dynamo para Archicad</a> compara Grasshopper con las otras opciones que ofrece Archicad.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to work on the plugin itself? <a href="../dev/#find-grasshopper">How Tapir works</a> shows where its code lives.':
+        '¿Quiere trabajar en el propio plugin? <a href="../dev/#find-grasshopper">Cómo funciona Tapir</a> muestra dónde está su código.',
 });

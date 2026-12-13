@@ -118,6 +118,6 @@
     // links between the pages (website link map)
     'When Tapir does not load': 'Tapir 无法加载时',
     'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': '在找本网站的某个页面？<a href="../pager/">Pager</a>列出了每个页面，以及通往它的页面。',
-    'Want to see how the pieces fit together, or work on Tapir itself? <a href="../how-it-works/">How Tapir works</a> draws them on one page, with a map of the code.':
-        '想了解各个部分如何配合，或者想参与开发 Tapir 本身？<a href="../how-it-works/">Tapir 的工作原理</a>在一个页面上把它们画了出来，并附有代码地图。'
+    'Want to see how the pieces fit together, or work on Tapir itself? <a href="../dev/">How Tapir works</a> draws them on one page, with a map of the code.':
+        '想了解各个部分如何配合，或者想参与开发 Tapir 本身？<a href="../dev/">Tapir 的工作原理</a>在一个页面上把它们画了出来，并附有代码地图。'
 });

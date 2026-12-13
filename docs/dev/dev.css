@@ -1,9 +1,9 @@
-/* How Tapir works (how-it-works/index.html): the map of the pieces, drawn in HTML so its words are
+/* How Tapir works (dev/index.html): the map of the pieces, drawn in HTML so its words are
    translated. It reads from top to bottom on every screen, so it never needs a sideways swipe and
    no arrow changes place between a phone and a desktop: every arrow runs straight down from the box
    above it to the box below it. The three senders end on the port, the top band of the Archicad
    frame; the two kinds of command start from the port's lower edge and end on the open project.
-   Each box, and the port, is a link to its piece in the finder below (how-it-works.js).
+   Each box, and the port, is a link to its piece in the finder below (dev.js).
    Every colour, font and radius is a token of site.css. */
 
 .map { max-width: 960px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); text-align: center }
