@@ -1144,7 +1144,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   whether code outside the generic field commands writes it or reads it by name (so a
   command most likely has a key of its own for it), or a script reaches it only through
   `GetElementFields` / `SetElementFields`. It is a static estimate from the code, published
-  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`.
+  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`, with the README's
+  badge (`field-coverage-badge.json`) and summary image (`field-coverage.svg`, `field-coverage-dark.svg`).
   Fields that need no key of their own (the position of one placed sub-element, a count
   Archicad computes, a link to another element) are ruled out, each with a reason and its
   DevKit evidence, in `tools/field_coverage_rules/` (one file per family of types); the share of fields with a key
