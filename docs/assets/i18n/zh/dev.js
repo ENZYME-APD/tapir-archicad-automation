@@ -238,6 +238,26 @@
     'The builds, the tests, the bots and the Monday release.': '构建、测试、机器人和周一的发布。',
     'Pieces of Tapir': 'Tapir 的组成部分',
 
+    // Where to start
+    'Where to start': '从哪里开始',
+    'Something to <em>work on.</em>': '可以<em>着手的工作。</em>',
+    'The bots try most issues within the hour, so the work that waits for a person is where they got stuck. Say in the issue or pull request that you are on it, so nobody does it twice.':
+        '大多数 issue 机器人会在一小时内尝试处理，所以等着人来做的，正是它们卡住的地方。请在 issue 或 pull request 中说一声你在做，免得有人重复劳动。',
+    'What fails on main': 'main 上的失败',
+    'Issues labelled <span class="mono">test-blocker</span>: a check that fails in a real Archicad on <span class="mono">main</span> itself, with the failing rows. Fixing one unblocks every pull request that waits for it. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">See them</a>.':
+        '标记为 <span class="mono">test-blocker</span> 的 issue：在真实的 Archicad 中、在 <span class="mono">main</span> 本身上就失败的检查，附有失败的行。修好一个，所有在等它的 pull request 都能继续推进。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">查看</a>。',
+    'Where a bot stopped': '机器人停下的地方',
+    'Bot pull requests labelled <span class="mono">needs-maintainer</span>, each with a comment that says why it stopped. Find the cause, then say what you found or fix it in a pull request of your own. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">See them</a>.':
+        '标记为 <span class="mono">needs-maintainer</span> 的机器人 pull request，每个都附有一条说明它为何停下的评论。找出原因，然后说明你的发现，或在你自己的 pull request 中修复它。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">查看</a>。',
+    'What no command reaches': '还没有命令覆盖的部分',
+    'The <a href="../api-coverage/">API coverage</a>, <a href="../field-coverage/">field coverage</a> and <a href="../gh-coverage/">Grasshopper coverage</a> list what is still open. An item already in an issue or pull request is marked as claimed or in progress.':
+        '<a href="../api-coverage/">API 覆盖率</a>、<a href="../field-coverage/">字段覆盖率</a>和 <a href="../gh-coverage/">Grasshopper 覆盖率</a>列出了仍待完成的项目。已在某个 issue 或 pull request 中的项目会标记为已认领或进行中。',
+    'Read this first': '先读这个',
+    '<a href="../limits/">What the Archicad API can\'t do</a> lists what no command can do, with the headers that were checked, so nobody spends a week on one of them.':
+        '<a href="../limits/">Archicad API 做不到的事</a>列出了任何命令都做不到的事，并附上检查过的头文件，免得有人在其中某一项上白费一周。',
+    'Not sure where your idea fits? Ask on <a href="https://discord.gg/NAnSennmpY">Discord</a> before you start.':
+        '不确定你的想法该放在哪里？开始之前，先在 <a href="https://discord.gg/NAnSennmpY">Discord</a> 上问问。',
+
     // Build it
     'Build it': '构建',
     'Your own build, <em>in Archicad.</em>': '自己构建，<em>在 Archicad 中运行。</em>',
@@ -282,6 +302,47 @@
         '<b aria-hidden="true">6</b><strong>创建 pull request</strong><span>它会为每个 Archicad 版本构建，经过审查并在 Archicad 中测试，然后在某个周一发布。</span>',
     'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
         '如何构建插件、检查的规则以及最有帮助的贡献，请见<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">贡献指南</a>。在你自己的 Archicad 中测试 pull request，请见<a href="../test/">帮助测试</a>。',
+
+    // Try it by hand
+    'Try it by hand': '手动试试',
+    'One command, <em>by hand.</em>': '一个命令，<em>手动运行。</em>',
+    'The quickest loop while you write a command: run its example against your build and read the whole answer, before a script or Grasshopper is involved. <span class="mono">tools/new_command.py</span> writes a starter example for a new command, and with <code>debug = True</code> the <span class="mono">aclib</span> helper prints what it sends and what Archicad answers.':
+        '编写命令时最快的循环：在用到脚本或 Grasshopper 之前，先用你的构建运行它的示例，读完整的回答。<span class="mono">tools/new_command.py</span> 会为新命令写一个起步示例；设置 <code>debug = True</code> 后，<span class="mono">aclib</span> 辅助模块会打印它发送的内容和 Archicad 的回答。',
+    '<strong>Refused by Archicad.</strong> Archicad checks the parameters against the command\'s schema before your code runs, and <span class="mono">aclib</span> prints its error. When Tapir is not loaded at all, it says that instead.':
+        '<strong>被 Archicad 拒绝。</strong>在你的代码运行之前，Archicad 会按命令的结构定义检查参数，<span class="mono">aclib</span> 会打印它的错误。如果 Tapir 根本没有加载，它会直接说明这一点。',
+    '<strong>Failed as a whole.</strong> The command answers with an <code>error</code> that has a <code>code</code> and a <code>message</code>.':
+        '<strong>整体失败。</strong>命令返回一个 <code>error</code>，其中带有 <code>code</code> 和 <code>message</code>。',
+    '<strong>Failed for one item.</strong> A command that works on a list answers with <code>executionResults</code>, one for each item, each with <code>success</code> and, when it failed, its <code>error</code>.':
+        '<strong>单项失败。</strong>处理列表的命令会返回 <code>executionResults</code>，每一项一个结果，各自带有 <code>success</code>，失败时还带有对应的 <code>error</code>。',
+    'An example, with debug on': '示例（开启 debug）',
+
+    // Test it
+    'Test it': '测试',
+    'Test it <em>before you push.</em>': '先测试，<em>再推送。</em>',
+    'The build checks run these too, but a failure there costs you a round trip. Run the quick ones after every change, and your check in Archicad before you open the pull request.':
+        '构建检查也会运行这些，但在那里失败就得多来回一趟。每次修改后运行快速的那几项；创建 pull request 之前，在 Archicad 中运行你的检查。',
+    'Without Archicad, in a minute': '无需 Archicad，一分钟搞定',
+    'The first line writes the command reference from your code, so the next two see your command: one example for each command, and every check\'s steps against the schemas of the commands they call. The last line puts the reference back, as the Monday release writes it.':
+        '第一行根据你的代码生成命令参考，这样接下来两行就能看到你的命令：确认每个命令都有一个示例，并按所调用命令的结构定义检查每个检查的步骤。最后一行把命令参考恢复原样，因为它由周一的发布生成。',
+    'In Archicad, with your build': '在 Archicad 中，用你的构建',
+    'Start Archicad with your build loaded and a new, empty project, then run your check with the test runner. It finds Archicad\'s port itself and needs no GitHub account.':
+        '启动加载了你的构建的 Archicad，新建一个空项目，然后用测试运行器运行你的检查。它会自己找到 Archicad 的端口，不需要 GitHub 账户。',
+    'After <span class="mono">setup</span>, which asks a few questions once, <span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> runs the whole round for you: it loads your build, starts Archicad, runs the checks, quits and puts your own Tapir back. The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">runner\'s guide</a> has every command.':
+        '<span class="mono">setup</span> 只需回答一次几个问题，之后 <span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> 会替你跑完整个流程：加载你的构建、启动 Archicad、运行检查、退出，再装回你自己的 Tapir。<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">运行器指南</a>中有全部命令。',
+
+    // The other pieces
+    'The other pieces': '其他部分',
+    'The plugin and the website, <em>too.</em>': 'Grasshopper 插件和网站，<em>也一样。</em>',
+    'Each builds on its own, without the add-on.': '两者都能单独构建，不需要 Archicad 插件。',
+    'On Windows, with Visual Studio and its .NET desktop workload. Run it in the Developer Command Prompt that Visual Studio installs.':
+        '在 Windows 上，需要 Visual Studio 及其 .NET 桌面开发工作负载。请在 Visual Studio 安装的 Developer Command Prompt 中运行。',
+    'In Rhino, run <span class="mono">GrasshopperDeveloperSettings</span>, add the build\'s folder, <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span> for Rhino 7 or <span class="mono">net7.0</span> next to it for Rhino 8, and start Grasshopper. If the tapir package is installed from the Package Manager, uninstall it first, so only yours loads.':
+        '在 Rhino 中运行 <span class="mono">GrasshopperDeveloperSettings</span>，添加构建输出的文件夹：Rhino 7 用 <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span>，Rhino 8 用它旁边的 <span class="mono">net7.0</span>，然后启动 Grasshopper。如果已从 Package Manager 安装了 tapir 包，请先卸载它，只让你的构建加载。',
+    'The website': '网站',
+    'Plain HTML, CSS and JavaScript in <span class="mono">docs/</span>, with nothing to build. Serve the folder and open <span class="mono">http://localhost:8000/</span>; add <span class="mono">?lang=de</span> to a page\'s address to see it in German.':
+        '位于 <span class="mono">docs/</span> 中的纯 HTML、CSS 和 JavaScript，无需构建。用任意服务器托管该文件夹，然后打开 <span class="mono">http://localhost:8000/</span>；在页面地址后加上 <span class="mono">?lang=zh</span> 即可查看中文版。',
+    'Every page follows <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">the style rules</a>, and every text it shows needs its seven translations in <span class="mono">docs/assets/i18n/</span>. Before you push, <span class="mono">tools/<wbr>check_site_lists.py</span> checks the links and the lists against the code.':
+        '每个页面都遵循<a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">样式规则</a>，页面显示的每段文字都需要在 <span class="mono">docs/assets/i18n/</span> 中有七种语言的翻译。推送之前，<span class="mono">tools/<wbr>check_site_lists.py</span> 会对照代码检查链接和列表。',
 
     // Before you open it
     'Before you open it': '创建之前',
