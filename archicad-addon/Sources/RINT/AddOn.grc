@@ -653,7 +653,7 @@
 /* [  3] */ LeftText      10   10  620   18    LargePlain  vCenter  "This is exactly what will be sent:"
 /* [  4] */ LeftText      10  344  190   22    LargePlain  vCenter  "Credit me as (optional)"
 /* [  5] */ TextEdit     205  344  425   22    LargePlain  100
-/* [  6] */ LeftText     205  368  425   18    SmallPlain  vCenter  "Your name or GitHub username. Leave it empty to share anonymously."
+/* [  6] */ LeftText     205  368  425   18    SmallPlain  vCenter  "Your name, or @ and your GitHub username. Empty: shared anonymously."
 /* [  7] */ LeftText      10  394  620   54    LargePlain  "The file is posted as it is in a public GitHub issue, where anyone can read it, before it is adapted. Remove client, project and office names, trademarks, logos, internal paths and anything else confidential from it first."
 /* [  8] */ LeftText      10  480  620   40    LargePlain  ""
 /* [  9] */ Button        10  526  150   24    LargePlain  "Open the Issue"
@@ -666,7 +666,7 @@
 2    ""        CancelButton
 3    ""        ContentLabel
 4    ""        CreditNameLabel
-5    "Your name or GitHub username; leave it empty to share anonymously"        CreditNameEdit
+5    "Your name, or @ and your GitHub username (@octocat) to be credited as that user; leave it empty to share anonymously"        CreditNameEdit
 6    ""        CreditNameHint
 7    ""        PublicNotice
 8    ""        StatusText

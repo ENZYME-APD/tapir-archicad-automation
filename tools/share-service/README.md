@@ -10,7 +10,8 @@ confirmation of the adapted script.
 ## What it collects: nothing
 
 - **What the person gives:** the script and, if they want, the name it is credited under: a name,
-  or a GitHub username (credited as that user). Left empty, the script is listed as shared
+  or `@` and a GitHub username (credited as that user; a name without `@` is never looked up, so a
+  stranger whose login happens to match is not pinged or credited). Left empty, the script is listed as shared
   anonymously, under Tapir. Both go into the public issue, as the dialog says.
 - **Confidential content:** the script is posted as it was sent, before it is adapted, so the
   dialog says so and keeps Share off until the person confirms the file holds nothing confidential
@@ -61,9 +62,16 @@ Every refusal is a 4xx or 5xx answer, and the add-on then opens the website's
 
 ## One-time setup
 
-No domain is needed. Anyone on the team with a free Cloudflare account can run it; the add-on finds
-the service's address in [`docs/scripts/share/service.json`](../../docs/scripts/share/service.json)
-on archicad-api.com, so the address can change without a new add-on release.
+No domain is needed for the add-ons that carry this dialog. Anyone on the team with a free Cloudflare
+account can run it; the add-on finds the service's address in
+[`docs/scripts/share/service.json`](../../docs/scripts/share/service.json) on archicad-api.com, so the
+address can change without a new add-on release.
+
+The add-ons already released, 2.0.1 to 2.2.0, never read that file: they have
+`https://share.archicad-api.com` built in. They reach the Worker only once that address points at it,
+which needs whoever controls the archicad-api.com domain's DNS (a custom domain on the Worker,
+*Workers & Pages > the Worker > Settings > Domains & Routes*). Until then they keep opening the
+website's Share page, which still works, and their users get the new dialog with their next update.
 
 1. **A GitHub account for the service.** Create a dedicated GitHub account, for example
    `tapir-share`, and give it read access to the repository (or make it a member with triage
