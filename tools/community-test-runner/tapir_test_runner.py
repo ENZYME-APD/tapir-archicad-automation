@@ -1070,11 +1070,49 @@ def archicad_language(ac: dict) -> str:
 def pick_archicads(cfg: dict, versions: list[str] | None) -> list[dict]:
     """The configured Archicads asked for: "30" is every Archicad 30, "30 INT" only that one (#4003), in the
     pass's order (pass_order)."""
+    if problem := languages_problem(cfg["archicads"]):
+        sys.exit(f"{problem} in {cfg.get('_path')}")
     wanted = {" ".join(str(v).split()).upper() for v in versions or []}
     chosen = [a for a in cfg["archicads"] if not versions or str(a["version"]) in wanted or ac_id(a) in wanted]
     if not chosen:
         sys.exit(f"no Archicad {', '.join(versions or [])} in {cfg.get('_path')}; run 'setup' again to add it")
     return pass_order(chosen)
+
+
+def languages_problem(archicads: list[dict]) -> str:
+    """Why these Archicads cannot be told apart, or "": two entries with the same ac_id, or a version with one
+    entry without "language" next to one with it (#4063). An entry without a language takes the Add-On
+    Manager settings of its version with the longest add-on list, in either language (manager_key,
+    manager_domain), so it could put the test build into the other Archicad's list and start its own, which
+    then runs the tester's installed Tapir, and a result would be posted for a build it never tested."""
+    seen: set[str] = set()
+    for ac in archicads:
+        if ac_id(ac) in seen:
+            return (f"Archicad {ac_id(ac)} is configured twice: give each of them its \"language\" "
+                    "(\"GER\", \"INT\", ...), or run 'setup' again")
+        seen.add(ac_id(ac))
+    for ac in archicads:
+        if not ac.get("language") and any(ac_id(other) != ac_id(ac) and str(other["version"]) == str(ac["version"])
+                                          for other in archicads):
+            return (f"Archicad {ac['version']} is configured once without \"language\" and once with it: give "
+                    "each of them its \"language\", or run 'setup' again")
+    return ""
+
+
+def wrong_archicad(ac: dict, label: str, running: str, build: str | None) -> str:
+    """Why the Archicad the runner started cannot be tested, or "": its language is not the one runner.json gives
+    it (its results would be posted for the other language, and already_reported would never find them, so
+    each pass tested it again), or the Tapir that answers is not the build's version (the build was not
+    loaded: the tester's own Tapir ran the checks)."""
+    configured = str(ac.get("language") or "").strip().upper()
+    reported = str(label).partition(" ")[2].strip().upper()
+    if configured and reported and configured != reported:
+        return (f"runner.json says Archicad {ac['version']} at {ac['archicadExe']} is {configured}, but it runs "
+                f"in {reported}: correct its \"language\" (or run 'setup' again); nothing was tested")
+    if build and running and running != "?" and running != build:
+        return (f"Archicad {ac_id(ac)} answered with Tapir {running}, not the test build's {build}: the build was "
+                "not loaded (the Add-On Manager of another Archicad?); nothing was tested")
+    return ""
 
 
 def pass_order(archicads: list[dict]) -> list[dict]:
@@ -1562,6 +1600,11 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         control.report(phase="starting")
         tapir = install.start(control, close_dialogs=True)
         label = archicad_label(tapir)
+        running = str(tapir("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version") or "")
+        if problem := wrong_archicad(ac, label, running, addon_version(build)):
+            control.report(phase="quitting")
+            install.quit(tapir, control)  # then the finally below puts the tester's add-on back
+            raise RuntimeError(problem)
         if not ac.get("language"):  # one configured with its language keeps that (archicad_language)
             remember_language(label)
         rows: list[dict] = []

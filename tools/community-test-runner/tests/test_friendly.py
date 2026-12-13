@@ -257,6 +257,7 @@ class InstallationTest(unittest.TestCase):
     def test_a_test_reports_the_build_then_the_testers_tapir_back(self):
         reports: list[dict] = []
         fake = unittest.mock.Mock(own_version=unittest.mock.Mock(return_value="2.0.0"))
+        fake.start.return_value = unittest.mock.Mock(return_value={"version": "2.0.3"})  # the build's Tapir answers
         with unittest.mock.patch.object(r, "Installation", return_value=fake), \
                 unittest.mock.patch.object(r, "addon_version", return_value="2.0.3"), \
                 unittest.mock.patch.object(r, "archicad_running", side_effect=[True, False]), \

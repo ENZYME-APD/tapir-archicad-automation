@@ -261,5 +261,46 @@ class IntLastTest(unittest.TestCase):
         self.assertEqual(places, {5: (1, 3)})
 
 
+class GuardsTest(unittest.TestCase):
+    """Nothing is tested, so nothing is posted, when the runner cannot tell which Archicad or Tapir it runs."""
+
+    def test_a_version_both_with_and_without_a_language_is_refused(self):
+        plain30 = {"version": "30", "archicadExe": r"C:\Program Files\Graphisoft\Archicad 30\Archicad.exe"}
+        self.assertIn("once without", r.languages_problem([plain30, INT]))
+        self.assertIn("configured twice", r.languages_problem([plain30, dict(plain30)]))
+        self.assertIn("configured twice", r.languages_problem([GER, dict(GER, archicadExe="x")]))
+        self.assertEqual(r.languages_problem([GER, INT, AC29]), "")
+        self.assertEqual(r.languages_problem([plain30, AC29]), "")  # one Archicad per version: as before
+        with self.assertRaises(SystemExit):
+            r.pick_archicads({"archicads": [plain30, INT, AC29]}, ["29"])
+
+    def test_a_started_archicad_of_another_language_or_tapir_is_not_tested(self):
+        self.assertIn("runs in GER", r.wrong_archicad(INT, "30 GER", "2.2.1", "2.2.1"))
+        self.assertIn("not the test build's 2.2.1", r.wrong_archicad(GER, "30 GER", "2.2.0", "2.2.1"))
+        self.assertIn("not the test build's", r.wrong_archicad(AC29, "29 GER", "2.2.0", "2.2.1"))
+        self.assertEqual(r.wrong_archicad(INT, "30 INT", "2.2.1", "2.2.1"), "")
+        self.assertEqual(r.wrong_archicad(INT, "30", "2.2.1", "2.2.1"), "")  # Archicad named no language
+        self.assertEqual(r.wrong_archicad(AC29, "29 GER", "2.2.1", None), "")  # an older build names no version
+        self.assertEqual(r.wrong_archicad(AC29, "29 GER", "?", "2.2.1"), "")
+
+    def test_the_wrong_archicad_is_quit_and_the_add_on_put_back_before_it_stops(self):
+        fake = mock.Mock(own_version=mock.Mock(return_value="2.2.0"))
+        fake.start.return_value = mock.Mock(return_value={"version": "2.2.1"})
+        fake.quit.return_value = ""
+        with mock.patch.object(r, "Installation", return_value=fake), \
+                mock.patch.object(r, "addon_version", return_value="2.2.1"), \
+                mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "archicad_label", return_value="30 GER"), \
+                mock.patch.object(r, "remember_language") as remember, \
+                mock.patch.object(r, "run_checks") as run_checks, \
+                mock.patch.object(r, "processes", return_value={}):
+            with self.assertRaisesRegex(RuntimeError, "says .* is INT, but it runs in GER"):
+                r.run_installed(INT, Path("build.apx"), [], r.Control(lambda report: None))
+        run_checks.assert_not_called()
+        remember.assert_not_called()
+        fake.quit.assert_called_once()
+        fake.restore.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
