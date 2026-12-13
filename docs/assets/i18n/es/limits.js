@@ -199,6 +199,10 @@
     'Arrowheads on a circle': 'Puntas de flecha en un círculo',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Dibuje un arco con <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, o una polilínea, con las puntas de flecha: un círculo no tiene extremos. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> responde con un error para un círculo con <code>startArrow</code>, <code>endArrow</code> o <code>linkedArrowAttributes</code> que Archicad no conservó, y deja el círculo como estaba.',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        'Cambiar por sí solo un patrón, un poste o un balaustre colocado de una barandilla: su elemento de biblioteca, marco, distribución o posición',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Cambie el modelo a partir del cual Archicad los crea con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (o <code>defaultSegment.pattern</code>) para los patrones y balaustres de un segmento, <code>nodes[].post</code> para los postes de un nodo.',
     'Distort the cover fill of a roof or shell, or set the inner radius of a radial one':
         'Distorsionar el relleno de cubierta de una cubierta o lámina, o fijar el radio interior de uno radial',
     'Set the orientation type and the other cover fill settings with floorFill in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, which answer an error naming <code>matrix00</code>–<code>matrix11</code> or <code>innerRadius</code> when Archicad did not keep them and put the element back, and distort the fill in Archicad.':
@@ -206,6 +210,10 @@
     'Give one edge of a shell its own surface': 'Dar a un borde de una lámina su propia superficie',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep and puts the shell back.':
         'Fije la superficie lateral de toda la lámina con sideMaterial en <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> responde con un error para los edgeMaterials que Archicad no conservó y deja la lámina como estaba.',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        'Cambiar un nodo de barandilla entre estático y asociativo (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'Nada: una barandilla que crea <a href="../archicad-addon/#CreateRailings">CreateRailings</a> es estática; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lee <code>isStatic</code> de cada nodo.',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         'Fijar linkToSettings.newCreationMode de una cubierta o lámina existente',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep and put the element back.':

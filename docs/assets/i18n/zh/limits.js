@@ -184,12 +184,20 @@
     'Arrowheads on a circle': '在圆上加箭头',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         '用 <a href="../archicad-addon/#CreateArcs">CreateArcs</a> 画带箭头的圆弧，或画多段线：圆没有端点。对 Archicad 没有保留其 <code>startArrow</code>, <code>endArrow</code> 或 <code>linkedArrowAttributes</code> 的圆，<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> 返回错误，并将圆恢复原样。',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        '单独更改栏杆中已放置的图案、立柱或栏杆柱：其库部件、框架、分布或位置',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        '用 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 更改 Archicad 生成它们所依据的模型：段的图案和栏杆柱用 <code>segments[].pattern</code>（或 <code>defaultSegment.pattern</code>），节点的立柱用 <code>nodes[].post</code>。',
     'Distort the cover fill of a roof or shell, or set the inner radius of a radial one': '扭曲屋顶或壳体的覆盖填充，或设置径向填充的内半径',
     'Set the orientation type and the other cover fill settings with floorFill in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, which answer an error naming <code>matrix00</code>–<code>matrix11</code> or <code>innerRadius</code> when Archicad did not keep them and put the element back, and distort the fill in Archicad.':
         '用 <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> 或 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 floorFill 设置方向类型和其他覆盖填充设置；Archicad 未保留时它们会返回指明 <code>matrix00</code>&ndash;<code>matrix11</code> 或 <code>innerRadius</code> 的错误并将元素恢复原样；请在 Archicad 中扭曲填充。',
     'Give one edge of a shell its own surface': '为壳体的一条边指定单独的表面',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep and puts the shell back.':
         '用 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 sideMaterial 设置整个壳体的侧面表面。对于 Archicad 未保留的 edgeMaterials，<a href="../archicad-addon/#ModifyShells">ModifyShells</a> 会返回错误并将壳体恢复原样。',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        '在静态和关联之间切换栏杆节点（<code>isStatic</code>）',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        '无：<a href="../archicad-addon/#CreateRailings">CreateRailings</a> 创建的栏杆是静态的；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取每个节点的 <code>isStatic</code>。',
     'Set linkToSettings.newCreationMode of an existing roof or shell': '设置现有屋顶或壳体的 linkToSettings.newCreationMode',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep and put the element back.':
         '用 <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> 或 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 linkToSettings.homeStoryDifference 设置与所属楼层的链接：newCreationMode 只告诉 Archicad 如何读取正在创建的元素的所属楼层。对于 Archicad 未保留的 newCreationMode，两者都会返回错误并将元素恢复原样。',

@@ -196,6 +196,10 @@
     'Arrowheads on a circle': 'वृत्त पर तीर के सिरे',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'तीर के सिरों के साथ <a href="../archicad-addon/#CreateArcs">CreateArcs</a> से एक चाप, या एक पॉलीलाइन बनाएँ: वृत्त के कोई सिरे नहीं होते। <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> उस वृत्त के लिए त्रुटि देता है जिसके <code>startArrow</code>, <code>endArrow</code> या <code>linkedArrowAttributes</code> Archicad ने नहीं रखे, और वृत्त को पहले जैसा कर देता है।',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        'रेलिंग के रखे गए पैटर्न, पोस्ट या बालस्टर को अकेले बदलना: उसका लाइब्रेरी पार्ट, फ़्रेम, वितरण या स्थिति',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Archicad जिस मॉडल से इन्हें बनाता है उसे <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> से बदलें: किसी सेगमेंट के पैटर्न और बालस्टर के लिए <code>segments[].pattern</code> (या <code>defaultSegment.pattern</code>), किसी नोड की पोस्ट के लिए <code>nodes[].post</code>।',
     'Distort the cover fill of a roof or shell, or set the inner radius of a radial one':
         'छत या शेल के कवर फ़िल को विकृत करना, या रेडियल फ़िल की भीतरी त्रिज्या तय करना',
     'Set the orientation type and the other cover fill settings with floorFill in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, which answer an error naming <code>matrix00</code>–<code>matrix11</code> or <code>innerRadius</code> when Archicad did not keep them and put the element back, and distort the fill in Archicad.':
@@ -203,6 +207,10 @@
     'Give one edge of a shell its own surface': 'शेल के किसी एक किनारे को अपनी अलग सतह देना',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep and puts the shell back.':
         'पूरे शेल की किनारे वाली सतह <a href="../archicad-addon/#ModifyShells">ModifyShells</a> में sideMaterial से तय करें। Archicad जो edgeMaterials नहीं रखता, उनके लिए <a href="../archicad-addon/#ModifyShells">ModifyShells</a> त्रुटि देता है और शेल को पहले जैसा कर देता है।',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        'रेलिंग नोड को स्थिर और संबद्ध के बीच बदलना (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'कुछ नहीं: <a href="../archicad-addon/#CreateRailings">CreateRailings</a> से बनी रेलिंग स्थिर होती है; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> हर नोड का <code>isStatic</code> पढ़ता है।',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         'मौजूदा छत या शेल का linkToSettings.newCreationMode तय करना',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep and put the element back.':

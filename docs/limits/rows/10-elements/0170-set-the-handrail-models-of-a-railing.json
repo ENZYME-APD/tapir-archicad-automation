@@ -20,7 +20,7 @@
     "ja": "セグメントのレールとハンドレールは <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a>（<code>segments[].rails</code> と <code>handrails</code>）で、既定のモデルは <code>railModel</code> と <code>handrailModel</code> で変更してください。",
     "zh": "用 <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a>（<code>segments[].rails</code> 和 <code>handrails</code>）修改分段已有的栏杆和扶手，用 <code>railModel</code> 和 <code>handrailModel</code> 修改其默认模型。"
   },
-  "evidence": "After <code>ACAPI_Element_Change</code> with the fields&rsquo; mask bytes, <code>API_RailingSegmentType::defRails</code> and <code>defHandrails</code> read back the height of <code>defDefaultRail</code> and <code>defDefaultHandrail</code>, <code>defDefaultRail.visible</code> and <code>defDefaultHandrail.visible</code> stay false, and no field of <code>API_RailingType::defSegment.defDefaultHandrail</code> is kept (Archicad 30 INT build 3001, checked in Archicad).",
+  "evidence": "After <code>ACAPI_Element_Change</code> with the fields&rsquo; mask bytes, <code>API_RailingSegmentType::defRails</code> and <code>defHandrails</code> read back the height, <code>doubleHandrail</code> or <code>relative</code>, <code>horizontalOffset</code>, <code>visible</code> and <code>symbID</code> of <code>defDefaultRail</code> and <code>defDefaultHandrail</code>, <code>defDefaultRail.visible</code> and <code>defDefaultHandrail.visible</code> stay false (on <code>API_RailingType::defSegment.defDefaultRail</code> too), and no field of <code>API_RailingType::defSegment.defDefaultHandrail</code> is kept (Archicad 30 INT build 3001, checked in Archicad).",
   "issues": [
     3669
   ]
