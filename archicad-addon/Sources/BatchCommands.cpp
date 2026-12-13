@@ -23,7 +23,8 @@ namespace {
 // that change the tool defaults on purpose, which are outside the undo transaction.
 // defaultsType is the element type whose tool defaults the command may change while it runs (a
 // favoriteName is applied through them): the batch puts them back when it fails.
-// Keep the names in the same order as the enum of the input schema.
+// Keep the names in the same order as the BatchCommandName enum
+// in RFIX/Images/CommonSchemaDefinitions.json.
 struct BatchableCommand
 {
     const char*    name;
