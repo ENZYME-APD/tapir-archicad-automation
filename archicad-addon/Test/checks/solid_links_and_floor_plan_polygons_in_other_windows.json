@@ -94,8 +94,19 @@
           { "startCoordinate": { "x": 963.5, "y": 958.0 }, "endCoordinate": { "x": 963.5, "y": 968.0 }, "name": "TapirCheck 3090", "floorIndex": 0 }
         ]
       },
+      "save": { "section": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "the section's own viewpoint database (an earlier check may have left other Sections)",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ], "fields": [ "segment.databaseID.elemSetId" ] },
+      "save": { "sectionDb": "elementFields[0].fields.segment.databaseID.elemSetId" },
+      "expect": [
+        { "path": "elementFields[0].fields.segment.databaseID.elemSetId", "exists": true, "name": "the section's viewpoint database" }
       ]
     },
     {
@@ -103,9 +114,8 @@
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases", "len": 1 },
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's viewpoint is listed as a Section" },
         { "path": "databases[0].databaseId.guid", "exists": true }
       ]
     },
