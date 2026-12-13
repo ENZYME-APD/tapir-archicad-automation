@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-12 09:55 UTC",
+ "generatedAt": "2026-12-13 04:53 UTC",
  "versions": [
   25,
   26,
@@ -6721,7 +6721,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4053,
+     "title": "SplitElements: split walls with doors and windows, each staying on its part"
+    }
+   ],
    "issues": [
     {
      "number": 3567,
@@ -6949,10 +6954,6 @@
    ],
    "issues": [
     {
-     "number": 3650,
-     "title": "CreateAnalyticalLoads crashes Archicad 29 and 30 for a point or an edge load on a beam's curve member (Tapir 2.1.1)"
-    },
-    {
      "number": 2970,
      "title": "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)"
     }
@@ -7023,7 +7024,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4053,
+     "title": "SplitElements: split walls with doors and windows, each staying on its part"
+    }
+   ],
    "issues": []
   },
   {
@@ -7220,6 +7226,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4053,
+     "title": "SplitElements: split walls with doors and windows, each staying on its part"
+    },
     {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
@@ -7438,20 +7448,11 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3990,
-     "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
-    },
-    {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
     }
    ],
-   "issues": [
-    {
-     "number": 3650,
-     "title": "CreateAnalyticalLoads crashes Archicad 29 and 30 for a point or an edge load on a beam's curve member (Tapir 2.1.1)"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Element_GetDefaultsExt",
@@ -7724,8 +7725,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3990,
-     "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
+     "number": 4053,
+     "title": "SplitElements: split walls with doors and windows, each staying on its part"
     },
     {
      "number": 3862,
@@ -10023,8 +10024,18 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4039,
+     "title": "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4038,
+     "title": "SetActiveGraphicalOverrideCombination on a Layout opens a modal warning and answers success even when it is cancelled (Archicad 30)"
+    }
+   ]
   },
   {
    "id": "ACAPI_GraphicalOverride_GetOverrideCombination",
@@ -10370,7 +10381,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4053,
+     "title": "SplitElements: split walls with doors and windows, each staying on its part"
+    }
+   ],
    "issues": []
   },
   {
@@ -11698,7 +11714,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4050,
+     "title": "ChangeLibraryPartOfElements: keepParameters keeps Angle parameters in radians"
+    }
+   ],
    "issues": []
   },
   {
@@ -19980,7 +20001,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4039,
+     "title": "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back"
+    }
+   ],
    "issues": []
   },
   {
@@ -20439,7 +20465,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4035,
+     "title": "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal"
+    }
+   ],
    "issues": []
   },
   {
@@ -22979,7 +23010,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4035,
+     "title": "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal"
+    }
+   ],
    "issues": []
   },
   {
@@ -23033,7 +23069,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4035,
+     "title": "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal"
+    }
+   ],
    "issues": []
   },
   {
@@ -30900,6 +30941,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4037,
+     "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
+    },
     {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
@@ -44344,6 +44389,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4037,
+     "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
+    },
+    {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
@@ -47533,6 +47582,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4037,
+     "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
+    },
     {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"

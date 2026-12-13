@@ -1,6 +1,6 @@
 **840 of 842** applicable Tapir commands have a Grasshopper component (99 %): ✅ 840 done, ⬜ 2 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 758 every parameter has an input, 🟡 63 the rest through a JSON input, 🟠 19 some parameters missing.
+Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡 63 the rest through a JSON input, 🟠 20 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -25,9 +25,9 @@ Parameters of the 840 used commands: 🟢 758 every parameter has an input, 🟡
 | Project Data Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | MEP Commands | 100 % | 41 | 41 |  |  |  |  |  |  | 40 | 1 |  |
 | MEP Commands (extended) | 100 % | 6 | 6 |  |  |  |  |  |  | 6 |  |  |
-| Analytical Commands | 100 % | 35 | 35 |  |  |  |  |  |  | 33 |  | 2 |
+| Analytical Commands | 100 % | 35 | 35 |  |  |  |  |  |  | 32 |  | 3 |
 | Solid Element Operation Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-12 09:55 UTC.
+Updated 2026-12-13 04:53 UTC.
