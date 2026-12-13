@@ -203,5 +203,81 @@ class KeysTest(unittest.TestCase):
         self.assertNotEqual(rw.kept_original(ger, "30", "GER"), rw.kept_original(int_, "30", "INT"))
 
 
+class IntLastTest(unittest.TestCase):
+    """Both languages post to the one archicad-test/AC30 status, and its newest result is the version's status: the
+    INT result, the only one auto-merge counts, must come last, and both share the version's place, so "k of m"
+    counts versions as before and the INT result of the last version is "m of m"."""
+
+    def test_int_comes_after_the_other_languages_of_its_version(self):
+        self.assertEqual(r.int_last([INT, GER, AC29]), [GER, INT, AC29])
+        self.assertEqual(r.int_last([AC29, INT, GER]), [AC29, GER, INT])
+        unnamed = {"version": "30", "archicadExe": "x"}
+        self.assertEqual(r.int_last([INT, unnamed]), [unnamed, INT])
+
+    def test_one_archicad_per_version_keeps_its_order(self):
+        ac27 = {"version": "27", "archicadExe": "x"}
+        self.assertEqual(r.int_last([AC29, {"version": "30", "archicadExe": "y"}, ac27]),
+                         [AC29, {"version": "30", "archicadExe": "y"}, ac27])
+
+    def test_both_languages_share_the_place_of_their_version(self):
+        own = ["30 GER", "30 INT", "29"]
+        self.assertEqual([r.version_place(own, a) for a in own], [(1, 2), (1, 2), (2, 2)])
+        self.assertEqual([r.version_place(["30", "29", "27"], a) for a in ("30", "29", "27")],
+                         [(1, 3), (2, 3), (3, 3)])  # without languages: as before
+
+    def run_pass(self, archicads: list[dict], reports: dict | None = None) -> list[tuple]:
+        tested = []
+        gh = mock.Mock()
+        gh.login.return_value = "me"
+        gh.open_blockers.return_value = {}
+        gh.already_reported.return_value = False
+        gh.failed_tests.return_value = []
+        gh.pull.side_effect = OSError("offline")
+        gh.reports.side_effect = lambda number: (reports or {}).get(number, [])
+        pulls = [{"number": 1, "title": "t", "body": "", "head": {"sha": "1" * 40}}]
+
+        def test_pull(gh, cfg, p, ac, login, post, every, retest, control, place=None):
+            tested.append((r.ac_id(ac), place))
+            return r.outcome(p, ac, "tested", "x")
+        with tempfile.TemporaryDirectory() as state, \
+                mock.patch.object(r.host, "state_dir", return_value=Path(state)), \
+                mock.patch.object(r, "get_token", return_value="t"), \
+                mock.patch.object(r, "GitHub", return_value=gh), \
+                mock.patch.object(r, "restore_all", return_value=0), \
+                mock.patch.object(r, "select_pulls", return_value=pulls), \
+                mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "autosave_folders", return_value=[]), \
+                mock.patch.object(r, "test_baseline", return_value=None), \
+                mock.patch.object(r, "plan_versions", lambda gh, cfg, p, ready, blockers: (ready, "")), \
+                mock.patch.object(r, "test_pull", test_pull):
+            r.run_pass({"repo": "o/r", "archicads": archicads}, True, log=lambda line: None)
+        return tested
+
+    def test_a_pass_tests_int_last_and_counts_versions(self):
+        self.assertEqual(self.run_pass([INT, GER, AC29]),
+                         [("30 GER", (1, 2)), ("30 INT", (1, 2)), ("29", (2, 2))])
+
+    def test_int_is_last_where_a_previous_head_failed_too(self):
+        # its previous head failed on AC30: AC30 is tested first, ahead of the round, still GER before INT, and is
+        # the head's first version (plan); AC29 follows as the last
+        old = {"user": {"login": "x"}, "body": "tapir-test: AC30 INT FAIL 1/2 build aaaaaaa tapir 2.2.1 (1 of 2 versions)"}
+        tested = self.run_pass([AC29, INT, GER], {1: [old]})
+        self.assertEqual(tested, [("30 GER", (1, 2)), ("30 INT", (1, 2)), ("29", (2, 2))])
+
+    def test_the_last_version_in_two_languages_is_m_of_m_for_both(self):
+        self.assertEqual(self.run_pass([AC29, INT, GER]),
+                         [("29", (1, 2)), ("30 GER", (2, 2)), ("30 INT", (2, 2))])
+
+    def test_a_combined_build_member_gets_one_place_per_version(self):
+        gh = mock.Mock()
+        gh.build_state.return_value = {"versions": ["29", "30"]}
+        gh._pages.return_value = [{"filename": "archicad-addon/Sources/X.cpp"}]
+        labelled = {7: {"number": 7, "head": {"ref": "x", "sha": SHA}, "body": ""}}
+        versions = ["30 GER", "30 INT", "29"]
+        for ac, place in ((GER, (1, 2)), (INT, (1, 2)), (AC29, (2, 2))):
+            places = r.member_places(gh, labelled, [7], {7: set()}, [7], [], {"sha": SHA}, ac, (9, 9), versions=versions)
+            self.assertEqual(places, {7: place}, r.ac_id(ac))
+
+
 if __name__ == "__main__":
     unittest.main()

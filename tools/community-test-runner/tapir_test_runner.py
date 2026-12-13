@@ -1067,6 +1067,26 @@ def archicad_language(ac: dict) -> str:
     return str(ac.get("language") or "").strip().upper() or known_language(str(ac["version"]))
 
 
+def int_last(archicads: list[dict]) -> list[dict]:
+    """The Archicads in the pass's order, each version's INT one after its other languages (#4003): both post to
+    the one archicad-test/AC<version> status, and the newest result is the version's status, so the INT result,
+    which decides (INT_DECIDES) and is the only one auto-merge counts, comes last. Versions keep their order; with
+    one Archicad per version nothing moves."""
+    first: dict[str, int] = {}
+    for index, ac in enumerate(archicads):
+        first.setdefault(str(ac["version"]), index)
+    return sorted(archicads, key=lambda ac: (first[str(ac["version"])],
+                                             str(ac.get("language") or "").strip().upper() == INT_DECIDES))
+
+
+def version_place(archicads: list[str], archicad: str) -> tuple[int, int]:
+    """Where an ac_id stands among the versions of a list of ac_ids, for a result's "(k of m versions)": both
+    languages of a version share its place, as they share its status, so m counts versions, as it did before two
+    languages of one version could be tested (#4003), and auto-merge (k = m) waits for the last version only."""
+    versions = list(dict.fromkeys(version_of(a) for a in archicads))
+    return versions.index(version_of(archicad)) + 1, len(versions)
+
+
 def pick_archicads(cfg: dict, versions: list[str] | None) -> list[dict]:
     """The configured Archicads asked for: "30" is every Archicad 30, "30 INT" only that one (#4003)."""
     wanted = {" ".join(str(v).split()).upper() for v in versions or []}
@@ -2633,7 +2653,7 @@ def member_places(gh: GitHub, labelled: dict[int, dict], members: list[int], hol
     them (choose_versions, with the combined build's add-ons); a member not tested on this version is left out:
     its result then counts for auto-merge like one of its own ("1 of 1 versions" for a change only to checks),
     instead of waiting for the tester's versions it never gets a result from."""
-    version = ac_id(ac)  # versions holds ac_ids too, so both languages of a version get a place of their own
+    version = ac_id(ac)  # versions holds ac_ids too; both languages of a version share its place (version_place)
     places: dict[int, tuple[int, int] | None] = {}
     built: list[str] | None = None
     for n in members:
@@ -2651,7 +2671,7 @@ def member_places(gh: GitHub, labelled: dict[int, dict], members: list[int], hol
         own = checks if n in whole else [path for path in checks if path.name in holds[n]]
         planned, _ = choose_versions(labelled[n], versions, own, built, files, blockers)
         if version in planned:
-            places[n] = (planned.index(version) + 1, len(planned))
+            places[n] = version_place(planned, version)
     return places
 
 
@@ -3126,7 +3146,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     if not as_brief:
         log(f"{len(pulls)} pull request(s) to look at")
     results: list[dict] = []
-    chosen = pick_archicads(cfg, versions)
+    chosen = int_last(pick_archicads(cfg, versions))  # each version's INT Archicad after its other languages
     # The versions that can test now: a pull request's plan (plan_versions) is made from them, so one that
     # needs a single Archicad does not wait for one that is open or shows its crash recovery.
     ready = [ac for ac in chosen if not archicad_running(ac["archicadExe"]) and not autosave_folders(ac)] or chosen
@@ -3136,7 +3156,8 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
 
     def plan(pull: dict) -> tuple[list[str], str]:
         """The versions this head is tested on, in the order they are tested (their place in results): first
-        those its previous head failed on, then the rest in the pass's order. Each is an ac_id ("30 INT")."""
+        those its previous head failed on, then the rest in the pass's order. Each is an ac_id ("30 INT"), a
+        version's INT one after its other languages (int_last)."""
         key = (pull["number"], pull["head"]["sha"])
         if key not in plans:
             if every:  # --every-check: tested on every version, as asked
@@ -3197,7 +3218,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                     result = outcome(pull, ac, "skipped", f"not needed on AC{ac_id(ac)}: {why}")
                 else:
                     result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control,
-                                       (own.index(ac_id(ac)) + 1, len(own)))
+                                       version_place(own, ac_id(ac)))
         except Stopped as exc:
             result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back"
                              + ("" if getattr(exc, "posted", None) else ", nothing was posted"))
@@ -3256,6 +3277,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     # A head whose previous head failed on a version is tested there first, ahead of the versions' round: a fix
     # that does not work fails within minutes, not hours later when the pass reaches that version, and the
     # fix round after it starts sooner. Each test is an Archicad session of its own, so the order costs nothing.
+    ids = [ac_id(a) for a in chosen]  # a version's languages share its place (version_place)
     if not retest and not every:
         for pull in pulls:
             if pull["number"] not in bundles:
@@ -3273,7 +3295,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
             if stop() or control.abort.is_set():
                 return results
             count = len(results)
-            action = one(index_in_list, ac, (1, len(chosen)))
+            action = one(index_in_list, ac, (1, version_place(ids, ac_id(ac))[1]))
             if any(x["state"] == "tested" for x in results[count:]):
                 # the head it tested, which may be newer than the one the pass began with; one it did not test
                 # (it waits for the combined build, or was reported already) is looked at again in the round
@@ -3283,8 +3305,8 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
             if action == "break":
                 break
 
-    for index, ac in enumerate(chosen, 1):
-        place = (index, len(chosen))  # the combined build's results say where they stand in the pass (place_note)
+    for ac in chosen:
+        place = version_place(ids, ac_id(ac))  # the combined build's results say where they stand (place_note)
         if not can_test(ac, True):
             continue
         if not baseline(ac):
