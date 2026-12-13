@@ -1032,7 +1032,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` still carries; the PR on the issue's `claude/issue-<n>-` branch with
   `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
-  merge follows the review at once.
+  merge follows the review at once (not while a person has disabled the workflow: its `verdict` job then
+  only notes it and stays green).
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
   scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
