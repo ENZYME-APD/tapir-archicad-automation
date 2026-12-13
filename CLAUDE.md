@@ -434,8 +434,8 @@ python test_examples.py
   (below; an older status without the language is read from the result comment it links). The international Archicad decides: a trusted tester's INT pass of the head outweighs every failure
   in another language's Archicad (GER, FRA, ...), whose template, names and licence differ, on its own version
   and on the versions no INT runner tested. `archicad_test_status.yml` puts the language in the status
-  (`FAIL 3/5 GER, tested by ...`), leaves a trusted INT pass standing when another language fails there,
-  replaces such a failure with it, sets such a failure on another version as `FAIL 0/2 GER, tested by ...;
+  (`FAIL 3/5 GER, tested by ...`), keeps an INT result (pass or failure) when another language's result follows it on its version,
+  replaces another language's failure there with a trusted INT pass, sets such a failure on another version as `FAIL 0/2 GER, tested by ...;
   outweighed by the INT pass of AC30` (a success that is no pass), whichever came first, and starts a fresh
   review when the head's `claude-review` failed; the review neither blocks nor parks on such a failure, nor
   counts it as its own check failing.
