@@ -13012,6 +13012,11 @@
     "AnalyticalPointLoadData": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Optional layer attribute index of the new load. Archicad puts a load on the layer of its loaded member and keeps it there, so only that layer is accepted; another one is refused (an error item, no load created). When omitted, the load is on its member's layer."
+            },
             "pointLoad": {
                 "$ref": "#/AnalyticalPointLoad"
             }
@@ -13024,6 +13029,11 @@
     "AnalyticalEdgeLoadData": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Optional layer attribute index of the new load. Archicad puts a load on the layer of its loaded member and keeps it there, so only that layer is accepted; another one is refused (an error item, no load created). When omitted, the load is on its member's layer."
+            },
             "edgeLoad": {
                 "$ref": "#/AnalyticalEdgeLoad"
             },
@@ -13033,13 +13043,17 @@
         },
         "additionalProperties": false,
         "required": [
-            "edgeLoad",
-            "customData"
+            "edgeLoad"
         ]
     },
     "AnalyticalSurfaceLoadData": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Optional layer attribute index of the new load. Archicad puts a load on the layer of its loaded member and keeps it there, so only that layer is accepted; another one is refused (an error item, no load created). When omitted, the load is on its member's layer."
+            },
             "surfaceLoad": {
                 "$ref": "#/AnalyticalSurfaceLoad"
             },
@@ -13049,8 +13063,7 @@
         },
         "additionalProperties": false,
         "required": [
-            "surfaceLoad",
-            "customData"
+            "surfaceLoad"
         ]
     },
     "SolidOperationResult": {
@@ -34163,6 +34176,10 @@
     "AnalyticalSurfaceLoadDetails": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+            },
             "surfaceLoad": {
                 "$ref": "#/AnalyticalSurfaceLoad"
             },
@@ -34175,6 +34192,7 @@
         },
         "additionalProperties": false,
         "required": [
+            "layerIndex",
             "surfaceLoad",
             "customData",
             "geometry"
@@ -34183,6 +34201,10 @@
     "AnalyticalEdgeLoadDetails": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+            },
             "edgeLoad": {
                 "$ref": "#/AnalyticalEdgeLoad"
             },
@@ -34195,6 +34217,7 @@
         },
         "additionalProperties": false,
         "required": [
+            "layerIndex",
             "edgeLoad",
             "customData",
             "geometry"
@@ -34203,6 +34226,10 @@
     "AnalyticalPointLoadDetails": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+            },
             "pointLoad": {
                 "$ref": "#/AnalyticalPointLoad"
             },
@@ -34212,6 +34239,7 @@
         },
         "additionalProperties": false,
         "required": [
+            "layerIndex",
             "pointLoad",
             "geometry"
         ]
