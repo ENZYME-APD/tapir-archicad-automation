@@ -18,7 +18,7 @@ name: Grasshopper Coverage Issues
 # tester's runner can run, so a person merges it, which a release a few hours
 # away would not leave time for, and the commands that just shipped are the
 # ones still without a component. The release's own schedule starts its runs hours after
-# 05:29 UTC, so this follows the release's run (workflow_run), not a time.
+# 06:23 UTC, so this follows the release's run (workflow_run), not a time.
 # A release run that released nothing (nothing changed, a dry run) still
 # starts it: the open commands are the same.
 #

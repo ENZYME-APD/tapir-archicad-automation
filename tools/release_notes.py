@@ -493,10 +493,10 @@ def Summary (previous, current, version, generatedPath):
 
 
 def NextMonday (now=None):
-    """The day (YYYY-MM-DD, UTC) of the next weekly release: Mondays at 05:29 UTC (weekly_release.yml)."""
+    """The day (YYYY-MM-DD, UTC) of the next weekly release: Mondays at 06:23 UTC (weekly_release.yml)."""
     now = now or datetime.datetime.now (datetime.timezone.utc)
     days = (7 - now.weekday ()) % 7
-    if days == 0 and (now.hour, now.minute) >= (5, 29):
+    if days == 0 and (now.hour, now.minute) >= (6, 23):
         days = 7
     return (now + datetime.timedelta (days=days)).strftime ('%Y-%m-%d')
 
