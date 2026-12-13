@@ -1,6 +1,8 @@
 /* 中文 (简体): the Help test page (test/index.html). See ../README.md.
    Command names, file names, code, button and menu names of the runner window, and texts the runner or Windows shows stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'A change that passes goes out in the next Monday\'s release. The <a href="../roadmap/">Roadmap</a> shows what is coming, and <a href="../community/#bots">How fixes happen</a> follows a change from a report to a release.':
+        '通过测试的更改会随下周一的版本发布。<a href="../roadmap/">路线图</a>列出即将到来的内容，<a href="../community/#bots">问题如何被修复</a>讲述一项更改从报告到发布的过程。',
     'Help test Tapir in your own Archicad | Tapir':
         '在你自己的 Archicad 中帮助测试 Tapir | Tapir',
     'Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.':

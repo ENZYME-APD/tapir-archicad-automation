@@ -45,6 +45,12 @@
         "インストーラーを解凍してからターミナルで実行",
     "Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.":
         "2.2.0 より後のリリースのインストーラーは、Tapir が最新の Archicad については何もダウンロードしません。それ以前のインストーラーは、実行するたびに Add-On をダウンロードします。インストーラーの取得も数えられるため、新しいリリースのときだけ実行してください。1 日 1 回 <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> に <code>tag_name</code> を問い合わせ、インストール済みのバージョンと比べます。変わったかどうかを確かめるためにファイルを定期的にダウンロードしないでください。取得のたびにダウンロードとして数えられます。",
+    "Or let a script do it: <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> for Windows and <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> for macOS download the installer only when a new release is out, wait while Archicad is open and try a failed install again the next day, so they may run as often as you like. They download a copy of the installer of their own, so the installs they make are counted apart below.":
+        "スクリプトに任せることもできます。Windows 用の <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> と macOS 用の <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> は、新しいリリースが出たときだけインストーラーをダウンロードし、Archicad が開いている間は待ち、失敗したインストールは翌日になってから再試行します。そのため、何度実行してもかまいません。これらは専用のインストーラーのコピーをダウンロードするため、スクリプトによるインストールは下で別に数えられます。",
+    "Run as administrator in PowerShell":
+        "PowerShell で管理者として実行",
+    "Run in Terminal":
+        "ターミナルで実行",
     "Every option, and how to let your deployment decide when users update, is in the <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a>.":
         "すべてのオプションと、ユーザーがいつ更新するかを配布側で決める方法は <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a> にあります。",
     "Downloads in numbers":
@@ -53,8 +59,8 @@
         "何回<em>ダウンロードされたか。</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "2022 年以降のすべてのリリースのすべてのファイルを、GitHub が数えたとおりに。1 回のダウンロードは 1 人ではありません：Add-On のアップデートは新しいリリースのたびに再びダウンロードし、GitHub はファイルが取得された回数だけを数え、誰が取得したかは記録しません。",
-    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. They are counted like any other download, and no count is removed. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
-        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> 2026年12月7日から</strong> Mac 用の Add-On ファイルの多くが、昼夜を問わず、インストーラーのダウンロードをほとんど伴わずに自動で取得されています。おそらく、Tapir を何度もインストールし直す事務所独自のスクリプトによるものです。ほかのダウンロードと同じように数えられ、数は差し引かれていません。あなたのスクリプトなら、<a href=\"#office\">事務所全体にインストールする方法</a>をご覧ください。",
+    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. From that release on, this page counts a release's Mac Add-On files at most about 2.4 times as often as its Mac installer, as the four releases before it were downloaded, and leaves out the rest; the release page on GitHub still counts every download. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
+        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> 2026年12月7日から</strong> Mac 用の Add-On ファイルの多くが、昼夜を問わず、インストーラーのダウンロードをほとんど伴わずに自動で取得されています。おそらく、Tapir を何度もインストールし直す事務所独自のスクリプトによるものです。このリリース以降、このページではリリースごとの Mac 用 Add-On ファイルを、その前の 4 つのリリースと同じく Mac 用インストーラーの約 2.4 倍までとして数え、残りは除いています。GitHub のリリースページでは、今もすべてのダウンロードが数えられています。あなたのスクリプトなら、<a href=\"#office\">事務所全体にインストールする方法</a>をご覧ください。",
     "On Windows, the rest on a Mac":
         "Windows、残りは Mac",
     "<i class=\"swatch win\"></i>Windows":
@@ -97,6 +103,10 @@
         "Tapir Installer",
     "From this page, the README and the Add-On's own update, which runs the same installer.":
         "このページ、README、そして同じインストーラーを実行する Add-On 自身のアップデートから。",
+    "Installers for office scripts":
+        "事務所用スクリプトのインストーラー",
+    "Downloaded only by the office update scripts, once per computer and release: the installs they made.":
+        "事務所用の更新スクリプトだけがダウンロードします。コンピューターとリリースごとに 1 回で、スクリプトによるインストール数を示します。",
     "Installers from the release page":
         "リリースページのインストーラー",
     "The installers with the version in their name, linked only from each release's page.":
@@ -156,5 +166,11 @@
     "The download counts could not be read. Reload the page in a minute.":
         "ダウンロード数を読み込めませんでした。1 分後にページを再読み込みしてください。",
     "Live from GitHub, read at {time}":
-        "GitHub からリアルタイムで取得、{time} に読み込み"
+        "GitHub からリアルタイムで取得、{time} に読み込み",
+    "Without {count} Mac Add-On downloads fetched automatically (see below)":
+        "自動で取得された Mac 用 Add-On のダウンロード {count} 件を除く（下記参照）",
+    // links between the pages (website link map)
+    'Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.':
+        'インストーラーがウイルス対策ソフトにブロックされた、またはインストール後に <em>Tapir</em> メニューが出ない場合は、<a href="../help/">トラブルシューティング</a>で確認できます。',
+    'See what comes next': '次に来るものを見る'
 });

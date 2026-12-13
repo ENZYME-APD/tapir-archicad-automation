@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the handrail models of a railing&rsquo;s default segment, the models of the rails and handrails added to a segment, or show a segment&rsquo;s default rail or handrail through its model",
+    "de": "Die Handlaufmodelle des Standardsegments eines Geländers, die Modelle der einem Segment hinzugefügten Geländerstäbe und Handläufe festlegen oder den Standard-Geländerstab bzw. -Handlauf eines Segments über sein Modell einblenden",
+    "es": "Definir los modelos de pasamanos del segmento predeterminado de una barandilla, los modelos de las barandas y pasamanos añadidos a un segmento, o mostrar la baranda o el pasamanos predeterminado de un segmento mediante su modelo",
+    "fr": "Définir les modèles de main courante du segment par défaut d’un garde-corps, les modèles des lisses et mains courantes ajoutées à un segment, ou afficher la lisse ou la main courante par défaut d’un segment via son modèle",
+    "hi": "किसी रेलिंग के डिफ़ॉल्ट सेगमेंट के हैंडरेल मॉडल, सेगमेंट में जोड़ी गई रेलों और हैंडरेलों के मॉडल सेट करना, या मॉडल से सेगमेंट की डिफ़ॉल्ट रेल या हैंडरेल दिखाना",
+    "it": "Impostare i modelli di corrimano del segmento predefinito di una ringhiera, i modelli delle traverse e dei corrimano aggiunti a un segmento, o mostrare la traversa o il corrimano predefinito di un segmento tramite il suo modello",
+    "ja": "手すりの既定セグメントのハンドレールモデル、セグメントに追加したレールとハンドレールのモデルを設定する、またはモデルからセグメントの既定のレールやハンドレールを表示する",
+    "zh": "设置栏杆默认分段的扶手模型、分段中新增栏杆和扶手的模型，或通过模型显示分段的默认栏杆或扶手"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Change the rails and handrails a segment has with <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.",
+    "de": "Ändern Sie die Geländerstäbe und Handläufe eines Segments mit <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (<code>segments[].rails</code> und <code>handrails</code>) und seine Standardmodelle mit <code>railModel</code> und <code>handrailModel</code>.",
+    "es": "Cambie las barandas y los pasamanos de un segmento con <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (<code>segments[].rails</code> y <code>handrails</code>), y sus modelos predeterminados con <code>railModel</code> y <code>handrailModel</code>.",
+    "fr": "Modifiez les lisses et mains courantes d’un segment avec <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (<code>segments[].rails</code> et <code>handrails</code>), et ses modèles par défaut avec <code>railModel</code> et <code>handrailModel</code>.",
+    "hi": "सेगमेंट की रेलें और हैंडरेल <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (<code>segments[].rails</code> और <code>handrails</code>) से बदलें, और उसके डिफ़ॉल्ट मॉडल <code>railModel</code> और <code>handrailModel</code> से।",
+    "it": "Modifichi le traverse e i corrimano di un segmento con <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (<code>segments[].rails</code> e <code>handrails</code>) e i suoi modelli predefiniti con <code>railModel</code> e <code>handrailModel</code>.",
+    "ja": "セグメントのレールとハンドレールは <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a>（<code>segments[].rails</code> と <code>handrails</code>）で、既定のモデルは <code>railModel</code> と <code>handrailModel</code> で変更してください。",
+    "zh": "用 <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a>（<code>segments[].rails</code> 和 <code>handrails</code>）修改分段已有的栏杆和扶手，用 <code>railModel</code> 和 <code>handrailModel</code> 修改其默认模型。"
+  },
+  "evidence": "After <code>ACAPI_Element_Change</code> with the fields&rsquo; mask bytes, <code>API_RailingSegmentType::defRails</code> and <code>defHandrails</code> read back the height of <code>defDefaultRail</code> and <code>defDefaultHandrail</code>, <code>defDefaultRail.visible</code> and <code>defDefaultHandrail.visible</code> stay false, and no field of <code>API_RailingType::defSegment.defDefaultHandrail</code> is kept (Archicad 30 INT build 3001, checked in Archicad).",
+  "issues": [
+    3669
+  ]
+}

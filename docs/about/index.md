@@ -23,6 +23,8 @@ Revisions · Tapir
 | C | July 2024 | The template Tibor Lorántfy, whose archicad-additional-json-commands the add-on is built on, joins the project. Almost any function of the Archicad API can now become a JSON command. | Tibor Lorántfy |
 | D | 2026 | Built by its community A release every Monday. Reports on Discord become GitHub issues, bots draft the fixes and people test them in their own Archicad. [See the growth](https://archicad-api.com/community/#activity). | Everyone who reports, tests and contributes |
 
+What comes next is on the [Roadmap](https://archicad-api.com/roadmap/), and every release since the first on [Downloads](https://archicad-api.com/downloads/).
+
 ## The people *behind it.*
 
 ENZYME-APD runs the project and publishes Tapir under the MIT licence. Everyone below has written code for it, or tested it and given the feedback it is built on, in alphabetical order.

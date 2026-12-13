@@ -1,0 +1,177 @@
+{
+  "title": "Curtain walls: Archicad keeps no flip of the default junction and accessory (junctionData.flipped, accessoryData.flipped); SetElementFields fails each item naming the field, and they read back unflipped (docs/limits, #3772)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a curtain wall with a corner",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              {
+                "x": 3500.0,
+                "y": 3500.0
+              },
+              {
+                "x": 3506.0,
+                "y": 3500.0
+              },
+              {
+                "x": 3506.0,
+                "y": 3504.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": {
+        "refusedCw": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "curtain wall created"
+        }
+      ]
+    },
+    {
+      "id": "the stored values before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${refusedCw}"
+            }
+          }
+        ],
+        "fields": [
+          "junctionData.flipped",
+          "accessoryData.flipped"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.junctionData.flipped",
+          "eq": false,
+          "name": "the default junction is not flipped"
+        },
+        {
+          "path": "elementFields[0].fields.accessoryData.flipped",
+          "eq": false,
+          "name": "the default accessory is not flipped"
+        }
+      ]
+    },
+    {
+      "id": "flip the default junction and accessory: Archicad keeps neither, and each item fails naming the field",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${refusedCw}"
+            },
+            "fields": {
+              "junctionData.flipped": true
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${refusedCw}"
+            },
+            "fields": {
+              "accessoryData.flipped": true
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the junction flip is refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "junctionData.flipped",
+          "name": "naming junctionData.flipped"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "the accessory flip is refused"
+        },
+        {
+          "path": "executionResults[1].error.message",
+          "contains": "accessoryData.flipped",
+          "name": "naming accessoryData.flipped"
+        }
+      ]
+    },
+    {
+      "id": "the stored values are as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${refusedCw}"
+            }
+          }
+        ],
+        "fields": [
+          "junctionData.flipped",
+          "accessoryData.flipped"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.junctionData.flipped",
+          "eq": false,
+          "name": "the junction is still not flipped"
+        },
+        {
+          "path": "elementFields[0].fields.accessoryData.flipped",
+          "eq": false,
+          "name": "the accessory is still not flipped"
+        }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the default junction and accessory unflipped",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${refusedCw}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junction.flipped",
+          "eq": false,
+          "name": "junction.flipped is false"
+        },
+        {
+          "path": "detailsOfElements[0].details.accessory.flipped",
+          "eq": false,
+          "name": "accessory.flipped is false"
+        }
+      ]
+    }
+  ]
+}

@@ -655,6 +655,9 @@ TapirPalette::TapirPalette ()
     Attach (*this);
     AttachToAllItems (*this);
     AttachProgressDrawer ();
+    // Like the pop-ups of Archicad's Info Box: the name from the left, with the item's mark (running or not) before it
+    scriptSelectionPopUp.SetButtonType (UC::Popup::IconText);
+    scriptSelectionPopUp.SetTextAlignment (UC::Popup::LeftAligned);
 
     paletteState.Load ();
     LoadScriptsToPopUp ();
@@ -1158,7 +1161,7 @@ GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetScriptOfPopUpItem (short i
 
 GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetSelectedScript () const
 {
-    return GetScriptOfPopUpItem (scriptSelectionPopUp.GetSelectedItem ());
+    return GetScriptOfPopUpItem (static_cast<short> (scriptSelectionPopUp.GetSelectedItem ()));
 }
 
 GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) const
@@ -1176,24 +1179,24 @@ GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) cons
 void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect)
 {
     visibleItems = BuildVisibleItems (true);
-    scriptSelectionPopUp.DeleteItem (DG_ALL_ITEMS);
+    scriptSelectionPopUp.DeleteAllItems ();
     for (const VisibleItem& visibleItem : visibleItems) {
         switch (visibleItem.kind) {
             case VisibleItem::Kind::Script:
                 scriptSelectionPopUp.AppendItem ();
-                scriptSelectionPopUp.SetItemText (DG::PopUp::BottomItem, GetScriptLabel (*visibleItem.script));
+                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), GetScriptLabel (*visibleItem.script));
                 break;
             case VisibleItem::Kind::Reload:
                 scriptSelectionPopUp.AppendItem ();
-                scriptSelectionPopUp.SetItemText (DG::PopUp::BottomItem, PaletteText (ID_PALETTE_STRINGS_RELOAD_SCRIPTS));
+                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), PaletteText (ID_PALETTE_STRINGS_RELOAD_SCRIPTS));
                 break;
             case VisibleItem::Kind::Heading:
-                // DG::PopUp has no section headings, so the heading is a disabled item in bold.
+                // The pop-up has no section headings, so the heading is a disabled item in bold.
             {
                 scriptSelectionPopUp.AppendItem ();
-                const short headingItem = scriptSelectionPopUp.GetItemCount ();
+                const UIndex headingItem = scriptSelectionPopUp.GetItemCount ();
                 scriptSelectionPopUp.SetItemText (headingItem, visibleItem.headingText.IsEmpty () ? MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION) : visibleItem.headingText);
-                scriptSelectionPopUp.SetItemFontStyle (headingItem, DG::Font::Bold);
+                scriptSelectionPopUp.SetItemTextStyle (headingItem, DG::Font::Bold);
                 scriptSelectionPopUp.DisableItem (headingItem);
                 break;
             }
@@ -1236,10 +1239,11 @@ void TapirPalette::SelectScript (const GS::Ref<PopUpItemData>& script)
         itemToSelect = firstScriptItem;
     }
     // Without a script the first item, as before: "Reload scripts..." is never selected, so choosing it is a change
-    scriptSelectionPopUp.SelectItem (itemToSelect != 0 ? itemToSelect : static_cast<short> (DG::PopUp::TopItem));
+    scriptPopUpSelection = itemToSelect != 0 ? itemToSelect : static_cast<short> (DG::PopUp::TopItem);
+    scriptSelectionPopUp.SelectItem (scriptPopUpSelection);
 }
 
-// DG::PopUp has no right-aligned column or tab stop for a mark after the name, so the mark is the item's icon,
+// The pop-up has no right-aligned column or tab stop for a mark after the name, so the mark is the item's icon,
 // drawn before the name. Every other item gets an empty icon of the same size, so the names stay aligned.
 void TapirPalette::RefreshRunningMarks ()
 {
@@ -1251,18 +1255,20 @@ void TapirPalette::RefreshRunningMarks ()
             continue;
         }
         const bool isRunning = visibleItem.kind == VisibleItem::Kind::Script && IsScriptRunning (visibleItem.script->fileLocation);
-        scriptSelectionPopUp.SetItemIcon (static_cast<short> (DG::PopUp::TopItem + i), isRunning ? runningIcon : notRunningIcon);
+        scriptSelectionPopUp.SetItemIcon (DG::PopUp::TopItem + i, isRunning ? runningIcon : notRunningIcon);
     }
 }
 
-void TapirPalette::PopUpChanged (const DG::PopUpChangeEvent& ev)
+void TapirPalette::UserControlChanged (const DG::UserControlChangeEvent& ev)
 {
     if (ev.GetSource () == &scriptSelectionPopUp) {
-        const VisibleItem* selectedItem = GetVisibleItem (scriptSelectionPopUp.GetSelectedItem ());
+        const short previousSelection = scriptPopUpSelection;
+        scriptPopUpSelection = static_cast<short> (scriptSelectionPopUp.GetSelectedItem ());
+        const VisibleItem* selectedItem = GetVisibleItem (scriptPopUpSelection);
 
         if (selectedItem != nullptr && selectedItem->kind == VisibleItem::Kind::Reload) {
             // The script selected before stays selected while it is still listed, found by its file
-            const GS::Ref<PopUpItemData> previousScript = GetScriptOfPopUpItem (ev.GetPreviousSelection ());
+            const GS::Ref<PopUpItemData> previousScript = GetScriptOfPopUpItem (previousSelection);
             LoadScriptsToPopUp ();
             SelectScript (previousScript);
             // The repositories are downloaded again in the background, and the list is updated when that is done:
@@ -1773,7 +1779,7 @@ void TapirPalette::RefreshScriptListShortcutLabels ()
 {
     for (UIndex i = 0; i < visibleItems.GetSize (); ++i) {
         if (visibleItems[i].kind == VisibleItem::Kind::Script) {
-            scriptSelectionPopUp.SetItemText (static_cast<short> (DG::PopUp::TopItem + i), GetScriptLabel (*visibleItems[i].script));
+            scriptSelectionPopUp.SetItemText (DG::PopUp::TopItem + i, GetScriptLabel (*visibleItems[i].script));
         }
     }
 }

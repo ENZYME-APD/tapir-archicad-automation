@@ -1414,7 +1414,7 @@
             });
         },
         fields: function () {
-            // The field coverage badge, e.g. "76 % (2828/3704)".
+            // The field coverage badge: the share of fields a command can set, e.g. "64 % (2324/3630)".
             return fetchJson (RAW_BASE + 'api-coverage/field-coverage-badge.json').then (function (data) {
                 var match = data && typeof data.message === 'string' ? /^\s*(\d{1,3}(?:\.\d+)?)\s*%/.exec (data.message) : null;
                 return match ? { fields: match[1] + '%' } : null;

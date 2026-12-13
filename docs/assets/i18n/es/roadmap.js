@@ -138,5 +138,8 @@
     'The update in Archicad':
         'La actualización en Archicad',
     '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
-        '<strong>El lunes, en Archicad.</strong> Tapir te ofrece la nueva versión, y se actualiza y reinicia Archicad cuando aceptas.'
+        '<strong>El lunes, en Archicad.</strong> Tapir te ofrece la nueva versión, y se actualiza y reinicia Archicad cuando aceptas.',
+    // links between the pages (website link map)
+    'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
+        'Los instaladores de la última versión, y cuántas veces se descarga cada versión, están en la página <a href="../downloads/">Descargas</a>.'
 });
