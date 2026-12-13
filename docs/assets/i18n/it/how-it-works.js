@@ -7,8 +7,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / How Tapir works':
         '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Come funziona Tapir',
     'How Tapir <em>works.</em>': 'Come funziona <em>Tapir.</em>',
-    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, and where each one lives in the code.':
-        'Un assistente IA, uno script Python e Grasshopper inviano tutti lo stesso messaggio JSON ad Archicad sulla porta 19723, dove l\'Add-On Tapir risponde a oltre 800 comandi. Questa pagina mostra come si collegano i pezzi e dove si trova ciascuno nel codice.',
+    'An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, where each one lives in the code, how to build your own and what happens to your pull request.':
+        'Un assistente IA, uno script Python e Grasshopper inviano tutti lo stesso messaggio JSON ad Archicad sulla porta 19723, dove l\'Add-On Tapir risponde a oltre 800 comandi. Questa pagina mostra come si collegano i pezzi, dove si trova ciascuno nel codice, come compilare la tua versione e cosa succede alla tua pull request.',
 
     // The map
     'Three ways in, <em>one door.</em>': 'Tre vie d\'accesso, <em>una sola porta.</em>',
@@ -50,7 +50,7 @@
     '<strong>On your computer.</strong> Every request goes to 127.0.0.1; an AI app sees only what the MCP server hands it.':
         '<strong>Sul tuo computer.</strong> Ogni richiesta va a 127.0.0.1; un\'app di IA vede solo ciò che le passa il server MCP.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> No Tapir loaded?</strong> Archicad still answers its official commands, but refuses Tapir\'s. Check that Tapir is listed in Options &gt; Add-On Manager.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tapir non è caricato?</strong> Archicad risponde comunque ai suoi comandi ufficiali, ma rifiuta quelli di Tapir. Controlla che Tapir compaia in Opzioni &gt; Gestione Add-On.',
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tapir non è caricato?</strong> Archicad risponde comunque ai suoi comandi ufficiali, ma rifiuta quelli di Tapir. Controlla che Tapir compaia in Options &gt; Add-On Manager.',
     'What is sent, and what Archicad answers': 'Cosa viene inviato e cosa risponde Archicad',
 
     // The pieces
@@ -257,6 +257,31 @@
         'Le build, i test, i bot e il rilascio del lunedì.',
     'Pieces of Tapir': 'Pezzi di Tapir',
 
+    // Build it
+    'Build it': 'Compilalo',
+    'Your own build, <em>in Archicad.</em>': 'La tua build, <em>in Archicad.</em>',
+    'You need CMake 3.17 or newer, Python 3, and Visual Studio 2026 on Windows or Xcode on a Mac. The build downloads Graphisoft\'s DevKits itself; they are not in the repository.':
+        'Ti servono CMake 3.17 o successivo, Python 3 e Visual Studio 2026 su Windows o Xcode su Mac. La build scarica da sola i DevKit di Graphisoft; non sono nel repository.',
+    'Get the code': 'Scarica il codice',
+    'Clone the repository, or your fork of it if you will open a pull request.':
+        'Clona il repository, o il tuo fork se aprirai una pull request.',
+    'Run once in a terminal': 'Esegui una volta in un terminale',
+    'Build the add-on': 'Compila l\'add-on',
+    'On Windows, <span class="mono">build_all_win.bat</span> builds every Archicad version in <span class="mono">devkits.json</span>, which takes a while the first time.':
+        'Su Windows, <span class="mono">build_all_win.bat</span> compila ogni versione di Archicad in <span class="mono">devkits.json</span>; la prima volta richiede un po\' di tempo.',
+    'Run in the repository folder': 'Esegui nella cartella del repository',
+    'On a Mac, build one version. The first line prints the DevKit address of each Archicad version: put the one of Archicad 30 in the second line.':
+        'Su Mac, compila una versione. La prima riga stampa l\'indirizzo del DevKit di ogni versione di Archicad: metti quello di Archicad 30 nella seconda riga.',
+    'Load it in Archicad': 'Caricalo in Archicad',
+    'In Archicad, open <em>Options &gt; Add-On Manager</em>, choose <em>Edit List of Available Add-Ons</em>, then <em>Add</em>, and pick the file the build wrote: for Archicad 30, <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> on Windows or <span class="mono">TapirAddOn_AC30_Mac.bundle</span> in the same folder on a Mac. If the installer put Tapir in that Archicad too, turn that one off, so only yours loads.':
+        'In Archicad apri <em>Options &gt; Add-On Manager</em>, scegli <em>Edit List of Available Add-Ons</em>, poi <em>Add</em>, e seleziona il file scritto dalla build: per Archicad 30, <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> su Windows o <span class="mono">TapirAddOn_AC30_Mac.bundle</span> nella stessa cartella su Mac. Se l\'installer ha messo Tapir anche in quell\'Archicad, disattiva quello, così si carica solo il tuo.',
+    'Check that it is yours': 'Verifica che sia il tuo',
+    'With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.':
+        'Con un progetto aperto, esegui l\'esempio di <code>GetAddOnVersion</code>. La tua build risponde con la versione di <span class="mono">main</span>, una patch più avanti dell\'ultima release, così la distingui da un Tapir installato.',
+    'Change it, and build again': 'Modificalo e ricompila',
+    'Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change\'s check in the <a href="../test/">test runner</a>.':
+        'Archicad carica l\'add-on all\'avvio, quindi chiudi Archicad prima di ricompilare, poi avvialo e prova la tua modifica: con un breve script come l\'esempio, o con il controllo della modifica nel <a href="../test/">test runner</a>.',
+
     // Add a command
     'Add a command': 'Aggiungi un comando',
     'A new command, <em>in short.</em>': 'Un nuovo comando, <em>in breve.</em>',
@@ -276,6 +301,56 @@
         '<b aria-hidden="true">6</b><strong>Apri una pull request</strong><span>Viene compilata per ogni versione di Archicad, revisionata e testata in Archicad, poi pubblicata di lunedì.</span>',
     'Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.':
         'Come compilare l\'add-on, le regole per i controlli e cosa aiuta di più sono nella <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">guida per contribuire</a>. Come testare le pull request nel tuo Archicad è in <a href="../test/">Aiuta a testare</a>.',
+
+    // Before you open it
+    'Before you open it': 'Prima di aprirla',
+    'What every pull request <em>needs.</em>': 'Ciò che ogni pull request <em>richiede.</em>',
+    'The build checks and the review look for these, so they are the quickest way to a merge.':
+        'I controlli di build e la revisione cercano proprio questi punti: rispettarli è la via più rapida per essere unita.',
+    'A check of its own': 'Un controllo tutto suo',
+    'A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change. <a href="#find-checks">See one</a>.':
+        'Un file in <span class="mono">Test/checks/</span> che crea i propri elementi e rilegge il risultato, così fallisce senza la tua modifica. <a href="#find-checks">Vedine uno</a>.',
+    'Checks only get stricter': 'I controlli diventano solo più severi',
+    'No removed row, wider tolerance or answer that accepts either outcome to make a check pass: the guardrails job fails it.':
+        'Nessuna riga rimossa, tolleranza più ampia o risposta che accetta entrambi gli esiti per far passare un controllo: il job guardrails la fa fallire.',
+    'Shared shapes, once': 'Forme condivise, una volta sola',
+    'A shape two commands use is a definition in <span class="mono">CommonSchemaDefinitions.json</span>, which they refer to with <code>$ref</code>.':
+        'Una forma usata da due comandi è una definizione in <span class="mono">CommonSchemaDefinitions.json</span>, a cui fanno riferimento con <code>$ref</code>.',
+    'No success for nothing': 'Nessun successo a vuoto',
+    'When Archicad refuses or ignores a change, the command reads back and returns an error that says so.':
+        'Quando Archicad rifiuta o ignora una modifica, il comando rilegge e restituisce un errore che lo dice.',
+    'Every Archicad version': 'Ogni versione di Archicad',
+    'Code that needs a newer API goes inside <code>#if ServerMainVers_…</code>, so the older versions still build.':
+        'Il codice che richiede un\'API più recente va dentro <code>#if ServerMainVers_…</code>, così le versioni precedenti si compilano ancora.',
+    'The version main carries': 'La versione di main',
+    'Register a new command with the version in <span class="mono">tools/package_info.json</span>; the release corrects it when it needs to.':
+        'Registra un nuovo comando con la versione in <span class="mono">tools/package_info.json</span>; la release la corregge quando serve.',
+    'A line for the notes': 'Una riga per le note',
+    'End the commit with <span class="mono">Release-note:</span> or <span class="mono">Release-fix:</span> and one plain sentence for an architect.':
+        'Termina il commit con <span class="mono">Release-note:</span> o <span class="mono">Release-fix:</span> e una frase semplice per un architetto.',
+    'No generated files': 'Nessun file generato',
+    'The command reference and the copies for AI assistants are written by the Monday release: leave them out.':
+        'Il riferimento dei comandi e le copie per gli assistenti IA li scrive la release del lunedì: lasciali fuori.',
+
+    // Your pull request
+    'Your pull request': 'La tua pull request',
+    'From pull request to <em>release.</em>': 'Dalla pull request alla <em>release.</em>',
+    'Most of it runs by itself, and a person decides what a machine cannot.':
+        'Quasi tutto procede da sé, e una persona decide ciò che una macchina non può decidere.',
+    '<b aria-hidden="true">1</b><strong>It is built</strong><span>For every Archicad version on Windows, and the oldest and newest on a Mac. A change only to docs, tests or examples skips the builds.</span>':
+        '<b aria-hidden="true">1</b><strong>Viene compilata</strong><span>Per ogni versione di Archicad su Windows, e per la più vecchia e la più recente su Mac. Una modifica solo a documentazione, test o esempi salta le build.</span>',
+    '<b aria-hidden="true">2</b><strong>It is checked</strong><span>The examples, every check against the schemas of the commands it calls, the website\'s lists and the guardrails, all without Archicad.</span>':
+        '<b aria-hidden="true">2</b><strong>Viene verificata</strong><span>Gli esempi, ogni controllo rispetto agli schemi dei comandi che chiama, gli elenchi del sito e i guardrails, tutto senza Archicad.</span>',
+    '<b aria-hidden="true">3</b><strong>Claude reviews it</strong><span>The review bot reads it against the repository\'s rules and sets the <span class="mono">claude-review</span> status. Answer a finding in a comment and it looks again.</span>':
+        '<b aria-hidden="true">3</b><strong>Claude la revisiona</strong><span>Il bot di revisione la confronta con le regole del repository e imposta lo stato <span class="mono">claude-review</span>. Rispondi a un rilievo in un commento e la riesamina.</span>',
+    '<b aria-hidden="true">4</b><strong>Testers run it in Archicad</strong><span>With the <span class="mono">needs-test</span> label, which a maintainer sets, testers\' runners install its build and run its checks and the existing checks it reaches.</span>':
+        '<b aria-hidden="true">4</b><strong>I tester la provano in Archicad</strong><span>Con l\'etichetta <span class="mono">needs-test</span>, che imposta un maintainer, i runner dei tester installano la sua build ed eseguono i suoi controlli e quelli esistenti che la modifica raggiunge.</span>',
+    '<b aria-hidden="true">5</b><strong>It is merged</strong><span>Green builds, a passing review and a trusted tester\'s pass in the international Archicad: then auto-merge or a maintainer merges it.</span>':
+        '<b aria-hidden="true">5</b><strong>Viene unita</strong><span>Build verdi, una revisione superata e il test superato da un tester fidato nell\'Archicad internazionale: poi la unisce l\'auto-merge o un maintainer.</span>',
+    '<b aria-hidden="true">6</b><strong>It ships on Monday</strong><span>The weekly release puts your <span class="mono">Release-note:</span> line in its notes and thanks everyone whose pull request it carries.</span>':
+        '<b aria-hidden="true">6</b><strong>Esce di lunedì</strong><span>La release settimanale mette la tua riga <span class="mono">Release-note:</span> nelle sue note e ringrazia tutti coloro di cui contiene una pull request.</span>',
+    'The bots\' comments are part of the process, not a verdict on you, and a person reads every pull request too. Ask in the pull request itself, or on <a href="https://discord.gg/NAnSennmpY">Discord</a>.':
+        'I commenti dei bot fanno parte del processo, non sono un giudizio su di te, e ogni pull request la legge anche una persona. Chiedi nella pull request stessa, o su <a href="https://discord.gg/NAnSennmpY">Discord</a>.',
 
     // Words to know
     'Words to know': 'Parole da conoscere',

@@ -50,7 +50,7 @@
     '<strong>On your computer.</strong> Every request goes to 127.0.0.1; an AI app sees only what the MCP server hands it.':
         '<strong>お使いのコンピュータ上で。</strong>リクエストはすべて 127.0.0.1 に送られます。AI アプリに見えるのは、MCP サーバーが渡したものだけです。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> No Tapir loaded?</strong> Archicad still answers its official commands, but refuses Tapir\'s. Check that Tapir is listed in Options &gt; Add-On Manager.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tapir が読み込まれていない？</strong>Archicad は公式コマンドには応答しますが、Tapir のコマンドは拒否します。オプション &gt; アドオンマネージャ に Tapir が表示されているか確認してください。',
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Tapir が読み込まれていない？</strong>Archicad は公式コマンドには応答しますが、Tapir のコマンドは拒否します。Options &gt; Add-On Manager に Tapir が表示されているか確認してください。',
     'What is sent, and what Archicad answers': '送るものと Archicad の応答',
 
     // The pieces
