@@ -10,7 +10,7 @@ The 9 commands of this group, with their parameters, results and examples. Every
 
 Retrieves all issues.
 
-Group: Revision Management Commands. Added in Tapir 1.1.9. Docs: https://archicad-api.com/archicad-addon/#GetRevisionIssues
+Group: Revision Management Commands. Added in Tapir 1.2.0. Docs: https://archicad-api.com/archicad-addon/#GetRevisionIssues
 
 Parameters: none.
 
@@ -49,7 +49,7 @@ Example: [archicad-addon/Examples/RevisionManagement/ModifyRevisionIssues.py](ht
 
 Retrieves all changes.
 
-Group: Revision Management Commands. Added in Tapir 1.1.9. Docs: https://archicad-api.com/archicad-addon/#GetRevisionChanges
+Group: Revision Management Commands. Added in Tapir 1.2.0. Docs: https://archicad-api.com/archicad-addon/#GetRevisionChanges
 
 Parameters: none.
 
@@ -81,7 +81,7 @@ Example: [archicad-addon/Examples/RevisionManagement/GetRevisionChangeCustomSche
 
 Retrieves all document revisions.
 
-Group: Revision Management Commands. Added in Tapir 1.1.9. Docs: https://archicad-api.com/archicad-addon/#GetDocumentRevisions
+Group: Revision Management Commands. Added in Tapir 1.2.0. Docs: https://archicad-api.com/archicad-addon/#GetDocumentRevisions
 
 Parameters: none.
 
@@ -97,7 +97,7 @@ Example: [archicad-addon/Examples/RevisionManagement/GetDocumentRevisions.py](ht
 
 Retrieves all changes belong to the last revision of the given layouts.
 
-Group: Revision Management Commands. Added in Tapir 1.1.9. Docs: https://archicad-api.com/archicad-addon/#GetCurrentRevisionChangesOfLayouts
+Group: Revision Management Commands. Added in Tapir 1.2.0. Docs: https://archicad-api.com/archicad-addon/#GetCurrentRevisionChangesOfLayouts
 
 Parameters:
 
@@ -113,9 +113,9 @@ Example: [archicad-addon/Examples/RevisionManagement/GetCurrentRevisionChangesOf
 
 ### GetRevisionChangesOfElements
 
-Retrieves the changes belong to the given elements.
+Retrieves the changes belong to the given elements: the Changes Archicad records for an element, and for a Change Marker the Change it is linked to.
 
-Group: Revision Management Commands. Added in Tapir 1.1.9. Docs: https://archicad-api.com/archicad-addon/#GetRevisionChangesOfElements
+Group: Revision Management Commands. Added in Tapir 1.2.0. Docs: https://archicad-api.com/archicad-addon/#GetRevisionChangesOfElements
 
 Parameters:
 
@@ -153,6 +153,8 @@ Returns:
 
 - `elements` (ElementIdsOrErrors, required)
 
+Grasshopper: `CreateChangeMarkersComponent`
+
 Example: [archicad-addon/Examples/RevisionManagement/CreateChangeMarkers.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/RevisionManagement/CreateChangeMarkers.py): Clouds an area with CreateChangeMarkers, creating a new Change for it, and links a second cloud to the same Change. The markers are placed in the active window (the floor plan story, a section, a detail, a worksheet or a layout). The Change ID must not exist yet in the project.
 
 ### ModifyChangeMarkers
@@ -178,6 +180,8 @@ Parameters:
 Returns:
 
 - `executionResults` (ExecutionResults, required)
+
+Grasshopper: `ModifyChangeMarkersComponent`
 
 Example: [archicad-addon/Examples/RevisionManagement/ModifyChangeMarkers.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/RevisionManagement/ModifyChangeMarkers.py): Clouds an area with CreateChangeMarkers, then links the marker to a second, new Change and moves and turns its head with ModifyChangeMarkers. The settings have the keys CreateChangeMarkers takes and GetDetailsOfElements returns; only the given ones are changed. The cloud polygon cannot be changed. The Change IDs must not exist yet.
 

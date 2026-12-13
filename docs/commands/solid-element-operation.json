@@ -359,7 +359,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RemoveElementTrimDirectionComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/SolidElementOperation/RemoveElementTrimDirection.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/SolidElementOperation/RemoveElementTrimDirection.py",

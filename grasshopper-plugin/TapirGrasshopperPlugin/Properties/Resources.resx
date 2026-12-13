@@ -2388,4 +2388,163 @@
   <data name="PickAttributeFolder" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\PickAttributeFolder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="RecreateDoors" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateDoors.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="DeleteStory" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\DeleteStory.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetElementFields" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetElementFields.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetDefaultDesignOption" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetDefaultDesignOption.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyLayers" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyLayers.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetDrawOrder" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetDrawOrder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ExecuteCommands" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ExecuteCommands.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="InsertStory" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\InsertStory.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyStory" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyStory.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="MergeFile" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\MergeFile.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetCategoryValuesOfDefaults" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetCategoryValuesOfDefaults.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetPolygonVertexIdsOfElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetPolygonVertexIdsOfElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetRailingSegmentPatterns" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetRailingSegmentPatterns.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetElementFieldDefinitions" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetElementFieldDefinitions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetFieldsOfElementDefaults" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetFieldsOfElementDefaults.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetZoneStampOfDefaults" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetZoneStampOfDefaults.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyPolylines" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyPolylines.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetElementFields" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetElementFields.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetFieldsOfElementDefaults" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetFieldsOfElementDefaults.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetZoneStampOfDefaults" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetZoneStampOfDefaults.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreateAngleDimensions" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateAngleDimensions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreatePictures" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreatePictures.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreateRadialDimensions" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateRadialDimensions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyAngleDimensions" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyAngleDimensions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyHatches" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyHatches.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyPictures" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyPictures.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyRadialDimensions" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyRadialDimensions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyCurtainWallPanels" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyCurtainWallPanels.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateAngleDimensions" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateAngleDimensions.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateCurtainWalls" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateCurtainWalls.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateRailings" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateRailings.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateSkylights" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateSkylights.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateWindows" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateWindows.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RecreateZones" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RecreateZones.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ChangeLayoutSubsetSettings" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ChangeLayoutSubsetSettings.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="Create3DDocuments" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\Create3DDocuments.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreateCameraSets" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateCameraSets.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="DuplicateAttributes" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\DuplicateAttributes.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetProfileValuesOfElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetProfileValuesOfElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetTypedPropertyValuesOfElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetTypedPropertyValuesOfElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyCameraSets" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyCameraSets.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreateCameras" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateCameras.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreateChangeMarkers" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreateChangeMarkers.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyCameras" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyCameras.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyChangeMarkers" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyChangeMarkers.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RebuildMEPRoutingElements" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RebuildMEPRoutingElements.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="RemoveElementTrimDirection" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\RemoveElementTrimDirection.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="SetInteriorElevationsDetails" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\SetInteriorElevationsDetails.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ExportPythonScript" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ExportPythonScript.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetModelSummary" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetModelSummary.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetPropertyValueSummary" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetPropertyValueSummary.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="GetElementTable" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\GetElementTable.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ModifyCurtainWallClasses" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ModifyCurtainWallClasses.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

@@ -98,5 +98,15 @@
 
     // The drawing of what Refresh, Execute and Create do
     'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
-        'Refresh, Archicad की दीवार को Walls component में पढ़ता है, Execute settings को उसी दीवार में वापस लिखता है, और Create एक नई दीवार बनाता है'
+        'Refresh, Archicad की दीवार को Walls component में पढ़ता है, Execute settings को उसी दीवार में वापस लिखता है, और Create एक नई दीवार बनाता है',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Rhino का Package Manager',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Rhino का Package Manager।</strong> <em>Online</em> टैब में <span class="mono">tapir</span> खोजिए, उसे चुनिए और <em>Install</em> पर क्लिक कीजिए; फिर Rhino को दोबारा शुरू कीजिए।',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON से जुड़े Panel में लिखें',
+    // links between the pages (website link map)
+    'Coming from Revit and Dynamo? <a href="../dynamo-for-archicad/">Dynamo for Archicad</a> compares Grasshopper with the other ways Archicad offers.':
+        'Revit और Dynamo से आ रहे हैं? <a href="../dynamo-for-archicad/">Archicad के लिए Dynamo</a> Grasshopper की तुलना Archicad के दूसरे तरीक़ों से करता है।'
 });

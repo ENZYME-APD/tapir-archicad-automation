@@ -1,5 +1,5 @@
 {
-  "title": "Linear dimensions: layerIndex on creation, staticDimension and onlyDimensionText written and read back (#2663 part 1)",
+  "title": "Linear dimensions: layerIndex on creation and onlyDimensionText written and read back, staticDimension follows the witness points (#2663 part 1, #3422)",
   "minTapir": "2.0.1",
   "steps": [
     {
@@ -118,7 +118,7 @@
         { "expr": "${dLayer} - ${layerIdx}", "eq": 0, "name": "dimension on the given layer" },
         { "path": "detailsOfElements[0].details.staticDimension", "eq": true, "name": "static as created" },
         { "path": "detailsOfElements[0].details.onlyDimensionText", "eq": true, "name": "only the texts as created" },
-        { "path": "detailsOfElements[1].details.staticDimension", "eq": false, "name": "second not static" },
+        { "path": "detailsOfElements[1].details.staticDimension", "eq": true, "name": "second static too: Archicad sets it from the coordinate witness points, not from staticDimension (#3422)" },
         { "path": "detailsOfElements[1].details.onlyDimensionText", "eq": false, "name": "second shows its lines" },
         { "expr": "${wdLayer} - ${layerIdx}", "eq": 0, "name": "wall thickness dimension on the given layer" }
       ]
@@ -135,18 +135,32 @@
       ]
     },
     {
-      "id": "ModifyAssociativeDimensions switches both checkboxes",
+      "id": "ModifyAssociativeDimensions switches onlyDimensionText",
       "command": "ModifyAssociativeDimensions",
       "creates": false,
       "params": {
         "dimensionsWithDetails": [
-          { "elementId": { "guid": "${d}" }, "staticDimension": false, "onlyDimensionText": false },
+          { "elementId": { "guid": "${d}" }, "onlyDimensionText": false },
           { "elementId": { "guid": "${d2}" }, "onlyDimensionText": true }
         ]
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "first change accepted" },
         { "path": "executionResults[1].success", "eq": true, "name": "second change accepted" }
+      ]
+    },
+    {
+      "id": "staticDimension false on a dimension of coordinates fails, naming it (#3422)",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          { "elementId": { "guid": "${d}" }, "staticDimension": false }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not reported as a success" },
+        { "path": "executionResults[0].error.message", "contains": "staticDimension", "name": "the error names staticDimension" }
       ]
     },
     {
@@ -161,12 +175,12 @@
       },
       "save": { "dLayerAfter": "detailsOfElements[0].layerIndex" },
       "expect": [
-        { "path": "detailsOfElements[0].details.staticDimension", "eq": false, "name": "static off" },
+        { "path": "detailsOfElements[0].details.staticDimension", "eq": true, "name": "still static, as its witness points are coordinates" },
         { "path": "detailsOfElements[0].details.onlyDimensionText", "eq": false, "name": "lines shown again" },
         { "expr": "${dLayerAfter} - ${layerIdx}", "eq": 0, "name": "layer kept" },
         { "path": "detailsOfElements[0].details.witnessPointCount", "eq": 2, "name": "witness points kept" },
         { "path": "detailsOfElements[1].details.onlyDimensionText", "eq": true, "name": "second shows only the texts" },
-        { "path": "detailsOfElements[1].details.staticDimension", "eq": false, "name": "second static unchanged" }
+        { "path": "detailsOfElements[1].details.staticDimension", "eq": true, "name": "second static unchanged" }
       ]
     },
     {

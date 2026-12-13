@@ -1,0 +1,25 @@
+{
+  "title": "Start-up time with the compact schemas (#3393): how long Archicad took to load Tapir and register its commands",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "how long this Archicad took to load Tapir",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": {
+        "initialize": "initializeMilliseconds",
+        "registration": "commandRegistrationMilliseconds"
+      },
+      "expect": [
+        { "path": "commandCount", "gt": 800, "name": "commands registered" },
+        { "path": "initializeMilliseconds", "gt": 0, "name": "Initialize, ms" },
+        { "path": "commandRegistrationMilliseconds", "gt": 0, "name": "registering the commands (Archicad reads their schemas), ms" },
+        { "expr": "${registration} - ${initialize}", "lt": 0.001, "name": "the registration is part of Initialize" },
+        { "path": "schemaLoading", "exists": false, "name": "no schema measurement unless asked" }
+      ]
+    }
+  ]
+}

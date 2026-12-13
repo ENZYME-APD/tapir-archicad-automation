@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Run a 2D GDL script given as text, as <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> does with a 3D script",
+    "de": "Ein als Text gegebenes 2D-GDL-Skript ausführen, wie es <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> mit einem 3D-Skript tut",
+    "es": "Ejecutar un script GDL 2D dado como texto, como hace <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> con un script 3D",
+    "fr": "Exécuter un script GDL 2D donné sous forme de texte, comme <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> le fait pour un script 3D",
+    "hi": "Text के रूप में दी गई 2D GDL script चलाना, जैसे <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> 3D script के साथ करता है",
+    "it": "Eseguire uno script GDL 2D dato come testo, come fa <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> con uno script 3D",
+    "ja": "<a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> が3Dスクリプトで行うように、テキストで渡した2D GDLスクリプトを実行する",
+    "zh": "运行以文本给出的 2D GDL 脚本，就像 <a href=\"../archicad-addon/#InterpretGDLScript3D\">InterpretGDLScript3D</a> 对 3D 脚本所做的那样"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Save the script in a library part with <a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a> (or <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>), then draw its 2D symbol with <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a>.",
+    "de": "Speichern Sie das Skript mit <a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a> (oder <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>) in einem Bibliotheksteil und zeichnen Sie dann sein 2D-Symbol mit <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a>.",
+    "es": "Guarde el script en un objeto de biblioteca con <a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a> (o <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>) y luego dibuje su símbolo 2D con <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a>.",
+    "fr": "Enregistrez le script dans un objet de bibliothèque avec <a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a> (ou <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>), puis dessinez son symbole 2D avec <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a>.",
+    "hi": "Script को <a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a> (या <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>) से एक library part में save करें, फिर <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> से उसका 2D symbol बनाएँ।",
+    "it": "Salvate lo script in un oggetto di libreria con <a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a> (o <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>), poi disegnatene il simbolo 2D con <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a>.",
+    "ja": "<a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a>（または <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>）でスクリプトをライブラリパーツに保存し、<a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> でその2Dシンボルを描画します。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateLibraryParts\">CreateLibraryParts</a>（或 <a href=\"../archicad-addon/#SetLibraryPartScripts\">SetLibraryPartScripts</a>）把脚本保存到库部件中，再用 <a href=\"../archicad-addon/#GetLibraryPart2DPrimitives\">GetLibraryPart2DPrimitives</a> 绘制它的 2D 符号。"
+  },
+  "evidence": "The only GDL interpreter function is <code>ACAPI_LibraryManagement_InterpretGDLScript3D</code> (<code>ACAPI_Goodies.h</code>, AC27&ndash;AC30; <code>APIAny_InterpretGDLScript3DID</code> in AC25&ndash;AC26), for a 3D script; there is no 2D counterpart (AC25&ndash;AC30). <code>ACAPI_LibraryPart_ShapePrims</code> (<code>ACAPinc.h</code>, AC27&ndash;AC30; <code>ACAPI_LibPart_ShapePrims</code> in AC25&ndash;AC26) draws the 2D symbol of a loaded library part that can be placed on the floor plan, with its default parameters or those of a placed instance.",
+  "issues": []
+}

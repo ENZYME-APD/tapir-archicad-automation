@@ -197,7 +197,7 @@ static GS::UniString GetConfigString (const JSON::ObjectValueRef& config, const 
 
 // Changes Documents/Tapir/config.json, keeping every key it does not change, so that the settings of the
 // palette and of the user are kept as they are.
-static bool UpdateConfig (const std::function<void (JSON::ObjectValue&)>& change)
+bool UpdateConfigFile (const std::function<void (JSON::ObjectValue&)>& change)
 {
     JSON::ObjectValueRef config = ReadConfigObject ();
     if (config == nullptr) {
@@ -585,7 +585,7 @@ void ShareDialog::Share ()
     }
 
     // The name is remembered for next time in the person's own config.json, whether or not the service answers.
-    UpdateConfig ([&] (JSON::ObjectValue& config) {
+    UpdateConfigFile ([&] (JSON::ObjectValue& config) {
         SetConfigString (config, "shareCreditName", creditName);
     });
 
@@ -611,7 +611,7 @@ void ShareDialog::Share ()
 
     // Only this person can follow the share up, with its key.
     const GS::UniString sharedAt = CurrentUtcTime ();
-    UpdateConfig ([&] (JSON::ObjectValue& config) {
+    UpdateConfigFile ([&] (JSON::ObjectValue& config) {
         JSON::ObjectValueRef share (new JSON::ObjectValue ());
         share->Add ("shareId", answer.shareId);
         share->Add ("key", answer.key);

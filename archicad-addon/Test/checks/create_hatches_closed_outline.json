@@ -1,14 +1,23 @@
 {
   "title": "CreateHatches accepts a closed outline (last point repeating the first) and a copy made from GetDetailsOfElements' own coordinates and arcs",
-  "minTapir": "2.0.1",
-  "requiresEmpty": [ "Hatch" ],
+  "minTapir": "2.2.0",
+  "requiresEmpty": [],
   "steps": [
+    {
+      "id": "the hatches the template already has (Archicad 26 GER's has one)",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": { "filter": { "types": [ "Hatch" ] } },
+      "save": { "hatchesBefore": "elementCount" },
+      "expect": [ { "path": "elementCount", "exists": true } ]
+    },
     {
       "id": "a closed square, as in the issue, and an open one with an arc on its closing edge",
       "command": "CreateHatches",
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "coordinates": [
               { "x": 1514.0, "y": 220.0 },
@@ -19,6 +28,7 @@
             ]
           },
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "coordinates": [
               { "x": 1520.0, "y": 220.0 },
@@ -62,8 +72,8 @@
       "command": "CreateHatches",
       "params": {
         "hatchesData": [
-          { "floorInd": 0, "coordinates": "${c1}" },
-          { "floorInd": 0, "coordinates": "${c2}", "arcs": "${a2}" }
+          { "layerIndex": 1, "floorInd": 0, "coordinates": "${c1}" },
+          { "layerIndex": 1, "floorInd": 0, "coordinates": "${c2}", "arcs": "${a2}" }
         ]
       },
       "save": { "k1": "elements[0].elementId.guid", "k2": "elements[1].elementId.guid" },
@@ -100,6 +110,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "coordinates": [ { "x": 1530.0, "y": 220.0 }, { "x": 1531.0, "y": 220.0 }, { "x": 1530.0, "y": 220.0 } ]
           }
@@ -110,11 +121,12 @@
       ]
     },
     {
-      "id": "only the four valid hatches exist",
-      "command": "GetElementsByType",
+      "id": "only the four valid hatches were added",
+      "command": "GetModelSummary",
       "creates": false,
-      "params": { "elementType": "Hatch" },
-      "expect": [ { "path": "elements", "len": 4 } ]
+      "params": { "filter": { "types": [ "Hatch" ] } },
+      "save": { "hatchesAfter": "elementCount" },
+      "expect": [ { "expr": "${hatchesAfter} - ${hatchesBefore}", "eq": 4, "name": "four hatches more than the template has" } ]
     }
   ],
   "teardown": [

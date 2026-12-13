@@ -1,0 +1,172 @@
+{
+  "title": "Curtain walls: zoneRel, distanceInside and distanceOutside are written by ModifyCurtainWalls (one border moving the other, a pair with another sum refused) and read back by GetDetailsOfElements, with the read-only boundary frame position, story link, junction placement and segment defaults (#3671)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "create a one-segment curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 960.0, "y": 960.0 },
+              { "x": 966.0, "y": 960.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the new keys as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.zoneRel", "exists": true, "name": "details report zoneRel" },
+        { "path": "detailsOfElements[0].details.distanceInside", "exists": true, "name": "details report distanceInside" },
+        { "path": "detailsOfElements[0].details.distanceOutside", "exists": true, "name": "details report distanceOutside" },
+        { "path": "detailsOfElements[0].details.boundaryFramePosition", "exists": true, "name": "details report the boundary frame position" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "details report the link to the home story" },
+        { "path": "detailsOfElements[0].details.junctionPlacement", "exists": true, "name": "details report the junction placement" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.pen", "exists": true, "name": "details report the default segment pen" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.category", "exists": true, "name": "details report the default segment category" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.gridAngle", "exists": true, "name": "details report the default segment grid angle" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: zoneRel ReduceArea",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "zoneRel": "ReduceArea" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "zoneRel ReduceArea applied" }
+      ]
+    },
+    {
+      "id": "zoneRel read back as ReduceArea",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "ReduceArea", "name": "zoneRel is ReduceArea" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: zoneRel None",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "zoneRel": "None" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "zoneRel None applied" }
+      ]
+    },
+    {
+      "id": "zoneRel read back as None",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "None", "name": "zoneRel is None" }
+      ]
+    },
+    {
+      "id": "the borders before they are changed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "in0": "detailsOfElements[0].details.distanceInside", "out0": "detailsOfElements[0].details.distanceOutside" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.distanceInside", "exists": true, "name": "distanceInside read" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: a pair of borders with another sum is refused",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "distanceInside": 5.0, "distanceOutside": 5.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a pair Archicad would not keep is refused" }
+      ]
+    },
+    {
+      "id": "the refused pair changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.distanceInside", "approx": "${in0}", "tol": 0.001, "name": "distanceInside unchanged" },
+        { "path": "detailsOfElements[0].details.distanceOutside", "approx": "${out0}", "tol": 0.001, "name": "distanceOutside unchanged" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: distanceOutside 0.02 alone",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "distanceOutside": 0.02 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "distanceOutside applied" }
+      ]
+    },
+    {
+      "id": "distanceOutside read back, the sum kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "in1": "detailsOfElements[0].details.distanceInside", "out1": "detailsOfElements[0].details.distanceOutside" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.distanceOutside", "approx": 0.02, "tol": 0.001, "name": "distanceOutside is 0.02" },
+        { "expr": "${in1} + ${out1} - ${in0} - ${out0}", "approx": 0, "tol": 0.001, "name": "the sum of the borders kept" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: distanceInside 0.01 alone",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "distanceInside": 0.01 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "distanceInside applied" }
+      ]
+    },
+    {
+      "id": "distanceInside read back, the sum kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "in2": "detailsOfElements[0].details.distanceInside", "out2": "detailsOfElements[0].details.distanceOutside" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.distanceInside", "approx": 0.01, "tol": 0.001, "name": "distanceInside is 0.01" },
+        { "expr": "${in2} + ${out2} - ${in0} - ${out0}", "approx": 0, "tol": 0.001, "name": "the sum of the borders kept" },
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "None", "name": "zoneRel not given, so unchanged" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height unchanged" }
+      ]
+    }
+  ]
+}

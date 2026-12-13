@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Register a library part subtype of one&rsquo;s own, with its tool in the toolbox"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Give the library parts an existing subtype (their parent in the GDL editor&rsquo;s subtype hierarchy) and keep them in a folder of their own in the library, where users find them in the Object tool&rsquo;s settings. A new toolbox tool needs a C++ add-on of its own, with the template library part compiled into it."
+  },
+  "evidence": "<code>ACAPI_LibraryPart_RegisterSubtype</code> (<code>ACAPinc.h</code>, AC27&ndash;AC30; <code>ACAPI_Register_Subtype</code> in AC25&ndash;AC26) takes the template as <code>templateFileResID</code>, the &ldquo;&lsquo;FILE&rsquo; resource ID of the subtype template library part compiled into the add-on&rdquo;, with icon, string and <code>'ACP0'</code> defaults resource IDs, and is called from <code>RegisterInterface</code> at startup: no function takes a template from a file (AC25&ndash;AC30).",
+  "issues": [
+    3080
+  ],
+  "untranslated": true
+}

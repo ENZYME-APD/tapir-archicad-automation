@@ -1,0 +1,178 @@
+{
+  "title": "ModifyRailings sets the two handrail end models of a railing's default node, and GetDetailsOfElements reads them back (#3669)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 640.0, "y": 540.0 }, { "x": 644.0, "y": 540.0 }, { "x": 644.0, "y": 543.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "GetDetailsOfElements reads both handrail end models",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].endType", "exists": true, "name": "handrail end model 0" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].endType", "exists": true, "name": "handrail end model 1" }
+      ]
+    },
+    {
+      "id": "first values: a curved end on model 0, a full return on model 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "handrailEnds": [
+                {
+                  "index": 0,
+                  "settings": {
+                    "endType": "Curve",
+                    "baseConnection": "Tangential",
+                    "firstExtrusionOffset": 0.013,
+                    "firstExtrusionLength": 0.071,
+                    "filletRadius": 0.017,
+                    "fixtureConnection": "HorizontalRight",
+                    "arcAngleMode": "CustomAngle",
+                    "arcAngle": 0.6,
+                    "arcRadius": 0.043,
+                    "secondExtrusionLength": 0.093,
+                    "thirdExtrusionLength": 0.029,
+                    "secondExtrusionMode": "ToReferenceLine"
+                  }
+                },
+                {
+                  "index": 1,
+                  "settings": {
+                    "endType": "FullReturn",
+                    "baseConnection": "Horizontal",
+                    "firstExtrusionOffset": 0.021,
+                    "firstExtrusionLength": 0.083,
+                    "filletRadius": 0.011,
+                    "fixtureConnection": "HorizontalLeft",
+                    "arcAngleMode": "CustomAngle",
+                    "arcAngle": 0.4,
+                    "arcRadius": 0.057,
+                    "secondExtrusionLength": 0.067,
+                    "thirdExtrusionLength": 0.041,
+                    "secondExtrusionMode": "ToReferenceLine"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "first values accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the first values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].endType", "eq": "Curve", "name": "model 0 end type Curve" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].baseConnection", "eq": "Tangential", "name": "model 0 base connection Tangential" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].firstExtrusionOffset", "approx": 0.013, "name": "model 0 firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].firstExtrusionLength", "approx": 0.071, "name": "model 0 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].filletRadius", "approx": 0.017, "name": "model 0 filletRadius" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].fixtureConnection", "eq": "HorizontalRight", "name": "model 0 fixture connection HorizontalRight" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].arcAngleMode", "eq": "CustomAngle", "name": "model 0 arc angle mode CustomAngle" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].arcAngle", "approx": 0.6, "name": "model 0 arcAngle" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].arcRadius", "approx": 0.043, "name": "model 0 arcRadius" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].secondExtrusionLength", "approx": 0.093, "name": "model 0 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].thirdExtrusionLength", "approx": 0.029, "name": "model 0 thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].secondExtrusionMode", "eq": "ToReferenceLine", "name": "model 0 second extrusion mode ToReferenceLine" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].endType", "eq": "FullReturn", "name": "model 1 end type FullReturn" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].baseConnection", "eq": "Horizontal", "name": "model 1 base connection Horizontal" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].firstExtrusionOffset", "approx": 0.021, "name": "model 1 firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].firstExtrusionLength", "approx": 0.083, "name": "model 1 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].filletRadius", "approx": 0.011, "name": "model 1 filletRadius" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].fixtureConnection", "eq": "HorizontalLeft", "name": "model 1 fixture connection HorizontalLeft" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].arcAngleMode", "eq": "CustomAngle", "name": "model 1 arc angle mode CustomAngle" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].arcAngle", "approx": 0.4, "name": "model 1 arcAngle" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].arcRadius", "approx": 0.057, "name": "model 1 arcRadius" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].secondExtrusionLength", "approx": 0.067, "name": "model 1 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].thirdExtrusionLength", "approx": 0.041, "name": "model 1 thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].secondExtrusionMode", "eq": "ToReferenceLine", "name": "model 1 second extrusion mode ToReferenceLine" }
+      ]
+    },
+    {
+      "id": "second values: only model 1 changes, model 0 keeps its settings",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "handrailEnds": [
+                {
+                  "index": 1,
+                  "settings": {
+                    "endType": "Extension",
+                    "baseConnection": "Tangential",
+                    "firstExtrusionOffset": 0.009,
+                    "firstExtrusionLength": 0.061,
+                    "filletRadius": 0.023,
+                    "fixtureConnection": "SegmentPlane",
+                    "arcAngleMode": "SetToVertical",
+                    "arcRadius": 0.037,
+                    "secondExtrusionLength": 0.079,
+                    "thirdExtrusionLength": 0.033,
+                    "secondExtrusionMode": "CustomLength"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "second values accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the second values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].endType", "eq": "Extension", "name": "model 1 end type Extension" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].baseConnection", "eq": "Tangential", "name": "model 1 base connection Tangential" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].firstExtrusionOffset", "approx": 0.009, "name": "model 1 firstExtrusionOffset changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].firstExtrusionLength", "approx": 0.061, "name": "model 1 firstExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].filletRadius", "approx": 0.023, "name": "model 1 filletRadius changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].fixtureConnection", "eq": "SegmentPlane", "name": "model 1 fixture connection SegmentPlane" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].arcAngleMode", "eq": "SetToVertical", "name": "model 1 arc angle mode SetToVertical" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].arcRadius", "approx": 0.037, "name": "model 1 arcRadius changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].secondExtrusionLength", "approx": 0.079, "name": "model 1 secondExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].thirdExtrusionLength", "approx": 0.033, "name": "model 1 thirdExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[1].secondExtrusionMode", "eq": "CustomLength", "name": "model 1 second extrusion mode CustomLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].endType", "eq": "Curve", "name": "model 0 kept, as it was not given" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailEnds[0].arcRadius", "approx": 0.043, "name": "model 0 arcRadius kept" }
+      ]
+    },
+    {
+      "id": "a handrail end model given twice is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": { "handrailEnds": [ { "index": 0, "settings": { "arcRadius": 0.05 } }, { "index": 0, "settings": { "arcRadius": 0.06 } } ] }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": false, "name": "the same model twice is an error" } ]
+    }
+  ]
+}

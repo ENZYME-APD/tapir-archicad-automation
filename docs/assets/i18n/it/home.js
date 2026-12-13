@@ -1,8 +1,8 @@
 /* Italiano: the home page (index.html and the texts home.js shows). See ../README.md.
    The labels of the floor plan sit in boxes of a fixed width: keep them as short as the English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir – free Archicad automation: Python, JSON API, Grasshopper':
-        'Tapir – automazione gratuita per Archicad: Python, JSON API, Grasshopper',
+    'Tapir – free Archicad add-on: Python scripts, AI and Grasshopper':
+        'Tapir – add-on gratuito per Archicad: script Python, IA e Grasshopper',
     'Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.':
         'Tapir è un add-on per Archicad gratuito e open source: centinaia di comandi JSON in più, una palette che esegue script con un clic e un plugin per Grasshopper.',
 
@@ -60,9 +60,11 @@
     'JSON commands': 'Comandi JSON',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Versioni di Archicad, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Dell\'API di Archicad',
+    'Of element settings a command can set': 'Delle impostazioni degli elementi che un comando può modificare',
     'Scripts to install': 'Script da installare',
-    'Mon': 'Lun',
-    'A new release every week': 'Una nuova versione ogni settimana',
+    'Weekly': 'Ogni 7 giorni',
+    'Yearly|Monthly|Biweekly': 'Ogni anno|Ogni mese|Ogni due settimane',
+    'A new release every Monday': 'Una nuova versione ogni lunedì',
 
     // How it works (the same drawing as on the Docs page)
     'How it works': 'Come funziona',
@@ -168,35 +170,36 @@
 
     // Your first script
     'Your first script': 'Il tuo primo script',
-    'One file, <em>no packages.</em>': 'Un file, <em>nessun pacchetto.</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        'Con un progetto aperto, Archicad risponde ai comandi JSON su <code>http://127.0.0.1:19723</code>. I comandi di Tapir passano per <code>API.ExecuteAddOnCommand</code> di Archicad. Salva questo come <code>walls.py</code> ed eseguilo con qualsiasi Python 3.',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        'Con più Archicad aperti, i successivi rispondono su 19724, 19725 e così via.',
+    'One file, <em>run from the palette.</em>': 'Un file, <em>avviato dalla palette.</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        'Salva questo come <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, selezionalo nella palette di Tapir e fai clic su <em>Run Script</em>. Usa <code>multiconn_archicad</code>, il client Python ufficiale di Tapir, che la palette installa per te alla prima esecuzione.',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        'Nessun pacchetto, o un altro linguaggio? Ogni comando è semplice JSON su <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Inizia</a> mostra come.',
     'Your first Python script, step by step': 'Il tuo primo script Python, passo dopo passo',
 
     // More
     'More': 'Altro',
-    'Where to go <em>next.</em>': 'Dove andare <em>dopo.</em>',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        'Il tuo primo script, il riferimento, come condividere i tuoi script e le persone che costruiscono Tapir.',
+    'Try it on <em>your project.</em>': 'Provalo sul <em>tuo progetto.</em>',
+    'Ask an AI, run a script or follow a tutorial. Also here: <a href="docs/">the reference</a>, <a href="scripts/share/">sharing your own scripts</a> and <a href="about/">the people who build Tapir</a>.':
+        'Chiedi a un’IA, esegui uno script o segui un tutorial. Qui anche: <a href="docs/">la reference</a>, <a href="scripts/share/">condividere i tuoi script</a> e <a href="about/">le persone che fanno Tapir</a>.',
+    'Ask an AI to do it': 'Lascia fare a un’IA',
+    'Ask in plain words; the AI reads and changes your project through the free Tapir MCP server and asks you before each step. No Collaborate or Max plan needed.':
+        'Chiedi a parole semplici; l’IA legge e modifica il tuo progetto tramite il server MCP gratuito di Tapir e ti chiede conferma prima di ogni passo. Nessun piano Collaborate o Max necessario.',
+    'Run a ready-made script': 'Esegui uno script pronto',
+    'Free scripts shared by architects, each checked to work in any office. Install them from the Script Manager in the Tapir palette.':
+        'Script gratuiti condivisi da architetti, ciascuno verificato perché funzioni in ogni studio. Installali dallo Script Manager della palette Tapir.',
+    'Automate a real task': 'Automatizza un compito reale',
+    'Step by step: export properties to Excel, number doors and windows by zone, rename views, connect Grasshopper.':
+        'Passo dopo passo: esportare proprietà in Excel, numerare porte e finestre per zona, rinominare viste, collegare Grasshopper.',
+    'See the tutorials': 'Vedi i tutorial',
+    'Install Tapir': 'Installa Tapir',
+    'The installer finds your Archicad versions and adds the Tapir palette. Your first script runs in ten minutes, with no programming.':
+        'Il programma di installazione trova le tue versioni di Archicad e aggiunge la palette Tapir. Il tuo primo script funziona in dieci minuti, senza programmare.',
     'New here?': 'Sei nuovo?',
-    'Your first script in ten minutes': 'Il tuo primo script in dieci minuti',
-    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
-        'Installa Tapir, apri la palette di Tapir in Archicad ed esegui uno script incluso. Senza programmare.',
-    'The reference': 'Il riferimento',
-    'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
-        'Ogni comando con il suo schema e un esempio, la guida a Grasshopper e quanto Tapir copre dell\'API di Archicad.',
-    'Open the docs': 'Apri la documentazione',
-    'Send yours in': 'Invia il tuo',
-    'Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.':
-        'Pubblica uno script su Discord o come pull request. Viene controllato, adattato per qualsiasi studio e pubblicato con il tuo nome. Non serve un account GitHub.',
-    'How sharing works': 'Come funziona la condivisione',
-    'Ask, report, test': 'Chiedi, segnala, prova',
-    'Discord, the video series, and how a bug report becomes a fix.': 'Discord, la serie di video e come una segnalazione diventa una correzione.',
-    'Join in': 'Partecipa',
 
     // Before and after of the six jobs
     'Before': 'Prima',
-    'After': 'Dopo'
+    'After': 'Dopo',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Salva come CountWalls.py in Documents/Tapir/custom-scripts'
 });

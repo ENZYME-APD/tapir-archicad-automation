@@ -1,0 +1,238 @@
+{
+  "title": "GetSectionsAndElevationsDetails reads the marker reference of a Section and an Elevation (markerReference), CreateSections writes its referToDrawing, and SetSectionsAndElevationsDetails writes it, makes a marker unlinked, refuses a link to a viewpoint, view or drawing (which Archicad does not keep), and fails the item when Archicad does not keep a change (#3672)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a plain section without details, as main makes it: if this fails, Archicad refuses any new section here, not the marker reference",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1670.0, "y": 1684.0 }, "endCoordinate": { "x": 1670.0, "y": 1692.0 }, "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "plain section created" }
+      ]
+    },
+    {
+      "id": "a section referring to its drawing",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1684.0, "y": 1684.0 }, "endCoordinate": { "x": 1684.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference s1", "floorIndex": 0, "details": { "markerReference": { "referToDrawing": true } } }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "an elevation",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          { "startCoordinate": { "x": 1700.0, "y": 1684.0 }, "endCoordinate": { "x": 1708.0, "y": 1684.0 }, "depth": 3.0, "name": "TapirCheck marker reference e1", "floorIndex": 0 }
+        ]
+      },
+      "save": { "e1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "new section and elevation are source markers, the section referring to its drawing",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${e1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Source", "name": "section is a source marker" },
+        { "path": "detailsOfElements[0].markerReference.referToDrawing", "eq": true, "name": "CreateSections kept referToDrawing" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "exists": true, "name": "referringLevel read" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Source", "name": "elevation is a source marker" }
+      ]
+    },
+    {
+      "id": "referToDrawing off on the section, on on the elevation",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "referToDrawing": false } } },
+          { "elementId": { "guid": "${e1}" }, "details": { "markerReference": { "referToDrawing": true } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "section succeeds" },
+        { "path": "executionResults[1].success", "eq": true, "name": "elevation succeeds" }
+      ]
+    },
+    {
+      "id": "referToDrawing read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${e1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.referToDrawing", "eq": false, "name": "section kept false" },
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Source", "name": "section still a source marker" },
+        { "path": "detailsOfElements[1].markerReference.referToDrawing", "eq": true, "name": "elevation kept true" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "NotReferred", "name": "source marker reads NotReferred" }
+      ]
+    },
+    {
+      "id": "round trip: a source marker's markerReference as read, sent back unchanged",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "markerType": "Source", "referToDrawing": false, "referringLevel": "NotReferred" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "read-back source marker reference accepted" }
+      ]
+    },
+    {
+      "id": "round trip: CreateSections takes a source marker's markerReference as read",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1740.0, "y": 1684.0 }, "endCoordinate": { "x": 1740.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference round trip", "floorIndex": 0, "details": { "markerReference": { "markerType": "Source", "referToDrawing": false, "referringLevel": "NotReferred" } } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "refused: a link target for a source marker, and a linked marker without a target",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "markerType": "Source", "referringLevel": "View", "referredId": { "guid": "${e1}" } } } },
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "markerType": "Linked" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "source with a target refused" },
+        { "path": "executionResults[0].error.message", "contains": "markerReference", "name": "names markerReference" },
+        { "path": "executionResults[1].success", "eq": false, "name": "linked without a target refused" },
+        { "path": "executionResults[1].error.message", "contains": "referredId", "name": "names referredId" }
+      ]
+    },
+    {
+      "id": "refused: CreateSections with an unlinked marker",
+      "command": "CreateSections",
+      "creates": false,
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1716.0, "y": 1684.0 }, "endCoordinate": { "x": 1716.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference refused", "floorIndex": 0, "details": { "markerReference": { "markerType": "Unlinked" } } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "SetSectionsAndElevationsDetails", "name": "refused, not ignored" }
+      ]
+    },
+    {
+      "id": "case unlinked: a second section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1724.0, "y": 1684.0 }, "endCoordinate": { "x": 1724.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference s2", "floorIndex": 0 }
+        ]
+      },
+      "save": { "s2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "case unlinked: make the second section an unlinked marker",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Unlinked" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "kept by Archicad" }
+      ]
+    },
+    {
+      "id": "case unlinked: read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Unlinked", "name": "unlinked" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "NotReferred", "name": "refers to nothing" }
+      ]
+    },
+    {
+      "id": "case unlinked: its markerReference as read, sent back unchanged",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Unlinked", "referringLevel": "NotReferred" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "read-back unlinked marker reference accepted" }
+      ]
+    },
+    {
+      "id": "case unlinked: an unlinked marker is not made a source marker again",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Source" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "source marker", "name": "says why" }
+      ]
+    },
+    {
+      "id": "refused: linking an unlinked and a source marker, which Archicad does not keep",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Linked", "referringLevel": "View", "referredId": { "guid": "${e1}" } } } },
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "markerType": "Linked", "referringLevel": "Drawing", "referredId": { "guid": "${e1}" } } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "unlinked to linked refused" },
+        { "path": "executionResults[0].error.message", "contains": "does not keep a link", "name": "says why (unlinked to linked)" },
+        { "path": "executionResults[1].success", "eq": false, "name": "source to linked refused" },
+        { "path": "executionResults[1].error.message", "contains": "does not keep a link", "name": "says why (source to linked)" }
+      ]
+    },
+    {
+      "id": "refused links leave the markers as they were",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s2}" } }, { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Unlinked", "name": "second section still unlinked" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "NotReferred", "name": "second section still refers to nothing" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Source", "name": "first section still a source marker" }
+      ]
+    }
+  ]
+}

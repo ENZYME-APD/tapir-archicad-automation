@@ -1,0 +1,132 @@
+{
+  "title": "ExecuteCommands runs commands as one undo step and rolls back the whole batch when one fails (#1820, part 4)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "a batch of two creates",
+      "command": "ExecuteCommands",
+      "params": {
+        "undoName": "Tapir check 1820",
+        "commands": [
+          {
+            "command": "CreatePolylines",
+            "parameters": {
+              "polylinesData": [
+                { "coordinates": [ { "x": 1820.0, "y": 1840.0 }, { "x": 1823.0, "y": 1843.0 }, { "x": 1826.0, "y": 1840.0 } ] }
+              ]
+            }
+          },
+          {
+            "command": "CreatePolylines",
+            "parameters": {
+              "polylinesData": [
+                { "coordinates": [ { "x": 1820.0, "y": 1850.0 }, { "x": 1823.0, "y": 1853.0 }, { "x": 1826.0, "y": 1850.0 } ] }
+              ]
+            }
+          }
+        ]
+      },
+      "save": {
+        "p1": "results[0].response.elements[0].elementId.guid",
+        "p2": "results[1].response.elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the batch succeeded" },
+        { "path": "results", "len": 2, "name": "one result per command" },
+        { "path": "results[0].command", "eq": "CreatePolylines" },
+        { "path": "results[0].response.elements[0].elementId.guid", "exists": true, "name": "the first command created its polyline inside the batch's undo step" },
+        { "path": "results[1].response.elements[0].elementId.guid", "exists": true, "name": "the second command created its polyline in the same undo step" },
+        { "path": "failure", "exists": false, "name": "no failure" }
+      ]
+    },
+    {
+      "id": "both polylines are kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } }, { "elementId": { "guid": "${p2}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "PolyLine", "name": "first polyline exists after the batch" },
+        { "path": "detailsOfElements[1].type", "eq": "PolyLine", "name": "second polyline exists after the batch" }
+      ]
+    },
+    {
+      "id": "a batch whose second command fails is rolled back",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "MoveElements",
+            "parameters": {
+              "elementsWithMoveVectors": [ { "elementId": { "guid": "${p1}" }, "moveVector": { "x": 5.0, "y": 0.0, "z": 0.0 } } ]
+            }
+          },
+          {
+            "command": "DeleteElements",
+            "parameters": {
+              "elements": [ { "elementId": { "guid": "${p2}" } }, { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } } ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "the batch failed" },
+        { "path": "failure.commandIndex", "eq": 1, "name": "the second command is named as the one that failed" },
+        { "path": "failure.command", "eq": "DeleteElements" },
+        { "path": "rolledBack", "eq": true, "name": "the batch says it was rolled back" },
+        { "path": "results", "len": 2, "name": "the results of both commands that ran" },
+        { "path": "results[0].response.executionResults[0].success", "eq": true, "name": "the move itself had succeeded before the rollback" }
+      ]
+    },
+    {
+      "id": "the rolled-back move and delete left both polylines as they were",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } }, { "elementId": { "guid": "${p2}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "PolyLine", "name": "first polyline still exists" },
+        { "path": "detailsOfElements[1].type", "eq": "PolyLine", "name": "second polyline was not deleted: its delete was rolled back" },
+        { "path": "detailsOfElements[0].details.coordinates[0].x", "approx": 1820.0, "tol": 0.001, "name": "first polyline is back where it was: its move was rolled back" }
+      ]
+    },
+    {
+      "id": "a command that cannot run in a batch is refused before anything runs",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "DeleteElements",
+            "parameters": { "elements": [ { "elementId": { "guid": "${p1}" } } ] }
+          },
+          {
+            "command": "DeleteElements",
+            "parameters": { "elements": "not a list" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "the batch was refused" },
+        { "path": "failure.commandIndex", "eq": 1, "name": "the item with wrong parameters is named" },
+        { "path": "failure.message", "contains": "were refused", "name": "the parameters were checked against DeleteElements' input schema" },
+        { "path": "rolledBack", "eq": false, "name": "nothing ran" },
+        { "path": "results", "len": 0, "name": "no command ran" }
+      ]
+    },
+    {
+      "id": "the refused batch deleted nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "PolyLine", "name": "first polyline still exists: the valid first item never ran" }
+      ]
+    }
+  ]
+}

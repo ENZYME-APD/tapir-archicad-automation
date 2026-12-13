@@ -1,6 +1,6 @@
 {
   "title": "ImportFavorites answers success and the names of the Favorites it added, for the xml and the prefs format, and success false with firstConflictName on a prefs conflict (#3087)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "minArchicad": "29",
   "steps": [
     {

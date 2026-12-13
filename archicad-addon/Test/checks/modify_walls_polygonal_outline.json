@@ -1,0 +1,216 @@
+{
+  "title": "ModifyWalls changes the outline of a polygonal wall, and refuses to switch a wall between Straight and Polygonal (#3742)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a Basic polygonal wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "geometryType": "Polygonal",
+            "structureType": "Basic",
+            "height": 2.5,
+            "begCoordinate": { "x": 1300.0, "y": 1400.0 },
+            "endCoordinate": { "x": 1304.0, "y": 1400.0 },
+            "polygonOutline": [
+              { "x": 1300.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.3 },
+              { "x": 1300.0, "y": 1400.5 }
+            ]
+          }
+        ]
+      },
+      "save": { "poly": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polygonal wall created" }
+      ]
+    },
+    {
+      "id": "case 1: height alone (worked before)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${poly}" }, "height": 2.8 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "height changed" }
+      ]
+    },
+    {
+      "id": "case 2: its own outline, open, no begCoordinate/endCoordinate",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${poly}" },
+            "polygonOutline": [
+              { "x": 1300.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.3 },
+              { "x": 1300.0, "y": 1400.5 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "own outline written back" }
+      ]
+    },
+    {
+      "id": "case 3: its own outline as GetDetailsOfElements returns it (closed, with begCoordinate/endCoordinate)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${poly}" },
+            "geometryType": "Polygonal",
+            "begCoordinate": { "x": 1300.0, "y": 1400.0 },
+            "endCoordinate": { "x": 1304.0, "y": 1400.0 },
+            "polygonOutline": [
+              { "x": 1300.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.3 },
+              { "x": 1300.0, "y": 1400.5 },
+              { "x": 1300.0, "y": 1400.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "own closed outline written back" }
+      ]
+    },
+    {
+      "id": "case 4: move one corner off the reference edge (y 1400.3 -> 1400.4)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${poly}" },
+            "polygonOutline": [
+              { "x": 1300.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.4 },
+              { "x": 1300.0, "y": 1400.5 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "corner moved" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal (shows Archicad's error otherwise)" }
+      ]
+    },
+    {
+      "id": "read the moved corner",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${poly}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Polygonal" },
+        { "path": "detailsOfElements[0].details.height", "approx": 2.8, "tol": 0.0001, "name": "height of case 1 kept" },
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "4 corners, closed" },
+        { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 1400.4, "tol": 0.0001, "name": "the moved corner is stored" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1300.0, "tol": 0.0001, "name": "reference edge kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1304.0, "tol": 0.0001 }
+      ]
+    },
+    {
+      "id": "case 5: a fifth corner, the reference line on the same edge",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${poly}" },
+            "begCoordinate": { "x": 1300.0, "y": 1400.0 },
+            "endCoordinate": { "x": 1304.0, "y": 1400.0 },
+            "polygonOutline": [
+              { "x": 1300.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.0 },
+              { "x": 1304.0, "y": 1400.4 },
+              { "x": 1302.0, "y": 1400.6 },
+              { "x": 1300.0, "y": 1400.5 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "corner added" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the added corner (shows Archicad's error otherwise)" }
+      ]
+    },
+    {
+      "id": "read the added corner",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${poly}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Polygonal" },
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 6, "name": "5 corners, closed" },
+        { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": 1400.6, "tol": 0.0001, "name": "the new corner is stored" }
+      ]
+    },
+    {
+      "id": "a straight Basic wall with the reference line outside",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "structureType": "Basic",
+            "referenceLineLocation": "Outside",
+            "height": 2.5,
+            "thickness": 0.2,
+            "begCoordinate": { "x": 1306.0, "y": 1400.0 },
+            "endCoordinate": { "x": 1311.0, "y": 1400.0 }
+          }
+        ]
+      },
+      "save": { "straight": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "case 6: turning the straight wall polygonal is refused with a reason (the API cannot switch the geometry type)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${straight}" },
+            "geometryType": "Polygonal",
+            "polygonOutline": [
+              { "x": 1306.0, "y": 1400.0 },
+              { "x": 1311.0, "y": 1400.0 },
+              { "x": 1311.0, "y": 1400.5 },
+              { "x": 1308.0, "y": 1400.2 },
+              { "x": 1306.0, "y": 1400.2 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "switch refused" },
+        { "path": "executionResults[0].error.message", "contains": "cannot switch", "name": "the error names the reason" }
+      ]
+    },
+    {
+      "id": "the straight wall is unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${straight}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Straight" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1311.0, "tol": 0.0001 }
+      ]
+    }
+  ]
+}

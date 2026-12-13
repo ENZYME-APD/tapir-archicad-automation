@@ -1,8 +1,8 @@
 /* 日本語: the home page (index.html and the texts home.js shows). See ../README.md.
    The labels of the floor plan sit in boxes of a fixed width: keep them as short as the English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir – free Archicad automation: Python, JSON API, Grasshopper':
-        'Tapir – 無料の Archicad 自動化：Python、JSON API、Grasshopper',
+    'Tapir – free Archicad add-on: Python scripts, AI and Grasshopper':
+        'Tapir – 無料の Archicad アドオン：Python スクリプト、AI、Grasshopper',
     'Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.':
         'Tapir は無料でオープンソースの Archicad アドオンです。数百の追加 JSON コマンド、ワンクリックでスクリプトを実行するパレット、そして Grasshopper プラグインを備えています。',
 
@@ -60,9 +60,11 @@
     'JSON commands': 'JSON コマンド',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad バージョン (<span data-live-value="archicad-range"></span>)',
     'Of the Archicad API': 'Archicad API のカバー率',
+    'Of element settings a command can set': 'コマンドで設定できる要素設定',
     'Scripts to install': 'インストールできるスクリプト',
-    'Mon': '月曜',
-    'A new release every week': '毎週新しいリリース',
+    'Weekly': '毎週',
+    'Yearly|Monthly|Biweekly': '毎年|毎月|隔週',
+    'A new release every Monday': '毎週月曜に新しいリリース',
 
     // How it works (the same drawing as on the Docs page)
     'How it works': '仕組み',
@@ -168,35 +170,36 @@
 
     // Your first script
     'Your first script': '最初のスクリプト',
-    'One file, <em>no packages.</em>': 'ファイル 1 つ、<em>パッケージ不要。</em>',
-    'With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>. Tapir\'s commands go through Archicad\'s <code>API.ExecuteAddOnCommand</code>. Save this as <code>walls.py</code> and run it with any Python 3.':
-        'プロジェクトを開いていれば、Archicad は <code>http://127.0.0.1:19723</code> で JSON コマンドに応答します。Tapir のコマンドは Archicad の <code>API.ExecuteAddOnCommand</code> を通ります。これを <code>walls.py</code> として保存し、任意の Python 3 で実行してください。',
-    'With several Archicads open, the next ones answer on 19724, 19725 and so on.':
-        '複数の Archicad を開いている場合、2 つ目以降は 19724、19725 … で応答します。',
+    'One file, <em>run from the palette.</em>': 'ファイル 1 つ、<em>パレットから実行。</em>',
+    'Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir\'s official Python client, which the palette installs for you on the first run.':
+        'これを <code>Documents/Tapir/custom-scripts</code> に <code>CountWalls.py</code> として保存し、Tapir パレットで選んで <em>Run Script</em> をクリックします。Tapir の公式 Python クライアント <code>multiconn_archicad</code> を使い、初回の実行時にパレットがインストールします。',
+    'No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.':
+        'パッケージなしで、またはほかの言語で使いたい場合は？どのコマンドも <code>http://127.0.0.1:19723</code> に送るただの JSON です。方法は<a href="start/#without-packages">はじめる</a>で説明しています。',
     'Your first Python script, step by step': '最初の Python スクリプトをステップごとに',
 
     // More
     'More': 'さらに',
-    'Where to go <em>next.</em>': '<em>次に</em>進む。',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        '最初のスクリプト、リファレンス、自作スクリプトの共有、そして Tapir を作る人たち。',
+    'Try it on <em>your project.</em>': '<em>あなたのプロジェクト</em>で試す。',
+    'Ask an AI, run a script or follow a tutorial. Also here: <a href="docs/">the reference</a>, <a href="scripts/share/">sharing your own scripts</a> and <a href="about/">the people who build Tapir</a>.':
+        'AI に頼む、スクリプトを実行する、チュートリアルに沿って進める。ほかに <a href="docs/">リファレンス</a>、<a href="scripts/share/">自作スクリプトの共有</a>、<a href="about/">Tapir をつくる人たち</a> もあります。',
+    'Ask an AI to do it': 'AI に任せる',
+    'Ask in plain words; the AI reads and changes your project through the free Tapir MCP server and asks you before each step. No Collaborate or Max plan needed.':
+        'ふだんの言葉で頼むと、AI が無料の Tapir MCP サーバーを通じてプロジェクトを読み取り変更し、各ステップの前に確認します。Collaborate や Max のプランは不要です。',
+    'Run a ready-made script': '用意されたスクリプトを実行',
+    'Free scripts shared by architects, each checked to work in any office. Install them from the Script Manager in the Tapir palette.':
+        '建築家が共有した無料のスクリプトで、どの事務所でも動くよう一つずつ確認されています。Tapir パレットの Script Manager からインストールできます。',
+    'Automate a real task': '実際の作業を自動化',
+    'Step by step: export properties to Excel, number doors and windows by zone, rename views, connect Grasshopper.':
+        '手順を追って：プロパティを Excel に書き出す、ゾーンごとにドアと窓に番号を付ける、ビューの名前を変える、Grasshopper をつなぐ。',
+    'See the tutorials': 'チュートリアルを見る',
+    'Install Tapir': 'Tapir をインストール',
+    'The installer finds your Archicad versions and adds the Tapir palette. Your first script runs in ten minutes, with no programming.':
+        'インストーラーが Archicad のバージョンを見つけて Tapir パレットを追加します。最初のスクリプトは 10 分で、プログラミングなしで動きます。',
     'New here?': 'はじめての方へ',
-    'Your first script in ten minutes': '10 分で最初のスクリプト',
-    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
-        'Tapir をインストールし、Archicad で Tapir パレットを開いて、付属のスクリプトを実行します。プログラミングは不要です。',
-    'The reference': 'リファレンス',
-    'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
-        'すべてのコマンドのスキーマと例、Grasshopper ガイド、そして Tapir が Archicad API のどこまでをカバーしているか。',
-    'Open the docs': 'ドキュメントを開く',
-    'Send yours in': 'あなたのスクリプトを送る',
-    'Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.':
-        'Discord に投稿するか、pull request で送ってください。チェックされ、どの事務所でも使えるよう調整され、あなたの名前で掲載されます。GitHub アカウントは不要です。',
-    'How sharing works': '共有の仕組み',
-    'Ask, report, test': '質問、報告、テスト',
-    'Discord, the video series, and how a bug report becomes a fix.': 'Discord、動画シリーズ、そしてバグ報告が修正になるまで。',
-    'Join in': '参加する',
 
     // Before and after of the six jobs
     'Before': '変更前',
-    'After': '変更後'
+    'After': '変更後',
+    // What to do with each code box
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'CountWalls.py として Documents/Tapir/custom-scripts に保存'
 });

@@ -22,6 +22,8 @@ Which Tapir commands have a component, and which settings each covers, is on the
 
 Every component with its inputs, outputs and JSON keys is in the [Grasshopper components](https://archicad-api.com/grasshopper-components/) reference.
 
+Coming from Revit and Dynamo? [Dynamo for Archicad](https://archicad-api.com/dynamo-for-archicad/) compares Grasshopper with the other ways Archicad offers.
+
 ## One per Archicad *tool.*
 
 A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as `Wall Height`.
@@ -76,6 +78,8 @@ The components talk to Archicad through the Add-On. [Get started](https://archic
 
 In Rhino 7 or 8, open *Tools > Package Manager* (or type `PackageManager`), search for **tapir** and click Install. Restart Rhino.
 
+  1. **Rhino's Package Manager.** On the *Online* tab, search for tapir, pick it and click *Install*; then restart Rhino.
+
 ### Open Archicad, then Grasshopper
 
 With a project open in Archicad, start Grasshopper. The **Tapir** tab appears in its toolbar. With more than one Archicad open, give the port of the one you want to the **ConnectArchicad** component (*Tapir > General*); the first Archicad uses 19723.
@@ -92,7 +96,7 @@ Build this in an empty Grasshopper canvas, with a project open in Archicad:
 
 Press **Refresh** to see every setting of the wall in the JSON outputs. Copy a key from there to set it the next time.
 
-Panel → GeometryAndPositioning_JSONJSON
+Type into a Panel connected to GeometryAndPositioning_JSONGrasshopper
 
 ```
 {"Wall Height": 3.0, "Wall Thickness": 0.3}

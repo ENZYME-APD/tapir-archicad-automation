@@ -78,6 +78,24 @@ GS::UniString StateTypeToString (API_ElemDifferenceGeneratorTypeID type)
     }
 }
 
+// The 3D model based generator only sees the 3D model while the 3D window is the current window:
+// with the floor plan current, a 3DModel state captured and compared there lists no changes at
+// all, while ModificationStamp lists them (#3470). So a 3DModel state is only captured, and only
+// compared with the current project, from the 3D window; elsewhere the command fails instead of
+// answering empty lists.
+bool Is3DWindowCurrent ()
+{
+    API_WindowInfo windowInfo = {};
+    return ACAPI_Window_GetCurrentWindow (&windowInfo) == NoError && windowInfo.typeID == APIWind_3DModelID;
+}
+
+GS::ObjectState Needs3DWindowError (const char* action)
+{
+    return CreateErrorResponse (APIERR_BADWINDOW,
+        GS::UniString::Printf ("A 3DModel element state can only be %s while the 3D window is the current window; from other windows Archicad sees no changes in it. Open the 3D window (Window > 3D Window, or ChangeWindow with windowType 3DModel) and run the command again, or use the type ModificationStamp, which works from any window.",
+            action));
+}
+
 GS::ObjectState UnknownStateIdError (const char* parameterName, const API_Guid& stateId)
 {
     return CreateErrorResponse (APIERR_BADID,
@@ -158,6 +176,9 @@ GS::ObjectState CaptureElementStateCommand::Execute (const GS::ObjectState& para
     if (!ParseStateType (typeStr, stored.type)) {
         return CreateErrorResponse (APIERR_BADPARS,
             GS::UniString::Printf ("Invalid type '%T'. Use ModificationStamp or 3DModel.", typeStr.ToPrintf ()));
+    }
+    if (stored.type == APIDiff_3DModelBased && !Is3DWindowCurrent ()) {
+        return Needs3DWindowError ("captured");
     }
 
     GS::Guid guid;
@@ -277,6 +298,9 @@ GS::ObjectState GetElementChangesSinceCommand::Execute (const GS::ObjectState& p
         }
         toState.stateType = APIDiffState_InFile;
         toState.fileLocation = to->fileLocation;
+    }
+    if (toStateIdOS == nullptr && from->type == APIDiff_3DModelBased && !Is3DWindowCurrent ()) {
+        return Needs3DWindowError ("compared with the current project");
     }
 
     API_ElemDifference difference {};

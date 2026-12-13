@@ -13,8 +13,13 @@ const GS::UniString& GetCommonSchemaDefinitions ();
 // command never loses a definition it needs.
 GS::Optional<GS::UniString> GetCommonSchemaDefinitionsFor (const GS::Array<GS::UniString>& schemas);
 
-// The schema as Archicad needs it: Archicad puts the definitions GetSchemaDefinitions hands it under
-// "definitions" of the schema it validates with, so a "$ref": "#/<Name>" there points nowhere and
-// Archicad accepts any value for it. This writes each such reference as "#/definitions/<Name>".
-// The sources and the docs keep "#/<Name>".
+// The schema as Archicad gets it (see CompactSchemaForArchicad in SchemaCompaction.hpp): without whitespace and
+// annotations, so that Archicad parses far less text while Tapir registers its commands, and with each
+// "$ref": "#/<Name>" written as "#/definitions/<Name>", the way Archicad resolves it. The sources, the docs and
+// GetCommands keep the schemas as they are. A schema that cannot be read only gets its references rewritten.
+GS::UniString ToArchicadSchema (const GS::UniString& schema);
+
+// The schema with each "$ref": "#/<Name>" written as "#/definitions/<Name>" in the text as it is, whitespace and
+// annotations included: what Archicad got before ToArchicadSchema, ToArchicadSchema's fallback for a schema
+// CompactSchemaForArchicad cannot read, and what GetAddOnStartupStatistics compares the compact text with.
 GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema);

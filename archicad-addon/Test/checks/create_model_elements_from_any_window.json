@@ -1,0 +1,97 @@
+{
+  "title": "CreateMorphs, CreateMEPRoutingElements and CreateMEPElements with a Layout in front create their elements in the model, and the Layout stays in front",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "a Layout of the template",
+      "command": "GetDatabases",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "types": ["Layout"] },
+      "save": { "layout": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "the template has a Layout" }
+      ]
+    },
+    {
+      "id": "the Layout in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "databaseId": { "guid": "${layout}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a box morph on story 0 (2.2.0 refused it with a Layout in front: 'Failed to create morph.')",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          { "floorIndex": 0, "basePoint": { "x": 890.0, "y": 890.0, "z": 0.0 }, "size": { "x": 1.0, "y": 1.0, "z": 1.0 } }
+        ]
+      },
+      "save": { "morph": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "a duct (2.2.0 made it in the Layout's database)",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          { "domain": "Ventilation", "nodeCoordinates": [ { "x": 890.0, "y": 893.0, "z": 2.5 }, { "x": 893.0, "y": 893.0, "z": 2.5 } ] }
+        ]
+      },
+      "save": { "duct": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "a terminal (2.2.0 made it in the Layout's database)",
+      "command": "CreateMEPElements",
+      "params": {
+        "elementsData": [
+          { "type": "Terminal", "domain": "Ventilation", "position": { "x": 890.0, "y": 896.0, "z": 2.0 },
+            "orientationDirection": { "x": 1.0, "y": 0.0, "z": 0.0 }, "orientationRotation": { "x": 0.0, "y": 1.0, "z": 0.0 } }
+        ]
+      },
+      "save": { "terminal": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the Layout is still in front",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "databaseId.guid", "eq": "${layout}" }
+      ]
+    },
+    {
+      "id": "the floor plan in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the morph, the duct and the terminal are in the model",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${morph}", "name": "the morph" },
+        { "path": "elements[*].elementId.guid", "contains": "${duct}", "name": "the duct" },
+        { "path": "elements[*].elementId.guid", "contains": "${terminal}", "name": "the terminal" }
+      ]
+    }
+  ]
+}

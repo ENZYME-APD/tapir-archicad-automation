@@ -1,0 +1,83 @@
+{
+  "title": "With the MEP domain in the license, CreateMEPRoutingElements, CreateMEPElements and CreateMEPFlexibleSegments still place their elements after the error note for a license without it (#3524)",
+  "minTapir": "2.1.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "the license has the MEP domain",
+      "command": "GetProductVersionInfo",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "availableDomains[*]", "contains": "MEP", "name": "MEP domain available (this check needs it)" }
+      ]
+    },
+    {
+      "id": "a route",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [ { "x": 60.0, "y": -60.0, "z": 3.0 }, { "x": 64.0, "y": -60.0, "z": 3.0 } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "route placed" }
+      ]
+    },
+    {
+      "id": "a terminal",
+      "command": "CreateMEPElements",
+      "params": {
+        "elementsData": [
+          {
+            "type": "Terminal",
+            "domain": "Ventilation",
+            "position": { "x": 60.0, "y": -64.0, "z": 2.5 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "terminal placed" }
+      ]
+    },
+    {
+      "id": "a flexible segment",
+      "command": "CreateMEPFlexibleSegments",
+      "params": {
+        "flexibleSegmentsData": [
+          {
+            "domain": "Ventilation",
+            "controlPoints": [
+              { "x": 60.0, "y": -68.0, "z": 3.0 },
+              { "x": 61.0, "y": -67.5, "z": 3.0 },
+              { "x": 62.0, "y": -68.0, "z": 3.0 }
+            ],
+            "startOrientation": {
+              "direction": { "x": 1.0, "y": 0.0, "z": 0.0 },
+              "rotation": { "x": 0.0, "y": 1.0, "z": 0.0 }
+            },
+            "endOrientation": {
+              "direction": { "x": 1.0, "y": 0.0, "z": 0.0 },
+              "rotation": { "x": 0.0, "y": 1.0, "z": 0.0 }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "flexible segment placed" }
+      ]
+    }
+  ]
+}

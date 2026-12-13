@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Tests of the plugin's connection to Archicad. The tested file is compiled
+    Tests of the plugin's connection to Archicad and of the Python script the
+    Export Python Script component writes. The tested files are compiled
     into this project directly, so the tests need neither Rhino nor Grasshopper
     and run on any machine with the .NET SDK:
 
@@ -19,6 +20,9 @@
 
   <ItemGroup>
     <Compile Include="..\TapirGrasshopperPlugin\Types\ArchiCad\ArchicadConnection.cs" Link="ArchicadConnection.cs" />
+    <Compile Include="..\TapirGrasshopperPlugin\Types\ArchiCad\CommandLog.cs" Link="CommandLog.cs" />
+    <Compile Include="..\TapirGrasshopperPlugin\Helps\PythonScriptWriter.cs" Link="PythonScriptWriter.cs" />
+    <Compile Include="..\TapirGrasshopperPlugin\Helps\ScriptInputMatcher.cs" Link="ScriptInputMatcher.cs" />
   </ItemGroup>
 
   <ItemGroup>

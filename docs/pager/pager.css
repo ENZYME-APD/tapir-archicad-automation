@@ -1,0 +1,90 @@
+/* Pager (/pager/): what to fix, the legend, the map and its detail panel, and the table's counts.
+   pager.js draws the map as an SVG: one column per section of the header, a rectangle per page
+   (.pl-node, .none when no other page links to it, .one when one page does, .nav when the header links to
+   it, .dead with a bar on its right, .pl-dead, when its text links to no other page) and a curve per link
+   (.pl-edge, shown only as .in and .out of the page pointed at or picked, .lit), whose ends light up as
+   .from (they link to it) and .to (it links to them). On a phone (.narrow) the sections go one under the
+   other, without curves, and the picked page's details stay at the foot of the screen (.sheet). Above it,
+   .pl-todo lists what to fix. Every colour is a token of
+   site.css, so Light, Dark and High contrast need no rules of their own here. */
+
+.pl-status { margin-top: 12px; font-size: .875rem }
+
+.pl-legend { scroll-margin-top: 88px; display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; margin: 0 0 16px; font-size: .875rem; color: var(--muted) }
+.pl-legend li { display: inline-flex; align-items: center; gap: 8px }
+.pl-key { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border-strong); background: var(--surface) }
+.pl-key.none { border: 2px solid var(--warning) }
+.pl-key.one { border: 1.5px dashed var(--warning) }
+.pl-key.nav { border: 2.5px solid var(--fg) }
+.pl-key.dead { border-right: 4px solid var(--warning) }
+.pl-key.from { border: 2px solid var(--link); background: var(--badge) }
+.pl-key.to { border: 2px solid var(--fg); background: var(--code-bg) }
+
+.pl-map-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); padding: 8px }
+.pl-map { display: block; width: 100%; min-width: 960px; max-width: none; height: auto; color: var(--fg) }
+.pl-map.narrow { min-width: 0 }
+.pl-col { font: 600 12px var(--body); fill: var(--muted); letter-spacing: .02em }
+
+/* All the links at once are a tangle, so a curve shows only while its page is pointed at or picked. */
+.pl-edge { fill: none; stroke: var(--muted); stroke-width: 1; opacity: 0; transition: opacity .15s }
+.pl-map.lit .pl-edge.in { stroke: var(--link); stroke-width: 2; opacity: .95 }
+.pl-map.lit .pl-edge.out { stroke: var(--fg); stroke-width: 1.4; opacity: .6 }
+.pl-dead { stroke: var(--warning); stroke-width: 4; stroke-linecap: round }
+
+.pl-node { cursor: pointer }
+.pl-node text { transition: opacity .15s }
+.pl-node rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.2 }
+.pl-node.none rect { stroke: var(--warning); stroke-width: 2 }
+.pl-node.one rect { stroke: var(--warning); stroke-width: 1.5; stroke-dasharray: 4 3 }
+.pl-node.nav rect { stroke: var(--fg); stroke-width: 2.5 }
+.pl-node text { fill: var(--fg) }
+.pl-name { font: 500 13.5px var(--body) }
+.pl-count { font: 700 15px var(--body); font-variant-numeric: tabular-nums }
+.pl-node.none .pl-count, .pl-node.one .pl-count { fill: var(--warning) }
+.pl-node:focus { outline: none }
+.pl-node:focus-visible rect, .pl-node[aria-pressed="true"] rect { stroke: var(--link); stroke-width: 3; stroke-dasharray: none }
+
+.pl-map.lit .pl-node.to rect { fill: var(--code-bg); stroke: var(--fg); stroke-width: 2; stroke-dasharray: none }
+.pl-map.lit .pl-node.from rect { fill: var(--badge); stroke: var(--link); stroke-width: 2; stroke-dasharray: none }
+/* the page pointed at or picked itself: the heaviest outline, in the text colour */
+.pl-map.lit .pl-node.lit rect { fill: var(--surface); stroke: var(--fg); stroke-width: 3.5; stroke-dasharray: none }
+.pl-map.lit .pl-node:not(.lit):not(.from):not(.to) text { opacity: .35 }
+.pl-map.lit .pl-node:not(.lit):not(.from):not(.to) rect, .pl-map.lit .pl-node:not(.lit):not(.from):not(.to) .pl-dead { stroke-opacity: .35 }
+
+.pl-detail { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; min-height: 120px }
+.pl-detail > p { grid-column: 1 / -1 }
+.pl-detail h3 { margin: 0 0 4px }
+.pl-detail h4 { margin: 0 0 8px; font: 700 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 }
+.pl-close { display: none }
+/* On a phone the picked page's details stay at the foot of the screen while the map scrolls under them. */
+.pl-detail.sheet.picked { position: sticky; bottom: 0; z-index: 5; max-height: 50vh; overflow-y: auto; gap: 12px; min-height: 0;
+    margin-top: 12px; padding: 16px 48px 16px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px 12px 0 0; box-shadow: var(--shadow-sheet) }
+.pl-detail.sheet .pl-close { display: block; position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; padding: 0;
+    font: 400 1.5rem/1 var(--body); color: var(--fg); background: none; border: 0; border-radius: 8px; cursor: pointer }
+.pl-detail.sheet .pl-close:hover { background: var(--code-bg) }
+
+.pl-table td.num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+.pl-table td.num.none, .pl-table td.num.one { color: var(--warning) }
+.pl-table th.num { text-align: right }
+
+@media (max-width: 860px) {
+    .pl-detail { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 640px) {
+    .pl-table td.num, .pl-table th.num { text-align: left }
+}
+
+:root[data-motion="reduced"] .pl-edge, :root[data-motion="reduced"] .pl-node text { transition: none }
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) .pl-edge, :root:not([data-motion="full"]) .pl-node text { transition: none }
+}
+
+/* What to fix: one card per page, the reason, where a link would fit and a button that shows it on the map. */
+.pl-todo { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0 }
+.pl-todo li { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-left: 3px solid var(--warning); border-radius: 12px; background: var(--surface); padding: 16px 18px }
+.pl-todo h3 { margin: 0; font-size: 1.0625rem }
+.pl-todo p { margin: 0 }
+.pl-todo .chip { align-self: flex-start; margin-top: auto }
+.pl-why { color: var(--fg) }
+.pl-where { font-size: .9375rem }

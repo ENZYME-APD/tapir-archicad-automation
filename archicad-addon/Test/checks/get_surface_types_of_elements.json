@@ -1,0 +1,153 @@
+{
+  "title": "GetSurfaceTypesOfElements answers for a window and a door (surface type 0) and with a section window active (#3573)",
+  "minTapir": "2.1.1",
+  "minArchicad": "28",
+  "requiresEmpty": [ "CutPlane", "Wall", "Window", "Door" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "host wall, 8 m",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 970.0, "y": 970.0 }, "endCoordinate": { "x": 978.0, "y": 970.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "window in the wall",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 2.0, "sillHeight": 0.9, "width": 1.0, "height": 1.2 }
+        ]
+      },
+      "save": { "window": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "door in the wall",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [
+          { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 6.0, "sillHeight": 0.0, "width": 0.9, "height": 2.1 }
+        ]
+      },
+      "save": { "door": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "surface types from the floor plan [wall, window, door]",
+      "command": "GetSurfaceTypesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "${window}" } },
+          { "elementId": { "guid": "${door}" } }
+        ]
+      },
+      "expect": [
+        { "path": "surfaceTypes", "len": 3, "name": "one item per element" },
+        { "path": "surfaceTypes[0].error", "exists": false, "name": "wall: no error" },
+        { "path": "surfaceTypes[0].polygons[0].surfaceType", "gt": 0, "name": "wall: its polygons have a wall surface type" },
+        { "path": "surfaceTypes[1].error", "exists": false, "name": "window: no error item (it was APIERR_BADID)" },
+        { "path": "surfaceTypes[1].polygons[0].surfaceType", "eq": 0, "name": "window: polygons returned with surface type 0, not specified" },
+        { "path": "surfaceTypes[2].error", "exists": false, "name": "door: no error item" },
+        { "path": "surfaceTypes[2].polygons[0].surfaceType", "eq": 0, "name": "door: polygons returned with surface type 0, not specified" }
+      ]
+    },
+    {
+      "id": "section through the wall",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 974.0, "y": 965.0 }, "endCoordinate": { "x": 974.0, "y": 975.0 }, "depth": 3.0, "name": "TapirCheck surface types section", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the Section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "surface types with the section active [wall, window]",
+      "command": "GetSurfaceTypesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "${window}" } }
+        ]
+      },
+      "expect": [
+        { "path": "surfaceTypes", "len": 2, "name": "answers instead of APIERR_BADDATABASE" },
+        { "path": "surfaceTypes[0].polygons[0].surfaceType", "gt": 0, "name": "wall: the same surface types as from the floor plan" },
+        { "path": "surfaceTypes[1].polygons[0].surfaceType", "eq": 0, "name": "window: surface type 0" }
+      ]
+    },
+    {
+      "id": "body materials with the section active [wall]",
+      "command": "GetBodyMaterialsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } }
+        ]
+      },
+      "expect": [
+        { "path": "bodyMaterials", "len": 1, "name": "answers instead of APIERR_BADDATABASE" },
+        { "path": "bodyMaterials[0].bodies[0].bodyIndex", "eq": 0, "name": "wall: its body is read" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    }
+  ]
+}

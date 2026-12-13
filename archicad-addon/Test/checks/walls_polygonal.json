@@ -151,7 +151,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "new outline written" }
+        { "path": "executionResults[0].success", "eq": true, "name": "new outline written" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the new outline (shows Archicad's error otherwise)" }
       ]
     },
     {
@@ -239,7 +240,7 @@
       "save": { "straight": "elements[0].elementId.guid" }
     },
     {
-      "id": "turn the straight wall polygonal; its own begCoordinate/endCoordinate pick the reference edge",
+      "id": "turning the straight wall polygonal is refused: the Archicad API cannot switch a wall's geometry type (#3742)",
       "command": "ModifyWalls",
       "creates": false,
       "params": {
@@ -258,18 +259,16 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "straight wall made polygonal" }
+        { "path": "executionResults[0].success", "eq": false, "name": "switch to Polygonal refused" }
       ]
     },
     {
-      "id": "read the converted wall",
+      "id": "the straight wall is unchanged",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${straight}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.geometryType", "eq": "Polygonal" },
-        { "path": "detailsOfElements[0].details.polygonOutline", "len": 6 },
-        { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 820.5, "tol": 0.0001 }
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Straight" }
       ]
     }
   ]

@@ -334,7 +334,9 @@ jobs:
   # Attaches the Windows installer to the draft release on a tag, under the
   # unchanged asset name TapirInstaller_Win.exe (the Add-On, the legacy update
   # script and README.md download it by that name) and, the same file, under
-  # TapirInstaller_Win_<version>.exe (#1646): the release-signed file
+  # TapirInstaller_Win_<version>.exe (#1646) and TapirInstaller_Win_office.exe,
+  # which only the office update scripts download (docs/downloads/office/), so
+  # their installs are counted apart: the release-signed file
   # when signing succeeded, otherwise the unsigned build. A test-signed file
   # is never attached. Forks have no SignPath access and release the unsigned
   # build.
@@ -363,11 +365,12 @@ jobs:
           exit 1
         fi
         cp dist/TapirInstaller_Win.exe "dist/TapirInstaller_Win_$VERSION.exe"
+        cp dist/TapirInstaller_Win.exe dist/TapirInstaller_Win_office.exe
         echo "VERSIONED_INSTALLER=dist/TapirInstaller_Win_$VERSION.exe" >> "$GITHUB_ENV"
     - name: Create Release
       uses: ncipollo/release-action@v1
       with:
-        artifacts: dist/TapirInstaller_Win.exe,${{ env.VERSIONED_INSTALLER }}
+        artifacts: dist/TapirInstaller_Win.exe,${{ env.VERSIONED_INSTALLER }},dist/TapirInstaller_Win_office.exe
         artifactErrorsFailBuild: true
         draft: true
         allowUpdates: true
@@ -468,7 +471,9 @@ jobs:
         name: Tapir Installer Mac
         path: dist/TapirInstaller_Mac.zip
     # The same zip under TapirInstaller_Mac_<version>.zip as well (#1646), next
-    # to the unchanged name the Add-On and README.md download.
+    # to the unchanged name the Add-On and README.md download, and under
+    # TapirInstaller_Mac_office.zip, which only the office update scripts
+    # download (docs/downloads/office/), so their installs are counted apart.
     - name: Add Versioned Copy
       if: startsWith(github.ref, 'refs/tags/')
       run: |
@@ -479,12 +484,13 @@ jobs:
           exit 1
         fi
         cp dist/TapirInstaller_Mac.zip "dist/TapirInstaller_Mac_$version.zip"
+        cp dist/TapirInstaller_Mac.zip dist/TapirInstaller_Mac_office.zip
         echo "VERSIONED_INSTALLER=dist/TapirInstaller_Mac_$version.zip" >> "$GITHUB_ENV"
     - name: Create Release
       if: startsWith(github.ref, 'refs/tags/')
       uses: ncipollo/release-action@v1
       with:
-        artifacts: dist/TapirInstaller_Mac.zip,${{ env.VERSIONED_INSTALLER }}
+        artifacts: dist/TapirInstaller_Mac.zip,${{ env.VERSIONED_INSTALLER }},dist/TapirInstaller_Mac_office.zip
         draft: true
         allowUpdates: true
         # Same guard as the add-on jobs: only drafts may be updated.

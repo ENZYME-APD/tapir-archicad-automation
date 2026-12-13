@@ -1,0 +1,39 @@
+{
+  "title": "TestProgressRing: a command that counts with the palette's progress ring finishes on its own, counts every step and stops only when asked (#2193); whether the ring shows and Esc or the Stop button stop it is answered by hand (the pull request's Try it in Archicad)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "a counted run: every step counted, nothing stopped it by itself",
+      "command": "TestProgressRing",
+      "creates": false,
+      "params": {"steps": 20, "stepMilliseconds": 20},
+      "expect": [
+        {"path": "stepsCompleted", "eq": 20, "name": "counted every step"},
+        {"path": "cancelled", "eq": false, "name": "no Esc or Stop click reported without one"},
+        {"path": "cancelledBy", "eq": "None"},
+        {"path": "paletteShown", "exists": true, "name": "whether the palette was open (informational)"}
+      ]
+    },
+    {
+      "id": "a spinning ring (a single call Tapir cannot count in)",
+      "command": "TestProgressRing",
+      "creates": false,
+      "params": {"steps": 20, "stepMilliseconds": 20, "countable": false},
+      "expect": [
+        {"path": "stepsCompleted", "eq": 20},
+        {"path": "cancelled", "eq": false}
+      ]
+    },
+    {
+      "id": "showProgress false shows nothing",
+      "command": "TestProgressRing",
+      "creates": false,
+      "params": {"steps": 5, "stepMilliseconds": 0, "showProgress": false},
+      "expect": [
+        {"path": "stepsCompleted", "eq": 5},
+        {"path": "paletteShown", "eq": false, "name": "nothing drawn when it is off"}
+      ]
+    }
+  ]
+}

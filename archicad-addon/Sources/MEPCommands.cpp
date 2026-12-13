@@ -127,6 +127,11 @@ using namespace ACAPI::MEP;
 using namespace ACAPI::MEP;
 #endif
 
+#if defined (ServerMainVers_2900) && __has_include ("ACAPI/DomainAvailability.hpp")
+#include "ACAPI/DomainAvailability.hpp"
+#define TAPIR_HAS_MEP_DOMAIN_AVAILABILITY
+#endif
+
 #ifdef ServerMainVers_3000
 #include "ACAPI/MEPElectricalPanel.hpp"
 #include "ACAPI/MEPElectricalCircuit.hpp"
@@ -445,6 +450,20 @@ static GS::ObjectState GetMEPToolDefaultsOfArchicad27 (const GS::ObjectState& pa
 static API_Guid MEPUniqueIDToAPIGuid (const ACAPI::MEP::UniqueID& id)
 {
     return GSGuid2APIGuid (id.GetGuid ());
+}
+
+// The text to append to the error of an MEP element that Archicad did not place, or a preference table
+// it did not add, when the license of this Archicad has no MEP domain (GetProductVersionInfo lists it in
+// 'availableDomains'). Archicad then refuses these without saying why (#3524). Empty when the MEP
+// domain is available or this Archicad cannot tell.
+static GS::UniString MEPDomainUnavailableNote ()
+{
+#ifdef TAPIR_HAS_MEP_DOMAIN_AVAILABILITY
+    if (!ACAPI::IsDomainAvailable (ACAPI::Domain::MEP)) {
+        return " The MEP domain is not available in the license of this Archicad (see 'availableDomains' of GetProductVersionInfo), which is most likely why Archicad refused it.";
+    }
+#endif
+    return GS::UniString ();
 }
 
 // Changes header fields of one element through the classic element API, for what the MEP API has no
@@ -1453,7 +1472,7 @@ template <typename DefaultT>
 static GS::ObjectState PlaceMEPElementFromDefault (ACAPI::Result<DefaultT>& elemDefault, const GS::ObjectState& elementData, const std::optional<Domain>& domain, const GS::ObjectState* defaults, const API_Coord3D& coordinate, const Orientation& orientation, const std::optional<short>& floorIndex)
 {
     if (elemDefault.IsErr ()) {
-        return CreateErrorResponse (elemDefault.UnwrapErr ().kind, "Failed to place the MEP element.");
+        return CreateErrorResponse (elemDefault.UnwrapErr ().kind, "Failed to place the MEP element." + MEPDomainUnavailableNote ());
     }
     const GS::Optional<GS::ObjectState> dataError = ApplyMEPElementData (*elemDefault, elementData, domain);
     if (dataError.HasValue ()) {
@@ -1467,7 +1486,7 @@ static GS::ObjectState PlaceMEPElementFromDefault (ACAPI::Result<DefaultT>& elem
     }
     ACAPI::Result<ACAPI::MEP::UniqueID> newElementId = elemDefault->Place (coordinate, orientation);
     if (newElementId.IsErr ()) {
-        return CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the MEP element.");
+        return CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the MEP element." + MEPDomainUnavailableNote ());
     }
     const ACAPI::MEP::UniqueID placedId = newElementId.Unwrap ();
     if (floorIndex.has_value ()) {
@@ -2568,6 +2587,30 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& distributionSystems = response.AddList<GS::ObjectState> ("distributionSystems");
 
+#ifdef ServerMainVers_2900
+    // Each physical system with a root element, as (physical system, root element).
+    std::vector<std::pair<ACAPI::MEP::UniqueID, ACAPI::MEP::UniqueID>> rootsOfPhysicalSystems;
+    ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> groupIds = GetSystemGroupIDs ();
+    if (groupIds.IsOk ()) {
+        for (const ACAPI::MEP::UniqueID& groupId : groupIds.Unwrap ()) {
+            ACAPI::Result<SystemGroup> group = SystemGroup::Get (groupId);
+            if (group.IsErr ()) {
+                continue;
+            }
+            for (const ACAPI::MEP::UniqueID& physicalSystemId : group->GetSystemIDs ()) {
+                ACAPI::Result<PhysicalSystem> physicalSystem = PhysicalSystem::Get (physicalSystemId);
+                if (physicalSystem.IsErr ()) {
+                    continue;
+                }
+                const std::optional<ACAPI::MEP::UniqueID> root = physicalSystem->GetRootElementId ();
+                if (root.has_value ()) {
+                    rootsOfPhysicalSystems.emplace_back (physicalSystemId, root.value ());
+                }
+            }
+        }
+    }
+#endif
+
     for (const DistributionSystem& system : graph->GetSystems ()) {
         GS::ObjectState systemOs;
 
@@ -2590,8 +2633,22 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
 #ifdef ServerMainVers_2900
         ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> physicalSystemIds = system.GetPhysicalSystemIDs ();
         if (physicalSystemIds.IsOk ()) {
+            std::vector<ACAPI::MEP::UniqueID> systemIds = physicalSystemIds.Unwrap ();
+            // Archicad 29 and 30 (#3814) list no physical system for a distribution system whose element is the root of
+            // one, which GetMEPPhysicalSystemsOfElements finds (mep_system_groups_and_physical_systems.json),
+            // so the physical systems rooted on one of its elements are added.
+            const auto contains = [] (const std::vector<ACAPI::MEP::UniqueID>& ids, const ACAPI::MEP::UniqueID& id) {
+                return std::any_of (ids.begin (), ids.end (), [&] (const ACAPI::MEP::UniqueID& other) { return other.GetGuid () == id.GetGuid (); });
+            };
+            if (systemElements.IsOk ()) {
+                for (const std::pair<ACAPI::MEP::UniqueID, ACAPI::MEP::UniqueID>& rooted : rootsOfPhysicalSystems) {
+                    if (contains (systemElements.Unwrap (), rooted.second) && !contains (systemIds, rooted.first)) {
+                        systemIds.push_back (rooted.first);
+                    }
+                }
+            }
             const auto& physicalSystems = systemOs.AddList<GS::ObjectState> ("physicalSystemIds");
-            for (const ACAPI::MEP::UniqueID& physicalSystemId : physicalSystemIds.Unwrap ()) {
+            for (const ACAPI::MEP::UniqueID& physicalSystemId : systemIds) {
                 physicalSystems (CreateGuidObjectState (MEPUniqueIDToAPIGuid (physicalSystemId)));
             }
         }
@@ -2736,6 +2793,12 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
     const Stories stories = GetStories ();
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a routing element, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create MEP Routing Elements", [&]() -> GSErrCode {
         for (const GS::ObjectState& routingElementData : routingElementsData) {
             GS::UniString domainStr;
@@ -2810,7 +2873,7 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
 
             ACAPI::Result<RoutingElementDefault> routingElementDefault = CreateRoutingElementDefault (domain.value ());
             if (routingElementDefault.IsErr ()) {
-                elements (CreateErrorResponse (routingElementDefault.UnwrapErr ().kind, "Failed to create the routing element default."));
+                elements (CreateErrorResponse (routingElementDefault.UnwrapErr ().kind, "Failed to create the routing element default." + MEPDomainUnavailableNote ()));
                 continue;
             }
 
@@ -2898,7 +2961,7 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
                 std::map<UInt32, RoutingSegmentRectangularCrossSectionData> {},
                 std::map<UInt32, RoutingSegmentCircularCrossSectionData> {});
             if (newElementId.IsErr ()) {
-                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the routing element."));
+                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the routing element." + MEPDomainUnavailableNote ()));
                 continue;
             }
             const ACAPI::MEP::UniqueID placedId = newElementId.Unwrap ();
@@ -2991,6 +3054,12 @@ GS::ObjectState CreateMEPElementsCommand::Execute (const GS::ObjectState& parame
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
     const Stories stories = GetStories ();
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an MEP element, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create MEP Elements", [&]() -> GSErrCode {
         for (const GS::ObjectState& elementData : elementsData) {
@@ -4058,6 +4127,14 @@ GS::ObjectState CheckMEPPortConnectabilityCommand::Execute (const GS::ObjectStat
         ACAPI::Result<Port> otherPort = Port::Get (otherPortId);
         if (port.IsErr () || !port->Exists () || otherPort.IsErr () || !otherPort->Exists ()) {
             results (CreateErrorResponse (APIERR_BADID, "The port given in 'portId' or 'otherPortId' was not found."));
+            continue;
+        }
+
+        // Ports of two domains never connect, not even logically (the DevKit's
+        // IsPhysicallyConnectable); Archicad 30 answers such a pair with an error
+        // instead of false (#3875), so the domains are compared first.
+        if (port->GetDomain () != otherPort->GetDomain ()) {
+            results (GS::ObjectState ("isConnectable", false));
             continue;
         }
 
@@ -5186,10 +5263,10 @@ static GS::ObjectState AddPreferenceTable (Domain domain, const GS::UniString& t
             addResult.emplace (modifier.AddNewTable (name));
         }, "Add MEP Preference Table");
         if (addResult.has_value () && addResult->IsErr ()) {
-            return CreateFailedExecutionResult (addResult->UnwrapErr ().kind, "Failed to add the preference table '" + name + "'.");
+            return CreateFailedExecutionResult (addResult->UnwrapErr ().kind, "Failed to add the preference table '" + name + "'." + MEPDomainUnavailableNote ());
         }
         if (modifyResult.IsErr () || !addResult.has_value ()) {
-            return CreateFailedExecutionResult (modifyResult.IsErr () ? modifyResult.UnwrapErr ().kind : APIERR_GENERAL, "Failed to add the preference table '" + name + "'.");
+            return CreateFailedExecutionResult (modifyResult.IsErr () ? modifyResult.UnwrapErr ().kind : APIERR_GENERAL, "Failed to add the preference table '" + name + "'." + MEPDomainUnavailableNote ());
         }
         return GS::ObjectState ("guid", (*addResult)->GetGuid ().ToUniString ());
     });
@@ -6116,6 +6193,12 @@ GS::ObjectState CreateElectricalPanelsCommand::Execute (const GS::ObjectState& p
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an electrical panel, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create Electrical Panels", [&]() -> GSErrCode {
         for (const GS::ObjectState& panelData : electricalPanelsData) {
             const GS::ObjectState* position = panelData.Get ("position");
@@ -6143,7 +6226,7 @@ GS::ObjectState CreateElectricalPanelsCommand::Execute (const GS::ObjectState& p
             const Orientation orientation = orientationOs != nullptr ? GetMEPOrientationFromObjectState (*orientationOs) : GetMEPOrientationFromObjectState (GS::ObjectState ());
             ACAPI::Result<ACAPI::MEP::UniqueID> newPanelId = panelDefault->Place (Get3DCoordinateFromObjectState (*position), orientation);
             if (newPanelId.IsErr ()) {
-                elements (CreateErrorResponse (newPanelId.UnwrapErr ().kind, "Failed to place the electrical panel."));
+                elements (CreateErrorResponse (newPanelId.UnwrapErr ().kind, "Failed to place the electrical panel." + MEPDomainUnavailableNote ()));
                 continue;
             }
             if (HasAnyField (panelData, { "xSize", "ySize" })) {
@@ -6245,6 +6328,12 @@ GS::ObjectState CreateElectricalDevicesCommand::Execute (const GS::ObjectState& 
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an electrical device, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create Electrical Devices", [&]() -> GSErrCode {
         for (const GS::ObjectState& deviceData : electricalDevicesData) {
             const GS::ObjectState* position = deviceData.Get ("position");
@@ -6285,7 +6374,7 @@ GS::ObjectState CreateElectricalDevicesCommand::Execute (const GS::ObjectState& 
             const Orientation orientation = orientationOs != nullptr ? GetMEPOrientationFromObjectState (*orientationOs) : GetMEPOrientationFromObjectState (GS::ObjectState ());
             ACAPI::Result<ACAPI::MEP::UniqueID> newDeviceId = deviceDefault->Place (Get3DCoordinateFromObjectState (*position), orientation);
             if (newDeviceId.IsErr ()) {
-                elements (CreateErrorResponse (newDeviceId.UnwrapErr ().kind, "Failed to place the electrical device."));
+                elements (CreateErrorResponse (newDeviceId.UnwrapErr ().kind, "Failed to place the electrical device." + MEPDomainUnavailableNote ()));
                 continue;
             }
             if (HasAnyField (deviceData, { "xSize", "ySize" })) {
@@ -7131,6 +7220,24 @@ static void AddIsEditable (GS::ObjectState& os, const std::optional<bool>& isEdi
     }
 }
 
+// The routing element (route) an element belongs to: itself when it is one, the route of its routing
+// segment when it is a rigid segment.
+static std::optional<ACAPI::MEP::UniqueID> GetRouteOfMEPElement (const ACAPI::MEP::UniqueID& elementId)
+{
+    if (RoutingElement::Get (elementId).IsOk ()) {
+        return elementId;
+    }
+    ACAPI::Result<RigidSegment> rigidSegment = RigidSegment::Get (elementId);
+    if (rigidSegment.IsErr ()) {
+        return std::nullopt;
+    }
+    ACAPI::Result<RoutingSegment> routingSegment = RoutingSegment::Get (rigidSegment->GetRoutingSegmentId ());
+    if (routingSegment.IsErr ()) {
+        return std::nullopt;
+    }
+    return routingSegment->GetRoutingElementId ();
+}
+
 static GS::ObjectState CreatePhysicalSystemDetails (const ACAPI::MEP::UniqueID& systemId)
 {
     ACAPI::Result<PhysicalSystem> system = PhysicalSystem::Get (systemId);
@@ -7144,6 +7251,12 @@ static GS::ObjectState CreatePhysicalSystemDetails (const ACAPI::MEP::UniqueID& 
     const std::optional<ACAPI::MEP::UniqueID> rootElementId = system->GetRootElementId ();
     if (rootElementId.has_value ()) {
         systemOs.Add ("rootElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootElementId.value ())));
+        // Archicad keeps a rigid segment of the route that was given as the root, which
+        // GetMEPRoutingElements does not read, so the route it belongs to is given too.
+        const std::optional<ACAPI::MEP::UniqueID> rootRoutingElementId = GetRouteOfMEPElement (rootElementId.value ());
+        if (rootRoutingElementId.has_value ()) {
+            systemOs.Add ("rootRoutingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootRoutingElementId.value ())));
+        }
     }
     const API_Guid systemCategoryGuid = GetAttributeGuidFromIndex (API_MEPSystemID, system->GetSystemCategory ());
     if (systemCategoryGuid != APINULLGuid) {
@@ -7313,7 +7426,11 @@ GS::ObjectState CreateMEPSystemGroupsCommand::Execute (const GS::ObjectState& pa
     const auto& systemGroups = response.AddList<GS::ObjectState> ("systemGroups");
     for (const GS::ObjectState& groupData : systemGroupsData) {
         GS::UniString name;
-        groupData.Get ("name", name);
+        if (!groupData.Get ("name", name) || name.IsEmpty ()) {
+            // Archicad makes a group without a name, which ModifyMEPSystemGroups then cannot give it.
+            systemGroups (CreateErrorResponse (APIERR_BADPARS, "The 'name' parameter is missing or empty."));
+            continue;
+        }
         // A system group does not tell its own id, so the new id is the one that was not there before.
         ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> idsBefore = GetSystemGroupIDs ();
         ACAPI::Result<SystemGroup> group = CreateSystemGroup (name, "Create MEP System Group");
@@ -7391,6 +7508,50 @@ GS::Optional<GS::UniString> CreateMEPPhysicalSystemsCommand::GetRawResponseSchem
         ]
     })";
 }
+
+#ifdef ServerMainVers_2900
+// The root element of a physical system that Archicad left out of it, read back after a change:
+// Archicad keeps only the elements of the physical system's MEP system category in it, so a root of
+// another category drops out (mep_system_groups_and_physical_systems.json: Archicad 29 INT, #3814, and Archicad 30 GER and INT).
+// What a read-back of the root's membership found.
+struct RootMembership {
+    bool readBack = false;                          // false when Archicad's answer could not be read
+    std::optional<ACAPI::MEP::UniqueID> leftOutRoot; // the root, when it is not in the system
+};
+
+static RootMembership ReadRootMembershipOfPhysicalSystem (const ACAPI::MEP::UniqueID& systemId)
+{
+    RootMembership membership;
+    ACAPI::Result<PhysicalSystem> system = PhysicalSystem::Get (systemId);
+    if (system.IsErr ()) {
+        return membership;
+    }
+    const std::optional<ACAPI::MEP::UniqueID> root = system->GetRootElementId ();
+    if (!root.has_value ()) {
+        membership.readBack = true;
+        return membership;
+    }
+    ACAPI::Result<DistributionSystemsGraph> graph = CreateDistributionSystemsGraph ();
+    if (graph.IsErr ()) {
+        return membership;
+    }
+    const DistributionSystemsGraph& distributionGraph = *graph;
+    ACAPI::Result<std::vector<std::vector<ACAPI::MEP::UniqueID>>> systemIds = PhysicalSystem::FindSystemIdsFromElementIds ({ root.value () }, &distributionGraph);
+    if (systemIds.IsErr () || systemIds.Unwrap ().size () != 1) {
+        return membership;
+    }
+    membership.readBack = true;
+    for (const ACAPI::MEP::UniqueID& id : systemIds.Unwrap ()[0]) {
+        if (id.GetGuid () == systemId.GetGuid ()) {
+            return membership;
+        }
+    }
+    membership.leftOutRoot = root;
+    return membership;
+}
+
+static const char* KeepsOnlyItsCategory = " Archicad keeps only the elements of the physical system's MEP system category (mepSystemId) in it.";
+#endif
 
 GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -7471,6 +7632,24 @@ GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
                     }, "Remove MEP Physical System"));
                     physicalSystems (CreateErrorResponse (setError.has_value () ? setError->kind : modifyResult.UnwrapErr ().kind,
                         "The root element or the MEP system could not be set, so the physical system was not created."));
+                    continue;
+                }
+                const RootMembership membership = ReadRootMembershipOfPhysicalSystem (newSystemId.value ());
+                if (!membership.readBack || membership.leftOutRoot.has_value ()) {
+                    const GS::UniString why = membership.readBack
+                        ? "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (membership.leftOutRoot.value ())) + " out of the new physical system." + KeepsOnlyItsCategory
+                        : GS::UniString ("Whether the root element is in the new physical system could not be read back.");
+                    std::optional<ACAPI::Error> removeError;
+                    ACAPI::Result<void> removeResult = group->Modify ([&](SystemGroup::Modifier& modifier) {
+                        ACAPI::Result<void> result = modifier.Remove (newSystemId.value ());
+                        if (result.IsErr ()) {
+                            removeError = result.UnwrapErr ();
+                        }
+                    }, "Remove MEP Physical System");
+                    const bool removed = !removeError.has_value () && removeResult.IsOk () && PhysicalSystem::Get (newSystemId.value ()).IsErr ();
+                    physicalSystems (CreateErrorResponse (APIERR_GENERAL, why + (removed
+                        ? GS::UniString (" So it was not created.")
+                        : " It could not be removed again: its id is " + APIGuidToString (MEPUniqueIDToAPIGuid (newSystemId.value ())) + ".")));
                     continue;
                 }
             }
@@ -7661,6 +7840,9 @@ GS::ObjectState ModifyMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
         }
 
         const GS::ObjectState* rootElementId = systemData.Get ("rootElementId");
+        const GS::UniString oldName = system->GetName ();
+        const std::optional<ACAPI::MEP::UniqueID> oldRoot = system->GetRootElementId ();
+        const API_AttributeIndex oldCategory = system->GetSystemCategory ();
         std::optional<GSErrCode> setError;
         ACAPI::Result<void> modifyResult = system->Modify ([&](PhysicalSystem::Modifier& modifier) {
             if (hasName) {
@@ -7683,6 +7865,41 @@ GS::ObjectState ModifyMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
             executionResults (CreateFailedExecutionResult (setError.has_value () ? setError.value () : modifyResult.UnwrapErr ().kind,
                 "Failed to modify the physical system."));
             continue;
+        }
+        if (rootElementId != nullptr || mepSystemId != nullptr) {
+            const ACAPI::MEP::UniqueID physicalSystemId = Adapter::UniqueID (GetGuidFromObjectState (*systemId));
+            const RootMembership membership = ReadRootMembershipOfPhysicalSystem (physicalSystemId);
+            if (!membership.readBack || membership.leftOutRoot.has_value ()) {
+                GS::UniString why;
+                if (membership.readBack) {
+                    const std::optional<ACAPI::MEP::UniqueID> route = GetRouteOfMEPElement (membership.leftOutRoot.value ());
+                    why = "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (membership.leftOutRoot.value ())) +
+                        (route.has_value () ? " (of the route " + APIGuidToString (MEPUniqueIDToAPIGuid (route.value ())) + ")" : GS::UniString ()) +
+                        " out of the physical system." + KeepsOnlyItsCategory;
+                } else {
+                    why = "Whether the root element is still in the physical system could not be read back.";
+                }
+                // Put the old name, root and category back, and read them back before saying so.
+                ACAPI::Result<PhysicalSystem> changed = PhysicalSystem::Get (physicalSystemId);
+                if (changed.IsOk ()) {
+                    static_cast<void> (changed->Modify ([&](PhysicalSystem::Modifier& modifier) {
+                        static_cast<void> (modifier.SetName (oldName));
+                        if (oldRoot.has_value ()) {
+                            static_cast<void> (modifier.SetRootElement (oldRoot.value ()));
+                        }
+                        static_cast<void> (modifier.SetSystemCategory (oldCategory));
+                    }, "Put Back MEP Physical System"));
+                }
+                ACAPI::Result<PhysicalSystem> restored = PhysicalSystem::Get (physicalSystemId);
+                const std::optional<ACAPI::MEP::UniqueID> restoredRoot = restored.IsOk () ? restored->GetRootElementId () : std::nullopt;
+                const bool rootBack = restoredRoot.has_value () == oldRoot.has_value () &&
+                    (!oldRoot.has_value () || restoredRoot->GetGuid () == oldRoot->GetGuid ());
+                const bool putBack = restored.IsOk () && restored->GetName () == oldName && restored->GetSystemCategory () == oldCategory && rootBack;
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, why + (putBack
+                    ? GS::UniString (" The old name, root element and MEP system were put back.")
+                    : GS::UniString (" The old name, root element and MEP system could not all be put back: read the physical system with GetMEPSystemGroups."))));
+                continue;
+            }
         }
         executionResults (CreateSuccessfulExecutionResult ());
     }
@@ -7998,10 +8215,72 @@ static GS::UniString GetMEPElementTypeNameOfElement (const API_Guid& elemGuid, G
     return GetMEPElementTypeName (header.type.classID);
 }
 
+template <typename ElementT>
+struct MEPElementTypeTag {
+    using Type = ElementT;
+};
+
+// Calls visit (MEPElementTypeTag<ElementT> {}, settingsName) with ElementT the ACAPI::MEP class of the
+// MEP element type typeName (as GetMEPElementTypeName names it) whose settings can be picked up and
+// injected, and settingsName its name in an undo step; nothing for any other type. Rigid segments,
+// elbows and transitions have PickUpDefault, but nothing can be injected into them.
+template <typename Visitor>
+static auto VisitMEPElementTypeWithSettings (const GS::UniString& typeName, Visitor&& visit)
+    -> std::optional<decltype (visit (MEPElementTypeTag<ACAPI::MEP::RoutingElement> {}, ""))>
+{
+    if (typeName == "RoutingElement") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::RoutingElement> {}, "MEP Routing Element");
+    }
+    if (typeName == "Terminal") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Terminal> {}, "MEP Terminal");
+    }
+    if (typeName == "Accessory") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Accessory> {}, "MEP Accessory");
+    }
+    if (typeName == "Equipment") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Equipment> {}, "MEP Equipment");
+    }
+    if (typeName == "Fitting") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Fitting> {}, "MEP Fitting");
+    }
+    if (typeName == "FlexibleSegment") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::FlexibleSegment> {}, "MEP Flexible Segment");
+    }
+    if (typeName == "Branch") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Branch> {}, "MEP Branch");
+    }
+    if (typeName == "TakeOff") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::TakeOff> {}, "MEP Take-Off");
+    }
+#ifdef ServerMainVers_3000
+    if (typeName == "ElectricalPanel") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::ElectricalPanel> {}, "Electrical Panel");
+    }
+    if (typeName == "ElectricalDevice") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::ElectricalDevice> {}, "Electrical Device");
+    }
+#endif
+    return std::nullopt;
+}
+
+std::optional<GSErrCode> WithPickedUpMEPSettings (const API_Guid& elemGuid, const std::function<GSErrCode (const ACAPI::ElementDefault&)>& func)
+{
+    GS::UniString domainName;
+    const GS::UniString typeName = GetMEPElementTypeNameOfElement (elemGuid, domainName);
+    return VisitMEPElementTypeWithSettings (typeName, [&] (auto tag, const char* /*settingsName*/) -> GSErrCode {
+        using ElementT = typename decltype (tag)::Type;
+        ACAPI::Result<ElementT> element = ElementT::Get (Adapter::UniqueID (elemGuid));
+        if (element.IsErr ()) {
+            return element.UnwrapErr ().kind;
+        }
+        return func (element->PickUpDefault ());
+    });
+}
+
 // Picks up the settings of the source element and injects them into each target, each target in
 // its own undo step. Each target has to be of the type and domain of the source.
 template <typename ElementT>
-static GS::ObjectState TransferMEPSettingsOfType (const API_Guid& sourceGuid, const GS::UniString& typeName, const GS::UniString& domainName, const GS::Array<API_Guid>& targetGuids, const char* undoString)
+static GS::ObjectState TransferMEPSettingsOfType (const API_Guid& sourceGuid, const GS::UniString& typeName, const GS::UniString& domainName, const GS::Array<API_Guid>& targetGuids, const GS::UniString& undoString)
 {
     ACAPI::Result<ElementT> source = ElementT::Get (Adapter::UniqueID (sourceGuid));
     if (source.IsErr ()) {
@@ -8244,39 +8523,13 @@ GS::ObjectState TransferMEPSettingsCommand::Execute (const GS::ObjectState& para
         targetGuids.Push (GetGuidFromElementsArrayItem (targetElement));
     }
 
-    if (typeName == "RoutingElement") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::RoutingElement> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Routing Element Settings");
+    const std::optional<GS::ObjectState> response = VisitMEPElementTypeWithSettings (typeName, [&] (auto tag, const char* settingsName) {
+        using ElementT = typename decltype (tag)::Type;
+        return TransferMEPSettingsOfType<ElementT> (sourceGuid, typeName, domainName, targetGuids, GS::UniString::Printf ("Inject %s Settings", settingsName));
+    });
+    if (response.has_value ()) {
+        return *response;
     }
-    if (typeName == "Terminal") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Terminal> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Terminal Settings");
-    }
-    if (typeName == "Accessory") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Accessory> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Accessory Settings");
-    }
-    if (typeName == "Equipment") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Equipment> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Equipment Settings");
-    }
-    if (typeName == "Fitting") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Fitting> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Fitting Settings");
-    }
-    if (typeName == "FlexibleSegment") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::FlexibleSegment> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Flexible Segment Settings");
-    }
-    if (typeName == "Branch") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Branch> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Branch Settings");
-    }
-    if (typeName == "TakeOff") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::TakeOff> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Take-Off Settings");
-    }
-#ifdef ServerMainVers_3000
-    if (typeName == "ElectricalPanel") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::ElectricalPanel> (sourceGuid, typeName, domainName, targetGuids, "Inject Electrical Panel Settings");
-    }
-    if (typeName == "ElectricalDevice") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::ElectricalDevice> (sourceGuid, typeName, domainName, targetGuids, "Inject Electrical Device Settings");
-    }
-#endif
-    // Rigid segments, elbows and transitions have PickUpDefault, but nothing can be injected into them.
     return CreateErrorResponse (APIERR_BADPARS, "The 'sourceElementId' is not an MEP element whose settings can be transferred.");
 #else
     UNUSED_PARAMETER (parameters);
@@ -8418,7 +8671,7 @@ static GS::ObjectState PlaceMEPFlexibleSegmentPolyline (const GS::ObjectState& f
 
     ACAPI::Result<FlexibleSegmentDefault> flexibleSegmentDefault = CreateFlexibleSegmentDefault (domain);
     if (flexibleSegmentDefault.IsErr ()) {
-        return CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default.");
+        return CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default." + MEPDomainUnavailableNote ());
     }
     ACAPI::Result<ACAPI::MEP::UniqueID> newElementId = flexibleSegmentDefault->PlacePolyline (polyline.value (),
         GetOptionalMEPVector (flexibleSegmentData, "startDirection"), GetOptionalMEPVector (flexibleSegmentData, "endDirection"));
@@ -8492,6 +8745,12 @@ GS::ObjectState CreateMEPFlexibleSegmentsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a flexible segment, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create MEP Flexible Segments", [&]() -> GSErrCode {
         for (const GS::ObjectState& flexibleSegmentData : flexibleSegmentsData) {
             GS::UniString domainStr;
@@ -8526,12 +8785,12 @@ GS::ObjectState CreateMEPFlexibleSegmentsCommand::Execute (const GS::ObjectState
 
             ACAPI::Result<FlexibleSegmentDefault> flexibleSegmentDefault = CreateFlexibleSegmentDefault (domain.value ());
             if (flexibleSegmentDefault.IsErr ()) {
-                elements (CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default."));
+                elements (CreateErrorResponse (flexibleSegmentDefault.UnwrapErr ().kind, "Failed to create the flexible segment default." + MEPDomainUnavailableNote ()));
                 continue;
             }
             ACAPI::Result<ACAPI::MEP::UniqueID> newElementId = flexibleSegmentDefault->Place (controlPoints, startOrientation, endOrientation);
             if (newElementId.IsErr ()) {
-                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the flexible segment."));
+                elements (CreateErrorResponse (newElementId.UnwrapErr ().kind, "Failed to place the flexible segment." + MEPDomainUnavailableNote ()));
                 continue;
             }
 
@@ -8729,6 +8988,12 @@ GS::ObjectState CreateMEPTakeOffsCommand::Execute (const GS::ObjectState& parame
 
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a take-off, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create MEP Take-Offs", [&]() -> GSErrCode {
         for (const GS::ObjectState& takeOffData : takeOffsData) {

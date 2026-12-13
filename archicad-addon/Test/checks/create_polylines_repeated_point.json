@@ -1,0 +1,53 @@
+{
+  "title": "CreatePolylines and ModifyPolylines refuse two consecutive identical points and name them (#3574), and still create the polyline without them",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "points 2 and 3 identical, next to a good polyline",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 1040.0, "y": 900.0 }, { "x": 1041.0, "y": 900.0 }, { "x": 1041.0, "y": 900.0 }, { "x": 1041.0, "y": 901.0 } ] },
+          { "coordinates": [ { "x": 1040.0, "y": 905.0 }, { "x": 1041.0, "y": 905.0 }, { "x": 1041.0, "y": 906.0 } ] }
+        ]
+      },
+      "save": { "p": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one result per item" },
+        { "path": "elements[0].error.message", "contains": "points 2 and 3", "name": "the repeated points are named" },
+        { "path": "elements[0].error.message", "contains": "same point", "name": "the reason is given" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "the polyline without repeated points is created" }
+      ]
+    },
+    {
+      "id": "ModifyPolylines refuses repeated last points",
+      "command": "ModifyPolylines",
+      "creates": false,
+      "params": {
+        "polylinesWithDetails": [
+          { "elementId": { "guid": "${p}" }, "coordinates": [ { "x": 1040.0, "y": 905.0 }, { "x": 1042.0, "y": 905.0 }, { "x": 1042.0, "y": 905.0 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "points 2 and 3", "name": "the repeated points are named" }
+      ]
+    },
+    {
+      "id": "the refused change changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coordinates", "len": 3, "name": "still three points" },
+        { "path": "detailsOfElements[0].details.coordinates[1].x", "approx": 1041.0, "name": "second point not moved" }
+      ]
+    }
+  ]
+}

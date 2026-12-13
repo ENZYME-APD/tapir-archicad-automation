@@ -14,6 +14,8 @@ namespace TapirGrasshopperPlugin.Components.NavigatorComponents
                 "Set3DWindowSettings",
                 "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its " +
                 "projection; the values not given are kept. Returns the settings read back after the change. " +
+                "Archicad resets the zoom after a resize, so a new size and a zoom in one call are refused: " +
+                "set the zoom in a second call. " +
                 "Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. " +
                 "before SaveCurrentWindowAsImage.",
                 GroupNames.Navigator)

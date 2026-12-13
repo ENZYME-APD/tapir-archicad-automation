@@ -377,48 +377,11 @@ static GS::ObjectState CreateRequiresArchicad27Response ()
 // GetGridSettings / SetGridSettings
 // ---------------------------------------------------------------------------------------------
 
-static const char* ColorSchema = R"({
-                "type": "object",
-                "description": "A color with transparency, each component from 0 to 1. Archicad keeps 8 bits per component, so a value that is set is rounded to the nearest 1/255.",
-                "properties": {
-                    "red": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "green": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "blue": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "alpha": { "type": "number", "minimum": 0, "maximum": 1 }
-                },
-                "additionalProperties": false
-            })";
+
 
 static GS::UniString GetGridSettingsSchema (const GS::UniString& description)
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": ")") + description + R"(",
-        "properties": {
-            "spaceMainX": { "type": "number", "description": "The horizontal spacing of the main grid, in meters." },
-            "spaceMainY": { "type": "number", "description": "The vertical spacing of the main grid, in meters." },
-            "nLineMainX": { "type": "integer", "description": "The number of main horizontal grid lines." },
-            "nLineMainY": { "type": "integer", "description": "The number of main vertical grid lines." },
-            "gridSwitch": { "type": "boolean", "description": "Whether the grid is visible." },
-            "spaceAuxX": { "type": "number", "description": "The horizontal spacing of the auxiliary grid, in meters." },
-            "spaceAuxY": { "type": "number", "description": "The vertical spacing of the auxiliary grid, in meters." },
-            "nLineAuxX": { "type": "integer", "description": "The number of horizontal auxiliary grid lines." },
-            "nLineAuxY": { "type": "integer", "description": "The number of vertical auxiliary grid lines." },
-            "gridMode": { "type": "integer", "minimum": 0, "maximum": 2, "description": "0: none, 1: grid, 2: snap." },
-            "snapOffsX": { "type": "number", "description": "The horizontal offset of the snap grid, in meters." },
-            "snapOffsY": { "type": "number", "description": "The vertical offset of the snap grid, in meters." },
-            "snapStepX": { "type": "number", "description": "The horizontal spacing of the snap grid, in meters." },
-            "snapStepY": { "type": "number", "description": "The vertical spacing of the snap grid, in meters." },
-            "status": { "type": "integer", "description": "The status of the grid, as Archicad stores it." },
-            "gridAngle": { "type": "number", "description": "The rotation angle of the grid." },
-            "gridOffsX": { "type": "number", "description": "The X offset of the grid." },
-            "gridOffsY": { "type": "number", "description": "The Y offset of the grid." },
-            "gridOffsZ": { "type": "number", "description": "The Z offset of the grid." },
-            "backColor": )" + ColorSchema + R"(,
-            "gridColor": )" + ColorSchema + R"(
-        },
-        "additionalProperties": false
-    })";
+    return GS::UniString (R"({"$ref": "#/GridSettings", "description": ")") + description + R"("})";
 }
 
 static GS::UniString GetGridSettingsResponseSchema ()
@@ -565,31 +528,7 @@ GS::ObjectState SetGridSettingsCommand::Execute (const GS::ObjectState& paramete
 
 static GS::UniString GetFilterAndCutSettingsSchema (const GS::UniString& description)
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": ")") + description + R"(",
-        "properties": {
-            "firstStory3D": { "type": "integer", "description": "The first story shown." },
-            "lastStory3D": { "type": "integer", "description": "The last story shown." },
-            "allStories": { "type": "boolean", "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D." },
-            "trimToStoryRange": { "type": "boolean" },
-            "filterMode": { "type": "string", "enum": ["FilterByRules", "FilterBySelection", "FilterByMarqueeAndRules"] },
-            "elemTypeFilter": {
-                "type": "array",
-                "description": "Whether each element type is shown. On Set only the listed element types are changed.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": { "$ref": "#/ElementType" },
-                        "show": { "type": "boolean" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementType", "show"]
-                }
-            }
-        },
-        "additionalProperties": false
-    })";
+    return GS::UniString (R"({"$ref": "#/Filter3DSettings", "description": ")") + description + R"("})";
 }
 
 static GS::UniString GetFilterAndCutResponseSchema ()
@@ -843,43 +782,8 @@ GS::Optional<GS::UniString> SetPlaceSettingsCommand::GetRawResponseSchema () con
     "type": "object",
     "properties": {
         "placeInfo": {
-            "type": "object",
-            "description": "The place settings read back after the change. sunAngXY and sunAngZ are the sun position Archicad calculated for the place, date and time, in radians.",
-            "properties": {
-                "longitude": { "type": "number" },
-                "latitude": { "type": "number" },
-                "altitude": { "type": "number" },
-                "north": { "type": "number" },
-                "year": { "type": "integer" },
-                "month": { "type": "integer" },
-                "day": { "type": "integer" },
-                "hour": { "type": "integer" },
-                "minute": { "type": "integer" },
-                "second": { "type": "integer" },
-                "sumTime": { "type": "boolean" },
-                "timeZoneInMinutes": { "type": "integer" },
-                "timeZoneOffset": { "type": "integer" },
-                "sunAngXY": { "type": "number" },
-                "sunAngZ": { "type": "number" }
-            },
-            "additionalProperties": false,
-            "required": [
-                "longitude",
-                "latitude",
-                "altitude",
-                "north",
-                "year",
-                "month",
-                "day",
-                "hour",
-                "minute",
-                "second",
-                "sumTime",
-                "timeZoneInMinutes",
-                "timeZoneOffset",
-                "sunAngXY",
-                "sunAngZ"
-            ]
+            "$ref": "#/PlaceInfo",
+            "description": "Read back after the change."
         }
     },
     "additionalProperties": false,

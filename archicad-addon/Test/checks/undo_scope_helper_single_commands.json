@@ -1,0 +1,83 @@
+{
+  "title": "Commands that open their undo step through the shared CallUndoableCommand helper (#1820, part 1) still create, dry-run delete and delete as before when run on their own",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "two polylines through the shared create loop",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 1820.0, "y": 1820.0 }, { "x": 1823.0, "y": 1823.0 }, { "x": 1826.0, "y": 1820.0 } ] },
+          { "coordinates": [ { "x": 1820.0, "y": 1830.0 }, { "x": 1823.0, "y": 1833.0 }, { "x": 1826.0, "y": 1830.0 } ] }
+        ]
+      },
+      "save": { "p1": "elements[0].elementId.guid", "p2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first polyline created, so the body of the undo step ran" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "second polyline created in the same undo step" },
+        { "path": "error", "exists": false, "name": "no error for an undo step Archicad started" }
+      ]
+    },
+    {
+      "id": "the polylines are in the project",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } }, { "elementId": { "guid": "${p2}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "PolyLine", "name": "first polyline exists" },
+        { "path": "detailsOfElements[1].type", "eq": "PolyLine", "name": "second polyline exists" }
+      ]
+    },
+    {
+      "id": "dry run of the delete",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } }, { "elementId": { "guid": "${p2}" } } ],
+        "dryRun": true
+      },
+      "expect": [
+        { "path": "dryRun", "eq": true },
+        { "path": "executionResults[0].wouldDelete", "eq": true, "name": "first polyline would be deleted" },
+        { "path": "executionResults[1].wouldDelete", "eq": true, "name": "second polyline would be deleted" }
+      ]
+    },
+    {
+      "id": "the dry run deleted nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "PolyLine", "name": "first polyline still exists after the dry run" }
+      ]
+    },
+    {
+      "id": "delete through the helper's undo step",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } }, { "elementId": { "guid": "${p2}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "first polyline deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "second polyline deleted" }
+      ]
+    },
+    {
+      "id": "both are gone",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } }, { "elementId": { "guid": "${p2}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].error.message", "contains": "does not exist", "name": "first polyline is gone" },
+        { "path": "executionResults[1].error.message", "contains": "does not exist", "name": "second polyline is gone" }
+      ]
+    }
+  ]
+}

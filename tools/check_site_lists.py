@@ -14,20 +14,38 @@ request that changes what it describes. This checks what a script can compare:
   Grasshopper component (grasshopper-components/#<Name>): each must name one that exists. Commands are read from the add-on's sources, not from the
   weekly command reference, so a pull request can link a command it adds.
 
+- The links between the website's pages: every page (an index.html under docs/, not the home page
+  or the 404 page) is linked from the text of at least one other page, not only from the header
+  or the footer, which are the same on every page, so a reader finds it. Pager
+  (docs/pager/, pager.js) counts the links the same way and shows them all.
+
+- The links of each page to its copies for AI assistants: every page that
+  tools/generate_llm_files.py writes a Markdown copy of has, in its head, a
+  <link rel="alternate" type="text/markdown" href="index.md"> to that copy and one to the site's
+  llms.txt, so an AI that lands on any page, not only the home page, finds them.
+
+- The lines contributors write about their own work for the Community page
+  (docs/community/profiles.json): each GitHub login has at most three lines of plain text, one
+  sentence each, at most 200 characters.
+
 It reads the sources, it builds nothing, and it needs no Archicad. Standard library only:
 
     python tools/check_site_lists.py    # exit 1 and list what to change when a page is behind
 """
 
 import html
+import html.parser
+import json
 import pathlib
 import re
 import sys
+import urllib.parse
 
 sys.path.insert (0, str (pathlib.Path (__file__).resolve ().parent))
 
 import check_examples
 import generate_gh_docs
+import generate_llm_files
 
 ROOT = pathlib.Path (__file__).resolve ().parent.parent
 DOCS = ROOT / 'docs'
@@ -143,6 +161,149 @@ def check_links (pages, commands, components, groups=()):
     return errors
 
 
+SITE = 'https://archicad-api.com/'
+# Links in these parts of a page do not count: they are the same on every page (as in pager.js).
+SHARED_PARTS = ('site-header', 'site-footer', 'crumb')
+# The pages no link needs to lead to.
+NOT_LINKED = ('', '404.html')
+
+
+class TextLinks (html.parser.HTMLParser):
+    """The hrefs of the links in a page's own text: not in its header, footer or breadcrumb."""
+
+    def __init__ (self):
+        super ().__init__ ()
+        self.hrefs = []
+        self.skipping = None  # [tag, depth] of the shared part the parser is in
+
+    def handle_starttag (self, tag, attrs):
+        attrs = dict (attrs)
+        if self.skipping:
+            if tag == self.skipping[0]:
+                self.skipping[1] += 1
+            return
+        if set ((attrs.get ('class') or '').split ()) & set (SHARED_PARTS):
+            self.skipping = [tag, 1]
+        elif tag == 'a' and attrs.get ('href'):
+            self.hrefs.append (attrs['href'])
+
+    def handle_endtag (self, tag):
+        if self.skipping and tag == self.skipping[0]:
+            self.skipping[1] -= 1
+            if not self.skipping[1]:
+                self.skipping = None
+
+
+def page_of (href, base):
+    """The page a link leads to, as a path from the site's root ('' for the home page), or None for a
+    link to a file, another site or the same page's anchors (as pageOf in pager.js)."""
+    url = urllib.parse.urlsplit (urllib.parse.urljoin (base, href))
+    if url.scheme not in ('http', 'https') or url.netloc != urllib.parse.urlsplit (SITE).netloc:
+        return None
+    path = url.path.lstrip ('/')
+    if path == 'index.html' or path.endswith ('/index.html'):
+        path = path[:-len ('index.html')]
+    if path.split ('/')[0] == 'assets' or not (path == '' or path.endswith ('/') or path == '404.html'):
+        return None
+    return path
+
+
+def site_pages ():
+    """Every page of the website: path from the site's root -> its HTML."""
+    pages = {}
+    for index in sorted (DOCS.rglob ('index.html')):
+        relative = index.parent.relative_to (DOCS).as_posix ()
+        if 'assets' in relative.split ('/'):
+            continue
+        pages['' if relative == '.' else relative + '/'] = index.read_text (encoding='utf-8', errors='replace')
+    pages['404.html'] = (DOCS / '404.html').read_text (encoding='utf-8', errors='replace')
+    return pages
+
+
+def link_sources (pages):
+    """For each page, the other pages whose text links to it."""
+    sources = {path: set () for path in pages}
+    for path, text in pages.items ():
+        parser = TextLinks ()
+        parser.feed (text)
+        for href in parser.hrefs:
+            target = page_of (href, SITE + path)
+            if target in sources and target != path:
+                sources[target].add (path)
+    return sources
+
+
+def check_page_links (pages):
+    errors = []
+    for path, sources in sorted (link_sources (pages).items ()):
+        if path not in NOT_LINKED and not sources:
+            name = 'docs/' + (path + 'index.html' if path.endswith ('/') else path)
+            errors.append (f'{name}: no other page links to it in its text, only the header or the footer, so readers '
+                           'hardly find it. Add a link to it in a sentence of a page that leads there (and translate '
+                           'the sentence); https://archicad-api.com/pager/ (Pager) shows which pages link where.')
+    return errors
+
+
+def markdown_link_problems (path, text):
+    """What the head of the page at path (from the site's root, '' for the home page) lacks of its
+    links to its Markdown copy and to llms.txt."""
+    head = text.split ('</head>', 1)[0]
+    wanted = {'index.md': ('text/markdown', 'index.md'),
+              'llms.txt': ('text/plain', '../' * path.count ('/') + 'llms.txt')}
+    missing = []
+    for name, (kind, href) in wanted.items ():
+        if not re.search (rf'<link rel="alternate" type="{re.escape (kind)}" href="{re.escape (href)}"', head):
+            missing.append (f'<link rel="alternate" type="{kind}" href="{href}" title="'
+                            + ('This page as Markdown' if name == 'index.md' else 'llms.txt') + '">')
+    return missing
+
+
+def check_markdown_links (pages, copied):
+    """copied: the pages tools/generate_llm_files.py writes an index.md of."""
+    errors = []
+    for path in copied:
+        if path not in pages:
+            continue
+        missing = markdown_link_problems (path, pages[path])
+        if missing:
+            errors.append (f'docs/{path}index.html: its head does not link its copies for AI assistants. Add after '
+                           'the canonical link: ' + ' '.join (missing))
+    return errors
+
+
+PROFILES = DOCS / 'community' / 'profiles.json'
+PROFILES_NAME = 'docs/community/profiles.json'
+LOGIN = re.compile (r'[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}')
+OWN_LINES = 3
+OWN_LINE_LENGTH = 200
+
+
+def check_profiles (text):
+    """The contributors' own lines (profiles.json): {"profiles": {login: [line, ...]}}."""
+    try:
+        profiles = json.loads (text).get ('profiles')
+    except (ValueError, AttributeError) as error:
+        return [f'{PROFILES_NAME}: not a JSON object ({error}).']
+    if not isinstance (profiles, dict):
+        return [f'{PROFILES_NAME}: "profiles" must be an object of GitHub login: [lines].']
+    errors = []
+    for login, lines in profiles.items ():
+        where = f'{PROFILES_NAME}, {login}'
+        if not LOGIN.fullmatch (login):
+            errors.append (f'{where}: not a GitHub login.')
+        if not isinstance (lines, list) or not all (isinstance (line, str) for line in lines):
+            errors.append (f'{where}: must be a list of lines (strings).')
+            continue
+        if len (lines) > OWN_LINES:
+            errors.append (f'{where}: {len (lines)} lines, at most {OWN_LINES} are shown.')
+        for line in lines:
+            if not line.strip () or len (line) > OWN_LINE_LENGTH:
+                errors.append (f'{where}: each line has 1 to {OWN_LINE_LENGTH} characters: "{line[:40]}"')
+            elif re.search (r'<|https?://', line):
+                errors.append (f'{where}: plain text only, no HTML or links: "{line[:40]}"')
+    return errors
+
+
 def main ():
     plugin = generate_gh_docs.Plugin (generate_gh_docs.PLUGIN)
     components = generate_gh_docs.build ()
@@ -152,6 +313,10 @@ def main ():
     errors = check_guide (tools, GUIDE.read_text (encoding='utf-8'))
     errors += check_links (hand_written_pages (), commands, {c['name'] for c in components},
                           [group for group, _ in registered])
+    errors += check_profiles (PROFILES.read_text (encoding='utf-8'))
+    pages = site_pages ()
+    errors += check_page_links (pages)
+    errors += check_markdown_links (pages, [path for path, _ in generate_llm_files.all_pages ()])
     for error in errors:
         print (error)
     if errors:
@@ -160,7 +325,8 @@ def main ():
                'in this pull request.')
         return 1
     print (f'The website\'s hand-written lists agree with the code: {len (tools)} tool components in the '
-           f'Grasshopper guide, links to {len (commands)} commands and {len (components)} components.')
+           f'Grasshopper guide, links to {len (commands)} commands and {len (components)} components, '
+           f'and each of the {len (pages)} pages linked from another page\'s text.')
     return 0
 
 

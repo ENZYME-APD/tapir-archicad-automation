@@ -1,0 +1,114 @@
+{
+  "title": "CreateHatches, ModifyHatches and SetDetailsOfElements write the pen, size and leader line of a hatch's area text, and GetDetailsOfElements reads them back (#3693)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "a hatch with its area text shown, pen 7, 3.5 mm, no leader line",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "coordinates": [ { "x": 1140.0, "y": 900.0 }, { "x": 1144.0, "y": 900.0 }, { "x": 1144.0, "y": 904.0 }, { "x": 1140.0, "y": 904.0 } ],
+            "showArea": true,
+            "areaTextPen": 7,
+            "areaTextSize": 3.5,
+            "areaTextLeaderLine": false
+          }
+        ]
+      },
+      "save": { "h": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" } ]
+    },
+    {
+      "id": "read the area text as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.showArea", "eq": true, "name": "area text shown" },
+        { "path": "detailsOfElements[0].details.areaTextPen", "eq": 7, "name": "area text pen 7 kept on create" },
+        { "path": "detailsOfElements[0].details.areaTextSize", "approx": 3.5, "name": "area text size 3.5 mm kept on create" },
+        { "path": "detailsOfElements[0].details.areaTextLeaderLine", "eq": false, "name": "no leader line on create" }
+      ]
+    },
+    {
+      "id": "ModifyHatches: pen 12, 5 mm, with a leader line",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": {
+        "hatchesWithDetails": [
+          { "elementId": { "guid": "${h}" }, "areaTextPen": 12, "areaTextSize": 5.0, "areaTextLeaderLine": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "change accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read the area text after ModifyHatches",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.areaTextPen", "eq": 12, "name": "area text pen changed to 12" },
+        { "path": "detailsOfElements[0].details.areaTextSize", "approx": 5.0, "name": "area text size changed to 5 mm" },
+        { "path": "detailsOfElements[0].details.areaTextLeaderLine", "eq": true, "name": "leader line switched on" },
+        { "path": "detailsOfElements[0].details.showArea", "eq": true, "name": "area text still shown" }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements: pen 20, 2.5 mm, no leader line",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${h}" },
+            "details": { "typeSpecificDetails": { "areaTextPen": 20, "areaTextSize": 2.5, "areaTextLeaderLine": false } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "change accepted" }
+      ]
+    },
+    {
+      "id": "read the area text after SetDetailsOfElements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.areaTextPen", "eq": 20, "name": "area text pen changed to 20" },
+        { "path": "detailsOfElements[0].details.areaTextSize", "approx": 2.5, "name": "area text size changed to 2.5 mm" },
+        { "path": "detailsOfElements[0].details.areaTextLeaderLine", "eq": false, "name": "leader line switched off" }
+      ]
+    },
+    {
+      "id": "ModifyHatches refuses an area text size of 0",
+      "command": "ModifyHatches",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "hatchesWithDetails": [
+          { "elementId": { "guid": "${h}" }, "areaTextSize": 0.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "areaTextSize 0 refused by the command" }
+      ]
+    },
+    {
+      "id": "the refused size changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.areaTextSize", "approx": 2.5, "name": "area text size still 2.5 mm" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] } }
+  ]
+}

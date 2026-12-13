@@ -1,0 +1,190 @@
+{
+  "title": "CreateRailings from the Railing tool defaults still works, with posts and a top rail, after a CreateRailings with a railing favorite in the same session (#3691)",
+  "minTapir": "2.0.2",
+  "minArchicad": "29",
+  "requiresEmpty": [
+    "Railing"
+  ],
+  "steps": [
+    {
+      "id": "the Railing tool defaults before any favorite",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementTypes": [ "Railing" ],
+        "fields": [ "defSegment.height", "bottomOffset", "referenceLinePen", "contourPen", "defNode.defPost.symbID" ]
+      },
+      "save": {
+        "defHeight": "fieldsOfElementDefaults[0].fields.defSegment.height",
+        "defBottomOffset": "fieldsOfElementDefaults[0].fields.bottomOffset",
+        "defRefLinePen": "fieldsOfElementDefaults[0].fields.referenceLinePen",
+        "defContourPen": "fieldsOfElementDefaults[0].fields.contourPen",
+        "defPost": "fieldsOfElementDefaults[0].fields.defNode.defPost.symbID"
+      },
+      "expect": [
+        { "path": "fieldsOfElementDefaults[0].elementType", "eq": "Railing", "name": "the Railing defaults are read" },
+        { "path": "fieldsOfElementDefaults[0].fields.defSegment.height", "gt": 0.0, "name": "the default segment height is positive" }
+      ]
+    },
+    {
+      "id": "case 1: a railing from the tool defaults, before any favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              { "x": 960.0, "y": 800.0 },
+              { "x": 964.0, "y": 800.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "case 1: railing from the tool defaults created" }
+      ]
+    },
+    {
+      "id": "case 1 read back",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "expect": [
+        { "path": "subelements[0].railingSegments", "len": 1, "name": "case 1: one segment" },
+        { "path": "subelements[0].railingToprails", "len": 1, "name": "case 1: one top rail" },
+        { "path": "subelements[0].railingPosts[0].elementId.guid", "exists": true, "name": "case 1: the railing has a post" }
+      ]
+    },
+    {
+      "id": "a railing to save as a favorite, with a height of its own",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": 0,
+            "height": 1.37,
+            "coordinates": [
+              { "x": 960.0, "y": 810.0 },
+              { "x": 964.0, "y": 810.0 },
+              { "x": 964.0, "y": 813.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "source": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "source railing created" }
+      ]
+    },
+    {
+      "id": "save it as a railing favorite",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": { "guid": "${source}" },
+            "favorite": "Tapir check railing favorite 3691"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "railing favorite created" }
+      ]
+    },
+    {
+      "id": "case 2: a railing from the favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "favoriteName": "Tapir check railing favorite 3691",
+            "coordinates": [
+              { "x": 960.0, "y": 820.0 },
+              { "x": 964.0, "y": 820.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "r2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "case 2: railing from the favorite created" }
+      ]
+    },
+    {
+      "id": "case 2 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Railing", "name": "case 2: it is a railing" },
+        { "path": "detailsOfElements[0].details.segmentHeights[0]", "approx": 1.37, "name": "case 2: the segment height of the favorite" }
+      ]
+    },
+    {
+      "id": "the Railing tool defaults after the favorite",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementTypes": [ "Railing" ],
+        "fields": [ "defSegment.height", "bottomOffset", "referenceLinePen", "contourPen", "defNode.defPost.symbID" ]
+      },
+      "expect": [
+        { "path": "fieldsOfElementDefaults[0].fields.defSegment.height", "approx": "${defHeight}", "name": "the default segment height is restored" },
+        { "path": "fieldsOfElementDefaults[0].fields.bottomOffset", "approx": "${defBottomOffset}", "name": "the default bottom offset is restored" },
+        { "path": "fieldsOfElementDefaults[0].fields.referenceLinePen", "eq": "${defRefLinePen}", "name": "the default reference line pen is restored" },
+        { "path": "fieldsOfElementDefaults[0].fields.contourPen", "eq": "${defContourPen}", "name": "the default contour pen is restored" },
+        { "path": "fieldsOfElementDefaults[0].fields.defNode.defPost.symbID", "eq": "${defPost}", "name": "the default post library part is restored" }
+      ]
+    },
+    {
+      "id": "case 3 (the lead of #3691): a railing from the tool defaults, after the favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              { "x": 960.0, "y": 830.0 },
+              { "x": 964.0, "y": 830.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "r3": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "case 3: railing from the tool defaults created after the favorite" }
+      ]
+    },
+    {
+      "id": "case 3 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r3}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Railing", "name": "case 3: it is a railing" },
+        { "path": "detailsOfElements[0].details.segmentHeights[0]", "approx": "${defHeight}", "name": "case 3: the tool default height, not the favorite's" }
+      ]
+    },
+    {
+      "id": "case 3 parts",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r3}" } } ] },
+      "expect": [
+        { "path": "subelements[0].railingSegments", "len": 1, "name": "case 3: one segment" },
+        { "path": "subelements[0].railingToprails", "len": 1, "name": "case 3: one top rail, as in case 1" },
+        { "path": "subelements[0].railingPosts[0].elementId.guid", "exists": true, "name": "case 3: the railing has a post, as in case 1" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [
+          "Tapir check railing favorite 3691"
+        ]
+      }
+    }
+  ]
+}

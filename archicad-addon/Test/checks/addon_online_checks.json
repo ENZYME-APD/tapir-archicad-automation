@@ -1,0 +1,22 @@
+{
+  "title": "When Tapir goes online by itself: the onlineChecks setting of config.json (Tapir menu: Check Online at Every Start, Once a Day, Only When I Ask) and what this Archicad's start did online",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "the setting and this start's online checks",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "onlineChecks.setting", "exists": true, "name": "the onlineChecks setting (everyStart, daily or onRequest)" },
+        { "path": "onlineChecks.updateCheckWentOnline", "exists": true, "name": "this start looked up the latest release (false: the setting left it out)" },
+        { "path": "onlineChecks.updateCheckShowsEarlierResult", "exists": true, "name": "it shows what the last lookup found instead" },
+        { "path": "onlineChecks.scriptDownloadWentOnline", "exists": true, "name": "this start downloaded the added repositories and the catalogue (false: the setting left it out)" },
+        { "path": "onlineChecks.lastUpdateCheck", "gt": -1, "name": "the last successful update check, seconds since 1970 (0: never)" },
+        { "path": "onlineChecks.lastScriptDownload", "gt": -1, "name": "the last successful script download, seconds since 1970 (0: never)" },
+        { "path": "builtInScripts.packFound", "eq": true, "name": "the built-in scripts come from the add-on, whatever the setting" }
+      ]
+    }
+  ]
+}

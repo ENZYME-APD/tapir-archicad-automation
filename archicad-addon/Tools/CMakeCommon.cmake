@@ -78,15 +78,19 @@ function (LinkGSLibrariesToProject target acVersion devKitDir)
         endif ()
     else ()
         find_library (CocoaFramework Cocoa)
+        # CGEventSourceKeyState and the mouse event counter of SystemInput.cpp (#2193)
+        find_library (ApplicationServicesFramework ApplicationServices)
         if (${acVersion} LESS 27)
             target_link_libraries (${target}
                 "${devKitDir}/Lib/Mactel/libACAP_STAT.a"
                 ${CocoaFramework}
+                ${ApplicationServicesFramework}
             )
         else ()
             target_link_libraries (${target}
                 "${devKitDir}/Lib/libACAP_STAT.a"
                 ${CocoaFramework}
+                ${ApplicationServicesFramework}
             )
         endif ()
     endif ()
@@ -118,6 +122,13 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     )
     file (GLOB AddOnSchemaFiles CONFIGURE_DEPENDS
         ${addOnResourcesFolder}/RFIX/Images/*.json
+    )
+    # The built-in scripts, which CompileResources.py packs into the 'FILE' resource ID_BUILTIN_SCRIPTS_FILE
+    # (PackBuiltInScripts.py): a changed script compiles the resources again.
+    get_filename_component (BuiltInScriptsFolder "${CMAKE_CURRENT_LIST_DIR}/../builtin-scripts" ABSOLUTE)
+    file (GLOB_RECURSE AddOnBuiltInScriptFiles CONFIGURE_DEPENDS
+        ${BuiltInScriptsFolder}/*.py
+        ${BuiltInScriptsFolder}/*.md
     )
     if (WIN32)
         file (GLOB AddOnResourceFiles CONFIGURE_DEPENDS
@@ -152,7 +163,7 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     if (WIN32)
         add_custom_command (
             OUTPUT ${ResourceStampFile}
-            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnVersionFile}
+            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnVersionFile} ${AddOnBuiltInScriptFiles}
             COMMENT "Compiling resources..."
             COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
             COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${ResourceObjectsDir}/${addOnName}.res"
@@ -161,7 +172,7 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     else ()
         add_custom_command (
             OUTPUT ${ResourceStampFile}
-            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles}
+            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnBuiltInScriptFiles}
             COMMENT "Compiling resources..."
             COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
             COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${CMAKE_BINARY_DIR}/$<CONFIG>/${addOnName}.bundle/Contents/Resources"
@@ -205,6 +216,9 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
         "${AddOnSourcesFolderAbsolute}/APIEnvir.h"
         <ACAPinc.h>
     )
+    # SystemInput.cpp asks the operating system for key presses and clicks with windows.h or the macOS
+    # ApplicationServices headers alone, which define names the GS headers use too (#2193).
+    set_source_files_properties ("${AddOnSourcesFolderAbsolute}/SystemInput.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
     set_target_properties (${target} PROPERTIES OUTPUT_NAME ${addOnName})
     # The git commit the add-on is built from (ADDON_BUILD_COMMIT), shown in the About dialog so

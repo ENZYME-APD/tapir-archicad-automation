@@ -34,8 +34,6 @@
         '<b aria-hidden="true">2</b><strong>Un issue</strong><span>Cada media hora, los mensajes de Discord que parecen un informe de error o una petición de función se convierten en issues de GitHub, y el bot responde con el enlace.</span>',
     '<b aria-hidden="true">3</b><strong>A draft fix</strong><span>The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.</span>':
         '<b aria-hidden="true">3</b><strong>Un borrador de corrección</strong><span>El bot de issues responde, pide lo que le falta, o escribe la corrección y abre una pull request. Se compila para cada versión de Archicad y se revisa.</span>',
-    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it.</span>':
-        '<b aria-hidden="true">4</b><strong>Usted prueba</strong><span>Un comentario en la pull request enlaza el add-on compilado y pide a la persona que informó del error que lo pruebe.</span>',
     '<b aria-hidden="true">5</b><strong>Released</strong><span>Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday\'s <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">release</a>.</span>':
         '<b aria-hidden="true">5</b><strong>Publicada</strong><span>En verde y revisada, se fusiona tres días después salvo que un mantenedor la detenga, y sale en la <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases">versión</a> del lunes.</span>',
 
@@ -73,8 +71,6 @@
         'Repita lo que fallaba antes, en una copia de su proyecto.',
     'Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.':
         'Diga en la pull request si funciona y soluciona su caso. Después, vuelva a poner su Tapir instalado de la misma manera.',
-    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.':
-        '¿Prueba a menudo? El <a href="../test/">community test runner</a> prueba las pull requests abiertas en su propio Archicad mientras está cerrado, deja su Tapir en su sitio y publica el resultado. Funciona en Windows y necesita Python y una cuenta de GitHub.',
 
     // Momentum (community.js fills in the numbers)
     '{sign}{diff} in {days} days': '{sign}{diff} en {days} días',
@@ -84,14 +80,79 @@
     'Discord members <span class="change"></span>': 'Miembros de Discord <span class="change"></span>',
     'People taking part, last 12 months': 'Personas que participan, últimos 12 meses',
     'Top contributors': 'Principales colaboradores',
-    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
-        'Se cuentan los commits (coautores incluidos), los issues que informaron y que cerró una corrección fusionada, y las pull requests que probaron en Archicad (con éxito o no).',
+    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir. Much of Tapir is written with AI assistants, and each profile says how much of a person\'s work one wrote.':
+        'Se cuentan los commits (coautores incluidos), los issues que informaron y que cerró una corrección fusionada, y las pull requests que probaron en Archicad (con éxito o no). Toque un nombre para ver lo que su trabajo ha aportado a Tapir. Gran parte de Tapir se escribe con asistentes de IA, y cada perfil dice cuánto del trabajo de una persona escribió uno.',
     '{count} commit': '{count} commit',
     '{count} commits': '{count} commits',
     '{count} report': '{count} informe',
     '{count} reports': '{count} informes',
     '{count} test': '{count} prueba',
     '{count} tests': '{count} pruebas',
+    'Contributing since {month}': 'Contribuye desde {month}',
+    'Maintainer': 'Mantenedor',
+    'Contributor': 'Colaborador',
+    'Member': 'Miembro',
+    'Maintainer: reviews and merges changes': 'Mantenedor: revisa y fusiona los cambios',
+    'Contributor: work merged into Tapir': 'Colaborador: trabajo fusionado en Tapir',
+    'Member: reports problems and tests changes': 'Miembro: informa de problemas y prueba los cambios',
+    'Maintainer since {month}.': 'Mantenedor desde {month}.',
+    'GitHub profile': 'Perfil de GitHub',
+    'Their pull requests': 'Sus pull requests',
+    'shipped in {count} release': 'publicado en {count} versión',
+    'shipped in {count} releases': 'publicado en {count} versiones',
+    'Added {count} Archicad automation command, covering {areas}.': 'Añadió {count} comando de automatización de Archicad, para {areas}.',
+    'Added {count} Archicad automation commands, covering {areas}.': 'Añadió {count} comandos de automatización de Archicad, para {areas}.',
+    'Added {count} Archicad automation command.': 'Añadió {count} comando de automatización de Archicad.',
+    'Added {count} Archicad automation commands.': 'Añadió {count} comandos de automatización de Archicad.',
+    'Asked for {count} Archicad automation command, covering {areas}, which Tapir\'s issue bot then built.': 'Pidió {count} comando de automatización de Archicad, para {areas}, que luego creó el bot de issues de Tapir.',
+    'Asked for {count} Archicad automation commands, covering {areas}, which Tapir\'s issue bot then built.': 'Pidió {count} comandos de automatización de Archicad, para {areas}, que luego creó el bot de issues de Tapir.',
+    'Asked for {count} Archicad automation command, which Tapir\'s issue bot then built.': 'Pidió {count} comando de automatización de Archicad, que luego creó el bot de issues de Tapir.',
+    'Asked for {count} Archicad automation commands, which Tapir\'s issue bot then built.': 'Pidió {count} comandos de automatización de Archicad, que luego creó el bot de issues de Tapir.',
+    'Added {count} Grasshopper component, so designers can drive Archicad from Rhino without code.': 'Añadió {count} componente de Grasshopper, para controlar Archicad desde Rhino sin código.',
+    'Added {count} Grasshopper components, so designers can drive Archicad from Rhino without code.': 'Añadió {count} componentes de Grasshopper, para controlar Archicad desde Rhino sin código.',
+    'Asked for {count} Grasshopper component, which the issue bot then built.': 'Pidió {count} componente de Grasshopper, que luego creó el bot de issues.',
+    'Asked for {count} Grasshopper components, which the issue bot then built.': 'Pidió {count} componentes de Grasshopper, que luego creó el bot de issues.',
+    'Shared the automation script {names} with every Tapir user.': 'Compartió el script de automatización {names} con todos los usuarios de Tapir.',
+    'Shared {count} automation scripts with every Tapir user: {names}.': 'Compartió {count} scripts de automatización con todos los usuarios de Tapir: {names}.',
+    '{count} more': '{count} más',
+    'Tested {count} change in their own Archicad before it was released.': 'Probó {count} cambio en su propio Archicad antes de que se publicara.',
+    'Tested {count} changes in their own Archicad before they were released.': 'Probó {count} cambios en su propio Archicad antes de que se publicaran.',
+    'Raised {count} issue that a merged change then resolved.': 'Abrió {count} issue que luego resolvió un cambio fusionado.',
+    'Raised {count} issues that merged changes then resolved.': 'Abrió {count} issues que luego resolvieron cambios fusionados.',
+    'Opened {count} pull request that was merged into Tapir.': 'Abrió {count} pull request que se fusionó en Tapir.',
+    'Opened {count} pull requests that were merged into Tapir.': 'Abrió {count} pull requests que se fusionaron en Tapir.',
+    'Largest pull requests': 'Pull requests más grandes',
+    '{percent}% of their commits were written with an AI assistant such as Claude Code.': 'El {percent} % de sus commits se escribió con un asistente de IA como Claude Code.',
+    'Release highlight: {text}': 'Lo más destacado de la versión: {text}',
+    'Worked on': 'Trabajó en',
+    'Archicad and the add-on': 'Archicad y el complemento',
+    'projects': 'proyectos',
+    'custom data': 'datos personalizados',
+    'elements': 'elementos',
+    'groups': 'grupos',
+    'favorites': 'favoritos',
+    'properties': 'propiedades',
+    'classifications': 'clasificaciones',
+    'attributes': 'atributos',
+    'library parts': 'objetos de biblioteca',
+    'views, layouts and the Navigator': 'vistas, layouts y el Navegador',
+    'graphic overrides': 'modificaciones gráficas',
+    'issues and BCF': 'issues y BCF',
+    'revisions': 'revisiones',
+    'design options': 'opciones de diseño',
+    'keynotes': 'notas clave',
+    'project data': 'datos del proyecto',
+    'structural analysis': 'análisis estructural',
+    'solid element operations': 'operaciones de elementos sólidos',
+    'script dialogs': 'diálogos de scripts',
+    'developer tools': 'herramientas para desarrolladores',
+    'Archicad Add-On': 'Complemento de Archicad',
+    'Grasshopper plugin': 'Plugin de Grasshopper',
+    'Scripts': 'Scripts',
+    'Installer': 'Instalador',
+    'Tests in Archicad': 'Pruebas en Archicad',
+    'Build and bots': 'Compilación y bots',
+    'Website': 'Sitio web',
 
     // Growth
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':
@@ -153,5 +214,37 @@
     "{place}, {country}: {count} people": "{place}, {country}: {count} personas",
     "{count} person": "{count} persona",
     "{count} people": "{count} personas",
-    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Mapa del mundo de dónde se usa Tapir: {people} personas en {countries} países. La lista de abajo nombra cada país."
+    "World map of where people use Tapir: {people} people in {countries} countries. The list below names every country.": "Mapa del mundo de dónde se usa Tapir: {people} personas en {countries} países. La lista de abajo nombra cada país.",
+
+    // The community test runner, easier to find
+    '<b aria-hidden="true">4</b><strong>You test</strong><span>A comment on the pull request links the built add-on and asks the person who reported it to try it. Testers\' <a href="../test/">community test runners</a> try it in Archicad too, and post the result.</span>':
+        '<b aria-hidden="true">4</b><strong>Usted prueba</strong><span>Un comentario en la pull request enlaza el add-on compilado y pide a la persona que informó del error que lo pruebe. Los <a href="../test/">community test runners</a> de los testers también lo prueban en Archicad y publican el resultado.</span>',
+    'Testing often? The <a href="../test/">community test runner</a> tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.':
+        '¿Prueba a menudo? El <a href="../test/">community test runner</a> prueba las pull requests abiertas en su propio Archicad mientras está cerrado, deja su Tapir en su sitio y publica el resultado. Funciona en Windows y macOS y necesita Python y una cuenta de GitHub.',
+    'Test on your computer': 'Probar en su ordenador',
+    'Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.':
+        'Preste su Archicad mientras no lo usa: el test runner prueba en él las nuevas correcciones y publica lo que encuentra.',
+    'Set up the runner': 'Configurar el runner',
+    // Drawings
+    'The About Tapir dialog':
+        'El diálogo About Tapir',
+    '<strong>Tapir &gt; About Tapir...</strong> shows the version to put in the report.':
+        '<strong>Tapir &gt; About Tapir...</strong> muestra la versión que debes poner en el informe.',
+    'The comment with the downloads':
+        'El comentario con las descargas',
+    '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
+        '<strong>El comentario con las descargas.</strong> Elige la de tu versión de Archicad y tu sistema, aquí Archicad 29 en Windows.',
+    // links between the pages (website link map)
+    'The project': 'El proyecto',
+    'Coming next': 'Próximamente',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        'Lo que sale el lunes, lo que se está pidiendo y cómo pedir una función.',
+    'Every download': 'Todas las descargas',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'Los instaladores, y cuántas veces se descarga cada versión, cada archivo y cada versión de Archicad.',
+    'See the downloads': 'Ver las descargas',
+    'Where Tapir came from': 'De dónde viene Tapir',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'Por qué existe, cómo empezó, las personas que lo hacen y cómo apoyarlo.',
+    'Read the story': 'Leer la historia'
 });

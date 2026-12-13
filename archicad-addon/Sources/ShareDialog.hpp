@@ -3,7 +3,15 @@
 #include "DGModule.hpp"
 #include "Location.hpp"
 
+#include <functional>
 #include <vector>
+
+namespace JSON { class ObjectValue; }
+
+// Changes Documents/Tapir/config.json, keeping every key the change leaves alone (the settings of the palette, the
+// user's own keys); false when it could not be read or written (reported in the Report window). The Script Manager
+// adds and removes localFolders and repositories with it.
+bool UpdateConfigFile (const std::function<void (JSON::ObjectValue&)>& change);
 
 // The "Share a script" dialog: shows the whole file that will be sent, asks only, and optionally, for the name it is
 // credited under (a name or a GitHub username; empty shares it anonymously), says that the file is posted as it is in

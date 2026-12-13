@@ -1,0 +1,22 @@
+{
+  "title": "The palette's built-in scripts, which the add-on carries since #3390 and #3395: what listing them cost at this Archicad's start",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "the built-in scripts at this Archicad's start",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "builtInScripts.checks", "gt": 0, "name": "times the built-in scripts were listed since Archicad started" },
+        { "path": "builtInScripts.packFound", "eq": true, "name": "the add-on carries them" },
+        { "path": "builtInScripts.failed", "eq": false, "name": "every file is on disk" },
+        { "path": "builtInScripts.unpacked", "exists": true, "name": "the last listing wrote them out (true: the first start with this Tapir build)" },
+        { "path": "builtInScripts.filesWritten", "gt": -1, "name": "files the last listing wrote" },
+        { "path": "builtInScripts.milliseconds", "lt": 1000, "name": "Archicad waited for the last listing's check, ms" },
+        { "path": "scriptDownload.running", "exists": true, "name": "the download of other repositories and the marketplace catalogue (none by default)" }
+      ]
+    }
+  ]
+}

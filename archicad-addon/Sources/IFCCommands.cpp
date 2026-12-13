@@ -2122,7 +2122,15 @@ GS::ObjectState GetIFCSpatialStructureCommand::Execute (const GS::ObjectState& p
                 continue;
             }
 
-            auto storyIndex = accessor.GetStoryIndex (objectID.Unwrap ());
+            // GetStoryIndex only accepts the ObjectID of a story (APIERR_BADELEMENTTYPE for an element's),
+            // and the IFC export puts an element into the IfcBuildingStorey of its home story (#3529)
+            auto storeyID = accessor.CreateIfcBuildingStoreyObjectID (elemHeader.floorInd);
+            if (storeyID.IsErr ()) {
+                elementStories (CreateErrorResponse (storeyID.UnwrapErr ().kind, "Failed to get the IFC story of the element"));
+                continue;
+            }
+
+            auto storyIndex = accessor.GetStoryIndex (storeyID.Unwrap ());
             if (storyIndex.IsErr ()) {
                 elementStories (CreateErrorResponse (storyIndex.UnwrapErr ().kind, "Failed to get the IFC story of the element"));
                 continue;
@@ -2130,6 +2138,7 @@ GS::ObjectState GetIFCSpatialStructureCommand::Execute (const GS::ObjectState& p
 
             GS::ObjectState elementStory = CreateElementIdObjectState (elemGuid);
             elementStory.Add ("storyIndex", storyIndex.Unwrap ());
+            elementStory.Add ("story", CreateIFCObjectObjectState (accessor, storeyID.Unwrap ()));
             elementStories (elementStory);
         }
     }

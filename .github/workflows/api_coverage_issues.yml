@@ -1,0 +1,300 @@
+name: API Coverage Issues
+
+# Keeps Tapir's coverage of the Archicad API complete without a person. The API
+# coverage (api_coverage.yml, tools/generate_api_coverage.py,
+# https://archicad-api.com/api-coverage/) lists every function of the DevKits in
+# archicad-addon/devkits.json and whether a Tapir command calls it; an item no
+# rule rules out and no open pull request or issue names is open. Most open
+# items come with a new Archicad version: archicad_devkit_update.yml adds its
+# DevKit, and the next coverage run lists its new functions. This hands them
+# to the issue bot, as grasshopper_coverage_issues.yml does for commands without
+# a component and field_coverage_issues.yml for element fields without a key:
+#
+#   - While fewer than API_COVERAGE_PARALLEL issues labelled api-coverage are
+#     open (repository variable, default 1), it opens one for the next open
+#     items (tools/api_coverage_issue.py chooses them: by header, the header
+#     with the most first, whole headers, at most six parts of about
+#     API_COVERAGE_BATCH items, repository variable, default 8) and starts the
+#     issue bot (claude_issue_triage.yml) on it. Its items count as claimed on
+#     the coverage page while it is open.
+#   - The issue bot puts each item where a script looks for it (a field of the
+#     command that reads the thing, an optional parameter of the one that
+#     writes it, or a new command) with a check that proves it, in one pull
+#     request or one per part. The steward, the review, the testers' community
+#     test runners (the pull requests change archicad-addon/Sources/, so they
+#     get needs-test) and auto-merge carry them like any bot pull request. An
+#     item no command can use it leaves out, saying why on the issue.
+#   - It closes an issue once Tapir uses every item it names on main, or once
+#     all its pull requests are merged or closed (each part of a split counted
+#     once) and the coverage was made after the last merge, or when it opened
+#     nothing for two days. The items still unused are then written into its
+#     body (<!-- api-coverage-left: ... -->) and listed in a comment for a
+#     person, who uses them or marks them in tools/api_coverage_rules.json;
+#     later issues skip them, so the loop never hands out an item twice. An
+#     issue its pull request closed (Fixes #n) gets the same list. Then the next
+#     issue opens.
+#
+# When it runs: after every API coverage run (the scheduled ones and a person's
+# by workflow_run; one GITHUB_TOKEN started, through api_coverage.yml's `follow`
+# job), after a merge of a pull request on a claude/issue- branch (a person's
+# through pull_request_target, auto-merge's through the dispatch of
+# .github/scripts/auto_merge.sh), and by hand. When an issue only waits for a
+# coverage made after its merges, it starts the API coverage run (job
+# `coverage`; not while one is on its way).
+#
+# One issue at a time by default: the items of one Archicad version often land
+# in the same command files, and the issue bot, the reviews and the steward
+# share CLAUDE_MAX_RUNS with the field coverage issues.
+#
+# Checks out only tools/api_coverage_issue.py of main, runs no model and no
+# code of a pull request. API_COVERAGE_ISSUES=false turns it off.
+
+on:
+  workflow_run:
+    workflows: [API Coverage]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: api-coverage-issues
+  cancel-in-progress: false
+
+jobs:
+  open:
+    if: >-
+      ${{ vars.API_COVERAGE_ISSUES != 'false' &&
+          (github.event_name == 'workflow_dispatch' ||
+           (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+           (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            startsWith(github.event.pull_request.head.ref, 'claude/issue-'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read          # when the latest API coverage run started
+    outputs:
+      issues: ${{ steps.open.outputs.issues }}
+      coverage: ${{ steps.open.outputs.coverage }}
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tools/api_coverage_issue.py
+          sparse-checkout-cone-mode: false
+
+      - name: Close the finished issues and open the next ones
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BATCH: ${{ vars.API_COVERAGE_BATCH || '8' }}
+          PARALLEL: ${{ vars.API_COVERAGE_PARALLEL || '1' }}
+          LABEL: api-coverage
+        run: |
+          set -euo pipefail
+          case "$BATCH" in ''|*[!0-9]*|0) BATCH=8 ;; esac
+          case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=1 ;; esac
+          script=tools/api_coverage_issue.py
+
+          gh api "repos/$REPO/contents/api-coverage.json?ref=api-coverage" \
+            -H "Accept: application/vnd.github.raw" > coverage.json
+          # When the published coverage's run started: it checked out main then, so it
+          # has every merge before that time (its generatedAt is when it was written).
+          covered_at=$(gh api "repos/$REPO/actions/workflows/api_coverage.yml/runs?status=success&branch=main&per_page=1" \
+            --jq '.workflow_runs[0].created_at // empty') || true
+          if [ -z "$covered_at" ]; then echo "::warning::No successful API coverage run found."; exit 0; fi
+          epoch() { date -u -d "$1" +%s; }
+          covered_at=$(epoch "$covered_at")
+          now=$(date -u +%s)
+          needCoverage=false
+
+          # The pull requests of issue $1: on its claude/issue-<n>- branches.
+          prsOf() {
+            local prs='[]' part page
+            for page in 1 2 3 4 5; do
+              part=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100&page=$page")
+              prs=$(jq -s --arg p "claude/issue-$1-" '.[0] + [.[1][] | select(.head.ref | startswith($p))
+                      | {state, merged_at, closed_at, ref: .head.ref}]' <(echo "$prs") <(echo "$part"))
+              [ "$(jq length <<<"$part")" -lt 100 ] && break
+            done
+            echo "$prs"
+          }
+          # Whether the coverage was made after every merge of these pull requests (or
+          # $2, the time the issue was closed); when not, a new coverage run is needed.
+          covered() {
+            local last
+            last=$(jq -r --arg c "${2:-}" '[.[].merged_at // empty] + (if $c == "" then [] else [$c] end) | max // empty' <<<"$1")
+            if [ -n "$last" ] && [ "$covered_at" -lt "$(epoch "$last")" ]; then needCoverage=true; return 1; fi
+          }
+
+          # Lists the items of an issue still unused into its body and a comment.
+          # $1 number, $2 file with its body; leaves the new body in newbody.md.
+          recordLeft() {
+            local left
+            left=$(python3 -I "$script" left coverage.json "$2")
+            { cat "$2"; printf '\n<!-- api-coverage-left: %s -->\n' "$left"; } > newbody.md
+            gh api -X PATCH "repos/$REPO/issues/$1" -F body=@newbody.md >/dev/null
+            if [ -n "$left" ]; then
+              { echo "No Tapir command calls these items of this issue on \`main\` yet, so a person has to look at them: use them, or mark them in \`tools/api_coverage_rules.json\` with the reason (the comments and pull requests above say why they were left out). The next issues leave them out:"
+                echo
+                for i in $left; do echo "- \`$i\`"; done; } > comment.md
+            else
+              echo "Tapir now uses every item of this issue on \`main\` (see the [API coverage](https://archicad-api.com/api-coverage/))." > comment.md
+            fi
+            gh api "repos/$REPO/issues/$1/comments" -F body=@comment.md >/dev/null
+          }
+
+          stillOpen='[]'       # bodies of the issues that stay open
+          justClosed='[]'      # bodies of the issues closed or listed in this run
+          hold=false           # a closed issue's list is not written yet: open nothing
+
+          # 1. Every open issue: still on its way, or done.
+          gh api "repos/$REPO/issues?state=open&labels=$LABEL&per_page=100" \
+            --jq '[.[] | select(.pull_request | not) | {number, body: (.body // ""), created_at}]' > open.json
+          for n in $(jq -r '.[].number' open.json); do
+            jq -r --argjson n "$n" '.[] | select(.number == $n) | .body' open.json > body.txt
+            created=$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .created_at' open.json)
+            keep() { stillOpen=$(jq --rawfile b body.txt '. + [$b]' <<<"$stillOpen"); }
+            left=$(python3 -I "$script" left coverage.json body.txt)
+            if [ "$left" = "?" ]; then
+              echo "#$n has no list of items: not this workflow's to judge; it counts as open."; keep; continue
+            fi
+            if [ -n "$left" ]; then
+              prs=$(prsOf "$n")
+              if [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" -gt 0 ]; then
+                echo "#$n: its pull requests are still open."; keep; continue
+              fi
+              # Still on its way: a split whose parts are not all opened (each part
+              # counted once, as the issue bot does), or no pull request at all -
+              # unless nothing happened for two days: then what is left goes to a person.
+              planned=$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
+                --jq '.[] | select(.user.login == "github-actions[bot]") | .body' |
+                grep -oE 'claude-split-plan: parts=[0-9]+' | tail -n 1 | grep -oE '[0-9]+$' || true)
+              parts=$(jq "[.[].ref | capture(\"^claude/issue-$n-part(?<k>[0-9]+)-\") | .k] | unique | length" <<<"$prs")
+              if [ "$(jq length <<<"$prs")" -eq 0 ] || { [ -n "$planned" ] && [ "$parts" -lt "$planned" ] && [ "$parts" -lt 6 ]; }; then
+                last=$(jq -r --arg c "$created" '[$c] + [.[].closed_at // empty] | max' <<<"$prs")
+                if [ $(( now - $(epoch "$last") )) -lt 172800 ]; then
+                  echo "#$n: its pull requests are not all opened yet."; keep; continue
+                fi
+                echo "#$n: no new pull request for two days - closing it with what is left."
+              fi
+              if ! covered "$prs"; then
+                echo "#$n: done, but the coverage was made before its last merge."; keep; continue
+              fi
+            fi
+            recordLeft "$n" body.txt
+            gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=completed >/dev/null
+            justClosed=$(jq --rawfile b newbody.md '. + [$b]' <<<"$justClosed")
+            echo "Closed #$n (still unused: ${left:-none})."
+          done
+
+          # 2. The issues a pull request closed (Fixes #n) get their list too, once the
+          # coverage was made after they closed; until then their items are not known
+          # to be used, so no new issue opens.
+          echo '[]' > closed.json
+          for page in 1 2 3; do
+            gh api "repos/$REPO/issues?state=closed&labels=$LABEL&per_page=100&page=$page" \
+              --jq '[.[] | select(.pull_request | not) | {number, closed_at, body: (.body // "")}]' > page.json
+            jq -s '.[0] + .[1]' closed.json page.json > closed.new && mv closed.new closed.json
+            [ "$(jq length page.json)" -lt 100 ] && break
+          done
+          for n in $(jq -r '.[] | select((.body | contains("<!-- api-coverage: ")) and (.body | contains("<!-- api-coverage-left:") | not)) | .number' closed.json); do
+            if ! covered '[]' "$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .closed_at' closed.json)"; then
+              echo "#$n was closed by its merge; the coverage was made before that."
+              hold=true; continue
+            fi
+            jq -r --argjson n "$n" '.[] | select(.number == $n) | .body' closed.json > body.txt
+            recordLeft "$n" body.txt
+            jq --argjson n "$n" --rawfile b newbody.md 'map(if .number == $n then .body = $b else . end)' closed.json > closed.new
+            mv closed.new closed.json
+            echo "Listed what #$n left."
+          done
+          echo "coverage=$needCoverage" >> "$GITHUB_OUTPUT"
+          if [ "$hold" = true ]; then
+            echo "No new issue until the coverage was made after the merges that closed an issue."; exit 0
+          fi
+
+          # 3. The next issues, up to PARALLEL open at once.
+          jq '[.[].body]' closed.json | jq --argjson j "$justClosed" '. + $j' > closed-bodies.json
+          gh api "repos/$REPO/labels" -f name="$LABEL" -f color=1d76db \
+            -f description="Archicad API items for Tapir to use, opened by api_coverage_issues.yml" >/dev/null 2>&1 || true
+          opened=""
+          while [ "$(jq length <<<"$stillOpen")" -lt "$PARALLEL" ]; do
+            echo "$stillOpen" > open-bodies.json
+            python3 -I "$script" next coverage.json closed-bodies.json open-bodies.json "$BATCH" > body.md
+            if [ ! -s body.md ]; then
+              echo "No more items to hand out now (the rest are used, left for a person or an open issue's)."; break
+            fi
+            count=$(grep -oE '^<!-- api-coverage: [^>]*-->' body.md | wc -w); count=$((count - 3))
+            noun=items; [ "$count" -eq 1 ] && noun=item
+            number=$(gh api "repos/$REPO/issues" -f title="Use $count Archicad API $noun no command calls yet" \
+              -F body=@body.md -f "labels[]=$LABEL" --jq .number)
+            echo "Opened #$number ($count items)."
+            opened="$opened $number"
+            stillOpen=$(jq --rawfile b body.md '. + [$b]' <<<"$stillOpen")
+          done
+          echo "issues=${opened# }" >> "$GITHUB_OUTPUT"
+
+  triage:
+    # An issue opened with GITHUB_TOKEN starts no workflow run, so start the
+    # issue bot's fix job on each (workflow_dispatch is exempt from that rule).
+    # A job of its own, so the one above never holds the actions permission.
+    needs: open
+    if: ${{ needs.open.outputs.issues != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Claude issue triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBERS: ${{ needs.open.outputs.issues }}
+        run: |
+          set -u
+          for number in $NUMBERS; do
+            case "$number" in ''|*[!0-9]*) echo "::error::Unexpected issue number '$number'."; exit 1 ;; esac
+            # A failed dispatch only loses the automatic start: the claude-fix label still starts it.
+            if ! gh workflow run claude_issue_triage.yml --ref main -f issue_number="$number"; then
+              echo "::warning::Could not start the issue triage for #$number - apply the claude-fix label to run it."
+            fi
+          done
+
+  coverage:
+    # An issue is done but the published coverage was made before its merges:
+    # start the API coverage run now instead of waiting up to six hours; its
+    # `follow` job runs this workflow again. Not while one is on its way.
+    needs: open
+    if: ${{ needs.open.outputs.coverage == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the API coverage run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          busy=0
+          for status in queued in_progress waiting pending requested; do
+            n=$(gh api "repos/$GH_REPO/actions/workflows/api_coverage.yml/runs?status=$status&per_page=10" --jq '.total_count')
+            busy=$((busy + n))
+          done
+          if [ "$busy" -gt 0 ]; then
+            echo "An API coverage run is already on its way."
+          else
+            gh workflow run api_coverage.yml --ref main
+            echo "Started the API coverage run."
+          fi

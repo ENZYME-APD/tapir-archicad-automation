@@ -1212,6 +1212,16 @@ GS::ObjectState CloseWindowsCommand::Execute (const GS::ObjectState& parameters,
             continue;
         }
 
+        // ACAPI_Window_CloseWindow only closes the text and drawing windows an add-on
+        // opened itself with ACAPI_Window_NewWindow; any other window it refuses with
+        // APIERR_REFUSEDPAR, and the Archicad API has no other function that closes one (#3845).
+        if (windowInfo.typeID != APIWind_MyTextID && windowInfo.typeID != APIWind_MyDrawID) {
+            executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR,
+                GS::UniString ("The Archicad API cannot close this window (") + ConvertWindowTypeToString (windowInfo.typeID) +
+                "): it only closes the text and drawing windows an add-on opened itself. Close the tab in Archicad, or switch to another window with ChangeWindow."));
+            continue;
+        }
+
         GS::UniString windowTypeStr;
         if (window.Get ("windowType", windowTypeStr) && ConvertStringToWindowType (windowTypeStr) != windowInfo.typeID) {
             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "databaseId does not belong to the requested windowType."));
@@ -4447,27 +4457,7 @@ GS::Optional<GS::UniString> ConvertImagesCommand::GetInputParametersSchema () co
                 "type": "array",
                 "description": "The images to convert.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "image": {
-                            "type": "string",
-                            "description": "The base64 encoded image, for example a previewImage returned by GetElementPreviewImage."
-                        },
-                        "inputFormat": {
-                            "type": "string",
-                            "description": "The format of the image: Bitmap, GIF, TIFF, JPEG or PNG, or the MIME type of another format Archicad can read (for example image/x-targa)."
-                        },
-                        "outputFormat": {
-                            "type": "string",
-                            "description": "The format to convert the image to: Bitmap, GIF, TIFF, JPEG or PNG, or the MIME type of another format Archicad can write."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "image",
-                        "inputFormat",
-                        "outputFormat"
-                    ]
+                    "$ref": "#/ImageConversionInput"
                 }
             }
         },
@@ -4489,17 +4479,7 @@ GS::Optional<GS::UniString> ConvertImagesCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "image": {
-                                    "type": "string",
-                                    "description": "The base64 encoded converted image."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "image"
-                            ]
+                            "$ref": "#/ConvertedImage"
                         },
                         {
                             "$ref": "#/ErrorItem"
