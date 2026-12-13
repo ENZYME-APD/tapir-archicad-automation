@@ -1,6 +1,7 @@
 #include "AttributeCommands.hpp"
 #include "ApplicationCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "GraphicOverrideCriterion.hpp"
 #include "ObjectStateJSONConversion.hpp"
 #include "GSUnID.hpp"
 #include "ProfileVectorImage.hpp"
@@ -10028,7 +10029,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetInputParametersSchema () co
             },
             "dryRun": {
                 "type": "boolean",
-                "description": "Only list what would change (the elements on each layer, the tools whose default layer it is, the elements that block the move) without changing anything. The default is false."
+                "description": "Only list what would change (the elements on each layer, the tools whose default layer it is, the graphic override rules whose criterion refers to it, the elements that block the move) without changing anything. The default is false."
             },
             "maxPlaceholders": {
                 "type": "integer",
@@ -10079,6 +10080,13 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetRawResponseSchema () const
                                     "description": "The element types whose tool default is on this layer. They are set to the new layer unless dryRun is true.",
                                     "items": {
                                         "$ref": "#/ElementType"
+                                    }
+                                },
+                                "overrideRules": {
+                                    "type": "array",
+                                    "description": "The names of the graphic override rules whose criterion refers to the layer (\"Layer is\" or \"is not\": Archicad keeps the layer's index there). Rewritten to the new index unless dryRun is true.",
+                                    "items": {
+                                        "type": "string"
                                     }
                                 },
                                 "placeholders": {
@@ -10483,6 +10491,32 @@ GS::UniString ListElementGuids (const GS::Array<ElementInDatabase>& elements)
 
 // Moves one layer to newIndex, as described in the command's registration. On any failure, everything done so far
 // for this layer is undone, and the old layer with its elements is kept.
+// The graphic override rules whose criterion holds the layer's index (the "Layer is" condition): their names. With
+// apply, the index is rewritten to newIndex; a rule that cannot be written is named in warnings.
+GS::Array<GS::UniString> UpdateLayerInOverrideRules (API_AttributeIndex oldIndex, API_AttributeIndex newIndex, bool apply, GS::Array<GS::UniString>& warnings)
+{
+    GS::Array<GS::UniString> names;
+    GS::Array<API_Guid> ruleIds;
+    if (ACAPI_GraphicalOverride_GetOverrideRuleList (ruleIds) != NoError) {
+        warnings.Push ("The graphic override rules could not be listed, so their criteria were not checked.");
+        return names;
+    }
+    for (const API_Guid& ruleId : ruleIds) {
+        API_OverrideRule rule = {};
+        rule.guid = ruleId;
+        if (ACAPI_GraphicalOverride_GetOverrideRuleById (rule) != NoError ||
+            RewriteCriterionAttributeIndex (rule.criterionXML, API_LayerID, GetAttributeIndex (oldIndex), GetAttributeIndex (newIndex)) == 0) {
+            continue;
+        }
+        if (!apply || ACAPI_GraphicalOverride_ChangeOverrideRule (rule) == NoError) {
+            names.Push (rule.name);
+        } else {
+            warnings.Push (GS::UniString::Printf ("The criterion of the graphic override rule '%T' still refers to the old index.", rule.name.ToPrintf ()));
+        }
+    }
+    return names;
+}
+
 GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, const API_Guid& layerGuid, Int32 newIndexValue, bool dryRun, Int32 maxPlaceholders)
 {
     GS::UniString name;
@@ -10565,6 +10599,7 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
         for (API_ElemTypeID typeID : UpdateToolDefaultsOnLayer (oldIndex, GS::NoValue)) {
             toolDefaults (GetElementTypeNonLocalizedName (typeID));
         }
+        result.Add ("overrideRules", oldIndex == newIndex ? GS::Array<GS::UniString> () : UpdateLayerInOverrideRules (oldIndex, newIndex, false, warnings));
         if (!warnings.IsEmpty ()) {
             result.Add ("warnings", warnings);
         }
@@ -10668,6 +10703,8 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     }
 
     const GS::Array<API_ElemTypeID> toolDefaults = UpdateToolDefaultsOnLayer (oldIndex, newIndex);
+    // Archicad keeps the layer's index in a rule's criterion and does not follow the layer to its new index.
+    const GS::Array<GS::UniString> overrideRules = UpdateLayerInOverrideRules (oldIndex, newIndex, true, warnings);
 
     // The folder is looked up before the old layer is deleted; the copy is moved there afterwards.
     API_AttributeFolder root = {};
@@ -10681,6 +10718,8 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     err = DeleteLayer (oldIndex);
     if (err != NoError) {
         UpdateToolDefaultsOnLayer (newIndex, oldIndex);
+        GS::Array<GS::UniString> rollbackWarnings;
+        UpdateLayerInOverrideRules (newIndex, oldIndex, true, rollbackWarnings);
         for (const ElementInDatabase& element : moved) {
             SetLayerOfElementInDatabase (element, oldIndex);
         }
@@ -10709,6 +10748,7 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     for (API_ElemTypeID typeID : toolDefaults) {
         toolDefaultNames (GetElementTypeNonLocalizedName (typeID));
     }
+    result.Add ("overrideRules", overrideRules);
     if (!warnings.IsEmpty ()) {
         result.Add ("warnings", warnings);
     }
@@ -11903,6 +11943,12 @@ void ScanOverrideRules (const ReindexJob& job, bool apply, ReferenceScan& scan)
                 rule.style.surfaceOverride.value = surface;
                 changed = true;
             }
+        }
+        // The criterion holds attribute indices too ("Building Material contains", "Zone Category is", ...), which
+        // Archicad does not follow when the attribute moves. Not in collect mode (GetUnusedAttributes,
+        // GetMissingAttributes), whose results stay as they were.
+        if (job.used == nullptr && RewriteCriterionAttributeIndex (rule.criterionXML, job.type, GetAttributeIndex (job.from), GetAttributeIndex (job.to)) > 0) {
+            changed = true;
         }
         if (changed) {
             if (!apply || ACAPI_GraphicalOverride_ChangeOverrideRule (rule) == NoError) {

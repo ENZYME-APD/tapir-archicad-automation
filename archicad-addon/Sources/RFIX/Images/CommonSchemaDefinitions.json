@@ -1021,7 +1021,7 @@
             },
             "overrideRules": {
                 "type": "array",
-                "description": "The names of the graphic override rules that refer to the attribute. Rewritten unless dryRun is true.",
+                "description": "The names of the graphic override rules that refer to the attribute: in the style they override with (line type, fill, surface) or in a condition of their criterion that holds the attribute's index (such as Building Material, Surface, Zone Category, Fill or Line Type). Rewritten unless dryRun is true.",
                 "items": {
                     "type": "string"
                 }
