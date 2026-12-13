@@ -62,7 +62,7 @@ PART_LIMIT = 100_000
 PAGES = [
     ('', 'Docs'), ('start/', 'Docs'), ('help/', 'Docs'), ('docs/', 'Docs'), ('scripts/', 'Docs'), ('scripts/share/', 'Docs'),
     ('grasshopper/', 'Docs'), ('ai/', 'Docs'), ('mcp/', 'Docs'), ('tutorials/', 'Docs'),
-    ('community/', 'Project'), ('roadmap/', 'Project'), ('test/', 'Project'), ('downloads/', 'Project'), ('about/', 'Project'),
+    ('community/', 'Project'), ('roadmap/', 'Project'), ('test/', 'Project'), ('downloads/', 'Project'), ('support/', 'Project'), ('about/', 'Project'),
 ]
 LIVE_PAGES = [
     ('archicad-addon/', 'The command reference, also as Markdown and JSON: commands.md and commands.json '

@@ -1,0 +1,28 @@
+/* The Support page (/support/), on top of ../assets/site.css: the money in and out, drawn by
+   support.js from funds.json. The cards, the charts, their tooltip and the bars by category
+   are site.css's (.data-card, .chart-figure, .bar-list); this colours the bars and adds the list of
+   expenses and the supporters' names. */
+
+/* Received and spent are two small charts on one scale (support.js), both in the accent: no second
+   colour, so nothing to tell apart but each chart's heading. The bars by category take the accent too
+   (site.css's default --bar-fill). --accent-fill on --surface: Light #1F6B4E on #FFFFFF 6.4:1, Dark
+   #4CB88A on #11161D 7.4:1, High contrast black. */
+.chart .bar { fill: var(--accent-fill) }
+
+/* The latest expenses: what, how much, and the date and category under them. */
+.fd-expenses { list-style: none; margin: 0; padding: 0 }
+.fd-expenses li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+.fd-expenses li:first-child { padding-top: 0 }
+.fd-expenses li:last-child { border-bottom: 0; padding-bottom: 0 }
+.fd-expenses .fd-what { font-weight: 600 }
+.fd-expenses .fd-meta { grid-column: 1 / -1; font-size: .8125rem; color: var(--muted) }
+
+/* The supporters who gave their name, as pills; the others counted in a dashed one. */
+.fd-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px }
+.fd-names li { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: .875rem; font-weight: 600 }
+.fd-names li.fd-others { border-style: dashed; color: var(--muted); font-weight: 400 }
+
+/* An expense's link is a touch target of 44 px on phones (section 11). */
+@media (max-width: 640px) {
+    .fd-expenses a.fd-what { display: inline-flex; align-items: center; min-height: 44px }
+}

@@ -5,7 +5,6 @@
     --moss-pale: #B9C9BC; --moss-mist: #C7D6CA; --moss-mid: #4A6152;
 }
 
-.page-body > div > section { padding-block: 32px 32px }
 .get-involved { margin-top: 20px }
 .get-involved h3 { max-width: 22em; font-size: clamp(1.625rem, 3.4vw, 2.25rem) }
 

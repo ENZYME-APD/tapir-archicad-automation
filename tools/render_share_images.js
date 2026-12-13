@@ -37,6 +37,7 @@ const CARDS = {
     'community': ['community/', 'figure.growth'],
     'docs': ['docs/', '.ways'],
     'downloads': ['downloads/', 'figure.dl-chart-figure'],
+    'support': ['support/', '.flow'],
     'field-coverage': ['field-coverage/', '.tiles'],
     'gh-coverage': ['gh-coverage/', '.tiles'],
     'limits': ['limits/', 'table', { style: 'width:1000px;max-width:none;display:block;height:228px;overflow:hidden' }],

@@ -95,6 +95,9 @@ docs/                    Generated docs (archicad-addon command reference),
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
                          one page that calls it),
+                         support/ page (buy us a coffee: the donation links, set in its
+                         HTML, the money in and out read from funds.json, ?sample shows
+                         the made-up funds-sample.json, and other ways to help),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -130,6 +133,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
                          the repository's GitHub traffic kept beyond its 14 days (generate_traffic_data.py),
+                         the donations and their spending from Open Collective (generate_funds_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
@@ -1292,7 +1296,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   snapshot a day of the referrers and pages. It needs the `TRAFFIC_TOKEN` secret, a fine-grained token
   with "Administration: Read-only" on the repository, as the workflow's own token cannot read
   traffic; without it the step only says so. GitHub Pages keeps no statistics of the website itself,
-  and the site loads nothing that would count its visitors. Its runs never cancel each
+  and the site loads nothing that would count its visitors. Daily and by hand, once the repository variable
+  `OPEN_COLLECTIVE_SLUG` names Tapir's collective, it also writes `funds.json` with
+  `tools/generate_funds_data.py`: the money received and spent per month, the spending by category
+  (from the expenses' tags), the latest expenses linked to their receipts and the supporters who gave
+  their name (never an amount per person), read from the collective's public ledger and by
+  `docs/support/support.js` (the Support page; `--sample` writes the made-up
+  `docs/support/funds-sample.json` it shows with `?sample`). Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 

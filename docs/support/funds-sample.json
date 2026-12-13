@@ -1,0 +1,210 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-05T03:00:00Z",
+ "sample": true,
+ "source": {
+  "name": "Open Collective",
+  "url": ""
+ },
+ "currency": "EUR",
+ "totals": {
+  "in": 703000,
+  "out": 407800,
+  "balance": 295200
+ },
+ "months": [
+  {
+   "month": "2026-01",
+   "in": 54500,
+   "out": 23450
+  },
+  {
+   "month": "2026-02",
+   "in": 7000,
+   "out": 18700
+  },
+  {
+   "month": "2026-03",
+   "in": 15500,
+   "out": 19550
+  },
+  {
+   "month": "2026-04",
+   "in": 79500,
+   "out": 67450
+  },
+  {
+   "month": "2026-05",
+   "in": 78500,
+   "out": 25850
+  },
+  {
+   "month": "2026-06",
+   "in": 15000,
+   "out": 19500
+  },
+  {
+   "month": "2026-07",
+   "in": 140000,
+   "out": 32000
+  },
+  {
+   "month": "2026-08",
+   "in": 20500,
+   "out": 60050
+  },
+  {
+   "month": "2026-09",
+   "in": 87500,
+   "out": 26750
+  },
+  {
+   "month": "2026-10",
+   "in": 73000,
+   "out": 25300
+  },
+  {
+   "month": "2026-11",
+   "in": 42000,
+   "out": 22200
+  },
+  {
+   "month": "2026-12",
+   "in": 90000,
+   "out": 67000
+  }
+ ],
+ "categories": [
+  {
+   "name": "AI subscription",
+   "out": 216000
+  },
+  {
+   "name": "Maintainer time",
+   "out": 120000
+  },
+  {
+   "name": "Fees",
+   "out": 70300
+  },
+  {
+   "name": "Website and domain",
+   "out": 1500
+  }
+ ],
+ "expenses": [
+  {
+   "date": "2026-12-05",
+   "description": "Maintainer time: the update for a new Archicad",
+   "category": "Maintainer time",
+   "amount": 40000,
+   "url": ""
+  },
+  {
+   "date": "2026-12-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-11-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-10-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-09-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-08-20",
+   "description": "Maintainer time: the update for a new Archicad",
+   "category": "Maintainer time",
+   "amount": 40000,
+   "url": ""
+  },
+  {
+   "date": "2026-08-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-07-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-06-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-05-03",
+   "description": "AI subscription for the issue and review bots",
+   "category": "AI subscription",
+   "amount": 18000,
+   "url": ""
+  },
+  {
+   "date": "2026-04-20",
+   "description": "Domain archicad-api.com, one year",
+   "category": "Website and domain",
+   "amount": 1500,
+   "url": ""
+  },
+  {
+   "date": "2026-04-20",
+   "description": "Maintainer time: the update for a new Archicad",
+   "category": "Maintainer time",
+   "amount": 40000,
+   "url": ""
+  }
+ ],
+ "supporters": {
+  "count": 30,
+  "named": [
+   {
+    "name": "Example Architects",
+    "url": ""
+   },
+   {
+    "name": "Demo Studio",
+    "url": ""
+   },
+   {
+    "name": "Sample Engineering",
+    "url": ""
+   },
+   {
+    "name": "B. Example",
+    "url": ""
+   },
+   {
+    "name": "A. Placeholder",
+    "url": ""
+   },
+   {
+    "name": "C. Sample",
+    "url": ""
+   }
+  ]
+ }
+}

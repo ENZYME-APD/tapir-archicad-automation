@@ -8,6 +8,7 @@ docs/archicad-addon/common_schema_definitions.js linguist-generated
 
 # tools/generate_gh_docs.py
 docs/grasshopper-components/components.js linguist-generated
+docs/support/funds-sample.json linguist-generated
 
 # tools/generate_llm_files.py
 docs/llms.txt linguist-generated
