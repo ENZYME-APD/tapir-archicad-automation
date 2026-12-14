@@ -11081,6 +11081,68 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::CreateElement (API_Element& el
         ACAPI_Element_Delete ({ element.header.guid });
         return CreateErrorResponse (APIERR_GENERAL, "Archicad made a " + made + " wall instead of the Polygonal one, so it was deleted again.");
     }
+
+    // Archicad 29 stored the vertex after the reference edge as endC of a new polygonal wall, while
+    // ModifyWalls' write of an outline with the same edge indices kept the edge's own end (#4109).
+    // The reference line is then written again on the wall's own polygon, as ModifyWalls writes an
+    // outline (without type, begC, endC and angle, which ACAPI_Element_Change takes for
+    // non-polygonal walls only), and read back; a wall whose reference line is still elsewhere is
+    // deleted again and the item fails.
+    const API_Coord requestedBegC = requestedElement.wall.begC;
+    const API_Coord requestedEndC = requestedElement.wall.endC;
+    if (!IsSame2DCoordinate (created.wall.begC, requestedBegC) || !IsSame2DCoordinate (created.wall.endC, requestedEndC)) {
+        GS::UniString rewriteResult;
+        {
+            const WallDefaultBasicStructureScope basicStructureDefault;
+            API_ElementMemo ownMemo = {};
+            const GS::OnExit ownMemoGuard ([&ownMemo] () { ACAPI_DisposeElemMemoHdls (&ownMemo); });
+            err = ACAPI_Element_GetMemo (created.header.guid, &ownMemo, APIMemoMask_Polygon);
+            if (err != NoError) {
+                rewriteResult = GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) err);
+            } else {
+                API_Element toChange = created;
+                API_Element mask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (mask);
+                toChange.wall.rLinInd = requestedElement.wall.rLinInd;
+                toChange.wall.rLinEndInd = requestedElement.wall.rLinEndInd;
+                toChange.wall.refInd = requestedElement.wall.refInd;
+                toChange.wall.refEndInd = requestedElement.wall.refEndInd;
+                toChange.wall.oppInd = requestedElement.wall.oppInd;
+                toChange.wall.oppEndInd = requestedElement.wall.oppEndInd;
+                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, poly);
+                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, rLinInd);
+                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, rLinEndInd);
+                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, refInd);
+                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, refEndInd);
+                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, oppInd);
+                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, oppEndInd);
+                err = ACAPI_Element_Change (&toChange, &mask, &ownMemo, APIMemoMask_Polygon, true);
+                if (err != NoError) {
+                    rewriteResult = GS::UniString::Printf ("ACAPI_Element_Change error %d", (int) err);
+                }
+            }
+        }
+        API_Element rewritten = {};
+        rewritten.header.guid = created.header.guid;
+        if (rewriteResult.IsEmpty ()) {
+            err = ACAPI_Element_Get (&rewritten);
+            if (err != NoError) {
+                rewriteResult = GS::UniString::Printf ("the wall could not be read back (error %d)", (int) err);
+            } else if (rewritten.wall.type != APIWtyp_Poly) {
+                rewriteResult = GS::UniString ("Archicad made it a ") + WallGeometryTypeName (rewritten.wall.type) + " wall";
+            } else if (!IsSame2DCoordinate (rewritten.wall.begC, requestedBegC) || !IsSame2DCoordinate (rewritten.wall.endC, requestedEndC)) {
+                rewriteResult = GS::UniString::Printf ("Archicad kept the reference line from (%.4f, %.4f) to (%.4f, %.4f)",
+                    rewritten.wall.begC.x, rewritten.wall.begC.y, rewritten.wall.endC.x, rewritten.wall.endC.y);
+            }
+        }
+        if (!rewriteResult.IsEmpty ()) {
+            ACAPI_Element_Delete ({ created.header.guid });
+            return CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf (
+                "Archicad created the polygonal wall with its reference line from (%.4f, %.4f) to (%.4f, %.4f) instead of the edge from (%.4f, %.4f) to (%.4f, %.4f), and writing it again failed (",
+                created.wall.begC.x, created.wall.begC.y, created.wall.endC.x, created.wall.endC.y,
+                requestedBegC.x, requestedBegC.y, requestedEndC.x, requestedEndC.y) + rewriteResult + "), so the wall was deleted again.");
+        }
+    }
     return {};
 }
 
