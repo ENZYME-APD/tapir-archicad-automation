@@ -34,11 +34,13 @@ bool WasEscPressed ()
     return PressedSinceLastCall (VK_ESCAPE) && IsArchicadInFront ();
 }
 
-bool WasClickedIn (double left, double top, double right, double bottom)
+bool WasLeftButtonPressed ()
 {
-    if (!PressedSinceLastCall (VK_LBUTTON)) {
-        return false;
-    }
+    return PressedSinceLastCall (VK_LBUTTON);
+}
+
+bool IsPointerIn (double left, double top, double right, double bottom)
+{
     POINT cursor = {};
     if (!GetCursorPos (&cursor)) {
         return false;
@@ -92,23 +94,25 @@ bool WasEscPressed ()
     return CGEventSourceKeyState (kCGEventSourceStateCombinedSessionState, EscapeKeyCode) && IsArchicadInFront ();
 }
 
-bool WasClickedIn (double left, double top, double right, double bottom)
+bool WasLeftButtonPressed ()
 {
     const uint32_t count = LeftMouseDownCount ();
     if (count == leftMouseDownCount) {
         return false;
     }
     leftMouseDownCount = count;
-    // The counter and the pointer are the whole session's: a click in another application's window that covers the
-    // palette's place is no Stop.
-    if (!IsArchicadInFront ()) {
-        return false;
-    }
+    // The counter is the whole session's: a click in another application's window that covers the palette's place
+    // is no Stop.
+    return IsArchicadInFront ();
+}
+
+bool IsPointerIn (double left, double top, double right, double bottom)
+{
     CGEventRef event = CGEventCreate (nullptr);
     if (event == nullptr) {
         return false;
     }
-    const CGPoint cursor = CGEventGetLocation (event);   // global coordinates, top left origin, like DG's
+    const CGPoint cursor = CGEventGetLocation (event);   // global coordinates, top left origin of the main display
     CFRelease (event);
     return cursor.x >= left && cursor.x < right && cursor.y >= top && cursor.y < bottom;
 }
@@ -121,7 +125,8 @@ namespace SystemInput {
 
 void Reset () {}
 bool WasEscPressed () { return false; }
-bool WasClickedIn (double, double, double, double) { return false; }
+bool WasLeftButtonPressed () { return false; }
+bool IsPointerIn (double, double, double, double) { return false; }
 
 }
 

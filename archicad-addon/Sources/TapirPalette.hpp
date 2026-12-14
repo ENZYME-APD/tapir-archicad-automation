@@ -73,10 +73,11 @@ public:
     // CommandProgress: the running command can be stopped (Esc, or the Stop button); stopped: it was. Repaints at
     // once, as the command keeps the main thread. what: the text when no command began the spinner. Returns false
     // and shows nothing when the palette is not open. EndCommandProgress: the command can no longer be stopped.
-    // GetStopButtonScreenRect: false while the Stop button of a command is not shown.
+    // WasStopButtonClicked: whether the Stop button of a command was clicked since the last Reset of SystemInput or
+    // call; false while it is not shown.
     static bool ShowCommandProgress (const GS::UniString& what, bool stopped);
     static void EndCommandProgress ();
-    static bool GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom);
+    static bool WasStopButtonClicked ();
     // ShowScriptProgress (the command): a script's progress between its commands, with its text and its Stop button,
     // until EndScriptProgress (also called when the palette's own script that showed it ends). Returns false and
     // shows nothing when the palette is not open; stopRequested tells whether the Stop button was clicked since the
@@ -227,7 +228,8 @@ private:
         std::chrono::steady_clock::time_point scriptStopRequested;   // when Stop or Esc asked the script to stop
         std::chrono::steady_clock::time_point graceUntil;    // the spinner keeps turning until then
         bool          displayed = false;         // the text item is shown in place of the pop-up
-        bool          stopDisplayed = false;     // the Stop item is shown in place of Run
+        bool          stopDisplayed = false;     // the Stop item shows the Stop button: what runs can be stopped
+        bool          stopItemShown = false;     // the Stop item is shown in place of Run (on the Mac with the text)
         std::chrono::steady_clock::time_point spinStart;     // the ring's angle comes from the time since then
         std::chrono::steady_clock::time_point lastPaint;
         std::chrono::steady_clock::time_point commandProgressEnded;

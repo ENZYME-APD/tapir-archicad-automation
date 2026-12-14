@@ -185,6 +185,17 @@ protected:
         NewDisplay::UserItemUpdateNativeContext context (ev);
         const ProgressState& progress = palette.progress;
         if (ev.GetSource () == &palette.progressStopItem) {
+            if (!progress.stopDisplayed) {
+                // On the Mac it stands in for Run while nothing can be stopped (UpdateProgressDisplay): grey Run.
+                const DG::Rect rect (0, 0, palette.progressStopItem.GetClientWidth (), palette.progressStopItem.GetClientHeight ());
+                const DG::Icon icon (ACAPI_GetOwnResModule (), ID_RUN_DISABLED_BUTTON_ICON);
+#ifdef ServerMainVers_3000
+                DG::DrawIcon (context, rect, icon);
+#else
+                DG::Utils::DrawIcon (context, rect, icon);
+#endif
+                return;
+            }
             // The Stop button, a square where the Run button's triangle is.
             const float cx = palette.progressStopItem.GetClientWidth () / 2.0f;
             const float cy = palette.progressStopItem.GetClientHeight () / 2.0f;
@@ -335,12 +346,24 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
         favouriteButton.Disable ();
         StartProgressTimer ();
     }
-    if (wantStop && !progress.stopDisplayed) {
-        progress.stopDisplayed = true;
+    if (wantStop != progress.stopDisplayed) {
+        progress.stopDisplayed = wantStop;
+        progressStopItem.Redraw ();
+    }
+#if defined (WINDOWS)
+    const bool wantStopItem = wantStop;
+#else
+    // On the Mac an item shown at a command's first Step never appeared, while the text shown as the command began
+    // did (#4101), so the Stop item takes Run's place with the text and draws Run's grey triangle until what runs
+    // can be stopped.
+    const bool wantStopItem = wantDisplay;
+#endif
+    if (wantStopItem && !progress.stopItemShown) {
+        progress.stopItemShown = true;
         progressStopItem.Show ();
         runScriptButton.Hide ();
-    } else if (!wantStop && progress.stopDisplayed) {
-        progress.stopDisplayed = false;
+    } else if (!wantStopItem && progress.stopItemShown) {
+        progress.stopItemShown = false;
         runScriptButton.Show ();
         progressStopItem.Hide ();
     }
@@ -366,7 +389,7 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
     }
     progress.lastPaint = now;
     progressTextItem.Redraw (true, paintNow);
-    if (progress.stopDisplayed && paintNow) {
+    if (progress.stopItemShown && paintNow) {
         progressStopItem.Redraw (true, true);
     }
 }
@@ -564,22 +587,31 @@ void TapirPalette::EndScriptProgress ()
     palette.UpdateProgressDisplay (false);
 }
 
-bool TapirPalette::GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom)
+bool TapirPalette::WasStopButtonClicked ()
 {
     if (!HasInstance ()) {
         return false;
     }
     const ProgressState& progress = instance->progress;
-    if (!progress.stopDisplayed || !progress.commandStoppable || progress.commandStopped) {
+    if (!progress.stopItemShown || !progress.stopDisplayed || !progress.commandStoppable || progress.commandStopped) {
+        return false;
+    }
+    if (!SystemInput::WasLeftButtonPressed ()) {
         return false;
     }
     // The whole Stop item, where the Run button is.
     const DG::NativeRect rect = instance->progressStopItem.GetNativeRectInScreenSpace ();
-    left = rect.GetLeft ().GetValue ();
-    right = rect.GetRight ().GetValue ();
-    top = rect.GetTop ().GetValue ();
-    bottom = rect.GetBottom ().GetValue ();
-    return true;
+    if (SystemInput::IsPointerIn (rect.GetLeft ().GetValue (), rect.GetTop ().GetValue (), rect.GetRight ().GetValue (), rect.GetBottom ().GetValue ())) {
+        return true;
+    }
+#if defined (WINDOWS)
+    return false;
+#else
+    // The pointer as DG gives it, in the rectangle's own coordinates: the system's differ on a Mac with a display
+    // above the main one (#4101).
+    DG::MousePosData mousePos;
+    return mousePos.Retrieve () && rect.Contains (mousePos.GetMouseOffsetInNativeUnits ());
+#endif
 }
 
 bool TapirPalette::IsJustAfterCommandProgress () const
