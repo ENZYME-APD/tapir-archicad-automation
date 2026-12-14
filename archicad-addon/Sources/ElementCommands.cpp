@@ -12462,7 +12462,7 @@ GS::Optional<GS::UniString> SplitElementsCommand::GetInputParametersSchema () co
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to split. Supported: straight walls (not polygonal, without doors, windows or openings), straight beams (not slanted or curved, one segment, without holes or openings), lines, slabs, meshes (without level lines or points), fills and polylines (one contour). Other types are reported with their type name."
+                "description": "The elements to split. Supported: straight walls (not polygonal, without Opening tool elements; each door and window stays on the part it lies in, and a line that crosses one is an error naming it), straight beams (not slanted or curved, one segment, without holes or openings), lines, slabs, meshes (without level lines or points), fills and polylines (one contour). Other types are reported with their type name."
             },
             "line": {
                 "type": "object",
@@ -12568,8 +12568,9 @@ static GS::Optional<GS::UniString> GetSplitRefusal (const API_Element& element, 
             if (std::fabs (element.wall.angle) > 1e-6) {
                 return GS::UniString ("Curved walls cannot be split yet.");
             }
-            if (HasConnectedElementsOfType (guid, API_WindowID) || HasConnectedElementsOfType (guid, API_DoorID) || HasConnectedElementsOfType (guid, API_OpeningID)) {
-                return GS::UniString ("Walls with doors, windows or openings cannot be split yet.");
+            // Doors and windows are kept on the part they lie in (SplitWallOpening below).
+            if (HasConnectedElementsOfType (guid, API_OpeningID)) {
+                return GS::UniString ("Walls with Opening elements (of the Opening tool) cannot be split yet. Walls with doors and windows can.");
             }
             begC = element.wall.begC;
             endC = element.wall.endC;
@@ -12703,6 +12704,112 @@ static GS::Optional<GS::ObjectState> GetSplitEditRefusal (const API_Element& ele
     // suspended), which would leave copies of the other members behind.
     if (element.header.groupGuid != APINULLGuid) {
         return CreateErrorResponse (APIERR_GENERAL, "The element is in a group. Ungroup it first.");
+    }
+    return GS::NoValue;
+}
+
+// A door or window of a wall that is split: the distance of its center from the begin point
+// of the wall (objLoc) and half its width.
+struct SplitWallOpening {
+    API_Guid       guid;
+    API_ElemTypeID typeID;
+    double         center;
+    double         halfWidth;
+};
+
+static GS::Array<SplitWallOpening> GetSplitWallOpenings (const API_Guid& wallGuid)
+{
+    GS::Array<SplitWallOpening> openings;
+    for (const API_ElemTypeID typeID : { API_WindowID, API_DoorID }) {
+        GS::Array<API_Guid> guids;
+        if (ACAPI_Grouping_GetConnectedElements (wallGuid, typeID, &guids) != NoError) {
+            continue;
+        }
+        for (const API_Guid& guid : guids) {
+            API_Element opening = {};
+            opening.header.guid = guid;
+            if (ACAPI_Element_Get (&opening) == NoError) {
+                openings.Push ({ guid, typeID, opening.window.objLoc, opening.window.openingBase.width / 2.0 });
+            }
+        }
+    }
+    return openings;
+}
+
+// Why the wall cannot be split at splitDistance (from its begin point): a door or window the
+// split line crosses. Nothing when every door and window lies on one side of it.
+static GS::Optional<GS::UniString> GetSplitWallOpeningCrossing (const GS::Array<SplitWallOpening>& openings, double splitDistance, double tolerance)
+{
+    for (const SplitWallOpening& opening : openings) {
+        if (opening.center - opening.halfWidth < splitDistance - tolerance && opening.center + opening.halfWidth > splitDistance + tolerance) {
+            return "The split line crosses the " + GetElementTypeNonLocalizedName (opening.typeID) + " " + APIGuidToString (opening.guid) +
+                GS::UniString::Printf (" (from %.3f m to %.3f m along the wall, split at %.3f m). Split the wall beside it.", opening.center - opening.halfWidth, opening.center + opening.halfWidth, splitDistance);
+        }
+    }
+    return GS::NoValue;
+}
+
+static bool SplitElementExists (const API_Guid& guid)
+{
+    API_Elem_Head head = {};
+    head.guid = guid;
+    return ACAPI_Element_GetHeader (&head) == NoError;
+}
+
+// Deletes the doors and windows that lie on the other part of the split wall: those before
+// splitDistance when keepAfter, else those after it. One Archicad deleted already is skipped.
+static GSErrCode DeleteSplitWallOpenings (const GS::Array<SplitWallOpening>& openings, double splitDistance, bool keepAfter)
+{
+    GS::Array<API_Guid> toDelete;
+    for (const SplitWallOpening& opening : openings) {
+        if ((opening.center < splitDistance) == keepAfter && SplitElementExists (opening.guid)) {
+            toDelete.Push (opening.guid);
+        }
+    }
+    return toDelete.IsEmpty () ? NoError : ACAPI_Element_Delete (toDelete);
+}
+
+// Deletes the copy made for a split that failed, with the doors and windows Archicad copied with it.
+static void DeleteSplitCopy (const API_Guid& copyGuid)
+{
+    GS::Array<API_Guid> toDelete;
+    for (const SplitWallOpening& opening : GetSplitWallOpenings (copyGuid)) {
+        toDelete.Push (opening.guid);
+    }
+    toDelete.Push (copyGuid);
+    ACAPI_Element_Delete (toDelete);
+}
+
+// Reads back the doors and windows a part of the split wall keeps, and moves each to its place
+// on the part when Archicad did not: shift is the distance of the part's begin point from the
+// original begin point. Returns what is wrong when one is missing or not in its place.
+static GS::Optional<GS::UniString> PlaceSplitWallOpenings (const GS::Array<SplitWallOpening>& openings, double splitDistance, bool keepAfter, double shift)
+{
+    for (const SplitWallOpening& opening : openings) {
+        if ((opening.center < splitDistance) == keepAfter) {
+            continue;
+        }
+        const GS::UniString name = GetElementTypeNonLocalizedName (opening.typeID) + " " + APIGuidToString (opening.guid);
+        API_Element element = {};
+        element.header.guid = opening.guid;
+        if (ACAPI_Element_Get (&element) != NoError) {
+            return "Archicad deleted the " + name + " when the wall was split.";
+        }
+        const double expected = opening.center - shift;
+        if (std::fabs (element.window.objLoc - expected) <= 1e-6) {
+            continue;
+        }
+        API_Element mask;
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        element.window.objLoc = expected;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, objLoc);
+        ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+
+        API_Element readBack = {};
+        readBack.header.guid = opening.guid;
+        if (ACAPI_Element_Get (&readBack) != NoError || std::fabs (readBack.window.objLoc - expected) > 1e-6) {
+            return "Archicad did not keep the " + name + GS::UniString::Printf (" at %.3f m from the begin point of its part of the wall.", expected);
+        }
     }
     return GS::NoValue;
 }
@@ -13234,6 +13341,16 @@ GS::ObjectState SplitElementsCommand::Execute (const GS::ObjectState& parameters
 
             const API_Coord splitC = { begC.x + (endC.x - begC.x) * *t, begC.y + (endC.y - begC.y) * *t };
 
+            // The doors and windows of a wall: each stays on the part it lies in. The original
+            // keeps those before the split line, the copy those after it.
+            const double splitDistance = *t * std::hypot (endC.x - begC.x, endC.y - begC.y);
+            const GS::Array<SplitWallOpening> openings = GetElemTypeId (element.header) == API_WallID ? GetSplitWallOpenings (elemGuid) : GS::Array<SplitWallOpening> ();
+            const GS::Optional<GS::UniString> crossing = GetSplitWallOpeningCrossing (openings, splitDistance, Tolerance);
+            if (crossing.HasValue ()) {
+                results (CreateErrorResponse (APIERR_BADPARS, *crossing));
+                continue;
+            }
+
             API_Guid copyGuid = APINULLGuid;
             GSErrCode err = CopyElementForSplit (elemGuid, copyGuid);
             if (err != NoError) {
@@ -13241,22 +13358,51 @@ GS::ObjectState SplitElementsCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
 
+            const GS::Array<SplitWallOpening> copyOpenings = openings.IsEmpty () ? GS::Array<SplitWallOpening> () : GetSplitWallOpenings (copyGuid);
+            if (copyOpenings.GetSize () != openings.GetSize ()) {
+                DeleteSplitCopy (copyGuid);
+                results (CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf ("Archicad copied %u of the %u doors and windows with the wall, the element was left as it was.", (unsigned) copyOpenings.GetSize (), (unsigned) openings.GetSize ())));
+                continue;
+            }
+
             API_Element copy = {};
             copy.header.guid = copyGuid;
-            err = ACAPI_Element_Get (&copy);
+            err = DeleteSplitWallOpenings (copyOpenings, splitDistance, true);
+            if (err == NoError) {
+                err = ACAPI_Element_Get (&copy);
+            }
             if (err == NoError) {
                 err = ChangeToSplitPart (copy, splitC, endC, *t, 1.0, false, true);
             }
             if (err != NoError) {
-                ACAPI_Element_Delete ({ copyGuid });
+                DeleteSplitCopy (copyGuid);
                 results (CreateErrorResponse (err, "Failed to set the geometry of the new part, the element was left as it was."));
+                continue;
+            }
+            const GS::Optional<GS::UniString> copyOpeningsWrong = PlaceSplitWallOpenings (copyOpenings, splitDistance, true, splitDistance);
+            if (copyOpeningsWrong.HasValue ()) {
+                DeleteSplitCopy (copyGuid);
+                results (CreateErrorResponse (APIERR_GENERAL, *copyOpeningsWrong + " The element was left as it was."));
                 continue;
             }
 
             changeReporter.Add (elemGuid);
             err = ChangeToSplitPart (element, begC, splitC, 0.0, *t, true, false);
+            if (err == NoError) {
+                changeReporter.MarkChanged (elemGuid);
+                err = DeleteSplitWallOpenings (openings, splitDistance, false);
+                if (err != NoError) {
+                    results (CreateErrorResponse (err, "The wall was split into " + APIGuidToString (elemGuid) + " and " + APIGuidToString (copyGuid) + ", but the doors and windows after the split line could not be deleted from the original part."));
+                    continue;
+                }
+                const GS::Optional<GS::UniString> openingsWrong = PlaceSplitWallOpenings (openings, splitDistance, false, 0.0);
+                if (openingsWrong.HasValue ()) {
+                    results (CreateErrorResponse (APIERR_GENERAL, "The wall was split into " + APIGuidToString (elemGuid) + " and " + APIGuidToString (copyGuid) + ", but " + *openingsWrong));
+                    continue;
+                }
+            }
             if (err != NoError) {
-                ACAPI_Element_Delete ({ copyGuid });
+                DeleteSplitCopy (copyGuid);
                 const GS::UniString reason = DescribeElementEditRefusal (err, element.header);
                 results (CreateErrorResponse (err, reason.IsEmpty () ? GS::UniString ("Failed to shorten the element, it was left as it was.") : "Failed to shorten the element, because " + reason + "; it was left as it was."));
                 continue;

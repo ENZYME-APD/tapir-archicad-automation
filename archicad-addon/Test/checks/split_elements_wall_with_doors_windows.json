@@ -1,0 +1,159 @@
+{
+  "title": "SplitElements splits a wall with a window and a door: each stays on the part it lies in, at its place; a line through a window is refused and the wall left as it was (#4049)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "walls x 760..772 at y 760 and x 760..766 at y 770",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 760, "y": 760 }, "endCoordinate": { "x": 772, "y": 760 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 760, "y": 770 }, "endCoordinate": { "x": 766, "y": 770 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "two walls created" }
+      ]
+    },
+    {
+      "id": "windows: at 2 m in the long wall, at 3 m in the short one",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          { "ownerWallId": { "guid": "${w1}" }, "centerOffset": 2.0, "sillHeight": 0.9, "width": 1.0, "height": 1.2 },
+          { "ownerWallId": { "guid": "${w2}" }, "centerOffset": 3.0, "sillHeight": 0.9, "width": 1.0, "height": 1.2 }
+        ]
+      },
+      "save": { "win1": "elements[0].elementId.guid", "win2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "window in the long wall created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "window in the short wall created" }
+      ]
+    },
+    {
+      "id": "door at 9 m in the long wall",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [
+          { "ownerWallId": { "guid": "${w1}" }, "centerOffset": 9.0, "sillHeight": 0.0, "width": 0.9, "height": 2.1 }
+        ]
+      },
+      "save": { "door1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "door created" }
+      ]
+    },
+    {
+      "id": "split the long wall at x = 766, between its window and its door",
+      "command": "SplitElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } } ],
+        "line": { "begin": { "x": 766, "y": 750 }, "end": { "x": 766, "y": 780 } }
+      },
+      "save": { "w1Copy": "results[0].elements[1].elementId.guid" },
+      "expect": [
+        { "path": "results", "len": 1, "name": "one result" },
+        { "path": "results[0].error", "exists": false, "name": "the wall with a window and a door is split, not refused" },
+        { "path": "results[0].elements", "len": 2, "name": "two parts, the original first" },
+        { "path": "results[0].elements[0].elementId.guid", "eq": "${w1}", "name": "the first part is the original wall" }
+      ]
+    },
+    {
+      "id": "the copy hosts the door",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1Copy}" } } ], "connectedElementType": "Door" },
+      "save": { "copyDoor": "connectedElements[0].elements[0].elementId.guid" },
+      "expect": [
+        { "path": "connectedElements[0].elements", "len": 1, "name": "copy: one door" }
+      ]
+    },
+    {
+      "id": "the copy hosts no window",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1Copy}" } } ], "connectedElementType": "Window" },
+      "expect": [
+        { "path": "connectedElements[0].elements", "len": 0, "name": "copy: no window, the window lies on the original part" }
+      ]
+    },
+    {
+      "id": "the original hosts its window",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ], "connectedElementType": "Window" },
+      "expect": [
+        { "path": "connectedElements[0].elements", "len": 1, "name": "original: one window" },
+        { "path": "connectedElements[0].elements[0].elementId.guid", "eq": "${win1}", "name": "original: its own window" }
+      ]
+    },
+    {
+      "id": "the original hosts no door",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ], "connectedElementType": "Door" },
+      "expect": [
+        { "path": "connectedElements[0].elements", "len": 0, "name": "original: no door, the door lies on the copy" }
+      ]
+    },
+    {
+      "id": "parts, window and door read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${w1}" } },
+          { "elementId": { "guid": "${w1Copy}" } },
+          { "elementId": { "guid": "${win1}" } },
+          { "elementId": { "guid": "${copyDoor}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 760.0, "name": "original: still begins at x = 760" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 766.0, "name": "original: ends on the split line" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 766.0, "name": "copy: begins on the split line" },
+        { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 772.0, "name": "copy: ends where the original ended" },
+        { "path": "detailsOfElements[2].details.centerOffset", "approx": 2.0, "name": "window: still 2 m from the begin of the original (x = 762)" },
+        { "path": "detailsOfElements[2].details.width", "approx": 1.0, "name": "window: its width" },
+        { "path": "detailsOfElements[3].type", "eq": "Door", "name": "the copy's door is a door" },
+        { "path": "detailsOfElements[3].details.centerOffset", "approx": 3.0, "name": "door: 3 m from the begin of the copy, so still at x = 769" },
+        { "path": "detailsOfElements[3].details.width", "approx": 0.9, "name": "door: its width" }
+      ]
+    },
+    {
+      "id": "split the short wall at x = 763, through its window",
+      "command": "SplitElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w2}" } } ],
+        "line": { "begin": { "x": 763, "y": 750 }, "end": { "x": 763, "y": 780 } }
+      },
+      "expect": [
+        { "path": "results", "len": 1, "name": "one result" },
+        { "path": "results[0].error.message", "contains": "${win2}", "name": "an error naming the window the line crosses" }
+      ]
+    },
+    {
+      "id": "the short wall was left as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w2}" } }, { "elementId": { "guid": "${win2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 760.0, "name": "short wall: begins at x = 760" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 766.0, "name": "short wall: still ends at x = 766" },
+        { "path": "detailsOfElements[1].details.centerOffset", "approx": 3.0, "name": "its window: still at 3 m" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${w1Copy}" } } ] } }
+  ]
+}
