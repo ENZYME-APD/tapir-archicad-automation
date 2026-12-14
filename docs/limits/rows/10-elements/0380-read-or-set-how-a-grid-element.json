@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom",
+    "de": "Lesen oder einstellen, wie ein Rasterelement in Schnitten, Ansichten und Innenansichten gezeigt wird: seine vertikale Ausdehnung und seine Marken oben und unten",
+    "es": "Leer o establecer cómo se muestra un elemento de rejilla en secciones, alzados y alzados interiores: su extensión vertical y sus marcadores arriba y abajo",
+    "fr": "Lire ou définir comment un élément de grille est affiché dans les coupes, les façades et les élévations intérieures : son étendue verticale et ses marqueurs en haut et en bas",
+    "hi": "Sections, elevations और interior elevations में grid element कैसे दिखता है, यह पढ़ना या set करना: उसका vertical extent और ऊपर व नीचे के markers",
+    "it": "Leggere o impostare come un elemento griglia è mostrato in sezioni, alzati e alzati interni: la sua estensione verticale e i suoi marcatori in alto e in basso",
+    "ja": "断面図、立面図、展開図でのグリッド要素の表示を読み取る、または設定する：鉛直方向の範囲と上端・下端のマーカー",
+    "zh": "读取或设置轴网元素在剖面、立面和室内立面中的显示方式：其竖向范围以及顶部和底部的标记"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Select the grid elements in Archicad and set it for all of them at once in their settings dialog.",
+    "de": "Wählen Sie die Rasterelemente in Archicad aus und stellen Sie es in ihrem Einstellungsdialog für alle auf einmal ein.",
+    "es": "Seleccione los elementos de rejilla en Archicad y ajústelo para todos a la vez en su cuadro de diálogo de configuración.",
+    "fr": "Sélectionnez les éléments de grille dans Archicad et réglez-le pour tous à la fois dans leur boîte de dialogue de paramètres.",
+    "hi": "Archicad में grid elements select करें और उनके settings dialog में सभी के लिए एक साथ set करें।",
+    "it": "Selezionate gli elementi griglia in Archicad e impostatelo per tutti insieme nella loro finestra delle impostazioni.",
+    "ja": "Archicad でグリッド要素を選択し、その設定ダイアログですべてに一度に設定してください。",
+    "zh": "在 Archicad 中选择这些轴网元素，并在其设置对话框中一次性为所有元素设置。"
+  },
+  "evidence": "A grid element is an <code>API_ObjectID</code> element with the variation <code>APIVarId_GridElement</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30). <code>API_ObjectType</code> has no field for a section, elevation or interior elevation extent or marker, and no header or <code>ACAPI::</code> module declares a grid element type or function. The grid marker&rsquo;s GDL parameters (<code>AC_MarkerStart</code>, <code>AC_MarkerEnd</code>, <code>AC_Length</code>, <code>AC_LineVisibility</code>) are its floor plan settings; setting <code>ac_bottomlevel</code> or <code>ac_toplevel</code> changes nothing in an elevation (reported in Archicad 30).",
+  "issues": [
+    2875
+  ]
+}

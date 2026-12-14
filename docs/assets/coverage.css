@@ -45,6 +45,8 @@ button { font: inherit; color: inherit; cursor: pointer }
 /* Headline */
 .hero { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px 24px; align-items: center }
 .hero-number { font: 900 3.5rem/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+.hero-second { font: 700 1.25rem/1.2 var(--display); margin-top: 6px }
+.hero-second:empty { display: none }
 .hero-caption { color: var(--muted); margin-top: 6px }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px }
 .tile { text-align: left; background: var(--surface); color: var(--fg); border: 1.5px solid var(--fg); border-radius: 4px; padding: 8px 10px; transition: transform .15s ease, box-shadow .15s ease }

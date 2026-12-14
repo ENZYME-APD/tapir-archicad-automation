@@ -1,4 +1,5 @@
 #include "ElementGDLParameterCommands.hpp"
+#include "CommandCancel.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 #include "LibraryCommands.hpp"
@@ -665,6 +666,9 @@ GS::Optional<GS::UniString> GetGDLParametersOfElementsCommand::GetRawResponseSch
             "items": {
                 "$ref": "#/GDLParameterList"
             }
+        },
+        "cancelled": {
+            "$ref": "#/CancelledFlag"
         }
     },
     "additionalProperties": false,
@@ -689,7 +693,12 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
     GS::ObjectState response;
     const auto& elemGdlParameterListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfElements");
 
+    CommandProgress progress ("GDL parameters", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             elemGdlParameterListAdder (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -850,6 +859,7 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
         ACAPI_DisposeAddParHdl (&addPars);
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -3167,7 +3177,8 @@ static void WriteParameterItem (const char* name, Int32 ind1, Int32 ind2, const 
 
 // Writes the value of oldParam, a parameter of the element's current parameter list, onto curParam,
 // the parameter of the same name of the opened library part, through
-// ACAPI_LibraryPart_ChangeAParameter as SetGDLParametersOfElements writes values. Each call may run
+// ACAPI_LibraryPart_ChangeAParameter as SetGDLParametersOfElements writes values, an Angle in degrees
+// (ToChangeParamRealValue; the parameter lists hold radians, #4046). Each call may run
 // the part's parameter script, so only the values (and array items) that differ from the part's
 // current ones are written. The two have to pass CanCopyParameterValue. Returns whether anything
 // was written.
@@ -3184,7 +3195,7 @@ static bool CopyParameterValue (const API_AddParType& oldParam, const API_AddPar
             if (oldParam.value.real == curParam.value.real) {
                 return false;
             }
-            WriteParameterItem (curParam.name, 0, 0, nullptr, oldParam.value.real);
+            WriteParameterItem (curParam.name, 0, 0, nullptr, ToChangeParamRealValue (curParam.typeID, oldParam.value.real));
         }
         return true;
     }
@@ -3210,7 +3221,7 @@ static bool CopyParameterValue (const API_AddParType& oldParam, const API_AddPar
                 const double curValue = ((double*) *curParam.value.array)[itemIndex];
                 ++itemIndex;
                 if (value != curValue) {
-                    WriteParameterItem (curParam.name, i1, i2, nullptr, value);
+                    WriteParameterItem (curParam.name, i1, i2, nullptr, ToChangeParamRealValue (curParam.typeID, value));
                     written = true;
                 }
             }

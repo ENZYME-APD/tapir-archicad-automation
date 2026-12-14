@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the hole defaults of a beam: the shape, contour, size and level its new holes start from",
+    "de": "Die Öffnungsvorgaben eines Unterzugs setzen: Form, Kontur, Größe und Höhe, mit denen seine neuen Öffnungen beginnen",
+    "es": "Definir los valores por defecto de los huecos de una viga: la forma, el contorno, el tamaño y el nivel con que empiezan sus huecos nuevos",
+    "fr": "Définir les valeurs par défaut des trous d’une poutre : la forme, le contour, la taille et le niveau de ses nouveaux trous",
+    "hi": "Beam के hole defaults सेट करना: नए holes किस shape, contour, size और level से शुरू हों",
+    "it": "Impostare i valori predefiniti dei fori di una trave: forma, contorno, dimensione e livello da cui partono i suoi nuovi fori",
+    "ja": "梁の開口の既定値を設定する：新しい開口の形状、輪郭、サイズ、高さ",
+    "zh": "设置梁的洞口默认值：新洞口起始的形状、轮廓、尺寸和标高"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Place the holes themselves with holes in <a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> and <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>, each with its own shape, size and contour. The two commands fail an item with holeDefaults and name the fields; ModifyBeams puts the beam back.",
+    "de": "Platzieren Sie die Öffnungen selbst mit holes in <a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> und <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>, jede mit eigener Form, Größe und Kontur. Beide Befehle lassen ein Element mit holeDefaults scheitern und nennen die Felder; ModifyBeams stellt den Unterzug wieder her.",
+    "es": "Coloque los huecos mismos con holes en <a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> y <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>, cada uno con su propia forma, tamaño y contorno. Los dos comandos hacen fallar un elemento con holeDefaults y nombran los campos; ModifyBeams deja la viga como estaba.",
+    "fr": "Placez les trous eux-mêmes avec holes dans <a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> et <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>, chacun avec sa propre forme, sa taille et son contour. Les deux commandes font échouer un élément avec holeDefaults et nomment les champs ; ModifyBeams remet la poutre en l’état.",
+    "hi": "Holes खुद <a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> और <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a> में holes से रखें, हर एक का अपना shape, size और contour। दोनों commands holeDefaults वाले item को fail करते हैं और fields का नाम बताते हैं; ModifyBeams beam को पहले जैसा कर देता है।",
+    "it": "Posizionate i fori stessi con holes in <a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> e <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>, ognuno con forma, dimensione e contorno propri. I due comandi fanno fallire un elemento con holeDefaults e nominano i campi; ModifyBeams rimette la trave com’era.",
+    "ja": "<a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> と <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a> の holes で開口そのものを配置してください。開口ごとに形状、サイズ、輪郭を指定できます。両コマンドは holeDefaults を含む項目を失敗とし、そのフィールドを示します。ModifyBeams は梁を元に戻します。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateBeams\">CreateBeams</a> 和 <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a> 中的 holes 直接放置洞口，每个洞口都有自己的形状、尺寸和轮廓。这两个命令会让带 holeDefaults 的条目失败并指出字段；ModifyBeams 会把梁恢复原状。"
+  },
+  "evidence": "<code>API_BeamType</code> <code>holeType</code>, <code>holeContureOn</code>, <code>holeWidth</code>, <code>holeHeight</code> and <code>holeLevel</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30: &ldquo;The default width of the holes&rdquo;, ...). In Archicad 30 INT 3001 a placed beam read all five back unchanged with <code>ACAPI_Element_Get</code> after <code>ACAPI_Element_Change</code> with their mask bits, after <code>ACAPI_Element_ChangeParameters</code> and after <code>ACAPI_Element_Change</code> with every mask bit set (the stored beam with the five fields). <code>ACAPI_Element_Create</code> dropped <code>holeType</code> <code>APIBHole_Circular</code> and <code>holeContureOn</code> true at once, and the width, height and level, still held at the end of the create, once the undoable command ended (read with GetDetailsOfElements: 0). The Beam tool defaults kept the width, height and level (SetFieldsOfElementDefaults, <code>ACAPI_Element_ChangeDefaults</code>).",
+  "issues": [
+    3693
+  ]
+}

@@ -1,0 +1,1835 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 12,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreateAssociativeDimensions",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dimensionsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+        },
+        "textFrame": {
+         "type": "boolean",
+         "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+        },
+        "textStyle": {
+         "$ref": "#/DimensionTextStyle",
+         "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+        },
+        "appearance": {
+         "$ref": "#/DimensionAppearance",
+         "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+        },
+        "elevationOrigin": {
+         "$ref": "#/DimensionOrigin",
+         "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+        },
+        "elevationMarker": {
+         "$ref": "#/DimensionElevationMarker",
+         "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "linePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen of the dimension and witness lines."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "textPlacement": {
+         "$ref": "#/DimensionTextPlacement",
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+        },
+        "defaultWitnessForm": {
+         "$ref": "#/DimensionWitnessForm",
+         "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+        },
+        "defaultWitnessVal": {
+         "type": "number",
+         "minimum": 0,
+         "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+        },
+        "staticDimension": {
+         "type": "boolean",
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsInChain": {
+         "type": "boolean",
+         "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsNominal": {
+         "type": "boolean",
+         "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "layeredElementDimensions": {
+         "$ref": "#/LayeredElementDimensions",
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+        },
+        "textFillOrder": {
+         "$ref": "#/DimensionTextFillOrder"
+        },
+        "clipDimensionLine": {
+         "type": "boolean",
+         "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+        },
+        "clipWitnessLine": {
+         "type": "boolean",
+         "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+        },
+        "witnessExtensionLine": {
+         "$ref": "#/DimensionWitnessExtensionLine",
+         "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+        },
+        "referencePoint": {
+         "$ref": "#/Coordinate2D"
+        },
+        "direction": {
+         "$ref": "#/Coordinate2D"
+        },
+        "floorIndex": {
+         "type": "number"
+        },
+        "witnessPoints": {
+         "type": "array",
+         "items": {
+          "$ref": "#/AssociativeWitnessPoint"
+         },
+         "minItems": 1,
+         "description": "The witness points: at least 2, or 1 for an Elevation dimension (appearance Elevation), a single level mark as Archicad places one by hand (#3551)."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "referencePoint",
+        "direction",
+        "witnessPoints"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dimensionsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAssociativeDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateAssociativeDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAssociativeDimensions.py",
+    "description": "Creates a wall and a slab and dimensions them with CreateAssociativeDimensions. The wall dimension follows the wall: inIndex 1 and 2 are the end points of the wall's reference line. A witness point given only by a coordinate is static. direction is the direction of the dimension line. The slab dimension refers to the slab's vertices by vertexIndex, their 0-based position in the slab's polygonOutline: the command looks up the inIndex and vertex ID Archicad needs. With line true, vertexIndex is the edge that starts at that vertex.",
+    "code": "\"\"\"Creates a wall and a slab and dimensions them with CreateAssociativeDimensions.\n\nThe wall dimension follows the wall: inIndex 1 and 2 are the end points of the wall's reference line. A\nwitness point given only by a coordinate is static. direction is the direction of the dimension line.\n\nThe slab dimension refers to the slab's vertices by vertexIndex, their 0-based position in the slab's\npolygonOutline: the command looks up the inIndex and vertex ID Archicad needs. With line true,\nvertexIndex is the edge that starts at that vertex.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\nslab = aclib.RunTapirCommand ('CreateSlabs', {'slabsData': [{\n    'level': 0.0,\n    'thickness': 0.2,\n    'polygonCoordinates': [\n        {'x': 0.0, 'y': 2.0},\n        {'x': 4.0, 'y': 2.0},\n        {'x': 4.0, 'y': 5.0},\n        {'x': 0.0, 'y': 5.0}\n    ]\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAssociativeDimensions', {'dimensionsData': [\n    {\n        'referencePoint': {'x': 0.0, 'y': -1.0},\n        'direction': {'x': 1.0, 'y': 0.0},\n        'witnessPoints': [\n            {'elementId': wall['elementId'], 'inIndex': 1},\n            {'elementId': wall['elementId'], 'inIndex': 2},\n            {'coordinate': {'x': 8.0, 'y': 0.0}}\n        ]\n    },\n    {\n        'referencePoint': {'x': 0.0, 'y': 6.0},\n        'direction': {'x': 1.0, 'y': 0.0},\n        'witnessPoints': [\n            {'elementId': slab['elementId'], 'vertexIndex': 3},\n            {'elementId': slab['elementId'], 'vertexIndex': 2}\n        ]\n    }\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAssociativeDimensions"
+  },
+  {
+   "name": "CreateAssociativeDimensionsOnSection",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. The SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom or both outer faces of slabs, and slab face points at the same level are kept once on an Elevation dimension (mergeCoincidentPoints), so no level mark is drawn twice. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dimensionsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+        },
+        "textFrame": {
+         "type": "boolean",
+         "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+        },
+        "textStyle": {
+         "$ref": "#/DimensionTextStyle",
+         "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+        },
+        "appearance": {
+         "$ref": "#/DimensionAppearance",
+         "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+        },
+        "elevationOrigin": {
+         "$ref": "#/DimensionOrigin",
+         "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+        },
+        "elevationMarker": {
+         "$ref": "#/DimensionElevationMarker",
+         "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "linePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen of the dimension and witness lines."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "textPlacement": {
+         "$ref": "#/DimensionTextPlacement",
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+        },
+        "defaultWitnessForm": {
+         "$ref": "#/DimensionWitnessForm",
+         "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+        },
+        "defaultWitnessVal": {
+         "type": "number",
+         "minimum": 0,
+         "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+        },
+        "staticDimension": {
+         "type": "boolean",
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsInChain": {
+         "type": "boolean",
+         "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsNominal": {
+         "type": "boolean",
+         "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "layeredElementDimensions": {
+         "$ref": "#/LayeredElementDimensions",
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+        },
+        "textFillOrder": {
+         "$ref": "#/DimensionTextFillOrder"
+        },
+        "clipDimensionLine": {
+         "type": "boolean",
+         "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+        },
+        "clipWitnessLine": {
+         "type": "boolean",
+         "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+        },
+        "witnessExtensionLine": {
+         "$ref": "#/DimensionWitnessExtensionLine",
+         "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+        },
+        "sectionElementId": {
+         "$ref": "#/ElementId",
+         "description": "The identifier of a single section element. Only one of sectionElementId and sectionElementIds can be given."
+        },
+        "sectionElementIds": {
+         "type": "array",
+         "items": {
+          "$ref": "#/ElementId"
+         },
+         "minItems": 1,
+         "description": "A list of section elements whose preset points are merged into one continuous dimension chain. Only one of sectionElementId and sectionElementIds can be given."
+        },
+        "referencePoint": {
+         "$ref": "#/Coordinate2D"
+        },
+        "preset": {
+         "type": "string",
+         "enum": [
+          "WallCompositeFaces",
+          "WallSkinBorders",
+          "SlabCompositeFaces",
+          "SlabTopFace",
+          "SlabBottomFace",
+          "SlabOuterFaces",
+          "SlabSkinBorders",
+          "BeamOrColumnRefLineEndPoints",
+          "BeamOrColumnBoundingBoxCorners",
+          "DoorWindowWallHoleCorners",
+          "DoorWindowModelHotspots",
+          "OpeningEdges"
+         ],
+         "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces use, of the points of SlabCompositeFaces, only the one on the top face, on the bottom face or both of each slab, e.g. to mark only the finished floor level with an Elevation dimension. They stay associative. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+        },
+        "mergeCoincidentPoints": {
+         "type": "boolean",
+         "description": "Optional. When true, of the slab top and bottom face points (the Slab presets except SlabSkinBorders) that lie at the same level within 1 mm only the first is sent, worked out from the slabs before the dimension is created. It applies to an Elevation dimension and to one with a vertical direction. An Elevation dimension otherwise draws one level mark on top of another, e.g. for the top of a slab and the bottom of the slab on it. Default: true for an Elevation dimension, false otherwise."
+        },
+        "direction": {
+         "$ref": "#/Coordinate2D"
+        },
+        "skinBorderIndices": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         },
+         "minItems": 1
+        },
+        "beginPlane": {
+         "type": "boolean"
+        },
+        "totalSizePlane": {
+         "type": "boolean"
+        },
+        "placeOnTop": {
+         "type": "boolean"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "referencePoint",
+        "preset"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dimensionsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAssociativeDimensionsOnSectionComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateAssociativeDimensionsOnSection.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAssociativeDimensionsOnSection.py",
+    "description": "Dimensions the composite faces of the first wall in the current section with CreateAssociativeDimensionsOnSection. Run it with a section window as the current window that shows at least one Wall. The dimension is placed in that section.",
+    "code": "\"\"\"Dimensions the composite faces of the first wall in the current section with CreateAssociativeDimensionsOnSection.\n\nRun it with a section window as the current window that shows at least one Wall. The dimension is\nplaced in that section.\n\"\"\"\nimport aclib\n\nsectionElements = aclib.RunTapirCommand ('GetSectionElements', {})['sectionElements']\nwalls = [s for s in sectionElements if s.get ('ownerElementType') == 'Wall']\nif not walls:\n    raise SystemExit ('No wall in the current section window.')\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAssociativeDimensionsOnSection', {'dimensionsData': [{\n    'sectionElementId': walls[0]['sectionElementId'],\n    'referencePoint': {'x': 0.0, 'y': 0.0},\n    'preset': 'WallCompositeFaces'\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAssociativeDimensionsOnSection"
+  },
+  {
+   "name": "CreateWallThicknessDimensions",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates associative wall thickness dimensions for the given walls.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dimensionsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+        },
+        "textFrame": {
+         "type": "boolean",
+         "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+        },
+        "textStyle": {
+         "$ref": "#/DimensionTextStyle",
+         "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+        },
+        "appearance": {
+         "$ref": "#/DimensionAppearance",
+         "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+        },
+        "elevationOrigin": {
+         "$ref": "#/DimensionOrigin",
+         "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+        },
+        "elevationMarker": {
+         "$ref": "#/DimensionElevationMarker",
+         "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "linePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen of the dimension and witness lines."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "textPlacement": {
+         "$ref": "#/DimensionTextPlacement",
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+        },
+        "defaultWitnessForm": {
+         "$ref": "#/DimensionWitnessForm",
+         "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+        },
+        "defaultWitnessVal": {
+         "type": "number",
+         "minimum": 0,
+         "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+        },
+        "staticDimension": {
+         "type": "boolean",
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsInChain": {
+         "type": "boolean",
+         "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsNominal": {
+         "type": "boolean",
+         "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "layeredElementDimensions": {
+         "$ref": "#/LayeredElementDimensions",
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+        },
+        "textFillOrder": {
+         "$ref": "#/DimensionTextFillOrder"
+        },
+        "clipDimensionLine": {
+         "type": "boolean",
+         "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+        },
+        "clipWitnessLine": {
+         "type": "boolean",
+         "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+        },
+        "witnessExtensionLine": {
+         "$ref": "#/DimensionWitnessExtensionLine",
+         "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+        },
+        "wallId": {
+         "$ref": "#/ElementId"
+        },
+        "referencePoint": {
+         "$ref": "#/Coordinate2D"
+        },
+        "direction": {
+         "$ref": "#/Coordinate2D"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "wallId",
+        "referencePoint",
+        "direction"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dimensionsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateWallThicknessDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateWallThicknessDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateWallThicknessDimensions.py",
+    "description": "Creates a wall and dimensions its thickness with CreateWallThicknessDimensions. The dimension line runs across the wall (direction) through referencePoint.",
+    "code": "\"\"\"Creates a wall and dimensions its thickness with CreateWallThicknessDimensions.\n\nThe dimension line runs across the wall (direction) through referencePoint.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0,\n    'thickness': 0.3\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateWallThicknessDimensions', {'dimensionsData': [{\n    'wallId': wall['elementId'],\n    'referencePoint': {'x': 3.0, 'y': -1.0},\n    'direction': {'x': 0.0, 'y': 1.0}\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWallThicknessDimensions"
+  },
+  {
+   "name": "ModifyAssociativeDimensions",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dimensionsWithDetails": {
+      "type": "array",
+      "description": "The linear dimensions to change (the Dimension tool's elements, also those placed in sections), each with the settings to change. Only the given settings are changed.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "witnessPointTexts": {
+         "type": "array",
+         "minItems": 1,
+         "description": "Optional texts of single witness points, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position (moved and fixed, or reset to the automatic position). Only the given fields of the given witness points are changed. GetDetailsOfElements reads them back for every witness point with the same keys (witnessPointTexts), so the list read can be sent back; GetDimensionData reads them too.",
+         "items": {
+          "$ref": "#/DimensionWitnessPointText"
+         }
+        },
+        "witnessPointCoordinates": {
+         "type": "array",
+         "minItems": 1,
+         "description": "Optional new positions of single static witness points (the ones not attached to an element, without baseElementId in GetDimensionData), e.g. to move the static ridge point of an elevation dimension down while the other points of the chain stay. The other witness points, the dimension line and its direction are not changed. A witness point attached to an element cannot be moved (its position comes from the element) and fails the item. Archicad may reorder the witness points along the dimension line afterwards; read them back with GetDimensionData.",
+         "items": {
+          "type": "object",
+          "properties": {
+           "index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The index of the witness point, in the order GetDimensionData returns them."
+           },
+           "coordinate": {
+            "$ref": "#/Coordinate2D",
+            "description": "The new position of the witness point, in the same coordinates as the witness point's coordinate in GetDimensionData (in a section or elevation, the coordinates of that view)."
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "index",
+           "coordinate"
+          ]
+         }
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+        },
+        "textFrame": {
+         "type": "boolean",
+         "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+        },
+        "textStyle": {
+         "$ref": "#/DimensionTextStyle",
+         "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+        },
+        "appearance": {
+         "$ref": "#/DimensionAppearance",
+         "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+        },
+        "elevationOrigin": {
+         "$ref": "#/DimensionOrigin",
+         "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+        },
+        "elevationMarker": {
+         "$ref": "#/DimensionElevationMarker",
+         "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "linePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen of the dimension and witness lines."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+        },
+        "textPlacement": {
+         "$ref": "#/DimensionTextPlacement",
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+        },
+        "defaultWitnessForm": {
+         "$ref": "#/DimensionWitnessForm",
+         "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+        },
+        "defaultWitnessVal": {
+         "type": "number",
+         "minimum": 0,
+         "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+        },
+        "staticDimension": {
+         "type": "boolean",
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsInChain": {
+         "type": "boolean",
+         "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "openingHeightsNominal": {
+         "type": "boolean",
+         "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+        },
+        "layeredElementDimensions": {
+         "$ref": "#/LayeredElementDimensions",
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+        },
+        "textFillOrder": {
+         "$ref": "#/DimensionTextFillOrder"
+        },
+        "clipDimensionLine": {
+         "type": "boolean",
+         "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+        },
+        "clipWitnessLine": {
+         "type": "boolean",
+         "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+        },
+        "witnessExtensionLine": {
+         "$ref": "#/DimensionWitnessExtensionLine",
+         "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dimensionsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyAssociativeDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyAssociativeDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAssociativeDimensions.py",
+    "description": "Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions. The keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them, so the settings read from one dimension can be written to others. The text settings (height, pen, frame and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background, frame pen, alignment and leader line style) and the witness line settings are applied to every witness point; witnessPointTexts changes the text of single witness points (here the second one gets a custom text, which GetDimensionData reads back), and witnessPointCoordinates moves single static witness points (here the second one, 0.5 m further up) while the others stay. In a custom text, {MeasuredValue} stands for the measured value (Archicad 26 and later), so \"approx. {MeasuredValue}\" adds a prefix to it. Run it with a floor plan window active.",
+    "code": "\"\"\"Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions.\n\nThe keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them,\nso the settings read from one dimension can be written to others. The text settings (height, pen,\nframe and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background,\nframe pen, alignment and leader line style) and the witness line settings are applied to every witness\npoint; witnessPointTexts changes the text of single witness points (here the second one gets a\ncustom text, which GetDimensionData reads back), and witnessPointCoordinates moves single static\nwitness points (here the second one, 0.5 m further up) while the others stay. In a custom text, {MeasuredValue} stands for the\nmeasured value (Archicad 26 and later), so \"approx. {MeasuredValue}\" adds a prefix to it. Run it\nwith a floor plan window active.\n\"\"\"\nimport aclib\n\ndimension = aclib.RunTapirCommand ('CreateAssociativeDimensions', {'dimensionsData': [{\n    'referencePoint': {'x': 0.0, 'y': -1.0},\n    'direction': {'x': 1.0, 'y': 0.0},\n    'witnessPoints': [{'coordinate': {'x': 0.0, 'y': 0.0}}, {'coordinate': {'x': 3.0, 'y': 0.0}}]\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyAssociativeDimensions', {'dimensionsWithDetails': [{\n    'elementId': dimension['elementId'],\n    'linePen': 3,\n    'marker': {'type': 'FullArrow30', 'pen': 3},\n    'textPlacement': {'method': 'Flexible', 'placeBelowLine': True, 'pushNeighbors': False},\n    'textHeight': 3.5,\n    'textPen': 5,\n    'textFrame': True,\n    'textBox': {'framePen': 2, 'opaque': True, 'backgroundPen': 1},\n    'textStyle': {'fontName': 'Arial', 'bold': True, 'italic': False, 'widthFactor': 0.9},\n    'defaultWitnessForm': 'Fix',\n    'defaultWitnessVal': 0.5,\n    'witnessPointTexts': [{'index': 1, 'customText': 'Gap'}],\n    'witnessPointCoordinates': [{'index': 1, 'coordinate': {'x': 3.0, 'y': 0.5}}]\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [dimension]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyAssociativeDimensions"
+  },
+  {
+   "name": "GetDimensionData",
+   "group": "Element Commands",
+   "version": "1.5.0",
+   "description": "Gets the data of existing dimension chains: the line pen, the marker type, pen and size, the text placement method and the default witness line, and per witness point the coordinates, measured value, witness line, the text height, pen, frame, font and style, and the text content (measured value or custom text), superscript and whether the text was moved by hand.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "The identifier of the dimension elements.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dimensionsData": {
+      "type": "array",
+      "items": {
+       "$ref": "#/DimensionDataOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dimensionsData"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDimensionDataComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetDimensionData.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetDimensionData.py",
+    "description": "Prints the pens, markers and witness points of every linear dimension with GetDimensionData. Needs at least one Dimension. The witness point fields are the ones CreateAssociativeDimensions takes, so a dimension placed by hand can be read to rebuild it.",
+    "code": "\"\"\"Prints the pens, markers and witness points of every linear dimension with GetDimensionData.\n\nNeeds at least one Dimension. The witness point fields are the ones CreateAssociativeDimensions takes,\nso a dimension placed by hand can be read to rebuild it.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Dimension'})['elements']\nif not dimensions:\n    raise SystemExit ('No dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDimensionData', {'elements': dimensions}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDimensionData"
+  },
+  {
+   "name": "GetOpeningTransformations",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the placement of Opening elements, Windows, Doors and Skylights without changing them: a global-to-local transformation matrix, its inverse, and the origin and axes in world coordinates derived from the inverse. For Windows, Doors and Skylights the local-to-global matrix is the one Archicad returns, and mirrored ones give a left-handed matrix (isMirrored). For Opening elements it is built from the opening geometry (Archicad 29 and later): origin at the anchor point, the X and Y axes of the opening and Z = X × Y, which points against the extrusion direction. Needs Archicad 27 or later.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "openingTransformations": {
+      "type": "array",
+      "description": "The transformation of each given Opening, or an error, in the order of the input elements.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/OpeningTransformation"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openingTransformations"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetOpeningTransformationsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetOpeningTransformations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningTransformations.py",
+    "description": "Prints the placement (transformation matrices, origin and axes) of every window with GetOpeningTransformations. Needs at least one Window; Doors, Skylights and Openings work the same way (Openings from Archicad 29). Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the placement (transformation matrices, origin and axes) of every window with GetOpeningTransformations.\n\nNeeds at least one Window; Doors, Skylights and Openings work the same way (Openings from Archicad 29).\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nwindows = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Window'})['elements']\nif not windows:\n    raise SystemExit ('No window in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningTransformations', {'elements': windows}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningTransformations"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "LabelLeaderLineAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "Middle",
+    "Top",
+    "Bottom",
+    "Underlined"
+   ],
+   "description": "How the leader line connects to the label text."
+  },
+  "AssociativeWitnessPoint": {
+   "type": "object",
+   "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate (or coordinate3D) for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "coordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "Without elementId: the position of a static (non-associative) witness point; the other fields are ignored for a static point. With elementId: the location of the associative point on the referenced element (written to its base location), e.g. where the dimension line crosses a long or oblique wall face; without it Archicad chooses the point, e.g. the middle of a wall edge. Archicad does not keep it on wall faces (line true): it moves the point to the middle of the face (reported in Archicad 30, #2505). Whether it is kept on other kinds of base is not verified."
+    },
+    "coordinate3D": {
+     "$ref": "#/Coordinate3D",
+     "description": "Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension, naming what Archicad stored: on the floor plan Archicad stores z 0 for a static point whatever z is given (seen in Archicad 26, 29 and 30), so only z 0 is kept there."
+    },
+    "line": {
+     "type": "boolean",
+     "description": "True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh, Fill or Polyline) give coordinate too, a point on that edge, or vertexIndex, which puts the point in the middle of a straight edge: without either Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004, #633)."
+    },
+    "inIndex": {
+     "type": "integer",
+     "description": "Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true."
+    },
+    "special": {
+     "type": "integer"
+    },
+    "nodeType": {
+     "type": "integer"
+    },
+    "nodeStatus": {
+     "type": "integer"
+    },
+    "nodeId": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Polygon vertex ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, as GetPolygonVertexIdsOfElements returns it, also with line true, where inIndex is the start point of the edge (the DevKit documents node_id as the polygon vertex id, not the edgeId, #633). It is the ID Archicad keeps for the vertex, not its position in the polygon: on an edited slab it can be any number. With a nodeId that is not the vertexId of the point at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004)."
+    },
+    "vertexIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Instead of inIndex and nodeId: the 0-based position of a vertex in a contour of the element's polygon (contourIndex, the outline by default), for a Slab, Roof, Mesh, Fill or Polyline. It counts the vertices in the order of polygonOutline in GetDetailsOfElements, starting at 0 with its first point, as GetPolygonVertexIdsOfElements lists the points of the contour; the closing point that repeats the first vertex is not counted. The command looks up the inIndex and the vertex ID (nodeId) itself; a polygon without vertex IDs (a Polyline, for example) gets nodeId 0. Not on a Zone: the Archicad API gives no vertex IDs for a zone's polygon and Archicad 30 did not attach a zone point by its inIndex alone, so vertexIndex on a Zone is an error (https://archicad-api.com/limits/). With line true it is the edge from this vertex to the next one, which the command refers to by the vertexId of this vertex; without a coordinate the point is put in the middle of a straight edge (an arc edge needs coordinate). A vertexIndex out of range, or on an element without a polygon, is an error. Not together with inIndex or nodeId (#633)."
+    },
+    "contourIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The contour vertexIndex counts in: 0 (the default) for the outline, 1 and up for the holes in the order of holes in GetDetailsOfElements, as the contours of GetPolygonVertexIdsOfElements. Only with vertexIndex."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CoordinateWitnessPoint": {
+   "type": "object",
+   "properties": {
+    "coordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "coordinate3D": {
+     "$ref": "#/Coordinate3D"
+    },
+    "dimensionPosition": {
+     "$ref": "#/Coordinate2D"
+    },
+    "dimensionValue": {
+     "type": "number"
+    },
+    "witnessForm": {
+     "$ref": "#/DimensionWitnessFormOrUnknown"
+    },
+    "witnessVal": {
+     "type": "number"
+    },
+    "baseElementId": {
+     "$ref": "#/ElementId"
+    },
+    "line": {
+     "type": "boolean",
+     "description": "True when the witness point lies on an edge of the base element rather than at a node (API_Base line)."
+    },
+    "inIndex": {
+     "type": "integer",
+     "description": "Subindex of the base element's node (API_Neig inIndex)."
+    },
+    "special": {
+     "type": "integer",
+     "description": "Non-zero for special references such as a wall plane, a beam, window or door hole, or a mesh ridge (API_Base special)."
+    },
+    "nodeType": {
+     "type": "integer",
+     "description": "Reserved by Archicad for section dimensions (API_Base node_typ)."
+    },
+    "nodeStatus": {
+     "type": "integer",
+     "description": "Reserved by Archicad for section dimensions (API_Base node_status)."
+    },
+    "nodeId": {
+     "type": "number",
+     "description": "Polygon vertex id of the base element, from its memo's vertexIDs, for elements with a polygon."
+    },
+    "textHeight": {
+     "type": "number",
+     "description": "Character height of the dimension text in mm, as the creation commands take it."
+    },
+    "textPen": {
+     "type": "integer",
+     "description": "Pen index of the dimension text."
+    },
+    "textFrame": {
+     "type": "boolean",
+     "description": "Whether the dimension text has a frame."
+    },
+    "textStyle": {
+     "$ref": "#/DimensionTextStyle",
+     "description": "The font and style of the dimension text."
+    },
+    "content": {
+     "$ref": "#/DimensionWitnessTextContent",
+     "description": "Uses the same content values as ModifyAssociativeDimensions.witnessPointTexts."
+    },
+    "customText": {
+     "type": "string",
+     "description": "The custom text of the witness point (API note contentUStr), with {MeasuredValue} where the measured value autotext is (Archicad 26 and later). Kept, but not shown, while content is MeasuredValue."
+    },
+    "superscript": {
+     "type": "boolean",
+     "description": "Whether the text is superscript (API note effectBits, APIEffect_SuperScript)."
+    },
+    "textPositionFixed": {
+     "type": "boolean",
+     "description": "Whether the text was moved by hand from its automatic position (API note fixPos); ModifyAssociativeDimensions' resetTextPosition sets it back to false, its textPosition to true."
+    },
+    "textPosition": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the text is (API note pos, its left bottom as Archicad keeps it), in the coordinates of the witness points; ModifyAssociativeDimensions' witnessPointTexts[].textPosition takes the same coordinates. Compare them across dimensions to find texts that overlap."
+    }
+   }
+  },
+  "OpeningTransformation": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "globalToLocal": {
+     "type": "array",
+     "description": "The global-to-local matrix (API_Tranmat), the inverse of localToGlobal: the 12 values of a 3x4 matrix, row by row, so x' = m[0]*x + m[1]*y + m[2]*z + m[3], y' = m[4]*x + ... + m[7], z' = m[8]*x + ... + m[11].",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "localToGlobal": {
+     "type": "array",
+     "description": "The local-to-global matrix, in the same layout: the matrix ACAPI_Element_GetOpeningTransformation returns for a Window, Door or Skylight, or the one built from the geometry of an Opening element.",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "origin": {
+     "$ref": "#/Coordinate3D",
+     "description": "The origin of the opening's local coordinate system in world coordinates, from localToGlobal. For an Opening element this is its anchor point."
+    },
+    "xAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The local X axis in world coordinates, from localToGlobal."
+    },
+    "yAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The local Y axis in world coordinates, from localToGlobal."
+    },
+    "zAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction."
+    },
+    "determinant": {
+     "type": "number",
+     "description": "The determinant of the 3x3 part of localToGlobal: 1, or -1 for a mirrored Window, Door or Skylight."
+    },
+    "isMirrored": {
+     "type": "boolean",
+     "description": "True when the matrix is left-handed (negative determinant), which Archicad returns for a mirrored opening."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "globalToLocal",
+    "localToGlobal",
+    "origin",
+    "xAxis",
+    "yAxis",
+    "zAxis",
+    "determinant",
+    "isMirrored"
+   ],
+   "description": "The transformation returned for one opening."
+  },
+  "DimensionOrigin": {
+   "type": "string",
+   "description": "The origin a level dimension measures from.",
+   "enum": [
+    "ProjectZero",
+    "ReferenceLevel1",
+    "ReferenceLevel2",
+    "StoredOrigin",
+    "Altitude"
+   ]
+  },
+  "LayeredElementDimensions": {
+   "type": "object",
+   "description": "The automatic dimensioning of layered (composite) elements, from the Dimension Details panel of the Dimension Settings (API compAutoThick).",
+   "properties": {
+    "total": {
+     "type": "boolean",
+     "description": "Dimension the total thickness."
+    },
+    "core": {
+     "type": "boolean",
+     "description": "Dimension the core."
+    },
+    "referenceLine": {
+     "type": "boolean",
+     "description": "Dimension the reference line."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionWitnessPointText": {
+   "type": "object",
+   "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, customText for a custom text and textPosition for a text moved by hand).",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The witness point whose text is changed, counted from 0 in the order GetDimensionData returns them."
+    },
+    "content": {
+     "$ref": "#/DimensionWitnessTextContent"
+    },
+    "customText": {
+     "type": "string",
+     "description": "Optional custom text of the witness point (API note contentUStr). Write {MeasuredValue} where the measured value goes, e.g. \"{MeasuredValue} ok\" (Archicad 26 and later; Archicad 25 refuses it). A line break is \\r (Archicad shows \\n on one line). Without content the witness point shows the custom text. GetDetailsOfElements reads it only while content is CustomText; GetDimensionData also reads the custom text a witness point keeps while it shows the measured value."
+    },
+    "superscript": {
+     "type": "boolean",
+     "description": "Optional: show the text superscript (API note effectBits, APIEffect_SuperScript)."
+    },
+    "resetTextPosition": {
+     "type": "boolean",
+     "description": "Optional: true puts a text that was moved by hand back to its automatic position (API note fixPos false); false changes nothing. Cannot be given with textPosition. Only written: GetDetailsOfElements leaves out textPosition for a text at its automatic position instead."
+    },
+    "textPosition": {
+     "$ref": "#/Coordinate2D",
+     "description": "Optional: moves the text there and fixes it, as dragging it by hand does (API note pos, fixPos true). In the coordinates GetDimensionData returns the witness points and the textPosition of each text in, so a text can be moved relative to where it is. GetDetailsOfElements reads it only for a text that was moved by hand (fixed), so the texts read can be sent back without fixing the automatic ones."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ]
+  },
+  "DimensionTextStyle": {
+   "type": "object",
+   "description": "The font and style of the texts of a linear dimension, as in the Dimension Settings' text panel (API_NoteType noteFont, faceBits, widthFactor, spacingFactor). Taken as textStyle by CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions and ModifyAssociativeDimensions, where only the fields given are changed, and returned by GetDetailsOfElements and, per witness point, by GetDimensionData.",
+   "properties": {
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index, as GetFontsByName reports it. On input it must be the index of a loaded font; fontName wins when both are given."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it, e.g. 'Arial'. On input resolved to the font's index like a Text style's fontName, taking precedence over fontIndex, and failing when no loaded font has the name; on read-back the name of the font fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "widthFactor": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Width scale of the characters (1 is 100 %)."
+    },
+    "spacingFactor": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Spacing scale between the characters (1 is 100 %)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionAppearance": {
+   "type": "string",
+   "enum": [
+    "Linear",
+    "Cumulative",
+    "Baseline",
+    "Elevation"
+   ],
+   "description": "The dimension type, as in the Dimension Settings."
+  },
+  "DimensionWitnessForm": {
+   "type": "string",
+   "enum": [
+    "None",
+    "Small",
+    "Large",
+    "Fix"
+   ],
+   "description": "The witness line form of a dimension."
+  },
+  "DimensionWitnessFormOrUnknown": {
+   "type": "string",
+   "description": "The witness line form, including Unknown for an unrecognized value.",
+   "enum": [
+    "None",
+    "Small",
+    "Large",
+    "Fix",
+    "Unknown"
+   ]
+  },
+  "DimensionMarkerType": {
+   "type": "string",
+   "description": "The marker type, named after API_MarkerID.",
+   "enum": [
+    "CrossLine",
+    "EmptyCircle",
+    "SlashLine60",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "CrossCircle",
+    "OpenArrow90",
+    "ClosedArrow90",
+    "FullArrow90",
+    "FullCircle",
+    "PepitaCircle",
+    "BandArrow",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine75"
+   ]
+  },
+  "DimensionWitnessTextContent": {
+   "type": "string",
+   "enum": [
+    "MeasuredValue",
+    "CustomText"
+   ],
+   "description": "Whether dimension text shows the measured value or custom text (API note contentType)."
+  },
+  "DimensionElevationArrowAngle": {
+   "type": "integer",
+   "enum": [
+    30,
+    45,
+    60
+   ],
+   "description": "The angle of the half arrow in degrees (API ed_arrowAng 0, 1, 2)."
+  },
+  "DimensionTextPlacementMethod": {
+   "type": "string",
+   "enum": [
+    "Classic",
+    "Flexible",
+    "Centered",
+    "Off",
+    "Unknown"
+   ],
+   "description": "Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know."
+  },
+  "DimensionNoteAnchorRow": {
+   "type": "string",
+   "enum": [
+    "First",
+    "Last"
+   ],
+   "description": "Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1)."
+  },
+  "DimensionLeaderShape": {
+   "type": "string",
+   "enum": [
+    "Segmented",
+    "Splinear"
+   ],
+   "description": "The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only)."
+  },
+  "DimensionElevationCircleFill": {
+   "type": "string",
+   "enum": [
+    "Empty",
+    "NorthwestBlack",
+    "NortheastBlack",
+    "Unknown"
+   ],
+   "description": "The fill of a circle style marker: empty, or the northwest or northeast quarter black (API ed_circleLevelDimensionFill). Unknown is only returned, for a value this version of Tapir does not know."
+  },
+  "DimensionTextFillOrder": {
+   "type": "string",
+   "enum": [
+    "UnderDimensionLine",
+    "AboveDimensionLine"
+   ],
+   "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+  },
+  "DimensionMarker": {
+   "type": "object",
+   "description": "The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
+   "properties": {
+    "type": {
+     "$ref": "#/DimensionMarkerType"
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the marker."
+    },
+    "size": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionTextPlacement": {
+   "type": "object",
+   "description": "The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled, advanced). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all four.",
+   "properties": {
+    "method": {
+     "$ref": "#/DimensionTextPlacementMethod"
+    },
+    "placeBelowLine": {
+     "type": "boolean",
+     "description": "Flexible method: a text that does not fit may be placed below the dimension line (API placeUnderEnabled)."
+    },
+    "pushNeighbors": {
+     "type": "boolean",
+     "description": "Flexible method: a text may push its neighbouring texts aside (API pushNeighborEnabled)."
+    },
+    "advanced": {
+     "type": "boolean",
+     "description": "Centered method: use the advanced logic (API advanced). Give it with method Centered: Archicad 29 did not keep it on a linear dimension with the Flexible method (#3422)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionNote": {
+   "type": "object",
+   "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields (layerId too), and GetDetailsOfElements returns only these five for them. Whether the text has a leader line is useLeaderLine; the points of the leader line are not part of it. The DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",
+   "properties": {
+    "textAngle": {
+     "type": "number",
+     "description": "The rotation angle of the text in radians (API noteAngle)."
+    },
+    "opaque": {
+     "type": "boolean",
+     "description": "Whether the text has a background fill (API opaque)."
+    },
+    "frame": {
+     "type": "boolean",
+     "description": "Whether the text has a frame (API frame)."
+    },
+    "backgroundPen": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 255,
+     "description": "The pen of the background fill, used while opaque is true (API backgroundPen)."
+    },
+    "framePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the frame, used while frame is true (API framePen)."
+    },
+    "layerId": {
+     "$ref": "#/AttributeId",
+     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
+    },
+    "justification": {
+     "$ref": "#/Justification",
+     "description": "The alignment of a multiline text (API just)."
+    },
+    "anchorRow": {
+     "$ref": "#/DimensionNoteAnchorRow"
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Where the leader line is attached to the text (API anchorPoint)."
+    },
+    "useLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852)."
+    },
+    "anchorAtTextEnd": {
+     "type": "boolean",
+     "description": "Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd). Archicad keeps it only on a text with a leader line (useLeaderLine)."
+    },
+    "leaderPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the leader line (API leaderPen)."
+    },
+    "leaderLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the leader line (API leaderLineType). On input it must be an existing line type."
+    },
+    "leaderShape": {
+     "$ref": "#/DimensionLeaderShape"
+    },
+    "arrowType": {
+     "$ref": "#/LabelArrowType",
+     "description": "The arrowhead at the beginning of the leader line (API arrowData.arrowType)."
+    },
+    "arrowVisible": {
+     "type": "boolean",
+     "description": "Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line)."
+    },
+    "arrowPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+    },
+    "arrowSize": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionElevationMarker": {
+   "type": "object",
+   "description": "The marker an Elevation dimension (appearance Elevation, e.g. a height chain in a section) draws at its witness points, set under Elevation dimension in the Dimension Settings (API ed_dimForm, ed_arrowAng, ed_arrowFill, ed_arrowUp, ed_needPlus, ed_circleLevelDimensionFill). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all six, for the other dimension types too.",
+   "properties": {
+    "form": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The marker form as Archicad stores it (API ed_dimForm; the DevKit does not list the values, the commands take 0 to 19, as for the Level Dimension tool's dimForm): read it back with GetDetailsOfElements from an Elevation dimension that has the wanted marker."
+    },
+    "arrowAngle": {
+     "$ref": "#/DimensionElevationArrowAngle"
+    },
+    "arrowFilled": {
+     "type": "boolean",
+     "description": "Whether the arrow is filled (API ed_arrowFill)."
+    },
+    "arrowUp": {
+     "type": "boolean",
+     "description": "Whether the arrow points up (API ed_arrowUp; false: down)."
+    },
+    "plusSign": {
+     "type": "boolean",
+     "description": "Whether positive values get a \"+\" sign (API ed_needPlus)."
+    },
+    "circleFill": {
+     "$ref": "#/DimensionElevationCircleFill"
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionWitnessExtensionLine": {
+   "type": "object",
+   "description": "The witness extension line of a linear dimension, from Archicad 30 (API_DimensionType defWitnessOverrideExtension, defWitnessExtensionLinePen, defWitnessExtensionLineType, defWitnessExtensionGap, defWitnessExtensionGapSize; every witness point keeps its own copy). The linear dimension commands take any of its fields as witnessExtensionLine and write it to every witness point; GetDetailsOfElements always returns all five.",
+   "properties": {
+    "overridePenAndLineType": {
+     "type": "boolean",
+     "description": "Whether the witness extension line is drawn with the pen and line type below instead of those of the witness line (API defWitnessOverrideExtension)."
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the witness extension line (API defWitnessExtensionLinePen)."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the witness extension line (API defWitnessExtensionLineType). On input it must be an existing line type."
+    },
+    "gap": {
+     "type": "boolean",
+     "description": "Whether there is a gap between the marker line and the witness extension line (API defWitnessExtensionGap)."
+    },
+    "gapSize": {
+     "type": "number",
+     "minimum": 0,
+     "description": "The size of that gap, as Archicad stores it (API defWitnessExtensionGapSize; the DevKit names no unit): read it back with GetDetailsOfElements from a dimension that has the wanted gap."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionData": {
+   "type": "object",
+   "description": "Dimension element data including witness points and geometry.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "direction": {
+     "$ref": "#/Coordinate2D"
+    },
+    "dimensionLinePosition": {
+     "$ref": "#/Coordinate2D"
+    },
+    "appearance": {
+     "$ref": "#/DimensionAppearance",
+     "description": "The dimension type, as in the Dimension Settings."
+    },
+    "elevationOrigin": {
+     "$ref": "#/DimensionOrigin",
+     "description": "The level an Elevation dimension measures from (kept for the other types too)."
+    },
+    "elevationMarker": {
+     "$ref": "#/DimensionElevationMarker",
+     "description": "The marker of an Elevation dimension, always with all of its fields (kept for the other types too)."
+    },
+    "witnessPoints": {
+     "type": "array",
+     "description": "The witness points of the dimension. Besides the geometry each item carries the base element reference as CreateAssociativeDimensions takes it (API_Base: baseElementId, line, inIndex, special, nodeType, nodeStatus, nodeId): read a dimension placed by hand to learn the values an element type needs.",
+     "items": {
+      "$ref": "#/CoordinateWitnessPoint"
+     }
+    },
+    "linePen": {
+     "type": "integer",
+     "description": "The pen of the dimension and witness lines."
+    },
+    "marker": {
+     "$ref": "#/DimensionMarker",
+     "description": "The marker at the witness points, always with its type, pen and size."
+    },
+    "textPlacement": {
+     "$ref": "#/DimensionTextPlacement",
+     "description": "The text placement method of the dimension texts, always with all of its fields."
+    },
+    "defaultWitnessForm": {
+     "$ref": "#/DimensionWitnessFormOrUnknown",
+     "description": "The dimension's default witness form; each witness point can have its own witnessForm."
+    },
+    "defaultWitnessVal": {
+     "type": "number",
+     "description": "The value that goes with defaultWitnessForm, in meters. For Fix it is the length of the witness lines (the custom witness line length of the Dimension Settings). Each witness point has its own witnessVal."
+    },
+    "staticDimension": {
+     "type": "boolean",
+     "description": "The Static dimension checkbox of the Dimension Settings (API defStaticDim)."
+    },
+    "onlyDimensionText": {
+     "type": "boolean",
+     "description": "Whether only the dimension texts are shown, without the dimension and witness lines (API onlyDimensionText)."
+    },
+    "openingHeightsInChain": {
+     "type": "boolean",
+     "description": "Whether the opening heights are shown in the dimension chain (Dimension Details panel, API detailedHoleDim)."
+    },
+    "openingHeightsNominal": {
+     "type": "boolean",
+     "description": "Whether the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize)."
+    },
+    "layeredElementDimensions": {
+     "$ref": "#/LayeredElementDimensions"
+    }
+   }
+  },
+  "DimensionDataOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/DimensionData"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "LabelArrowType": {
+   "type": "string",
+   "description": "Arrow head shape for a Label's leader line.",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  }
+ }
+}

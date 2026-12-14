@@ -47,7 +47,9 @@ name: Archicad Test Status
 # under their own GitHub accounts, which need no access to this repository, and
 # every person's result line counts; only bots are left out. The newest result
 # of an Archicad version on a head is the one that counts, so a later result
-# replaces an earlier one. Anything else in a comment is ignored.
+# replaces an earlier one; a result in another language's Archicad (GER, FRA, ...)
+# has a status of its own (below), so it never replaces an INT one on its version
+# (#4063). Anything else in a comment is ignored.
 #
 # Security: the job runs no model and never checks out or runs the pull
 # request's code. It reads nothing from the comment but its first line, which

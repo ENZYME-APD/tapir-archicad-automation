@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Write the built-in Description of a Building Material through its property"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Write the description with <a href=\"../archicad-addon/#CreateBuildingMaterials\">CreateBuildingMaterials</a>: its <code>description</code> when the material is made, or, for an existing one, with <code>overwriteExisting</code> true and its <code>attributeId</code> (or name), which writes the material&rsquo;s other settings from the data given too. <a href=\"../archicad-addon/#SetBuiltInPropertyValuesOfAttributes\">SetBuiltInPropertyValuesOfAttributes</a> answers an error that says the property is read-only."
+  },
+  "evidence": "The built-in property (GUID <code>68947382-7220-449A-AE47-F6F8CB47DE49</code>) has <code>canValueBeEditable</code> false in its <code>API_PropertyDefinition</code> (<code>APIdefs_Properties.h</code>), and <code>ACAPI_Attribute_SetProperties</code> refuses it, the value unchanged: Archicad 30 INT. <code>API.GetPropertyIds</code> no longer finds it by <code>BuildingMaterialProperties_Building_Material_Description</code> (error 4005) in Archicad 29.2.1 and 30 INT (#3814) and 26 and 30 German (#3759).",
+  "issues": [
+    3954
+  ],
+  "untranslated": true
+}

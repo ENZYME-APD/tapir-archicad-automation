@@ -566,6 +566,26 @@ jobs:
                fixes an open `test-blocker` issue, which it tests on every
                version its checks run on (the failure may be on one only).
 
+            10. The whole issue. A pull request opened by the issue bot with
+               `Fixes #<n>` is the only pull request of that issue (the bot
+               never splits an issue into parts), and merging it closes the
+               issue. Read the issue with `gh issue view <n>`: a defect or
+               request of it that the change leaves out, or a "still to do"
+               its body lists, is a blocking finding that names what is
+               missing, so the steward's fix round completes it in this pull
+               request. A part the issue bot opened before this rule
+               (`Part <k> of <N> of #<n>`) is judged by its own part only.
+               A child issue (its body ends with
+               `<!-- claude-child-of: <p> -->`) was split off #<p> because its
+               piece shares no code with the others: `gh issue view <p>
+               --comments` lists its sibling issues, and each sibling's
+               comments link its pull request. When this change edits a
+               command, function or schema definition that an open sibling
+               pull request also edits, or needs one, that is a blocking
+               finding naming that pull request and what both change: the fix
+               round then takes the overlap out of this pull request, or waits
+               for the other to be merged (`waits-for`).
+
             Post inline comments on the specific lines, and exactly one summary
             comment, written once when the review is finished. Do not post a
             comment when you start, do not post progress updates, and do not
@@ -721,7 +741,8 @@ jobs:
               head gets a new issue that names it. Never name the issue this
               pull request fixes (its `Fixes #<n>`): a failure that issue
               describes is this pull request's own, and the verdict is
-              blocking. A part of a split (`Part <k> of <N> of #<n>`) names
+              blocking. A part of a split from before the issue bot stopped
+              splitting (`Part <k> of <N> of #<n>`) names
               #<n> only when every failing row is another part's share (the
               body or the split plan gives it to that part): the steward then
               waits for the other parts, not for the issue. Write neither marker when
@@ -1253,6 +1274,13 @@ jobs:
         if: env.BOT_PR == 'true'
         run: |
           set -euo pipefail
+          # A workflow a person switched off (Actions > Disable workflow) is left alone: starting it
+          # fails, which turned this job red on every passing review while Auto Merge was off.
+          state=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml" --jq .state)
+          if [ "$state" != "active" ]; then
+            echo "::notice::claude_bot_pr_steward.yml is $state, so the steward is not started."
+            exit 0
+          fi
           # Only when no sweep is waiting yet: a queued sweep already sees
           # this change, and every further start would only replace it, each
           # replaced run showing as cancelled on main.
@@ -1273,6 +1301,13 @@ jobs:
         if: env.VERDICT == 'clean' && vars.RELEASE_FIX != 'false'
         run: |
           set -euo pipefail
+          # A workflow a person switched off (Actions > Disable workflow) is left alone: starting it
+          # fails, which turned this job red on every passing review while Auto Merge was off.
+          state=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml" --jq .state)
+          if [ "$state" != "active" ]; then
+            echo "::notice::claude_auto_merge.yml is $state, so auto-merge is not started."
+            exit 0
+          fi
           waiting=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
             --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length')
           if [ "$waiting" -eq 0 ]; then

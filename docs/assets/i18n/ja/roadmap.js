@@ -116,8 +116,8 @@
     'Ask on Discord': 'Discord で質問',
 
     // The community test runner tries feature pull requests too
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。テスターの <a href="../test/">community test runners</a> も同じように試します。大きなリクエストはいくつかの部分に分けられます。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。',
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is still one pull request, tested as a whole; pieces that work on their own become issues of their own. When the design is open, the bot describes the choices and a maintainer decides.':
+        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。テスターの <a href="../test/">community test runners</a> も同じように試します。大きなリクエストでも 1 つの pull request にまとめ、全体としてテストします。単独で動く部分は、それぞれ別の issue になります。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。',
     // Drawings
     'From a message to an issue':
         'メッセージから issue へ',
@@ -138,5 +138,11 @@
     'The update in Archicad':
         'Archicad での更新',
     '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
-        '<strong>月曜日、Archicad で。</strong>Tapir が新しいバージョンを自ら知らせ、同意すると更新して Archicad を再起動します。'
+        '<strong>月曜日、Archicad で。</strong>Tapir が新しいバージョンを自ら知らせ、同意すると更新して Archicad を再起動します。',
+    // links between the pages (website link map)
+    'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
+        '最新リリースのインストーラーと、各リリースのダウンロード数は<a href="../downloads/">ダウンロード</a>ページにあります。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Rather write it yourself? <a href="../dev/">How Tapir works</a> shows where the code lives and what a pull request needs.':
+        '自分で書きたいですか？<a href="../dev/">Tapir の仕組み</a>では、コードの場所と pull request に必要なものを紹介しています。',
 });

@@ -14,7 +14,7 @@ Then run the installer, start Archicad and follow [Get started](https://archicad
 
 **Automatic Numbering Based on Polyline** · 6 doors numbered D01–D06
 
-**Weekly** [A new release every Monday](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+**Weekly** [A new release every Monday](https://archicad-api.com/roadmap/)
 
 ## How it *works.*
 
@@ -29,6 +29,8 @@ Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI
 **Tapir Add-On**A stateless JSON layer: one command per request
 
 **Archicad**The BIM model and its C++ API
+
+Working on Tapir itself? [How Tapir works](https://archicad-api.com/dev/) follows each of these pieces into its code.
 
 ## Start where you *already work.*
 
@@ -226,38 +228,38 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
 print(f"{len(walls)} walls in the project.")
 ```
 
-## Where to go *next.*
+## Try it on *your project.*
 
-Your first script, the reference, sharing your own scripts, and the people who build Tapir.
+Ask an AI, run a script or follow a tutorial. Also here: [the reference](https://archicad-api.com/docs/), [sharing your own scripts](https://archicad-api.com/scripts/share/) and [the people who build Tapir](https://archicad-api.com/about/).
+
+AI
+
+### [Ask an AI to do it](https://archicad-api.com/mcp/)
+
+Ask in plain words; the AI reads and changes your project through the free Tapir MCP server and asks you before each step. No Collaborate or Max plan needed.
+
+Connect an AI assistant
+
+Scripts
+
+### [Run a ready-made script](https://archicad-api.com/scripts/)
+
+Free scripts shared by architects, each checked to work in any office. Install them from the Script Manager in the Tapir palette.
+
+Browse scripts
+
+Tutorials
+
+### [Automate a real task](https://archicad-api.com/tutorials/)
+
+Step by step: export properties to Excel, number doors and windows by zone, rename views, connect Grasshopper.
+
+See the tutorials
 
 New here?
 
-### [Your first script in ten minutes](https://archicad-api.com/start/)
+### [Install Tapir](https://archicad-api.com/start/)
 
-Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.
+The installer finds your Archicad versions and adds the Tapir palette. Your first script runs in ten minutes, with no programming.
 
 Get started
-
-Docs
-
-### [The reference](https://archicad-api.com/docs/)
-
-Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.
-
-Open the docs
-
-Share
-
-### [Send yours in](https://archicad-api.com/scripts/share/)
-
-Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.
-
-How sharing works
-
-Community
-
-### [Ask, report, test](https://archicad-api.com/community/)
-
-Discord, the video series, and how a bug report becomes a fix.
-
-Join in

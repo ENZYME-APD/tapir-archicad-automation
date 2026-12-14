@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change, rename or create a stored Model View Options combination",
+    "de": "Eine gespeicherte Kombination der Model View Options ändern, umbenennen oder anlegen",
+    "es": "Cambiar, renombrar o crear una combinación guardada de Model View Options",
+    "fr": "Modifier, renommer ou créer une combinaison enregistrée de Model View Options",
+    "hi": "Model View Options का कोई saved combination बदलना, उसका नाम बदलना या नया बनाना",
+    "it": "Modificare, rinominare o creare una combinazione salvata di Model View Options",
+    "ja": "保存済みの Model View Options の組み合わせを変更、名前変更、または作成する",
+    "zh": "修改、重命名或新建已保存的 Model View Options 组合"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Read the combinations with <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a>; change the options of the current window with <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a>.",
+    "de": "Lesen Sie die Kombinationen mit <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a>; ändern Sie die Optionen des aktuellen Fensters mit <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a>.",
+    "es": "Lea las combinaciones con <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a>; cambie las opciones de la ventana actual con <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a>.",
+    "fr": "Lisez les combinaisons avec <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> ; modifiez les options de la fenêtre active avec <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a>.",
+    "hi": "Combinations को <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> से पढ़ें; मौजूदा window के options <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> से बदलें।",
+    "it": "Leggete le combinazioni con <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a>; modificate le opzioni della finestra corrente con <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a>.",
+    "ja": "組み合わせは <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> で読み取れます。現在のウィンドウのオプションは <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> で変更できます。",
+    "zh": "用 <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> 读取这些组合；用 <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> 修改当前窗口的选项。"
+  },
+  "evidence": "<code>ACAPinc.h</code> has only <code>ACAPI_Navigator_ModelViewOptions_Get</code>, <code>_GetNum</code> and <code>_Search</code> (AC27&ndash;AC30). In AC25&ndash;AC26 the combinations are attributes (<code>API_ModelViewOptionsID</code>); not checked there.",
+  "issues": [
+    781
+  ]
+}

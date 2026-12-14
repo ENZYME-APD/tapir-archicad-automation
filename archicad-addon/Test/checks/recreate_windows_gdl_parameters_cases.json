@@ -1,0 +1,211 @@
+{
+  "title": "RecreateWindows carries the old window's GDL parameters over: in its own wall, untouched into another wall, and written into another wall (#4064)",
+  "minTapir": "2.0.1",
+  "minArchicad": "27",
+  "requiresEmpty": [ "Wall", "Window" ],
+  "steps": [
+    {
+      "id": "walls: case 1 along y 1060, case 2 from y 1070 to y 1080, case 3 from y 1090 to y 1100",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1090.0, "y": 1060.0 }, "endCoordinate": { "x": 1100.0, "y": 1060.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 1090.0, "y": 1070.0 }, "endCoordinate": { "x": 1100.0, "y": 1070.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 1090.0, "y": 1080.0 }, "endCoordinate": { "x": 1100.0, "y": 1080.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 1090.0, "y": 1090.0 }, "endCoordinate": { "x": 1100.0, "y": 1090.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 1090.0, "y": 1100.0 }, "endCoordinate": { "x": 1100.0, "y": 1100.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": {
+        "a1": "elements[0].elementId.guid",
+        "a2": "elements[1].elementId.guid",
+        "b2": "elements[2].elementId.guid",
+        "a3": "elements[3].elementId.guid",
+        "b3": "elements[4].elementId.guid"
+      },
+      "expect": [ { "path": "elements[4].elementId.guid", "exists": true, "name": "five walls created" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "a window of the tool defaults at the end of case 3's wall, to find the window subtype (as in the reported check)",
+      "command": "CreateWindows",
+      "params": { "windowsData": [ { "ownerWallId": { "guid": "${a3}" }, "centerOffset": 8.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9 } ] },
+      "save": { "dw": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "default window created" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "its library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${dw}" } } ] },
+      "save": { "defaultPart": "detailsOfElements[0].details.libPart.name" }
+    },
+    {
+      "id": "the subtype that part belongs to, as parent of the own part",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "${defaultPart}" } ] },
+      "save": { "windowSubtype": "libraryParts[0].parentUnId" },
+      "expect": [ { "path": "libraryParts[0].typeId", "eq": "Window", "name": "the default part is a window" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "own window part with a string parameter tapirNote",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Recreate Window Cases 201",
+            "parentId": "${windowSubtype}",
+            "type": "Window",
+            "path": "TapirCheckRecreateWindowCases/Tapir Check Recreate Window Cases 201.gsm",
+            "a": 1.0,
+            "b": 1.2,
+            "script2D": "LINE2 -A / 2, 0, A / 2, 0",
+            "script3D": "ADDX -A / 2\nBLOCK A, B, 0.05\nDEL 1",
+            "parameters": [
+              { "name": "tapirNote", "type": "String", "value": "default", "description": "Tapir Note" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [ { "path": "libraryParts[0].path", "exists": true, "name": "library part created" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new part can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "libraries reloaded" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the own window in each case's first wall",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          { "ownerWallId": { "guid": "${a1}" }, "centerOffset": 2.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9, "libraryPartName": "Tapir Check Recreate Window Cases 201" },
+          { "ownerWallId": { "guid": "${a2}" }, "centerOffset": 2.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9, "libraryPartName": "Tapir Check Recreate Window Cases 201" },
+          { "ownerWallId": { "guid": "${a3}" }, "centerOffset": 2.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9, "libraryPartName": "Tapir Check Recreate Window Cases 201" }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid", "w3": "elements[2].elementId.guid" },
+      "expect": [ { "path": "elements[2].elementId.guid", "exists": true, "name": "three own windows placed" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "give tapirNote a value of its own in the windows of case 1 and case 3",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          { "elementId": { "guid": "${w1}" }, "gdlParameters": [ { "name": "tapirNote", "value": "carried over" } ] },
+          { "elementId": { "guid": "${w3}" }, "gdlParameters": [ { "name": "tapirNote", "value": "carried over" } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "tapirNote of case 1 written" },
+        { "path": "executionResults[1].success", "eq": true, "name": "tapirNote of case 3 written" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "case 1, written window recreated in its own wall: the old window's GDL parameters",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ], "includePossibleValues": false },
+      "save": { "oldNames1": "gdlParametersOfElements[0].parameters[*].name" }
+    },
+    {
+      "id": "case 1, written window recreated in its own wall: recreate it",
+      "command": "RecreateWindows",
+      "params": { "windows": [ { "elementId": { "guid": "${w1}" }, "ownerWallId": { "guid": "${a1}" } } ] },
+      "save": { "nw1": "results[0].elementId.guid" },
+      "expect": [ { "path": "results[0].elementId.guid", "exists": true, "name": "case 1: new window created" } ]
+    },
+    {
+      "id": "case 1, written window recreated in its own wall: tapirNote of the new window",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw1}" } } ], "parameterNames": [ "tapirNote" ], "includePossibleValues": false },
+      "expect": [ { "path": "gdlParametersOfElements[0].parameters[0].value", "eq": "carried over", "name": "case 1: tapirNote carried over" } ]
+    },
+    {
+      "id": "case 1, written window recreated in its own wall: every GDL parameter of the new window",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw1}" } } ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[*].name", "eq": "${oldNames1}", "name": "case 1: the same parameters, in the same order" }
+      ]
+    },
+    {
+      "id": "case 2, untouched window recreated in another wall: the old window's GDL parameters",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w2}" } } ], "includePossibleValues": false },
+      "save": { "oldNames2": "gdlParametersOfElements[0].parameters[*].name" }
+    },
+    {
+      "id": "case 2, untouched window recreated in another wall: recreate it",
+      "command": "RecreateWindows",
+      "params": { "windows": [ { "elementId": { "guid": "${w2}" }, "ownerWallId": { "guid": "${b2}" } } ] },
+      "save": { "nw2": "results[0].elementId.guid" },
+      "expect": [ { "path": "results[0].elementId.guid", "exists": true, "name": "case 2: new window created" } ]
+    },
+    {
+      "id": "case 2, untouched window recreated in another wall: tapirNote of the new window",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw2}" } } ], "parameterNames": [ "tapirNote" ], "includePossibleValues": false },
+      "expect": [ { "path": "gdlParametersOfElements[0].parameters[0].value", "eq": "default", "name": "case 2: tapirNote keeps the part's default" } ]
+    },
+    {
+      "id": "case 2, untouched window recreated in another wall: every GDL parameter of the new window",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw2}" } } ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[*].name", "eq": "${oldNames2}", "name": "case 2: the same parameters, in the same order" }
+      ]
+    },
+    {
+      "id": "case 3, the reported case, written window recreated in another wall: the old window's GDL parameters",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w3}" } } ], "includePossibleValues": false },
+      "save": { "oldNames3": "gdlParametersOfElements[0].parameters[*].name" }
+    },
+    {
+      "id": "case 3, the reported case, written window recreated in another wall: recreate it",
+      "command": "RecreateWindows",
+      "params": { "windows": [ { "elementId": { "guid": "${w3}" }, "ownerWallId": { "guid": "${b3}" } } ] },
+      "save": { "nw3": "results[0].elementId.guid" },
+      "expect": [ { "path": "results[0].elementId.guid", "exists": true, "name": "case 3: new window created" } ]
+    },
+    {
+      "id": "case 3, the reported case, written window recreated in another wall: tapirNote of the new window",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw3}" } } ], "parameterNames": [ "tapirNote" ], "includePossibleValues": false },
+      "expect": [ { "path": "gdlParametersOfElements[0].parameters[0].value", "eq": "carried over", "name": "case 3: tapirNote carried over" } ]
+    },
+    {
+      "id": "case 3, the reported case, written window recreated in another wall: every GDL parameter of the new window",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw3}" } } ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[*].name", "eq": "${oldNames3}", "name": "case 3: the same parameters, in the same order" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${nw1}" } }, { "elementId": { "guid": "${nw2}" } }, { "elementId": { "guid": "${nw3}" } } ] } },
+    { "command": "DeleteEmbeddedLibraryItems", "params": { "embeddedLibraryItems": [ { "path": "TapirCheckRecreateWindowCases" } ] } }
+  ]
+}

@@ -1,0 +1,73 @@
+/* How Tapir works (dev/index.html): the map of the pieces, drawn in HTML so its words are
+   translated. It reads from top to bottom on every screen, so it never needs a sideways swipe and
+   no arrow changes place between a phone and a desktop: every arrow runs straight down from the box
+   above it to the box below it. The three senders end on the port, the top band of the Archicad
+   frame; the two kinds of command start from the port's lower edge and end on the open project.
+   Each box, and the port, is a link to its piece in the finder below (dev.js).
+   Every colour, font and radius is a token of site.css. */
+
+.map { max-width: 960px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); text-align: center }
+
+/* The senders: three columns, each a box, an arrow, maybe a helper and an arrow. The columns are
+   as tall as the tallest, and Grasshopper's single arrow grows to fill its column, so every last
+   arrow ends on the port. */
+.map .senders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; align-items: stretch }
+.map .lane, .map .ac-col { display: flex; flex-direction: column; min-width: 0 }
+
+.map .box { margin: 0; flex: none; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; overflow-wrap: break-word }
+.map .box strong { font: 700 1rem/1.25 var(--display) }
+.map .box span { color: var(--muted); font-size: .8125rem; line-height: 1.4 }
+.map .box.helper { background: var(--subtle) }
+.map .box.addon { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+.map .box.addon span { color: var(--on-accent) }
+a.box, a.port { color: inherit; text-decoration: none }
+.map a.box { color: var(--fg) }
+.map a.box.addon { color: var(--on-accent) }
+.map a.box:hover, .map a.box[aria-current="true"] { border-color: var(--link); box-shadow: 0 0 0 1px var(--link) }
+.map a.box.addon:hover, .map a.box.addon[aria-current="true"] { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg) }
+.map a.port:hover strong, .map a.port[aria-current="true"] strong { text-decoration: underline; text-underline-offset: 4px }
+
+/* An arrow: its line (::before) and head (::after) run down the middle; its label sits on the line. */
+.map .wire { position: relative; margin: 0; flex: none; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 4px 0 12px }
+.map .wire.long { flex: 1 }
+.map .wire::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 8px; margin-left: -.75px; border-left: 1.5px solid var(--fg) }
+.map .wire::after { content: ""; position: absolute; left: 50%; bottom: 0; margin-left: -6px; border-style: solid; border-width: 9px 6px 0; border-color: var(--fg) transparent transparent }
+.map .wire span { position: relative; max-width: 100%; padding: 2px 4px; background: var(--bg); font: 600 .75rem/1.3 var(--mono); color: var(--link); overflow-wrap: break-word }
+
+/* Archicad: a frame whose top band is the port the three arrows end on. */
+.map .ac { border: 1.5px solid var(--fg); border-radius: var(--radius-card); overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) }
+.map .port { margin: 0; background: var(--accent-fill); color: var(--on-accent); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 12px }
+.map .port strong { font: 700 1.375rem/1.2 var(--display) }
+.map .port span { font: 600 .875rem/1.4 var(--mono) }
+.map .ac-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; padding: 0 16px; align-items: stretch }
+.map .ac > .box { margin: 0 16px 16px }
+
+/* The finder (#repo): one chip per piece, and its panel: a list of folders and files beside a code box
+   (.term.lines, site.css) that shows the file pressed at the line to read first. Without its script
+   every panel shows, one under the other, and the code boxes stay hidden. */
+.finder-chips { margin-bottom: 24px }
+.finder:not(.finder-ready) .finder-panel + .finder-panel { margin-top: 48px }
+.finder:not(.finder-ready) .finder-code { display: none }
+.finder-panel .two { align-items: start }
+.finder-panel h3 { margin-bottom: 4px }
+.finder-panel h3 + p { color: var(--muted); margin: 0 0 16px; max-width: 46em }
+.finder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.finder-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; margin: 0; padding: 12px 16px; text-align: left; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); font: inherit; text-decoration: none; cursor: pointer }
+.finder-item code { padding: 0; background: none; font: 600 .8125rem/1.4 var(--mono); color: var(--link); overflow-wrap: anywhere }
+.finder-item strong { font-weight: 600; color: var(--link) }
+.finder-item span { color: var(--muted); font-size: .875rem; line-height: 1.45 }
+.finder-item.folder code::after, .finder-item.away code::after { content: " \2197" / "" }
+.finder-item:hover { border-color: var(--link) }
+.finder-item[aria-pressed="true"] { border-color: var(--link); background: var(--badge); box-shadow: inset 4px 0 0 var(--link) }
+.finder-code.loading pre { min-height: 160px }
+.finder-code .finder-missing { margin: 0; padding: 16px; font-size: .875rem }
+
+@media (max-width: 640px) {
+    .finder-chips .chip { min-height: 44px }
+    .map .senders, .map .ac-split { column-gap: 8px }
+    .map .ac-split { padding: 0 8px }
+    .map .ac > .box { margin: 0 8px 8px }
+    .map .box { padding: 8px }
+    .map .box strong { font-size: .875rem }
+    .map .box span { font-size: .75rem }
+}

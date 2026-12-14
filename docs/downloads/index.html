@@ -6,6 +6,9 @@
 <title data-i18n>Download Tapir for Archicad | Tapir</title>
 <meta name="description" data-i18n-attrs="content" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.">
 <link rel="canonical" href="https://archicad-api.com/downloads/">
+<!-- For AI assistants and search engines: the site as Markdown (tools/generate_llm_files.py) and what Tapir is. -->
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
 {
@@ -108,6 +111,7 @@
                 <!-- The release and the Archicad versions are read live (assets/site.js) and left out when they can't be read. -->
                 <p data-live="release archicad-range" hidden><span data-i18n>Tapir <span data-live-value="release"></span>, for Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.</span></p>
                 <p data-i18n>Prefer one Add-On file per Archicad version? Every <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">release</a> has them, and <a href="../start/#install">Get started</a> shows how to add one by hand.</p>
+                <p data-i18n>Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.</p>
                 <details class="reveal" id="office">
                     <summary><span data-i18n>Show how to install it for a whole office</span></summary>
                     <p data-i18n>The installer also runs without its window, from a script or a deployment tool such as Intune or Jamf. Close Archicad, name only the Archicad versions your office uses, and run it as administrator:</p>
@@ -120,6 +124,15 @@
 <pre><code>sudo TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29</code></pre>
                     </div>
                     <p data-i18n>Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.</p>
+                    <p data-i18n>Or let a script do it: <a href="office/tapir-office-update.ps1" download>tapir-office-update.ps1</a> for Windows and <a href="office/tapir-office-update.sh" download>tapir-office-update.sh</a> for macOS download the installer only when a new release is out, wait while Archicad is open and try a failed install again the next day, so they may run as often as you like. They download a copy of the installer of their own, so the installs they make are counted apart below.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run as administrator in PowerShell</span><span>Windows</span></div>
+<pre><code>powershell -ExecutionPolicy Bypass -File tapir-office-update.ps1 -Versions 28,29</code></pre>
+                    </div>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in Terminal</span><span>macOS</span></div>
+<pre><code>sudo bash tapir-office-update.sh --versions 28,29</code></pre>
+                    </div>
                     <p data-i18n>Every option, and how to let your deployment decide when users update, is in the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office">README</a>.</p>
                 </details>
             </div>
@@ -235,6 +248,11 @@
                             <div class="dl-bar" aria-hidden="true"><i></i></div>
                             <p data-i18n>From this page, the README and the Add-On's own update, which runs the same installer.</p>
                         </li>
+                        <li data-group="office" hidden>
+                            <div class="dl-row"><span class="dl-name" data-i18n>Installers for office scripts</span><span class="dl-count"></span></div>
+                            <div class="dl-bar" aria-hidden="true"><i></i></div>
+                            <p data-i18n>Downloaded only by the office update scripts, once per computer and release: the installs they made.</p>
+                        </li>
                         <li data-group="versioned" hidden>
                             <div class="dl-row"><span class="dl-name" data-i18n>Installers from the release page</span><span class="dl-count"></span></div>
                             <div class="dl-bar" aria-hidden="true"><i></i></div>
@@ -258,6 +276,7 @@
                 <p data-i18n>The guide goes from the installer to a script that changes your project.</p>
                 <div class="ctas">
                     <a class="btn btn-primary btn-sm" href="../start/" data-i18n>Open the guide</a>
+                    <a class="btn btn-ghost btn-sm" href="../roadmap/" data-i18n>See what comes next</a>
                 </div>
             </div>
         </section>
@@ -278,6 +297,7 @@
                 <span class="lab">Product</span>
                 <ul>
                     <li><a href="../start/">Get started</a></li>
+                    <li><a href="../help/">Troubleshooting</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
                     <li><a href="../grasshopper/">Grasshopper guide</a></li>
@@ -292,10 +312,12 @@
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
                     <li><a href="../tutorials/">Tutorials</a></li>
+                    <li><a href="../dev/">How Tapir works</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
                     <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
+                    <li><a href="../pager/">Pager</a></li>
                 </ul>
             </div>
             <div>

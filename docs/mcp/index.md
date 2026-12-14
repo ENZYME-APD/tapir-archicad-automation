@@ -351,7 +351,7 @@ Graphisoft
 
 ### Tapir or Graphisoft’s MCP?
 
-Either, or both: an AI app can use both servers at once and pick the one that has the command it needs.
+Either, or both. Graphisoft’s needs Archicad 30 and a Collaborate or Max subscription; Tapir’s is free in every Archicad version Tapir supports. An AI app can use both at once and pick the one with the command it needs.
 
 [How they compare](https://archicad-api.com/mcp/#graphisoft-ai)
 

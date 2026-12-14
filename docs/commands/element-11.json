@@ -1,0 +1,1737 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 11,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreateRoofs",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates Roof elements based on footprint, level and roof profile data. Creates a multi-plane roof by default; pass 'pivotLine' (and optionally 'angle') to create a single-plane roof instead. Each item may give a layer (layerIndex) and an Element ID (id), and a multi-plane roof the planes of its edges (pivotEdges, e.g. gables), as ModifyRoofs takes them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "roofsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults."
+        },
+        "level": {
+         "type": "number",
+         "description": "Absolute elevation (from the project zero) of the roof's pivot line (single-plane, see pivotLine) or pivot polygon (multi-plane), the same as ModifyRoofs' level: the value GetDetailsOfElements returns as zCoordinate, not its story-relative level (GetDetailsOfElements returns level = this value minus the elevation of the home story). For a single-plane roof the pivot line lies on the roof's underside: its bottom surface passes through the pivot line at this elevation and rises from it at angle, and its top surface is thickness / cos(angle) higher, measured vertically at the pivot line (for example level 1, thickness 0.3 and angle 15 degrees put the top at 1.3106 there). Unlike a slab, a roof has no reference plane setting (no Top, Core Top, Core Bottom or Bottom choice), so level means the same for a Composite roof: the pivot line on its underside, the composite's skins above it and its top surface the composite's total thickness / cos(angle) higher (measured on a Basic roof; not yet checked on a Composite one)."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional home story of the roof. If omitted, it is derived from level: the highest story whose elevation is at or below it (the lowest story when it is below every story). Either way level stays an absolute elevation; the offset from the home story is worked out from it."
+        },
+        "thickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Without structureType the new roof keeps the structure of the roof tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply."
+        },
+        "polygonCoordinates": {
+         "type": "array",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "holes": {
+         "$ref": "#/Holes2D"
+        },
+        "pivotLine": {
+         "$ref": "#/RoofPivotLine",
+         "description": "If given, creates a single-plane roof instead of a multi-plane roof, tilted along this pivot line."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Slope angle of the single-plane roof in radians, the value GetDetailsOfElements returns as angle. Only valid together with 'pivotLine'. 0 makes a flat roof and a negative angle slopes the roof down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a roof with a steeper angle is refused with an error item, the other roofs of the call are still created."
+        },
+        "eavesOverhang": {
+         "type": "number"
+        },
+        "fitSkylightToCurve": {
+         "type": "boolean",
+         "description": "Multi-plane roofs only: whether skylights are placed tangentially to the curved surfaces of the roof rather than parallel to its individual segments, as GetDetailsOfElements reports it. When omitted the new roof gets the value of the roof tool default."
+        },
+        "levels": {
+         "type": "array",
+         "minItems": 1,
+         "maxItems": 16,
+         "items": {
+          "$ref": "#/RoofLevel"
+         }
+        },
+        "pivotEdges": {
+         "type": "array",
+         "description": "Multi-plane roofs only: the roof planes of each edge of the pivot polygon, one item per edge in the order GetDetailsOfElements reports them (item i is the edge from vertex i to vertex i + 1 of polygonCoordinates, the last one closing the polygon; the edges of each hole follow), as ModifyRoofs takes them. They are written right after the roof is made from levels and eavesOverhang, and only the given fields change those planes; an item without levels keeps its edge. angleType Gable makes a gable roof in one call. If they cannot be written, the roof is not created.",
+         "items": {
+          "$ref": "#/RoofPivotEdgeChange"
+         }
+        },
+        "structureType": {
+         "$ref": "#/RoofStructureType"
+        },
+        "buildingMaterialId": {
+         "$ref": "#/AttributeId"
+        },
+        "compositeId": {
+         "$ref": "#/AttributeId"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "level",
+        "polygonCoordinates"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "roofsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateRoofsComponent",
+    "RoofsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateRoofs.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateRoofs.py",
+    "description": "Creates a multi-plane roof, a single-plane roof and a gable roof with CreateRoofs. A pivotLine makes a single-plane roof that rises on the left of the line; angles are in radians. pivotEdges sets the planes of the edges of a multi-plane roof (one item per edge, in the order of polygonCoordinates): angleType Gable makes a gable on that edge. id and layerIndex set the Element ID and the layer of the new roof.",
+    "code": "\"\"\"Creates a multi-plane roof, a single-plane roof and a gable roof with CreateRoofs.\n\nA pivotLine makes a single-plane roof that rises on the left of the line; angles are in radians.\npivotEdges sets the planes of the edges of a multi-plane roof (one item per edge, in the order of\npolygonCoordinates): angleType Gable makes a gable on that edge. id and layerIndex set the\nElement ID and the layer of the new roof.\n\"\"\"\nimport aclib\nimport math\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateRoofs', {'roofsData': [\n    {\n        'level': 3.0,\n        'polygonCoordinates': [\n            {'x': 0.0, 'y': 0.0},\n            {'x': 8.0, 'y': 0.0},\n            {'x': 8.0, 'y': 6.0},\n            {'x': 0.0, 'y': 6.0}\n        ],\n        'levels': [{'levelHeight': 10.0, 'levelAngle': math.radians (30)}]\n    },\n    {\n        'level': 3.0,\n        'polygonCoordinates': [\n            {'x': 12.0, 'y': 0.0},\n            {'x': 18.0, 'y': 0.0},\n            {'x': 18.0, 'y': 4.0},\n            {'x': 12.0, 'y': 4.0}\n        ],\n        'pivotLine': {\n            'begCoordinate': {'x': 12.0, 'y': 0.0},\n            'endCoordinate': {'x': 18.0, 'y': 0.0}\n        },\n        'angle': math.radians (15)\n    },\n    {\n        'id': 'ROOF-GABLE',\n        'layerIndex': 1,\n        'level': 3.0,\n        'polygonCoordinates': [\n            {'x': 22.0, 'y': 0.0},\n            {'x': 30.0, 'y': 0.0},\n            {'x': 30.0, 'y': 6.0},\n            {'x': 22.0, 'y': 6.0}\n        ],\n        'levels': [{'levelHeight': 10.0, 'levelAngle': math.radians (30)}],\n        'pivotEdges': [\n            {},\n            {'levels': [{'angleType': 'Gable'}]},\n            {},\n            {'levels': [{'angleType': 'Gable'}]}\n        ]\n    }\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRoofs"
+  },
+  {
+   "name": "CreateShells",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Creates extruded, revolved and ruled Shell elements from profile polylines, with thickness, structure, an optional clipping contour and holes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "shellsData": {
+      "type": "array",
+      "description": "Array of data to create Shells.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Shell.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Shell favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "shellClass": {
+         "$ref": "#/ShellClass",
+         "description": "Extruded: 'profile' swept along 'extrusionVector'. Revolved: 'profile' turned around 'axis'. Ruled: a surface ruled between 'profile' and 'secondProfile'."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional story index of the shell. Without it the shell is placed on the story of the Shell tool defaults."
+        },
+        "basePlane": {
+         "$ref": "#/CoordinateSystem3D",
+         "description": "Base plane of the shell, in project coordinates; the profiles, the extrusion, the axis and the contour and hole polygons are given in it. The project axes by default, except for a Revolved shell, whose default base plane stands upright (its Y axis is the project Z axis), so the profile's x is the radius and its y the height."
+        },
+        "profile": {
+         "$ref": "#/ShellProfile",
+         "description": "The profile polyline. Extruded: in the plane across the extrusion, x horizontal and y up. Revolved: in the base plane's XY plane. Ruled: in the XY plane of 'profilePlane'."
+        },
+        "thickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Only takes effect on a Basic shell; a Composite shell takes its thickness from the composite."
+        },
+        "isFlipped": {
+         "type": "boolean",
+         "description": "Applies the thickness to the other side of the reference surface."
+        },
+        "structureType": {
+         "$ref": "#/RoofStructureType"
+        },
+        "buildingMaterialId": {
+         "$ref": "#/AttributeId"
+        },
+        "compositeId": {
+         "$ref": "#/AttributeId"
+        },
+        "defaultEdgeType": {
+         "$ref": "#/ShellContourEdgeType",
+         "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+        },
+        "shapeDirection": {
+         "$ref": "#/Coordinate2D",
+         "description": "Extruded only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+        },
+        "extrusionVector": {
+         "$ref": "#/Coordinate3D",
+         "description": "Extruded only, required: the direction and length of the extrusion, in base plane coordinates."
+        },
+        "extrusionStart": {
+         "$ref": "#/Coordinate3D",
+         "description": "Extruded only: the point the extrusion starts from, in base plane coordinates."
+        },
+        "shapePlaneTilt": {
+         "type": "number",
+         "description": "Extruded only: tilt of the profile's plane, in radians."
+        },
+        "begPlaneTilt": {
+         "type": "number",
+         "description": "Extruded only: tilt of the start plane of the extrusion, in radians."
+        },
+        "endPlaneTilt": {
+         "type": "number",
+         "description": "Extruded only: tilt of the end plane of the extrusion, in radians."
+        },
+        "slantAngle": {
+         "type": "number",
+         "description": "Extruded and Revolved: slant of the extrusion vector or of the profile, in radians."
+        },
+        "axis": {
+         "$ref": "#/CoordinateSystem3D",
+         "description": "Revolved only: the coordinate system whose Z axis the profile is turned around, in base plane coordinates. By default the base plane's Y axis."
+        },
+        "revolutionAngle": {
+         "type": "number",
+         "description": "Revolved only: the angle the profile is turned through, in radians. 2*pi (a full turn) by default."
+        },
+        "beginAngle": {
+         "type": "number",
+         "description": "Revolved only: the angle the revolution starts at, in radians."
+        },
+        "distortionAngle": {
+         "type": "number",
+         "description": "Revolved only: shear of the revolution, in radians. pi/2 (no shear) by default."
+        },
+        "segmentsByCircle": {
+         "type": "integer",
+         "minimum": 3,
+         "description": "Revolved only: the number of segments a full circle is resolved into."
+        },
+        "secondProfile": {
+         "$ref": "#/ShellProfile",
+         "description": "Ruled only, required: the second profile polyline, in the XY plane of 'secondProfilePlane'."
+        },
+        "profilePlane": {
+         "$ref": "#/CoordinateSystem3D",
+         "description": "Ruled only, required: the plane of 'profile', in base plane coordinates."
+        },
+        "secondProfilePlane": {
+         "$ref": "#/CoordinateSystem3D",
+         "description": "Ruled only, required: the plane of 'secondProfile', in base plane coordinates."
+        },
+        "morphingRule": {
+         "$ref": "#/ShellMorphingRule"
+        },
+        "contour": {
+         "$ref": "#/ShellCutPolygon",
+         "description": "Optional clipping contour: only the part of the shell inside this polygon, seen along the Z axis of its plane, is kept. Its 'depth' is ignored."
+        },
+        "holes": {
+         "type": "array",
+         "description": "Optional holes, each requiring 'depth' to extrude its cutting polygon along the Z axis of its plane.",
+         "items": {
+          "$ref": "#/ShellCutPolygon"
+         }
+        },
+        "begShapeEdgeTrim": {
+         "$ref": "#/ShellEdgeTrim",
+         "description": "Optional trim of the profile's edges at the start of the shell (the start plane of an extrusion, the begin angle of a revolution, the first profile of a ruled shell). Perpendicular at pi/2 by default, as the Shell tool draws it, also when favoriteName is given."
+        },
+        "endShapeEdgeTrim": {
+         "$ref": "#/ShellEdgeTrim",
+         "description": "Optional trim of the profile's edges at the end of the shell. Perpendicular at pi/2 by default."
+        },
+        "begSideEdgeTrim": {
+         "$ref": "#/ShellEdgeTrim",
+         "description": "Optional trim of the edge that the profile's first point sweeps from the start to the end of the shell. Perpendicular at pi/2 by default."
+        },
+        "endSideEdgeTrim": {
+         "$ref": "#/ShellEdgeTrim",
+         "description": "Optional trim of the edge that the profile's last point sweeps. Perpendicular at pi/2 by default."
+        },
+        "junctionOrder": {
+         "type": "integer",
+         "description": "Optional Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements reads it with the same key, not the number the dialog shows: a shell of the default settings reads 5200. From the Shell tool defaults (or favoriteName) by default."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "shellClass",
+        "profile"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "shellsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateShellsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateShells.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateShells.py",
+    "description": "Creates an extruded barrel vault, a revolved dome and a ruled shell with CreateShells. The vault has a square opening, and the dome has a circular oculus. Profiles, placement planes and cutting polygons define the three shells.",
+    "code": "\"\"\"Creates an extruded barrel vault, a revolved dome and a ruled shell with CreateShells.\n\nThe vault has a square opening, and the dome has a circular oculus.\nProfiles, placement planes and cutting polygons define the three shells.\n\"\"\"\nimport aclib\nimport math\n\ncircle = lambda cx, cy, r: [{'x': cx + r * math.cos (a * math.pi / 8), 'y': cy + r * math.sin (a * math.pi / 8)} for a in range (16)]\n\n# An extruded barrel vault (profile x across, y up) with a square roof light cut through it,\n# a revolved dome with an oculus, and a ruled shell between a straight and an arched edge.\naclib.RunTapirCommand (\n    'CreateShells', {\n        'shellsData': [\n            {\n                'shellClass': 'Extruded',\n                'thickness': 0.2,\n                'profile': {\n                    'coordinates': [{'x': -3.0, 'y': 0.0}, {'x': 3.0, 'y': 0.0}],\n                    'arcs': [{'begIndex': 0, 'endIndex': 1, 'arcAngle': -math.pi / 2}]\n                },\n                'extrusionVector': {'x': 0.0, 'y': 8.0, 'z': 0.0},\n                'holes': [\n                    {\n                        'coordinates': [{'x': -1.0, 'y': 3.0}, {'x': 1.0, 'y': 3.0}, {'x': 1.0, 'y': 5.0}, {'x': -1.0, 'y': 5.0}],\n                        'depth': 10.0\n                    }\n                ]\n            },\n            {\n                'shellClass': 'Revolved',\n                'thickness': 0.15,\n                'basePlane': {'origin': {'x': 15.0, 'y': 4.0, 'z': 0.0}},\n                'profile': {\n                    'coordinates': [{'x': 4.0, 'y': 0.0}, {'x': 0.0, 'y': 4.0}],\n                    'arcs': [{'begIndex': 0, 'endIndex': 1, 'arcAngle': math.pi / 2}]\n                },\n                # The dome's base plane stands upright, so the oculus is drawn in a horizontal plane inside it.\n                'holes': [\n                    {\n                        'coordinates': circle (0.0, 0.0, 1.0),\n                        'plane': {\n                            'xAxis': {'x': 1.0, 'y': 0.0, 'z': 0.0},\n                            'yAxis': {'x': 0.0, 'y': 0.0, 'z': -1.0},\n                            'zAxis': {'x': 0.0, 'y': 1.0, 'z': 0.0}\n                        },\n                        'depth': 6.0\n                    }\n                ]\n            },\n            {\n                'shellClass': 'Ruled',\n                'thickness': 0.1,\n                'basePlane': {'origin': {'x': 25.0, 'y': 0.0, 'z': 0.0}},\n                'profile': {\n                    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}]\n                },\n                'profilePlane': {\n                    'xAxis': {'x': 1.0, 'y': 0.0, 'z': 0.0},\n                    'yAxis': {'x': 0.0, 'y': 0.0, 'z': 1.0},\n                    'zAxis': {'x': 0.0, 'y': -1.0, 'z': 0.0}\n                },\n                'secondProfile': {\n                    'coordinates': [{'x': 0.0, 'y': 3.0}, {'x': 6.0, 'y': 3.0}],\n                    'arcs': [{'begIndex': 0, 'endIndex': 1, 'arcAngle': -math.pi / 3}]\n                },\n                'secondProfilePlane': {\n                    'origin': {'x': 0.0, 'y': 6.0, 'z': 0.0},\n                    'xAxis': {'x': 1.0, 'y': 0.0, 'z': 0.0},\n                    'yAxis': {'x': 0.0, 'y': 0.0, 'z': 1.0},\n                    'zAxis': {'x': 0.0, 'y': -1.0, 'z': 0.0}\n                }\n            }\n        ]\n    })\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateShells"
+  },
+  {
+   "name": "CreateSkylights",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Creates Skylight elements with a roof or shell owner and a floor plan anchor position. It takes the same settings as ModifySkylights (anchor point, fix mode, width, height, azimuth and elevation angles, mirroring, floor plan display, pens, line types, section fill, surface and the library part flags) and optionally a library part; the settings not given come from the Skylight tool defaults or a favorite. Surface placement is handled by Archicad and has not yet been verified for this command.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skylightsData": {
+      "type": "array",
+      "description": "Array of data to create Skylights.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Skylight. The settings not given are the Skylight tool defaults' or the favorite's.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Skylight favorite to base the new element on."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool."
+        },
+        "ownerId": {
+         "$ref": "#/ElementId",
+         "description": "The roof (single- or multi-plane) or shell the skylight is placed in."
+        },
+        "libraryPartName": {
+         "type": "string",
+         "description": "Optional localized name of a skylight library part to place instead of the tool default's."
+        },
+        "anchorPosition": {
+         "$ref": "#/Coordinate2D",
+         "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified."
+        },
+        "anchorPoint": {
+         "$ref": "#/SkylightAnchorPoint"
+        },
+        "fixMode": {
+         "$ref": "#/SkylightFixMode"
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "azimuthAngle": {
+         "type": "number",
+         "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad takes it from the slope of the owner and keeps no other (a new skylight is deleted again, a modified one put back)."
+        },
+        "elevationAngle": {
+         "type": "number",
+         "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell."
+        },
+        "reflected": {
+         "type": "boolean",
+         "description": "Mirror the skylight (API_OpeningBaseType::reflected)."
+        },
+        "oSide": {
+         "type": "boolean",
+         "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)."
+        },
+        "refSide": {
+         "type": "boolean",
+         "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)."
+        },
+        "displayOption": {
+         "$ref": "#/DisplayOption",
+         "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad puts CutOnly for OutLinesOnly and CutAll on a skylight (a new skylight is deleted again, a modified one put back)."
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true."
+        },
+        "cutLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the cut lines of the skylight."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId",
+         "description": "Fill of the section of the skylight; used unless useObjectSectionAttributes is true."
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the fill of the section of the skylight."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer",
+         "minimum": -1,
+         "maximum": 255,
+         "description": "Background pen of the fill of the section of the skylight; 0 makes the background transparent and -1 gives it the window background color."
+        },
+        "sectionContourPen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255
+        },
+        "aboveViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the overhead lines."
+        },
+        "aboveViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the overhead lines."
+        },
+        "belowViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the uncut lines of the skylight."
+        },
+        "belowViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the uncut lines."
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "Surface of the skylight (API_OpeningBaseType::mat); used unless useObjectMaterials is true."
+        },
+        "useObjectPens": {
+         "type": "boolean",
+         "description": "Use the pens defined in the library part instead of 'pen'."
+        },
+        "useObjectLineTypes": {
+         "type": "boolean",
+         "description": "Use the line types defined in the library part instead of 'lineTypeId'."
+        },
+        "useObjectMaterials": {
+         "type": "boolean",
+         "description": "Use the surfaces defined in the library part instead of 'surfaceId'."
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean",
+         "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "ownerId",
+        "anchorPosition"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "skylightsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateSkylightsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateSkylights.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateSkylights.py",
+    "description": "Requests three skylights in single-plane and multi-plane roof owners. Creates the roofs first, then uses their IDs and global XY anchor positions. Automatic surface placement still needs verification in a running Archicad.",
+    "code": "\"\"\"Requests three skylights in single-plane and multi-plane roof owners.\n\nCreates the roofs first, then uses their IDs and global XY anchor positions.\nAutomatic surface placement still needs verification in a running Archicad.\n\"\"\"\nimport aclib\n\nsquare = lambda x, y, size: [\n    {'x': x, 'y': y}, {'x': x + size, 'y': y}, {'x': x + size, 'y': y + size}, {'x': x, 'y': y + size}\n]\n\nroofs = aclib.RunTapirCommand (\n    'CreateRoofs', {\n        'roofsData': [\n            {\n                'level': 3.0,\n                'polygonCoordinates': square (0.0, 20.0, 8.0),\n                'pivotLine': {'begCoordinate': {'x': 0.0, 'y': 20.0}, 'endCoordinate': {'x': 8.0, 'y': 20.0}},\n                'angle': 0.5\n            },\n            {\n                'level': 3.0,\n                'polygonCoordinates': square (12.0, 20.0, 10.0),\n                'levels': [{'levelAngle': 0.6, 'levelHeight': 0.0}]\n            }\n        ]\n    })\nsinglePlaneRoof, multiPlaneRoof = [element['elementId'] for element in roofs['elements']]\n\n# One anchor in the single-plane roof and two on opposite sides of the multi-plane roof.\naclib.PrintJson (aclib.RunTapirCommand (\n    'CreateSkylights', {\n        'skylightsData': [\n            {'ownerId': singlePlaneRoof, 'anchorPosition': {'x': 4.0, 'y': 23.0}},\n            {'ownerId': multiPlaneRoof, 'anchorPosition': {'x': 17.0, 'y': 22.0}, 'width': 0.8, 'height': 1.2},\n            {'ownerId': multiPlaneRoof, 'anchorPosition': {'x': 17.0, 'y': 28.0}, 'anchorPoint': 'TopCenter'}\n        ]\n    }))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateSkylights"
+  },
+  {
+   "name": "ModifySkylights",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Modifies Skylight elements: anchor position and anchor point, fix mode, width, height, azimuth and elevation angles, mirroring, floor plan display option, pens, line types, section fill and pens, surface and the use-the-library-part's-settings flags - the same settings CreateSkylights takes and GetDetailsOfElements returns. Only the given settings change. Not written by this command: the owner roof or shell, the anchor level and the vertical link (Archicad places the skylight on its owner), the plane of a multi-plane roof it sits on, the dimension marker (a separate element) and the library part's own parameters (use SetGDLParametersOfElements). Archicad may set the elevation angle again from the owner.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skylightsWithDetails": {
+      "type": "array",
+      "description": "The skylights to modify, each with the settings to change. The settings not given stay as they are.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "anchorPosition": {
+         "$ref": "#/Coordinate2D",
+         "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified."
+        },
+        "anchorPoint": {
+         "$ref": "#/SkylightAnchorPoint"
+        },
+        "fixMode": {
+         "$ref": "#/SkylightFixMode"
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "azimuthAngle": {
+         "type": "number",
+         "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad takes it from the slope of the owner and keeps no other (a new skylight is deleted again, a modified one put back)."
+        },
+        "elevationAngle": {
+         "type": "number",
+         "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell."
+        },
+        "reflected": {
+         "type": "boolean",
+         "description": "Mirror the skylight (API_OpeningBaseType::reflected)."
+        },
+        "oSide": {
+         "type": "boolean",
+         "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)."
+        },
+        "refSide": {
+         "type": "boolean",
+         "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)."
+        },
+        "displayOption": {
+         "$ref": "#/DisplayOption",
+         "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad puts CutOnly for OutLinesOnly and CutAll on a skylight (a new skylight is deleted again, a modified one put back)."
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true."
+        },
+        "cutLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the cut lines of the skylight."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId",
+         "description": "Fill of the section of the skylight; used unless useObjectSectionAttributes is true."
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the fill of the section of the skylight."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer",
+         "minimum": -1,
+         "maximum": 255,
+         "description": "Background pen of the fill of the section of the skylight; 0 makes the background transparent and -1 gives it the window background color."
+        },
+        "sectionContourPen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255
+        },
+        "aboveViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the overhead lines."
+        },
+        "aboveViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the overhead lines."
+        },
+        "belowViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the uncut lines of the skylight."
+        },
+        "belowViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the uncut lines."
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "Surface of the skylight (API_OpeningBaseType::mat); used unless useObjectMaterials is true."
+        },
+        "useObjectPens": {
+         "type": "boolean",
+         "description": "Use the pens defined in the library part instead of 'pen'."
+        },
+        "useObjectLineTypes": {
+         "type": "boolean",
+         "description": "Use the line types defined in the library part instead of 'lineTypeId'."
+        },
+        "useObjectMaterials": {
+         "type": "boolean",
+         "description": "Use the surfaces defined in the library part instead of 'surfaceId'."
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean",
+         "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "skylightsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifySkylightsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifySkylights.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifySkylights.py",
+    "description": "Changes the size, rotation and floor plan display of the skylights with ModifySkylights. Needs at least one Skylight. Only the settings given change; CreateSkylights takes the same keys, and GetDetailsOfElements reads them back.",
+    "code": "\"\"\"Changes the size, rotation and floor plan display of the skylights with ModifySkylights.\n\nNeeds at least one Skylight. Only the settings given change; CreateSkylights takes the same keys,\nand GetDetailsOfElements reads them back.\n\"\"\"\nimport aclib\n\nskylights = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Skylight'})['elements']\nif not skylights:\n    raise SystemExit ('Place a Skylight first.')\n\naclib.PrintJson (aclib.RunTapirCommand (\n    'ModifySkylights', {\n        'skylightsWithDetails': [\n            {\n                'elementId': skylight['elementId'],\n                'width': 1.0,\n                'height': 1.2,\n                'azimuthAngle': 0.0,\n                'displayOption': 'OutLinesOnly',\n                'pen': 7\n            } for skylight in skylights\n        ]\n    }))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': skylights}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifySkylights"
+  },
+  {
+   "name": "CreateRailings",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Creates Railing elements along a reference polyline. Posts, rails, handrails, toprails, panels and balusters come from the favorite, from an existing railing (templateElementId) or from the Railing tool defaults; Archicad generates one node per vertex and one segment per pair of consecutive vertices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "railingsData": {
+      "type": "array",
+      "description": "Array of data to create Railings.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "templateElementId": {
+         "$ref": "#/ElementId",
+         "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer, home story and renovation status. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one."
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The 2D coordinates of the reference line of the railing on the floor plan. Each pair of consecutive coordinates becomes one straight segment.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 2
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story."
+        },
+        "bottomOffset": {
+         "type": "number",
+         "description": "Optional base height of the railing relative to the floor level. When omitted, the value of the favorite (or of the Railing tool defaults) is kept."
+        },
+        "height": {
+         "type": "number",
+         "description": "Optional height of the railing segments. When omitted, the segment height of the favorite (or of the Railing tool defaults) is kept.",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "coordinates"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "railingsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "RailingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateRailings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateRailings.py",
+    "description": "Creates a 1.1 m high railing along three edges of a balcony with CreateRailings, then a second one with its settings. The posts, rails, handrails and infill come from the Railing tool defaults, or from favoriteName. The second railing takes every setting of the first through templateElementId; the reference line of a railing cannot be changed, so this is also how a railing gets a new one (create it again with itself as the template, then delete the old one).",
+    "code": "\"\"\"Creates a 1.1 m high railing along three edges of a balcony with CreateRailings, then a second one with its settings.\n\nThe posts, rails, handrails and infill come from the Railing tool defaults, or from favoriteName. The second railing\ntakes every setting of the first through templateElementId; the reference line of a railing cannot be changed, so\nthis is also how a railing gets a new one (create it again with itself as the template, then delete the old one).\n\"\"\"\nimport aclib\n\nbalcony = aclib.RunTapirCommand ('CreateRailings', {'railingsData': [{\n    'coordinates': [\n        {'x': 0.0, 'y': 0.0},\n        {'x': 0.0, 'y': 2.0},\n        {'x': 5.0, 'y': 2.0},\n        {'x': 5.0, 'y': 0.0}\n    ],\n    'floorIndex': 0,\n    'bottomOffset': 0.0,\n    'height': 1.1\n}]})\naclib.PrintJson (balcony)\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateRailings', {'railingsData': [{\n    'coordinates': [\n        {'x': 8.0, 'y': 0.0},\n        {'x': 8.0, 'y': 2.0},\n        {'x': 11.0, 'y': 2.0}\n    ],\n    'templateElementId': balcony['elements'][0]['elementId']\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRailings"
+  },
+  {
+   "name": "CreateRailingsFromPolyline",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Creates Railing elements along a 3D reference polyline: each node has its own elevation and segments can be arcs. Posts, rails, handrails, toprails, panels and balusters come from the favorite or from the Railing tool defaults.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "railingsData": {
+      "type": "array",
+      "description": "Array of data to create Railings.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story."
+        },
+        "polylineCoordinates": {
+         "type": "array",
+         "description": "The nodes of the reference line of the railing. z is the elevation of the node relative to the floor level of the home story, so the railing can climb or descend along its segments.",
+         "items": {
+          "$ref": "#/Coordinate3D"
+         },
+         "minItems": 2
+        },
+        "polylineArcs": {
+         "type": "array",
+         "description": "Optional arc segments of the reference line. begIndex and endIndex are indices into polylineCoordinates and must be consecutive (endIndex = begIndex + 1).",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "height": {
+         "type": "number",
+         "description": "Optional height of the railing segments. When omitted, the segment height of the favorite (or of the Railing tool defaults) is kept.",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "templateElementId": {
+         "$ref": "#/ElementId",
+         "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite), as in CreateRailings: its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, layer, home story and renovation status. floorIndex and height given here override them. With itself as template, a railing is given a new 3D reference line by creating it again and deleting the old one."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "polylineCoordinates"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "railingsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateRailingsFromPolylineComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateRailingsFromPolyline.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateRailingsFromPolyline.py",
+    "description": "Creates a railing that climbs 1 m along its second segment and ends in a quarter arc with CreateRailingsFromPolyline. z of each node is its elevation above the home story. The posts, rails and infill come from the Railing tool defaults, or from favoriteName.",
+    "code": "\"\"\"Creates a railing that climbs 1 m along its second segment and ends in a quarter arc with CreateRailingsFromPolyline.\n\nz of each node is its elevation above the home story. The posts, rails and infill come from the\nRailing tool defaults, or from favoriteName.\n\"\"\"\nimport aclib\nimport math\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateRailingsFromPolyline', {'railingsData': [{\n    'polylineCoordinates': [\n        {'x': 0.0, 'y': 0.0, 'z': 0.0},\n        {'x': 4.0, 'y': 0.0, 'z': 0.0},\n        {'x': 8.0, 'y': 0.0, 'z': 1.0},\n        {'x': 10.0, 'y': 2.0, 'z': 1.0}\n    ],\n    'polylineArcs': [{'begIndex': 2, 'endIndex': 3, 'arcAngle': math.pi / 2}],\n    'floorIndex': 0,\n    'height': 1.1\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRailingsFromPolyline"
+  },
+  {
+   "name": "CreateCurtainWalls",
+   "group": "Element Commands",
+   "version": "1.7.2",
+   "description": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "curtainWallsData": {
+      "type": "array",
+      "description": "Array of data to create Curtain Walls.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Curtain Wall. Everything not given here - the frame and panel classes, the surfaces, the boundary and corner frames, the pattern - comes from the favorite or from the Curtain Wall tool defaults of the open project.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "templateElementId": {
+         "$ref": "#/ElementId",
+         "description": "Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer, renovation status and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls)."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 2
+        },
+        "zCoordinate": {
+         "type": "number",
+         "description": "Optional Z coordinate (absolute elevation) of the bottom of the curtain wall. When omitted, the base level of the favorite (or of the Curtain Wall tool defaults) relative to the floor is kept."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional floor index. When omitted, derived from zCoordinate if that is given, otherwise the current story."
+        },
+        "height": {
+         "type": "number",
+         "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "flipped": {
+         "type": "boolean",
+         "description": "Optional side of the reference line the curtain wall is on (API_CurtainWallType::flipped), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. When omitted, the side of the favorite (or of the Curtain Wall tool defaults) is kept."
+        },
+        "offset": {
+         "type": "number",
+         "description": "Optional offset of the panels from the reference line in meters (API_CurtainWallType::offset), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. The segments lie at this distance from the given coordinates, so their lengths, and the number of panels a pattern gives, depend on it. When omitted, the offset of the favorite (or of the Curtain Wall tool defaults) is kept; give 0 to place the segments on the coordinates whatever the template's default."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
+         "minimum": 0.0,
+         "maximum": 180.0,
+         "not": {
+          "enum": [
+           0.0,
+           180.0
+          ]
+         }
+        },
+        "primaryPattern": {
+         "$ref": "#/CurtainWallPattern",
+         "description": "Optional column pattern: the sizes of the columns along the segment (the primary grid). When omitted, the pattern of the favorite (or of the tool defaults) is kept."
+        },
+        "secondaryPattern": {
+         "$ref": "#/CurtainWallPattern",
+         "description": "Optional row pattern: the sizes of the rows from the bottom up (the secondary grid). When omitted, the pattern of the favorite (or of the tool defaults) is kept."
+        },
+        "cells": {
+         "type": "array",
+         "description": "Optional assignment of panel and frame classes to the cells of the pattern unit. The unit repeats along and up the segment, so an assignment applies to every repetition of that cell. A cell not listed here keeps the assignment of the favorite (or of the tool defaults) when the pattern is unchanged, otherwise the assignment of the first default cell.",
+         "items": {
+          "$ref": "#/CurtainWallPatternCell"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "coordinates"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "curtainWallsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateCurtainWallsComponent",
+    "CurtainWallsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateCurtainWalls.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateCurtainWalls.py",
+    "description": "Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, and a second one slanted at 75 degrees. The frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName. angle is in degrees from the horizontal (90 is vertical, less leans to the left of the reference line); a slanted curtain wall needs a straight reference line, and height stays its vertical height.",
+    "code": "\"\"\"Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, and a second one slanted at 75 degrees.\n\nThe frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName.\nangle is in degrees from the horizontal (90 is vertical, less leans to the left of the\nreference line); a slanted curtain wall needs a straight reference line, and height stays\nits vertical height.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5], 'logic': 'FixedSizes'},\n    'secondaryPattern': {'sizes': [1.0, 2.0], 'logic': 'FixedSizes'}\n}, {\n    'coordinates': [{'x': 0.0, 'y': 5.0}, {'x': 6.0, 'y': 5.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'angle': 75.0,\n    'primaryPattern': {'sizes': [1.5], 'logic': 'FixedSizes'},\n    'secondaryPattern': {'sizes': [1.0, 2.0], 'logic': 'FixedSizes'}\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCurtainWalls"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "CurtainWallPattern": {
+   "type": "object",
+   "description": "The column (primary) or row (secondary) pattern of a curtain wall segment: the sizes of the columns/rows of one pattern unit and how the unit is repeated along the segment.",
+   "properties": {
+    "sizes": {
+     "type": "array",
+     "description": "The sizes (widths of the columns or heights of the rows) of the pattern unit in meters, in order from the start of the segment or from the bottom. The unit is repeated to fill the segment.",
+     "items": {
+      "$ref": "#/CurtainWallPatternSize"
+     },
+     "minItems": 1
+    },
+    "logic": {
+     "$ref": "#/CurtainWallPatternLogic"
+    },
+    "origin": {
+     "$ref": "#/CurtainWallPatternOrigin"
+    },
+    "flexibleIndices": {
+     "type": "array",
+     "description": "Zero-based indices of the columns/rows of the pattern unit that 'BestDivision' may stretch. When omitted, all of them are flexible. Ignored by 'FixedSizes'.",
+     "items": {
+      "$ref": "#/CurtainWallFlexibleIndex"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "sizes"
+   ]
+  },
+  "CurtainWallPatternCell": {
+   "type": "object",
+   "description": "The panel and frame classes of one cell of the pattern unit of a curtain wall segment. Panel classes are numbered as Archicad numbers them: 0 is no panel (the cell is left empty), 1 is the first panel class of the curtain wall (as listed in the Curtain Wall Settings, from the favorite or the tool defaults), 2 the second and so on. Frame classes: 0 is no frame (the cell is merged with its neighbour), 1 the Division frame, 2 the Corner frame, 3 the Boundary frame, 4 the first custom frame class of the curtain wall, 5 the second and so on. Fields not given keep the default assignment of the cell.",
+   "properties": {
+    "columnIndex": {
+     "type": "integer",
+     "description": "Zero-based column of the cell within the pattern unit, counted from the start of the segment.",
+     "minimum": 0
+    },
+    "rowIndex": {
+     "type": "integer",
+     "description": "Zero-based row of the cell within the pattern unit, counted from the bottom.",
+     "minimum": 0
+    },
+    "panelClassIndex": {
+     "type": "integer",
+     "description": "The panel class of the cell. 0 leaves the cell without a panel (Archicad keeps a hidden 'deleted panel' subelement there). With a crossing frame it is the class of the left (or lower) half; see rightPanelClassIndex for the other half.",
+     "minimum": 0
+    },
+    "rightPanelClassIndex": {
+     "type": "integer",
+     "description": "The panel class of the right (or upper) half of a cell with a crossing frame. Defaults to panelClassIndex.",
+     "minimum": 0
+    },
+    "leftFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the frame on the left edge of the cell (the grid line at the start of the column).",
+     "minimum": 0
+    },
+    "bottomFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the frame on the bottom edge of the cell (the grid line at the bottom of the row).",
+     "minimum": 0
+    },
+    "crossingFrameType": {
+     "$ref": "#/CurtainWallCrossingFrameType"
+    },
+    "crossingFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the diagonal frame of the cell. Only used when crossingFrameType is not 'None'.",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "columnIndex",
+    "rowIndex"
+   ]
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "CoordinateSystem3D": {
+   "type": "object",
+   "description": "A coordinate system in 3D: an origin and three axes. What is left out keeps its default; give all three axes together or none.",
+   "properties": {
+    "origin": {
+     "$ref": "#/Coordinate3D",
+     "description": "The origin of the coordinate system."
+    },
+    "xAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The X axis of the coordinate system."
+    },
+    "yAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The Y axis of the coordinate system."
+    },
+    "zAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The Z axis of the coordinate system."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ShellEdgeTrim": {
+   "type": "object",
+   "description": "How a shell edge is cut.",
+   "properties": {
+    "trimType": {
+     "$ref": "#/EdgeTrimTypeUpdate",
+     "description": "Vertical, Perpendicular or Horizontal to the shell, or at 'angle' (CustomAngle)."
+    },
+    "angle": {
+     "type": "number",
+     "description": "The trim angle in radians. Only CustomAngle uses it; pi/2 by default."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "trimType"
+   ]
+  },
+  "ShellContourEdgeType": {
+   "type": "string",
+   "description": "The edge type a shell's contour edges get by default (Shell Settings, API_ShellType::defEdgeType): Undefined, Ridge, Valley, Gable, Hip, Eaves, Peak, SideWall, EndWall, RoofTransitionDome or RoofTransitionHollow.",
+   "enum": [
+    "Undefined",
+    "Ridge",
+    "Valley",
+    "Gable",
+    "Hip",
+    "Eaves",
+    "Peak",
+    "SideWall",
+    "EndWall",
+    "RoofTransitionDome",
+    "RoofTransitionHollow"
+   ]
+  },
+  "ShellProfile": {
+   "type": "object",
+   "description": "A profile polyline of a shell, in the XY plane of its coordinate system.",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "description": "The points of the polyline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 2
+    },
+    "arcs": {
+     "type": "array",
+     "description": "Arc segments of the polyline, with indices into coordinates; index len(coordinates) is the first point again, which closes the polyline.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "closed": {
+     "type": "boolean",
+     "description": "Whether the segment from the last point back to the first one is part of the profile. False by default."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates"
+   ]
+  },
+  "ShellCutPolygon": {
+   "type": "object",
+   "description": "A closed polygon cutting a shell: its clipping contour or a hole.",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "description": "The points of the polygon, in the XY plane of 'plane'.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "arcs": {
+     "type": "array",
+     "description": "Arc segments of the polygon, with indices into coordinates.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "plane": {
+     "$ref": "#/CoordinateSystem3D",
+     "description": "The plane of the polygon, in the coordinates of the shell's base plane: a hole is extruded from it along its Z axis. The base plane itself by default."
+    },
+    "depth": {
+     "type": "number",
+     "description": "Required for holes, ignored for the clipping contour: how far the cutting body is extruded from the polygon's plane, along its Z axis (negative values cut downwards)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "RoofStructureType": {
+   "type": "string",
+   "enum": [
+    "Basic",
+    "Composite"
+   ]
+  },
+  "DisplayOption": {
+   "type": "string",
+   "description": "Floor plan display option.",
+   "enum": [
+    "Standard",
+    "StandardWithAbstract",
+    "CutOnly",
+    "OutLinesOnly",
+    "AbstractAll",
+    "CutAll"
+   ]
+  },
+  "CurtainWallPatternLogic": {
+   "type": "string",
+   "description": "How the pattern unit fills the segment: 'FixedSizes' keeps the given sizes and repeats the unit, which may leave a partial unit at the end (Archicad: Fixed Size); 'BestDivision' stretches the flexible columns/rows so that whole units fill the segment with the least stretching (Archicad: Best Division).",
+   "enum": [
+    "FixedSizes",
+    "BestDivision"
+   ]
+  },
+  "CurtainWallPatternOrigin": {
+   "type": "string",
+   "description": "Where the pattern unit is anchored on the segment: at its start, centered with a unit starting at the center, centered with a unit centered on the center, or at its end.",
+   "enum": [
+    "StartWithPattern",
+    "StartFromCenter",
+    "AlignToCenter",
+    "EndWithPattern"
+   ]
+  },
+  "CurtainWallCrossingFrameType": {
+   "type": "string",
+   "description": "The diagonal frame of a pattern cell: none, or from the bottom left to the top right corner, or from the top left to the bottom right corner.",
+   "enum": [
+    "None",
+    "FromBottomLeftToTopRight",
+    "FromTopLeftToBottomRight"
+   ]
+  },
+  "Hole2D": {
+   "type": "object",
+   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the hole.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "Legacy alias of polygonOutline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "polygonOutline"
+     ]
+    },
+    {
+     "required": [
+      "polygonCoordinates"
+     ]
+    }
+   ]
+  },
+  "Holes2D": {
+   "type": "array",
+   "description": "A list of 2D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole2D"
+   }
+  },
+  "CurtainWallPatternSize": {
+   "type": "number",
+   "minimum": 0.0,
+   "not": {
+    "enum": [
+     0.0
+    ]
+   }
+  },
+  "CurtainWallFlexibleIndex": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "NewElementDrawIndex": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 14,
+   "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
+  },
+  "ShellClass": {
+   "type": "string",
+   "enum": [
+    "Extruded",
+    "Revolved",
+    "Ruled"
+   ]
+  },
+  "RoofPivotEdgeAngleType": {
+   "type": "string",
+   "enum": [
+    "Sloped",
+    "Gable"
+   ],
+   "description": "Gable for a vertical gable plane, Sloped otherwise."
+  },
+  "RoofPivotEdgeLevelUpdate": {
+   "type": "object",
+   "properties": {
+    "angle": {
+     "type": "number",
+     "description": "Angle of the plane to the XY plane."
+    },
+    "eavesOverhang": {
+     "type": "number",
+     "description": "Extension of the eaves outside the pivot polygon."
+    },
+    "angleType": {
+     "$ref": "#/RoofPivotEdgeAngleType"
+    },
+    "topMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The plane's own top surface (Custom Plane Settings). The roof is read back after the change, and the item fails if Archicad did not apply it (CreateRoofs then does not create the roof)."
+    },
+    "bottomMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The plane's own bottom surface (Custom Plane Settings). Read back like topMaterialId."
+    },
+    "coverFillId": {
+     "$ref": "#/AttributeId",
+     "description": "The plane's own cover fill (Custom Plane Settings). Read back like topMaterialId."
+    }
+   },
+   "additionalProperties": false
+  },
+  "EdgeTrimTypeUpdate": {
+   "type": "string",
+   "enum": [
+    "Vertical",
+    "Perpendicular",
+    "Horizontal",
+    "CustomAngle"
+   ],
+   "description": "The trim direction of a roof or shell edge: Vertical, Perpendicular to its plane, Horizontal, or at angle (CustomAngle)."
+  },
+  "SkylightAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "BottomCenter",
+    "BottomLeft",
+    "BottomRight",
+    "TopCenter",
+    "TopLeft",
+    "TopRight"
+   ],
+   "description": "Which point of the skylight anchorPosition places (API_SkylightType::anchorPoint)."
+  },
+  "SkylightFixMode": {
+   "type": "string",
+   "enum": [
+    "Horizontal",
+    "Vertical"
+   ],
+   "description": "What the skylight keeps when the angle or the height of its owner changes (API_SkylightType::fixMode)."
+  },
+  "ShellMorphingRule": {
+   "type": "string",
+   "enum": [
+    "Paired",
+    "Smooth"
+   ],
+   "description": "Ruled only: how the two profiles are joined, segment by segment (Paired) or smoothly."
+  },
+  "RoofLevel": {
+   "type": "object",
+   "description": "A level of a multi-plane roof: its height and the angle of the roof planes above it. Give levelHeight and levelAngle, or height and angle, the keys GetDetailsOfElements reads the levels with (RoofDetailsLevel), so the levels read can be sent back; levelHeight and levelAngle win when both forms are given.",
+   "properties": {
+    "levelHeight": {
+     "type": "number"
+    },
+    "levelAngle": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "height": {
+     "type": "number",
+     "description": "The same as levelHeight, as GetDetailsOfElements reads it."
+    },
+    "angle": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "The same as levelAngle, as GetDetailsOfElements reads it."
+    }
+   },
+   "additionalProperties": false,
+   "anyOf": [
+    {
+     "required": [
+      "levelHeight",
+      "levelAngle"
+     ]
+    },
+    {
+     "required": [
+      "height",
+      "angle"
+     ]
+    }
+   ]
+  },
+  "RoofPivotLine": {
+   "type": "object",
+   "description": "A directed pivot line defined by its beginning and end coordinates. The roof plane rises on the left side of the line direction (begCoordinate towards endCoordinate); reverse the direction to tilt towards the other side.",
+   "properties": {
+    "begCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begCoordinate",
+    "endCoordinate"
+   ]
+  },
+  "RoofPivotEdgeChange": {
+   "type": "object",
+   "properties": {
+    "levels": {
+     "type": "array",
+     "description": "The roof plane of the edge on each level, from the pivot polygon upwards; at most as many as the roof has levels.",
+     "items": {
+      "$ref": "#/RoofPivotEdgeLevelUpdate"
+     }
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

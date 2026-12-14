@@ -81,7 +81,10 @@ docs/                    Generated docs (archicad-addon command reference),
                          api-coverage/ page of the Archicad API coverage checklist,
                          gh-coverage/ page of the Grasshopper coverage checklist,
                          field-coverage/ page of the element field coverage,
-                         limits/ page of what the Archicad API cannot do (hand-written),
+                         limits/ page of what the Archicad API cannot do (its rows one file each in
+                         limits/rows/, written into the page and its limits.js by generate_limits_page.py),
+                         pager/ page (Pager) of which page of the website links to which and what to link next (read from
+                         the pages each time it opens, nothing generated),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          ai/ page (an AI with Tapir: an MCP server or a script the AI writes) and
                          mcp/ page (the Tapir Archicad MCP server: what to ask, the set-up for each AI app,
@@ -92,6 +95,10 @@ docs/                    Generated docs (archicad-addon command reference),
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
                          one page that calls it),
+                         dev/ page (for developers: the map of the pieces, and a finder of their
+                         folders and files that shows each file's code at the line to read first, read from
+                         main by dev.js and found by the line's text; then where to start, how to build,
+                         try and test a change, and what a pull request needs and goes through),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -117,7 +124,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
                          element field coverage generator (generate_field_coverage.py,
-                         field_coverage_rules.json) and the next issue of its open fields
+                         field_coverage_rules/) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
                          Archicad version list reader and updater (devkits.py),
                          the test-blocker issues for checks that fail on main itself
@@ -132,7 +139,11 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Scripts page catalogue (generate_catalogue.py), its download counts from
                          jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
-                         website's hand-written lists checker (check_site_lists.py),
+                         the API limits page's rows and their translations from docs/limits/rows/
+                         (generate_limits_page.py; its --check runs in the tools tests),
+                         website's hand-written lists checker (check_site_lists.py; also fails
+                         a page no other page's text links to, and a link into the repository or a
+                         finder's file or line that is gone),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          the link preview images (render_share_images.js, Node and Playwright,
@@ -291,7 +302,8 @@ by hand.
 6. Docs at <https://archicad-api.com/...> are generated from the registered
    descriptions and schemas by `python tools/generate_addon_docs.py` (no Archicad
    needed; same output as the `GenerateDocumentation` developer command). The weekly
-   release regenerates them automatically; run it yourself to update them earlier.
+   release regenerates them automatically; run it yourself to see them, never to commit them (see
+   *Conventions & tips for changes*).
 7. Bump the version consistently (see Versioning below) when releasing.
 
 ### Command design: expose what the API call gives, and fail when it can't
@@ -358,7 +370,8 @@ count, a library part saved by its place in `GetAvailableLibraryParts`, or a nam
 template or library (`LOCALIZED_NAMES`) the step sends; each
 finding names the file and row. `--template-audit` lists that for every check as it is. Only a maintainer, with the evidence, sets the `check-change-approved`
 label (then re-runs the job), which turns the findings into a notice. Auto-merge never merges a bot PR
-that changes an existing check's expectations: a person does.
+that changes an existing check's expectations: a person does. It labels such a PR `check-change-review` and
+names the findings in a comment once per head commit, so a maintainer finds it.
 
 ## Building the Add-On
 
@@ -439,7 +452,7 @@ python test_examples.py
   `BASELINE_KEEP_HOURS` old), and a pull request's result in that Archicad lists its failures in two parts,
   `### New with this change` and `### Fails on main too in Archicad 30 GER: not this change`, and ends the
   first line's counts with `new <n>`. Another language's result has a status of its own,
-  `archicad-test/AC30-GER`: a failure with new rows is `FAIL 3/5 GER new 2, tested by ...`, a failure like
+  `archicad-test/AC30-GER`, so it never replaces an INT result on its version (#4063): a failure with new rows is `FAIL 3/5 GER new 2, tested by ...`, a failure like
   any other (it blocks, and no INT pass outweighs it); one with none (`new 0`, or a runner that does not say)
   is set as `...; informative only, main fails there too`, or `...; outweighed by the INT pass of AC30` when a
   trusted INT pass is there (a success that is no pass, so nothing blocks, hands over, leaves out or stops on
@@ -583,8 +596,8 @@ the script does, listing every change in plain words and asking the author to co
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
 login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue a bot
-opened keeps `author` `Tapir` and the README names the Discord user), always in one pull request with
-the whole script, never split into parts, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
+opened keeps `author` `Tapir` and the README names the Discord user), in one pull request with
+the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
 `python tools/check_marketplace.py` checks every folder against marketplace/README.md (the add-on
@@ -593,7 +606,7 @@ build check runs it on every pull request); `tools/generate_catalogue.py` lists 
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
 A version's `url` in the catalogue is its entry file on jsDelivr's CDN at its commit
 (`cdn.jsdelivr.net/gh/<repo>@<commit>/...`), where the Script Manager installs it from (with the README
-and screenshots it shows), so jsDelivr's public per-file statistics count the downloads without
+and screenshots it shows; from raw.githubusercontent.com at the same commit when jsDelivr cannot be reached, #4054), so jsDelivr's public per-file statistics count the downloads without
 Tapir seeing anyone: `tools/generate_script_downloads.py` adds each script's `downloads` to the
 catalogue, and the Scripts page opens most downloaded first. Keep the address on a CDN that
 publishes counts, and the README's "Privacy" section naming every host the add-on contacts.
@@ -688,7 +701,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   check also runs `tools/check_examples.py` (one example per command), `tools/check_contracts.py`
   (every `Test/checks` step against the schema of the command it calls),
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
-  `tools/check_site_lists.py` (the website's hand-written pages against the code), and its `guardrails`
+  `tools/check_site_lists.py` (the website's hand-written pages against the code, and that every page
+  is linked from another page's text, not only the header or footer), and its `guardrails`
   job runs `tools/check_guardrails.py` on pull requests (*Checks: never weaken to pass*). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
   auto-update script; the Grasshopper check runs `tools/new_gh_component.py check` (no
@@ -751,8 +765,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `archicad_addon.yml` also builds the Tapir Installer executables
   (`TapirInstaller_Win.exe`, `TapirInstaller_Mac.zip`), and attaches them a second time
   under versioned names (`TapirInstaller_Win_<version>.exe`, `TapirInstaller_Mac_<version>.zip`,
-  #1646); `weekly_release.yml` expects two assets per version in `devkits.json` plus these
-  four installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
+  #1646), and a third time as `TapirInstaller_Win_office.exe` and `TapirInstaller_Mac_office.zip`,
+  which only the office update scripts (`docs/downloads/office/`) download, so the Downloads page
+  counts their installs apart; `weekly_release.yml` expects two assets per version in `devkits.json`
+  plus these six installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
   (Windows VERSIONINFO written by `Tools/CompileResources.py`, macOS
   `CFBundleShortVersionString`), which the installer shows. The Mac installer is
   universal2 (Intel and Apple silicon): both workflows build it with the
@@ -783,7 +799,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   that holds every command's schemas, Grasshopper components and example, each page as
   `index.md`, `sitemap.xml`, `robots.txt`; a failure there only
   warns), and pushes them to `main` when they changed (never hand-edit those docs).
-  Run the three scripts yourself to update them earlier; `--check` reports stale files.
+  Run the scripts yourself only to see their output, never to commit it; `--check` reports stale files.
   A release that stops on a failed build job (not a runner that never started)
   opens one `release-failure` issue for its version, with the failed jobs and
   their error lines, and starts the issue bot on it (`request_fix` job;
@@ -822,21 +838,28 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Co-authored-by:` trailer for the person who opened the issue (their GitHub
   no-reply address, worked out by a step without a model; none for issues a bot
   opened) and its PR body says `Reported by @<login>`, so the reporter is
-  credited when the PR is merged. An issue too large for
-  one PR gets a split plan (`<!-- claude-split-plan: parts=N -->`, at most six
-  parts; never for a `marketplace/` script, which is always one PR) and one PR per
-  part, opened one run at a time (`next-part` job) on
-  `claude/issue-<n>-part<k>-…` branches with `Part <k> of <N> of #<n>`; a part that
-  needs an earlier one or changes the same commands, functions or schema definitions
-  waits for its merge (the plan's `<!-- claude-split-after: K=J,... -->` line), as parts
-  built side by side conflicted and each new head was tested in Archicad again; a run
-  that opened its part still starts the next one when it then fails, and one that
-  opened none ends the chain. Merging a part restarts a stopped chain:
-  `claude_split_next_part.yml` (`pull_request_target: closed`, and dispatched by
-  `claude_auto_merge.yml`, whose `GITHUB_TOKEN` merges start no run; no model, no
-  checkout; `CLAUDE_SPLIT_NEXT_PART=false` turns it off) dispatches the issue
-  when it is open, has fewer part PRs than planned and no run queued or in
-  progress (#2145). No label
+  credited when the PR is merged. An issue is always one PR, however large, never
+  split into parts (until Dec 2026 it was, with `<!-- claude-split-plan: -->` comments and
+  `Part <k> of <N> of #<n>` PRs on `claude/issue-<n>-part<k>-…` branches: parts conflicted
+  once one was merged, a part that needed another could not be tested alone, and each wrote
+  a release-note line for half a feature). A fix too large for one run pushes what builds
+  and says what is still to do; the review blocks a bot PR that leaves part of its issue
+  undone, so the steward's fix rounds finish it in the same PR. An issue of several
+  defects is one PR fixing all of them, as `Fixes` closes it, unless its pieces are genuinely
+  independent: each works and is proven by a check of its own without the others, changes other
+  commands, functions and schema definitions than every other, and is worth shipping alone. Then
+  the run opens no PR but asks for two to six child issues in a comment ending with a
+  `<!-- claude-child-issues: <nonce> [JSON] -->` block, and the `children` job (no model; only the
+  Actions bot's comment of that run, with its nonce, counts; never for an issue that already has
+  sub-issues or is a child itself; @-mentions neutralised by a zero-width space; `CLAUDE_CHILD_ISSUES=false` turns it off)
+  opens them as GitHub sub-issues ending with `<!-- claude-child-of: <n> -->`, labels the parent
+  `split-into-issues` and starts the bot on each, so each gets its own PR, test and release-note
+  line; the first child it cannot open or link as a sub-issue stops it (an unlinked one is closed
+  again, the parent stays unlabelled and gets a comment for a maintainer, and the job fails). A child issue credits and tags the parent's reporter (the bot, the steward's test-build
+  comment), once GitHub confirms it is the parent's sub-issue; the hourly `close-split` job closes
+  the parent when every child is closed, and the review blocks a child's PR that changes the same
+  code as a sibling's open PR. On an issue with an old split
+  plan the bot plans no more parts: what no open or merged part brings goes into one PR. No label
   is needed; applying `claude-fix` re-runs `fix` on an existing issue, and a
   `workflow_dispatch` with an `issue_number` runs it on that issue. Its header
   documents the security bounds and the repository rulesets they rely on.
@@ -845,7 +868,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with FAIL and something scored; a PASS starts none): it then names the cause of each
   failing check and blocks when the change or its check must change, which on a bot PR
   starts the steward's fix round. It also blocks a bot PR that changes what users notice and has no
-  `Release-note:` or `Release-fix:` trailer (see *Release notes*). When every failing row of a trusted tester's test of a bot PR's
+  `Release-note:` or `Release-fix:` trailer (see *Release notes*), one with `Fixes #<n>` that leaves
+  part of issue #<n> undone, as that one PR is all the issue gets, and a child issue's PR that changes
+  the same code as an open PR of a sibling child issue. When every failing row of a trusted tester's test of a bot PR's
   head has a cause outside the change (a setup step Archicad refuses, a bug `main` has too, the
   tester's Archicad), the review passes but names the issue that failure belongs to: an open one
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
@@ -918,8 +943,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
   as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
-  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split (`Part <k> of <N> of #<n>`)
-  parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
+  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
+  issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
   merged by hand, as a later part may wait for its merge (#3917). `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
@@ -1008,7 +1033,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
-  the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*).
+  the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels
+  that PR `check-change-review` and says what it found in a comment, once per head commit (not on a dry run),
+  and takes the label off once a later head changes no existing check's expectations.
   A PR that changes only `docs/`, `branding/`, `archicad-addon/Examples/` and `*.md` is merged
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
@@ -1044,7 +1071,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` still carries; the PR on the issue's `claude/issue-<n>-` branch with
   `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
-  merge follows the review at once.
+  merge follows the review at once (not while a person has disabled the workflow: its `verdict` job then
+  only notes it and stays green).
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
   scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
@@ -1159,55 +1187,58 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   whether code outside the generic field commands writes it or reads it by name (so a
   command most likely has a key of its own for it), or a script reaches it only through
   `GetElementFields` / `SetElementFields`. It is a static estimate from the code, published
-  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`.
+  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`, with the README's
+  badge (`field-coverage-badge.json`) and summary image (`field-coverage.svg`, `field-coverage-dark.svg`).
   Fields that need no key of their own (the position of one placed sub-element, a count
   Archicad computes, a link to another element) are ruled out, each with a reason and its
-  DevKit evidence, in `tools/field_coverage_rules.json`; the share of fields with a key
+  DevKit evidence, in `tools/field_coverage_rules/` (one file per family of types); the share of fields with a key
   leaves them and the read-only fields out. A rule never outranks a key: a field code names
   counts as having one, and the generator warns about a rule that matches nothing. Never add
-  a rule for a setting a user makes, only to raise the number. When
+  a rule for a setting a user makes, only to raise the number. A field Archicad provably keeps no value of goes in
+  a `refused` list there, naming its row of `docs/limits/index.html` and the check file and row that assert the
+  refusal, which the generator finds or stops with an error; it counts as "refused (proven)", its own number,
+  never as a key. When
   `archicad-addon/Test/FieldAudit/results/field-round-trip.json` is in the repository (a person's run of the
   field round trip audit on a live Archicad, #3227), the generator joins its results to the fields
   (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
   the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
   to update it.
 - `grasshopper_coverage_issues.yml` — weekly, when the weekly release's run succeeds (`workflow_run`;
-  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens one for
-  the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
-  open, at most six times `GRASSHOPPER_COVERAGE_BATCH` (default 8), and starts the issue bot on it,
-  which writes their components with `tools/new_gh_component.py`, draws the icons and opens one pull
-  request, or splits the issue into parts of about that many commands, so they have the week to get
-  into the next release (a Grasshopper pull request has no check a tester can run, so a person merges
-  it, which a run just before the release would leave no time for). One issue at a time, so an issue the bot could not finish holds the next ones until
-  a person looks; a split issue stays open after its last part, so the next run closes it once each
-  of its commands has a component on `main`. No checkout, no model of its own;
+  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens up to six
+  for the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
+  open, each of at most `GRASSHOPPER_COVERAGE_BATCH` (default 8) commands in the coverage's order, and
+  starts the issue bot on each, which writes their components with `tools/new_gh_component.py`, draws the
+  icons and opens one pull request per issue (`Fixes`), so they have the week to get into the next release
+  (a Grasshopper pull request has no check a tester can run, so a person merges it, which a run just
+  before the release would leave no time for). While one of its issues is open, no new ones open, so an
+  issue the bot could not finish holds the next ones until a person looks; the next run also closes an
+  open one once each of its commands has a component on `main`. No checkout, no model of its own;
   `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
   at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 1, since the 7-9 Dec 2026 audit of the bots' merges; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
-  busy (the bots still work on them: parts not all opened, or a pull request still built, reviewed or fixed; an issue
-  whose pull requests only wait for a test or a person does not count, so issues waiting for the testers never stop the
-  loop), and while the pull requests waiting for a test, with six for each busy issue, fit in
+  busy (the bots still work on them: no pull request opened yet, or it is still built, reviewed or fixed; an issue
+  whose pull request only waits for a test or a person does not count, so issues waiting for the testers never stop the
+  loop), and while the pull requests waiting for a test, with one for each busy issue, fit in
   `FIELD_COVERAGE_TEST_BUILDS` (default 3) combined test builds of `TEST_BUNDLE_MAX` (default 40) each,
-  `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
-  whole types, at most six parts split by element type, the issue's Part column: each type in one part, so two
-  parts rarely change the same definition, small types sharing a part up to `FIELD_COVERAGE_BATCH` fields,
-  default 15, a larger type in several of about equal size; an issue of fewer than a third of that waits
-  while the open issues' families hold other fields back, as each part costs a whole round of the bots and a
+  `tools/field_coverage_issue.py` picks the next fields for one pull request (the element type with the most first,
+  whole types up to `FIELD_COVERAGE_BATCH` fields, default 15, small types sharing the issue, a larger type giving
+  its first fields and the rest to the next issues; an issue of fewer than a third of that waits
+  while the open issues' families hold other fields back, as each costs a whole round of the bots and a
   test (#3772, #3773); never a type of a family an issue the bots still work on holds (railings, stairs and
-  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' parts are not written
-  side by side, and of an issue whose pull requests only wait for a test or a person only the types of its fields
-  still without a key, as one stuck part of #3669 held all 337 railing fields back; fields the field round trip audit measured as
+  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' pull requests are not written
+  side by side, and of an issue whose pull request only waits for a test or a person only the types of its fields
+  still without a key, as one stuck pull request of #3669 held all 337 railing fields back; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
   commands with a check that writes and reads each back, and starts the issue bot on it. Its pull
   requests change `archicad-addon/Sources/` and add checks, so the steward labels them `needs-test`,
   testers' runners test them and auto-merge merges them. An issue is closed once its pull requests are
-  merged or closed (a split's parts counted once each) and the coverage was made from a `main` with
-  every merge (the head of the latest successful API coverage run), or after two days in which its
-  split opened nothing; the fields still without a key go into its body
+  merged or closed and the coverage was made from a `main` with
+  every merge (the head of the latest successful API coverage run), or when no pull request was opened
+  for it in two days; the fields still without a key go into its body
   (`<!-- field-coverage-left: ... -->`) and a comment for a person, and later issues skip them. An issue
-  a pull request closed (`Fixes #n`, or auto-merge after the last part) gets that list too. It runs
+  its pull request closed (`Fixes #n`) gets that list too. It runs
   after a merge on a `claude/issue-` branch (`pull_request_target` for a person's, a dispatch from
   `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run (its own through `api_coverage.yml`'s `follow`
   job, for the same reason), and by hand; when an
@@ -1218,14 +1249,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   coverage's open items (most come with a new Archicad version, whose DevKit `archicad_devkit_update.yml`
   adds), the way `field_coverage_issues.yml` works through fields. While fewer than
   `API_COVERAGE_PARALLEL` (default 1) issues labelled `api-coverage` are open, `tools/api_coverage_issue.py`
-  picks the next open items (by header, the header with the most first, whole headers, at most six parts of
-  about `API_COVERAGE_BATCH`, default 8, items; items an earlier issue left or an open issue names left out),
+  picks the next open items for one pull request (by header, the header with the most first, whole headers up
+  to `API_COVERAGE_BATCH`, default 8, items, a larger header giving its first items and the rest to the next
+  issues; items an earlier issue left and the headers an open issue works on left out),
   opens an issue that asks to put each where a script looks for it (a field of the command that reads the
   thing, an optional parameter of the one that writes it, or a new command) with a check that proves it,
   and an item no command can use left out with the reason on the issue, and starts the issue bot on it. Its
   pull requests change `archicad-addon/Sources/`, so they get `needs-test` and go the way of the field ones.
   An issue is closed once Tapir uses every item it names on `main`, or once its pull requests are merged or
-  closed and the coverage run started after the last merge, or after two days in which it opened nothing;
+  closed and the coverage run started after the last merge, or when no pull request was opened for it in two days;
   the items still unused go into its body (`<!-- api-coverage-left: ... -->`) and a comment for a person,
   who uses them or marks them in `tools/api_coverage_rules.json`, and later issues skip them. It runs when
   `field_coverage_issues.yml` does (after every API coverage run, after a merge on a `claude/issue-` branch,
@@ -1337,6 +1369,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
 - A file a tool writes (never by hand) is listed in [.gitattributes](.gitattributes) as
   `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
   language statistics. Add a new generator's output there.
+- **Never commit or push what a workflow generates on its own schedule.** The weekly release writes
+  the command reference (`docs/archicad-addon/`), the Grasshopper component reference
+  (`docs/grasshopper-components/`), the Scripts page's plain list of scripts and the copies for AI
+  assistants (`llms.txt`, `llms-full.txt`, `commands.json`/`.md`, `docs/commands/`, each page's
+  `index.md`, `sitemap.xml`, `robots.txt`); `site_data.yml` and `api_coverage.yml` write the
+  `site-data` and `api-coverage` branches. Running their generators to look at the result is fine;
+  then put the files back (`git checkout -- <files>`, and `git clean` for new ones) before committing.
+  A change to a generator goes in without its output, which the next scheduled run writes, and
+  "the generated files are out of date" is no reason for a pull request.
 - A change to a website page or stylesheet under `docs/` follows
   [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the look and modes every page must keep
   working, the colour, type and spacing scales, the page structure, the components, numbering,
@@ -1372,10 +1413,18 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
     port -` (the steward does this for bot pull requests). The bots run copies of these scripts
     taken from the workflow's own commit (`$RUNNER_TEMP/tapir-tools/`), never the working tree's.
 - When a bot or a person finds that the DevKit has no function for something people ask
-  for, add a row to [docs/limits/index.html](docs/limits/index.html) ("What the Archicad API
-  can't do") in the same pull request: what people want, the status, what to do instead, the
-  evidence (headers, function names and the Archicad versions checked in
-  `archicad-addon/Build/DevKits/`) and the issue. Only rows checked in the headers. Never
+  for, add a row to the limits page ("What the Archicad API can't do") in the same pull request:
+  a new file `docs/limits/rows/<NN>-<area>/<NNNN>-<slug>.json` with what people want, the status,
+  what to do instead (both in English and the 7 languages of the site), the evidence (headers,
+  function names and the Archicad versions checked in `archicad-addon/Build/DevKits/`) and the
+  issue; the format is in [tools/generate_limits_page.py](tools/generate_limits_page.py). Its number
+  places it among the area's rows (by file name, so a row's place never depends on which pull request
+  merged first). Then run `python tools/generate_limits_page.py`, which writes the table of
+  [docs/limits/index.html](docs/limits/index.html) and the rows part of each
+  `docs/assets/i18n/<lang>/limits.js`, and commit them with the row; never edit those parts by hand
+  (the tools tests fail when they are out of date). Two pull requests with rows in different places
+  touch different lines; when they conflict in the generated lines, take either side and run the
+  generator again. Only rows checked in the headers. Never
   hand-edit `index.md`, `llms.txt`, `llms-full.txt` or `sitemap.xml`; the weekly release runs
   `python tools/generate_llm_files.py` to update them, and the `guardrails` job fails a PR that changes
   `docs/llms-full.txt`, `docs/commands/**` or `docs/limits/index.md`.
