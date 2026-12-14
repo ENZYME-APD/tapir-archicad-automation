@@ -357,7 +357,8 @@ an existing check file, has fewer assertion rows (`path` or `expr`, `expectAny` 
 docs the release generates (`docs/llms-full.txt`, `docs/commands/**`, `docs/limits/index.md`); each
 finding names the file and row. Only a maintainer, with the evidence, sets the `check-change-approved`
 label (then re-runs the job), which turns the findings into a notice. Auto-merge never merges a bot PR
-that changes an existing check's expectations: a person does.
+that changes an existing check's expectations: a person does. It labels such a PR `check-change-review` and
+names the findings in a comment once per head commit, so a maintainer finds it.
 
 ## Building the Add-On
 
@@ -1010,7 +1011,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
-  the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*).
+  the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels
+  that PR `check-change-review` and says what it found in a comment, once per head commit (not on a dry run),
+  and takes the label off once a later head changes no existing check's expectations.
   A PR that changes only `docs/`, `branding/`, `archicad-addon/Examples/` and `*.md` is merged
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a

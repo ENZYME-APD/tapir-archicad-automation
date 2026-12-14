@@ -154,6 +154,49 @@ changed_check_expectations () {
   rm -rf "$dir"
 }
 
+# A bot pull request held because it changes an existing check's
+# expectations is held for a person, and the run's log is not where a
+# person looks: so it gets the label CHECK_CHANGE_LABEL and, once per head
+# commit, a comment naming the findings (the marker
+# <!-- check-change-review: <head> --> keeps a later run from saying it
+# again). A failure here only warns: the pull request is held either way.
+# The findings quote step names of the pull request's own check files, so
+# an @ in them gets a zero-width space after it and mentions nobody. A dry
+# run changes nothing.
+CHECK_CHANGE_LABEL=check-change-review
+checkChangeLabelReady=false
+flag_check_change () {
+  local pr=$1 head=$2 findings=$3 pj=$4 said body
+  [ "${DRY_RUN:-}" = "true" ] && return 0
+  if ! jq -e --arg l "$CHECK_CHANGE_LABEL" '[.labels.nodes[].name] | index($l) != null' <<<"$pj" >/dev/null; then
+    if [ "$checkChangeLabelReady" != "true" ]; then
+      gh api "repos/$REPO/labels/$CHECK_CHANGE_LABEL" >/dev/null 2>&1 \
+        || gh api "repos/$REPO/labels" -f name="$CHECK_CHANGE_LABEL" -f color=fbca04 \
+             -f description="A bot pull request that changes an existing check's expectations: a person merges it" >/dev/null 2>&1 \
+        || true
+      checkChangeLabelReady=true
+    fi
+    gh api "repos/$REPO/issues/$pr/labels" -f "labels[]=$CHECK_CHANGE_LABEL" >/dev/null \
+      && echo "labelled $CHECK_CHANGE_LABEL" \
+      || echo "::warning::could not label #$pr $CHECK_CHANGE_LABEL"
+  fi
+  if ! said=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" \
+       --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"<!-- check-change-review: $head -->\"))) | .id"); then
+    echo "::warning::could not read the comments of #$pr"
+    return 0
+  fi
+  [ -z "$said" ] || return 0
+  body="<!-- check-change-review: $head -->
+Auto-merge leaves this pull request to a person: at ${head:0:7} it changes what a check \`main\` already has expects, and a check changed to pass proves nothing (CLAUDE.md, *Checks: never weaken to pass*).
+
+$(printf '%s\n' "$findings" | head -n 20 | sed -e 's/^/- /' -e 's/@/@\xe2\x80\x8b/g')
+
+A maintainer looks at each: when the old expectation was wrong (it relied on what the project happened to hold, say) and the new one still proves what the check is for, they merge this by hand; otherwise the old expectation comes back. The \`$CHECK_CHANGE_LABEL\` label stays while a commit changes an existing check's expectations, and a new commit that still does gets this comment again."
+  gh api "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null \
+    && echo "said so on the pull request" \
+    || echo "::warning::could not comment on #$pr"
+}
+
 # The daily cap on merged bot pull requests (BOT_AUTO_MERGE_MAX_PER_DAY,
 # default 10): today's merges (UTC) of the bot's pull requests, counted once
 # here and by this pass's own merges. Neither a release fix nor the PR
@@ -441,10 +484,18 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       fi
       if [ -n "$changedChecks" ]; then
         echo "skip: it changes the expectations of an existing check - a person merges it:"
-        printf '%s
-' "$changedChecks" | head -n 5 | sed 's/^/    /'
+        printf '%s\n' "$changedChecks" | head -n 5 | sed 's/^/    /'
+        flag_check_change "$pr" "$headOid" "$changedChecks" "$pj"
         echo "::endgroup::"; continue
       fi
+    fi
+    # The label stays only while a head changes an existing check's
+    # expectations: a later head that no longer does loses it.
+    if [ "$isBot" = "true" ] && [ "${DRY_RUN:-}" != "true" ] \
+       && jq -e --arg l "$CHECK_CHANGE_LABEL" '[.labels.nodes[].name] | index($l) != null' <<<"$pj" >/dev/null; then
+      gh api -X DELETE "repos/$REPO/issues/$pr/labels/$CHECK_CHANGE_LABEL" >/dev/null \
+        && echo "removed the $CHECK_CHANGE_LABEL label: this head changes no existing check's expectations" \
+        || echo "::warning::could not remove the $CHECK_CHANGE_LABEL label from #$pr"
     fi
     hasCheck=false changesAddOn=false docsOnly=true needsTry=false
     if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
