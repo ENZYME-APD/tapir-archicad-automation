@@ -506,6 +506,8 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         bool favoriteApplied = false;
 
         for (const GS::ObjectState& data : dataArray) {
+            // The layer of the item's favorite when the project does not have it (#4108).
+            Int32 favoriteMissingLayer = 0;
             if (anyFavoriteName) {
                 GS::UniString favoriteName;
                 const bool hasFavoriteName = data.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
@@ -513,20 +515,14 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
 #ifdef ServerMainVers_2900
                     const GSErrCode favoriteErr = elemTypeID == API_RailingID
                         ? ApplyRailingFavoriteToDefaults (favoriteName)
-                        : ApplyFavoriteToElementDefaults (favoriteName, elemTypeID);
+                        : ApplyFavoriteToElementDefaults (favoriteName, elemTypeID, &favoriteMissingLayer);
 #else
-                    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, elemTypeID);
+                    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, elemTypeID, &favoriteMissingLayer);
 #endif
                     if (favoriteErr != NoError) {
-                        // Say which of the two usual causes it was: ApplyFavoriteToElementDefaults
-                        // answers APIERR_REFUSEDPAR for a favorite of another element type, and
-                        // passes on the ACAPI_Favorite_Get error when no favorite has this name
-                        // (a typo, trailing space or different case in the name is the usual reason).
-                        const GS::UniString reason = favoriteErr == APIERR_REFUSEDPAR
-                            ? GS::UniString ("it is not a " + elemTypeName + " favorite")
-                            : GS::UniString ("no favorite with this exact name was found");
                         elements (CreateErrorResponse (favoriteErr,
-                            "Failed to apply favoriteName '" + favoriteName + "' to the " + elemTypeName + " defaults: " + reason + "."));
+                            "Failed to apply favoriteName '" + favoriteName + "' to the " + elemTypeName + " defaults: " +
+                            GetApplyFavoriteFailureReason (favoriteErr, elemTypeName) + "."));
                         continue;
                     }
                     favoriteApplied = true;
@@ -553,6 +549,12 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             if (err != NoError) {
                 elements (CreateErrorResponse (err, "Failed to read the " + elemTypeName + " defaults."));
                 continue;
+            }
+            if (favoriteMissingLayer != 0) {
+                // The favorite was applied on the Archicad Layer only because its own layer is gone:
+                // put that layer back, so the item's layerIndex replaces it, or the check below
+                // refuses the item naming the favorite and its layer.
+                element.header.layer = ACAPI_CreateAttributeIndex (favoriteMissingLayer);
             }
             auto os = SetTypeSpecificParameters (element, memo, stories, data);
             if (os.HasValue ()) {
