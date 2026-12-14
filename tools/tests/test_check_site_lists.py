@@ -161,6 +161,47 @@ if __name__ == '__main__':
     unittest.main ()
 
 
+class RepositoryLinksTest (unittest.TestCase):
+
+    BASE = 'https://github.com/ENZYME-APD/tapir-archicad-automation/'
+
+    def setUp (self):
+        import tempfile
+        self.folder = tempfile.TemporaryDirectory ()
+        self.root = pathlib.Path (self.folder.name)
+        (self.root / 'src').mkdir ()
+        (self.root / 'src' / 'Main.cpp').write_text ('int a;\nvoid Initialize (void)\n{\n}\n', encoding='utf-8')
+
+    def tearDown (self):
+        self.folder.cleanup ()
+
+    def check (self, text):
+        return c.check_repository_links ([('page/index.html', text)], self.root)
+
+    def test_links_to_paths_that_exist_pass (self):
+        self.assertEqual (self.check (f'<a href="{self.BASE}blob/main/src/Main.cpp#L2">x</a> '
+                                      f'<a href="{self.BASE}tree/main/src/">src</a>'), [])
+
+    def test_a_link_to_a_missing_path_fails (self):
+        errors = self.check (f'<a href="{self.BASE}blob/main/src/Gone.cpp">x</a>')
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('src/Gone.cpp', errors[0])
+
+    def test_code_at_a_line_that_is_still_there_passes (self):
+        self.assertEqual (self.check ('<button data-code-file="src/Main.cpp" data-code-at="void Initialize (void)">'), [])
+        self.assertEqual (self.check ('<button data-code-file="src/Main.cpp" data-code-lines="4">'), [])
+
+    def test_code_of_a_missing_file_or_line_fails (self):
+        self.assertIn ('src/Old.cpp', self.check ('<button data-code-file="src/Old.cpp">')[0])
+        errors = self.check ('<button data-code-at="void Start ()" data-code-file="src/Main.cpp">')
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('void Start ()', errors[0])
+
+    def test_the_line_is_read_unescaped (self):
+        (self.root / 'src' / 'a.cs').write_text ('Task<int> Run()', encoding='utf-8')
+        self.assertEqual (self.check ('<button data-code-file="src/a.cs" data-code-at="Task&lt;int&gt; Run()">'), [])
+
+
 class MarkdownLinksTest (unittest.TestCase):
 
     HEAD = ('<head><link rel="canonical" href="https://archicad-api.com/{0}">'

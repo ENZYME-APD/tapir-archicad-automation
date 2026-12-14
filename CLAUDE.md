@@ -95,6 +95,10 @@ docs/                    Generated docs (archicad-addon command reference),
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
                          one page that calls it),
+                         dev/ page (for developers: the map of the pieces, and a finder of their
+                         folders and files that shows each file's code at the line to read first, read from
+                         main by dev.js and found by the line's text; then where to start, how to build,
+                         try and test a change, and what a pull request needs and goes through),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -138,7 +142,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the API limits page's rows and their translations from docs/limits/rows/
                          (generate_limits_page.py; its --check runs in the tools tests),
                          website's hand-written lists checker (check_site_lists.py; also fails
-                         a page no other page's text links to),
+                         a page no other page's text links to, and a link into the repository or a
+                         finder's file or line that is gone),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          the link preview images (render_share_images.js, Node and Playwright,
@@ -429,8 +434,8 @@ python test_examples.py
   (below; an older status without the language is read from the result comment it links). The international Archicad decides: a trusted tester's INT pass of the head outweighs every failure
   in another language's Archicad (GER, FRA, ...), whose template, names and licence differ, on its own version
   and on the versions no INT runner tested. `archicad_test_status.yml` puts the language in the status
-  (`FAIL 3/5 GER, tested by ...`), leaves a trusted INT pass standing when another language fails there,
-  replaces such a failure with it, sets such a failure on another version as `FAIL 0/2 GER, tested by ...;
+  (`FAIL 3/5 GER, tested by ...`), keeps an INT result (pass or failure) when another language's result follows it on its version,
+  replaces another language's failure there with a trusted INT pass, sets such a failure on another version as `FAIL 0/2 GER, tested by ...;
   outweighed by the INT pass of AC30` (a success that is no pass), whichever came first, and starts a fresh
   review when the head's `claude-review` failed; the review neither blocks nor parks on such a failure, nor
   counts it as its own check failing.
@@ -578,7 +583,7 @@ build check runs it on every pull request); `tools/generate_catalogue.py` lists 
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
 A version's `url` in the catalogue is its entry file on jsDelivr's CDN at its commit
 (`cdn.jsdelivr.net/gh/<repo>@<commit>/...`), where the Script Manager installs it from (with the README
-and screenshots it shows), so jsDelivr's public per-file statistics count the downloads without
+and screenshots it shows; from raw.githubusercontent.com at the same commit when jsDelivr cannot be reached, #4054), so jsDelivr's public per-file statistics count the downloads without
 Tapir seeing anyone: `tools/generate_script_downloads.py` adds each script's `downloads` to the
 catalogue, and the Scripts page opens most downloaded first. Keep the address on a CDN that
 publishes counts, and the README's "Privacy" section naming every host the add-on contacts.
@@ -737,8 +742,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `archicad_addon.yml` also builds the Tapir Installer executables
   (`TapirInstaller_Win.exe`, `TapirInstaller_Mac.zip`), and attaches them a second time
   under versioned names (`TapirInstaller_Win_<version>.exe`, `TapirInstaller_Mac_<version>.zip`,
-  #1646); `weekly_release.yml` expects two assets per version in `devkits.json` plus these
-  four installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
+  #1646), and a third time as `TapirInstaller_Win_office.exe` and `TapirInstaller_Mac_office.zip`,
+  which only the office update scripts (`docs/downloads/office/`) download, so the Downloads page
+  counts their installs apart; `weekly_release.yml` expects two assets per version in `devkits.json`
+  plus these six installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
   (Windows VERSIONINFO written by `Tools/CompileResources.py`, macOS
   `CFBundleShortVersionString`), which the installer shows. The Mac installer is
   universal2 (Intel and Apple silicon): both workflows build it with the
@@ -1030,7 +1037,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` still carries; the PR on the issue's `claude/issue-<n>-` branch with
   `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
-  merge follows the review at once.
+  merge follows the review at once (not while a person has disabled the workflow: its `verdict` job then
+  only notes it and stays green).
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
   scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
@@ -1142,7 +1150,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   whether code outside the generic field commands writes it or reads it by name (so a
   command most likely has a key of its own for it), or a script reaches it only through
   `GetElementFields` / `SetElementFields`. It is a static estimate from the code, published
-  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`.
+  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`, with the README's
+  badge (`field-coverage-badge.json`) and summary image (`field-coverage.svg`, `field-coverage-dark.svg`).
   Fields that need no key of their own (the position of one placed sub-element, a count
   Archicad computes, a link to another element) are ruled out, each with a reason and its
   DevKit evidence, in `tools/field_coverage_rules/` (one file per family of types); the share of fields with a key

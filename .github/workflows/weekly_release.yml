@@ -50,7 +50,7 @@ name: Weekly Release
 #      The Add-On pipeline has the Windows installer signed by SignPath
 #      (certificate by SignPath Foundation), which needs a manual approval
 #      in SignPath for every release: approve from SignPath's e-mail within
-#      3 hours of the request. Scheduled runs start hours after 06:00 UTC,
+#      3 hours of the request. Scheduled runs can start hours after 04:47 UTC,
 #      so act on the e-mail, not at a fixed time, or release by dispatching
 #      this workflow while an approver is available. Signing never blocks
 #      the release: when it fails (the SignPath certificate is not usable,
@@ -96,7 +96,9 @@ name: Weekly Release
 
 on:
   schedule:
-    - cron: '0 6 * * 1'   # 06:00 UTC every Monday
+    # Early morning in Europe, when GitHub's runners are least busy, and off the full
+    # and half hour, which GitHub drops or delays most when it is busy.
+    - cron: '47 4 * * 1'   # 04:47 UTC every Monday
   workflow_dispatch:
     inputs:
       release_type:
@@ -625,16 +627,17 @@ jobs:
 
       # Win + Mac per Archicad version in archicad-addon/devkits.json (the list
       # archicad_addon.yml builds), plus the Win and Mac installer executables,
-      # each as TapirInstaller_<Win|Mac> and TapirInstaller_<Win|Mac>_<version>
-      # (#1646) - update the 4 when an installer job or asset is added to
+      # each as TapirInstaller_<Win|Mac>, TapirInstaller_<Win|Mac>_<version>
+      # (#1646) and TapirInstaller_<Win|Mac>_office (the office update scripts'
+      # copy) - update the 6 when an installer job or asset is added to
       # archicad_addon.yml.
       - name: Count the expected release assets
         if: steps.plan.outputs.release == 'true' && inputs.dry_run != true
         run: |
           set -eu
           versions=$(python3 tools/devkits.py pairs | wc -w)
-          echo "EXPECTED_ASSETS=$((versions * 2 + 4))" >> "$GITHUB_ENV"
-          echo "Expecting $((versions * 2 + 4)) release assets ($versions Archicad versions)."
+          echo "EXPECTED_ASSETS=$((versions * 2 + 6))" >> "$GITHUB_ENV"
+          echo "Expecting $((versions * 2 + 6)) release assets ($versions Archicad versions)."
 
       - name: Build the release artifacts
         if: steps.plan.outputs.release == 'true' && inputs.dry_run != true

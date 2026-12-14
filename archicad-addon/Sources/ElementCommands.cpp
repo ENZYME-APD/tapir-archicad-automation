@@ -2440,95 +2440,35 @@ GS::Optional<GS::UniString> GetModelSummaryCommand::GetRawResponseSchema () cons
                 "type": "array",
                 "description": "The number of elements of each type, the most frequent first.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": {
-                            "type": "string",
-                            "description": "The element type, as GetElementsByType takes it."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementType", "count"]
+                    "$ref": "#/ModelElementTypeCount"
                 }
             },
             "byStory": {
                 "type": "array",
                 "description": "The number of elements per home story, by floor index from the lowest.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "The floor index of the elements' home story."
-                        },
-                        "storyName": {
-                            "type": "string",
-                            "description": "The story's name; absent when no story has this index (elements of a layout or worksheet)."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["floorIndex", "count"]
+                    "$ref": "#/ModelStoryCount"
                 }
             },
             "byLayer": {
                 "type": "array",
                 "description": "The number of elements on each layer, the most used first.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The layer's name."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["attributeId", "count"]
+                    "$ref": "#/ModelLayerCount"
                 }
             },
             "byRenovationStatus": {
                 "type": "array",
                 "description": "The number of elements per renovation status.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "renovationStatus": {
-                            "$ref": "#/RenovationStatus"
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["renovationStatus", "count"]
+                    "$ref": "#/ModelRenovationStatusCount"
                 }
             },
             "byClassification": {
                 "type": "array",
                 "description": "Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "classificationId": {
-                            "$ref": "#/ClassificationId"
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["classificationId", "count"]
+                    "$ref": "#/ModelClassificationCount"
                 }
             },
             "unclassifiedCount": {
@@ -15148,58 +15088,7 @@ GS::Optional<GS::UniString> GetPolygonVertexIdsOfElementsCommand::GetRawResponse
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "contours": {
-                                    "type": "array",
-                                    "description": "The contours of the element's polygon in the order of its memo: the first is the outline (polygonOutline of GetDetailsOfElements), the others are the holes in the order of holes.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "points": {
-                                                "type": "array",
-                                                "description": "The points of the contour in the order of its polygonOutline in GetDetailsOfElements, the closing point included: the last point repeats the first one's position and vertexId.",
-                                                "items": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "coordinate": {
-                                                            "$ref": "#/Coordinate2D"
-                                                        },
-                                                        "inIndex": {
-                                                            "type": "integer",
-                                                            "description": "The 1-based index of the point among all the coordinates of the element's memo, across every contour. Give it as the inIndex of a witness point of CreateAssociativeDimensions, together with vertexId as its nodeId, for a point on this vertex; with line true and a coordinate on the edge from this point to the next, for a point on that edge."
-                                                        },
-                                                        "vertexId": {
-                                                            "type": "integer",
-                                                            "minimum": 0,
-                                                            "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex, or with line true on the edge from this point to the next one."
-                                                        },
-                                                        "edgeId": {
-                                                            "type": "integer",
-                                                            "minimum": 0,
-                                                            "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. It is not the nodeId of a witness point of CreateAssociativeDimensions on this edge: that is the vertexId of this point, with line true and the inIndex of this point (#633). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
-                                                        }
-                                                    },
-                                                    "additionalProperties": false,
-                                                    "required": [
-                                                        "coordinate",
-                                                        "inIndex",
-                                                        "vertexId"
-                                                    ]
-                                                }
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "points"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "contours"
-                            ]
+                            "$ref": "#/ElementPolygonVertexIds"
                         },
                         {
                             "$ref": "#/ErrorItem"
