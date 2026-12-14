@@ -1438,6 +1438,12 @@ static GS::Array<API_LibraryInfo> LocalLibrariesFromParameters (const GS::Object
     parameters.Get ("libraries", items);
     GS::Array<API_LibraryInfo> out;
     for (const GS::ObjectState& item : items) {
+        // An item of GetLibraries names its type: only its local libraries are set, the
+        // others stay loaded as they are.
+        GS::UniString type;
+        if (item.Get ("type", type) && type != "LocalLibrary") {
+            continue;
+        }
         GS::UniString path;
         if (!item.Get ("path", path) || path.IsEmpty ()) {
             continue;
@@ -1483,7 +1489,29 @@ GS::String SetLibrariesCommand::GetName () const
 
 GS::Optional<GS::UniString> SetLibrariesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (LibraryPathsSchema);
+    return R"({
+        "type": "object",
+        "properties": {
+            "libraries": {
+                "type": "array",
+                "description": "The local library folders or container files to load, by absolute path; the local libraries loaded now that are not in the list are unloaded. The libraries GetLibraries returns can be given as they are, so its answer sets the list back: an item whose type is not LocalLibrary is skipped, as built-in, embedded, server and web libraries stay loaded as they are.",
+                "items": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/LibraryLocation"
+                        },
+                        {
+                            "$ref": "#/Library"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "libraries"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> SetLibrariesCommand::GetRawResponseSchema () const
@@ -1496,19 +1524,26 @@ GS::Optional<GS::UniString> SetLibrariesCommand::GetRawResponseSchema () const
 GS::ObjectState SetLibrariesCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // The local libraries become exactly the given ones; built-in, embedded, server
-    // and web libraries stay as they are.
+    // and web libraries stay as they are. The given ones take the place of the first
+    // local library in the list (the end without one), so setting the local libraries
+    // GetLibraries returned gives the same list again.
     GS::Array<API_LibraryInfo> current;
     if (ACAPI_LibraryManagement_GetLibraries (&current) != NoError) {
         return CreateFailedExecutionResult (APIERR_COMMANDFAILED, "Failed to read the libraries.");
     }
+    const GS::Array<API_LibraryInfo> given = LocalLibrariesFromParameters (parameters);
     GS::Array<API_LibraryInfo> libs;
+    bool givenAdded = false;
     for (const API_LibraryInfo& lib : current) {
         if (lib.libraryType != API_LibraryTypeID::API_LocalLibrary) {
             libs.Push (lib);
+        } else if (!givenAdded) {
+            libs.Append (given);
+            givenAdded = true;
         }
     }
-    for (const API_LibraryInfo& lib : LocalLibrariesFromParameters (parameters)) {
-        libs.Push (lib);
+    if (!givenAdded) {
+        libs.Append (given);
     }
     return ApplyLibraries (libs);
 }
