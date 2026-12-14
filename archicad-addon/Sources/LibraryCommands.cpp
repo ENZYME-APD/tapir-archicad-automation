@@ -5828,8 +5828,7 @@ GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetInput
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own.",
-                "minLength": 1
+                "description": "The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own. An empty name gives an error."
             }
         },
         "additionalProperties": false,
@@ -5871,15 +5870,62 @@ GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::O
         return CreateErrorResponse (APIERR_BADPARS, "The name of the library part to look up is empty.");
     }
 
+    // A copy goes to the API call, so the answer names the name that was asked for.
+    GS::UniString lookupName = name;
     IO::Location location;
-    const GSErrCode err = ACAPI_LibraryPart_GetLastValidEmbeddedLPName (&name, &location);
+    const GSErrCode err = ACAPI_LibraryPart_GetLastValidEmbeddedLPName (&lookupName, &location);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the last valid embedded library part named '" + name + "'.");
     }
 
     bool exists = false;
     if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
-        return CreateErrorResponse (APIERR_GENERAL, "The embedded library has no valid library part named '" + name + "'.");
+        // Archicad answered a file that does not exist, also for a part saved in this session (#4072). The
+        // loaded library parts of that name in the embedded library are read instead; the last one is taken.
+        IO::Location embeddedLibraryFolder;
+        if (GetEmbeddedLibraryFolder (embeddedLibraryFolder) == NoError) {
+            // The folder's text with a separator after it, so a folder whose name only begins the same does not match.
+            GS::UniString folderText = embeddedLibraryFolder.ToDisplayText ();
+            if (!folderText.EndsWith ("/") && !folderText.EndsWith ("\\")) {
+                folderText += folderText.Contains ("\\") ? "\\" : "/";
+            }
+            Int32 partCount = 0;
+            if (ACAPI_LibraryPart_GetNum (&partCount) == NoError) {
+                bool found = false;
+                IO::Location foundLocation;
+                for (Int32 i = 1; i <= partCount; ++i) {
+                    API_LibPart libPart = {};
+                    libPart.index = i;
+                    if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+                        continue;
+                    }
+                    if (libPart.location != nullptr && GS::UniString (libPart.docu_UName) == name && libPart.location->ToDisplayText ().BeginsWith (folderText)) {
+                        bool partFileExists = false;
+                        if (IO::fileSystem.Contains (*libPart.location, &partFileExists) == NoError && partFileExists) {
+                            found = true;
+                            foundLocation = *libPart.location;
+                        }
+                    }
+                    delete libPart.location;
+                    libPart.location = nullptr;
+                }
+                if (found) {
+                    GS::ObjectState response;
+                    response.Add ("name", name);
+                    response.Add ("path", foundLocation.ToDisplayText ());
+                    return response;
+                }
+            }
+        }
+
+        // Name the location Archicad answered, file name first (a test report shows only the start of a message),
+        // so a lookup that misses tells where Archicad looked.
+        GS::UniString fileName;
+        IO::Name lastLocalName;
+        if (location.GetLastLocalName (&lastLocalName) == NoError) {
+            fileName = lastLocalName.ToString ();
+        }
+        return CreateErrorResponse (APIERR_GENERAL, "Archicad answered the file '" + fileName + "', which does not exist: the embedded library has no valid library part named '" + name + "' (" + location.ToDisplayText () + ").");
     }
 
     GS::ObjectState response;
