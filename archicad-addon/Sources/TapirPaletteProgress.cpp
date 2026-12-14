@@ -39,7 +39,9 @@ struct ThemeColors {
     Rgb arc, stop;
 };
 constexpr ThemeColors LightColors { { 0x06, 0xA6, 0x47 }, { 0xFF, 0x41, 0x14 } };
+#ifdef ServerMainVers_2900   // dark mode is read from Archicad 29 on (DG::IsDarkMode)
 constexpr ThemeColors DarkColors { { 0x0C, 0xCA, 0x59 }, { 0xFD, 0x80, 0x14 } };
+#endif
 
 const ThemeColors& Colors ()
 {
@@ -58,7 +60,9 @@ struct FrameColors {
     Rgb fill, border, bottom;
 };
 constexpr FrameColors LightFrame { { 0xFD, 0xFD, 0xFD }, { 0xD0, 0xD0, 0xD0 }, { 0xBA, 0xBA, 0xBA } };
+#ifdef ServerMainVers_2900
 constexpr FrameColors DarkFrame { { 0x42, 0x42, 0x42 }, { 0x4B, 0x4B, 0x4B }, { 0x40, 0x40, 0x40 } };
+#endif
 
 const FrameColors& Frame ()
 {
@@ -136,8 +140,10 @@ constexpr float  RingRight = 13.0f;            // from the ring's centre to the 
 constexpr short  TextFont = DG_IS_LARGE | DG_IS_PLAIN;   // the pop-up's
 constexpr short  TextLeft = 6;                 // where the pop-up's text starts
 
-// The ring turns this often between commands, and Step repaints at most this often (CommandProgress).
+#if defined (WINDOWS)
+// The ring turns this often between commands (the Windows timer; on the Mac the palette's idle event turns it).
 constexpr std::chrono::milliseconds TickInterval (33);
+#endif
 // The spinner stays this long after a command, so the next command of a chain finds it still there.
 constexpr std::chrono::milliseconds GraceTime (1200);
 
