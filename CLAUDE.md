@@ -490,7 +490,10 @@ python test_examples.py
   release runs, the schema expander a schema refactor is compared with, the matching rules
   of the field coverage, the C++ reader of move_functions.py, which parses every source file, and the compact
   schemas Archicad gets, `Sources/SchemaCompaction.cpp`, and the file filters of `config.json`,
-  `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler). The add-on build
+  `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler, and that no workflow value
+  with `${{ }}` in it nears GitHub's 21,000-character limit of one expression, over which GitHub rejects the
+  whole workflow file and its runs have no jobs: a long prompt is written by a step without expressions and
+  handed on as an output, as in `claude_pr_review.yml`). The add-on build
   check runs the last one on every pull request.
 
 ## Grasshopper plugin
