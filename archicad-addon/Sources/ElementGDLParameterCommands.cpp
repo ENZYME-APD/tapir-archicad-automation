@@ -4304,6 +4304,14 @@ GS::ObjectState RunParameterScriptOfElementsCommand::Execute (const GS::ObjectSt
                 continue;
             }
 
+            // Only an element placed from a library part (an object, lamp, window, door, ...) has
+            // a parameter script. On another element (a wall, a slab) nothing would run, which
+            // must not be reported as success.
+            if (GetLibIndOfElement (apiElement) <= 0) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADELEMENTTYPE, GS::UniString::Printf ("Element with guid %T is a %T, which has no library part, so it has no parameter script to run", APIGuidToString (elemGuid).ToPrintf (), GetElementTypeNonLocalizedName (GetElemTypeId (apiElement.header)).ToPrintf ())));
+                continue;
+            }
+
             err = ACAPI_LibraryManagement_RunGDLParScript (&apiElement.header);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to run the parameter script of element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
