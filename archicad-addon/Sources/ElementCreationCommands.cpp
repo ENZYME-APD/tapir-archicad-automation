@@ -4385,7 +4385,7 @@ static const char* HatchSettingsSchemaProperties = R"(
                     },
                     "buildingMaterialId": {
                         "$ref": "#/AttributeId",
-                        "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch."
+                        "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch."
                     },
                     "roomSpecial": {
                         "type": "integer",
@@ -4586,6 +4586,14 @@ static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& 
 
     const GS::ObjectState* fillId = parameters.Get ("fillId");
     const GS::ObjectState* buildingMaterialId = parameters.Get ("buildingMaterialId");
+    // GetDetailsOfElements gives the zero id for a hatch without a building material, so writing
+    // its details back gives it too: that is "no building material", which leaves a fill hatch as it is.
+    if (buildingMaterialId != nullptr && GetGuidFromObjectState (*buildingMaterialId) == APINULLGuid) {
+        if (hatch.hatchType == API_BuildingMaterialHatch && fillId == nullptr) {
+            return CreateErrorResponse (APIERR_BADPARS, "'buildingMaterialId' is the zero id, which would leave this building material hatch without one; give a 'fillId' to make it a fill hatch.");
+        }
+        buildingMaterialId = nullptr;
+    }
     if (fillId != nullptr) {
         if (!ResolveAttributeIndex (*fillId, API_FilltypeID, hatch.fillInd)) {
             return CreateErrorResponse (APIERR_BADPARS, "'fillId' is not a fill of the project.");
