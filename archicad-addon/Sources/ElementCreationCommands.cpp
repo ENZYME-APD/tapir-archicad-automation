@@ -6419,7 +6419,9 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
             // so the content is kept. A rebuild makes the text auto-width (see ApplyTextContent),
             // so then the wrap width is written after it, by SetTextWrapWidth: the given one, or
             // the one the text had, so that changing a pen or the content does not undo the wrap.
-            if (hasWrapWidth && !contentChanged) {
+            // Width 0 on a text that is auto-width already (GetDetailsOfElements reads it so) changes
+            // nothing, so nonBreaking is not written: a text read and written back keeps its layout (#4130).
+            if (hasWrapWidth && !contentChanged && (wrapWidth > 0.0 || !element.text.nonBreaking)) {
                 element.text.nonBreaking = wrapWidth <= 0.0;
                 ACAPI_ELEMENT_MASK_SET (mask, API_TextType, nonBreaking);
                 if (wrapWidth > 0.0) {
@@ -6429,16 +6431,22 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
             }
             const double widthAfterRebuild = hasWrapWidth ? wrapWidth : (wasWrapped ? currentWrapWidth : 0.0);
 
+            // An item that changes nothing (only the width 0 of an auto-width text) leaves the
+            // element alone instead of writing it again.
+            API_Element emptyMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (emptyMask);
+            const bool anyChange = contentChanged || std::memcmp (&mask, &emptyMask, sizeof (API_Element)) != 0;
+
             // withdel=false was tried and made things WORSE (even the style fields stopped
             // applying) - confirmed live. withdel=true is required here.
-            err = ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true);
+            err = anyChange ? ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true) : NoError;
             if (err == NoError && contentChanged) {
                 err = TextLabelDetails::KeepTextFactors (element.header.guid, widthFactor, charSpaceFactor);
                 if (err == NoError && widthAfterRebuild > 0.0) {
                     err = TextLabelDetails::SetTextWrapWidth (element.header.guid, widthAfterRebuild);
                 }
             }
-            if (err == NoError) {
+            if (err == NoError && anyChange) {
                 changeReporter.MarkChanged (element.header.guid);
             }
             if (err == NoError && styleOS != nullptr) {
