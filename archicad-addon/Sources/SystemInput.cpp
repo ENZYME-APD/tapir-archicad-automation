@@ -51,8 +51,26 @@ bool WasClickedIn (double left, double top, double right, double bottom)
 #elif defined (__APPLE__)
 
 #include <ApplicationServices/ApplicationServices.h>
+#include <unistd.h>
 
 namespace SystemInput {
+
+// Asks the Process Manager, not NSWorkspace's frontmostApplication or NSRunningApplication's isActive: those only
+// change when the main run loop turns, and a running command keeps it from turning, so they would still name the
+// application that was in front when the command started. GetFrontProcess is deprecated but still answers the
+// window server's current front application. If it fails, Esc and the Stop button keep working as before.
+static bool IsArchicadInFront ()
+{
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    ProcessSerialNumber front = {};
+    pid_t frontPid = 0;
+    if (GetFrontProcess (&front) != noErr || GetProcessPID (&front, &frontPid) != noErr) {
+        return true;
+    }
+#pragma clang diagnostic pop
+    return frontPid == getpid ();
+}
 
 static constexpr CGKeyCode EscapeKeyCode = 0x35;   // kVK_Escape of Carbon's Events.h
 
@@ -71,7 +89,7 @@ void Reset ()
 
 bool WasEscPressed ()
 {
-    return CGEventSourceKeyState (kCGEventSourceStateCombinedSessionState, EscapeKeyCode);
+    return CGEventSourceKeyState (kCGEventSourceStateCombinedSessionState, EscapeKeyCode) && IsArchicadInFront ();
 }
 
 bool WasClickedIn (double left, double top, double right, double bottom)
@@ -81,6 +99,11 @@ bool WasClickedIn (double left, double top, double right, double bottom)
         return false;
     }
     leftMouseDownCount = count;
+    // The counter and the pointer are the whole session's: a click in another application's window that covers the
+    // palette's place is no Stop.
+    if (!IsArchicadInFront ()) {
+        return false;
+    }
     CGEventRef event = CGEventCreate (nullptr);
     if (event == nullptr) {
         return false;
