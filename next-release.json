@@ -36,7 +36,9 @@
   "CreateSkylights puts each skylight in a multi-plane roof on the roof plane under its anchor point, instead of all of them on the same plane.",
   "Set3DFilterAndCutSettings no longer takes the pipes and ducts out of the 3D model when it is called with no change or the same settings.",
   "ModifyMeshes now says why a mesh could not be changed, for example \"because its layer is hidden\", like the other Modify commands.",
-  "ChangeLibraryPartOfElements with keepParameters keeps the values of Angle parameters instead of dividing them by 57.3 on each swap."
+  "ChangeLibraryPartOfElements with keepParameters keeps the values of Angle parameters instead of dividing them by 57.3 on each swap.",
+  "On macOS, pressing Esc or clicking in another application no longer stops a running Tapir command; only Esc or the Stop button in Archicad does.",
+  "On macOS the Tapir palette's Stop button shows while a command with the progress ring runs, and a click on it stops the command, also with the palette on a display placed above the main one."
  ],
  "newScripts": [],
  "newCommands": []

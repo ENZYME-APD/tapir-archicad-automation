@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-13T17:34:14Z",
+ "generatedAt": "2026-12-14T19:06:34Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,24 +428,24 @@
   }
  ],
  "totals": {
-  "commits": 1839,
-  "discordMessages": 13203,
-  "discordMembers": 747,
+  "commits": 1851,
+  "discordMessages": 13261,
+  "discordMembers": 753,
   "discordMembersChange": {
-   "diff": 82,
+   "diff": 87,
    "days": 30
   },
-  "participants": 624
+  "participants": 633
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 343,
+   "commits": 350,
    "reports": 207,
    "tests": 33,
    "since": "2026-10",
-   "releases": 8,
+   "releases": 9,
    "commands": {
     "built": {
      "count": 29,
@@ -498,7 +498,7 @@
    ],
    "assisted": 70,
    "pulls": {
-    "count": 325,
+    "count": 333,
     "largest": [
      {
       "number": 4059,
@@ -520,11 +520,11 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 249,
-   "reports": 299,
+   "commits": 253,
+   "reports": 303,
    "tests": 0,
    "since": "2026-11",
-   "releases": 5,
+   "releases": 6,
    "commands": {
     "asked": {
      "count": 11,
@@ -589,10 +589,10 @@
    "name": "weltmaister",
    "login": "weltmaister",
    "commits": 60,
-   "reports": 27,
-   "tests": 285,
+   "reports": 28,
+   "tests": 290,
    "since": "2026-05",
-   "releases": 14,
+   "releases": 15,
    "commands": {
     "built": {
      "count": 21,
@@ -633,7 +633,7 @@
    "reports": 31,
    "tests": 0,
    "since": "2026-10",
-   "releases": 5,
+   "releases": 6,
    "commands": {
     "built": {
      "count": 3,
@@ -723,8 +723,8 @@
   {
    "name": "Cri5chan",
    "login": "Cri5chan",
-   "commits": 138,
-   "reports": 2,
+   "commits": 140,
+   "reports": 3,
    "tests": 0,
    "since": "2026-10",
    "releases": 7,
@@ -749,7 +749,7 @@
    ],
    "assisted": 99,
    "pulls": {
-    "count": 75,
+    "count": 76,
     "largest": [
      {
       "number": 1712,
@@ -770,11 +770,11 @@
   {
    "name": "SzamosiMate",
    "login": "SzamosiMate",
-   "commits": 127,
+   "commits": 130,
    "reports": 6,
    "tests": 0,
    "since": "2025-04",
-   "releases": 14,
+   "releases": 15,
    "commands": {
     "built": {
      "count": 4,
@@ -791,7 +791,7 @@
     "scripts"
    ],
    "pulls": {
-    "count": 51,
+    "count": 53,
     "largest": [
      {
       "number": 1557,
@@ -911,11 +911,11 @@
   {
    "name": "cmartif",
    "login": "cmartif",
-   "commits": 41,
+   "commits": 42,
    "reports": 26,
    "tests": 0,
    "since": "2026-11",
-   "releases": 4,
+   "releases": 5,
    "commands": {
     "asked": {
      "count": 2,
@@ -929,8 +929,12 @@
     "tests"
    ],
    "pulls": {
-    "count": 8,
+    "count": 9,
     "largest": [
+     {
+      "number": 4086,
+      "title": "Script UI palette: caption on top, so its title shows"
+     },
      {
       "number": 3324,
       "title": "Add JSON checks for zoom, screen mapping, marquee and rebuild commandsChecks/views and windows"
@@ -938,10 +942,6 @@
      {
       "number": 3326,
       "title": "Add JSON checks for align, split, merge, link, trim and solid commands"
-     },
-     {
-      "number": 3327,
-      "title": "Add JSON checks for zone, layer default and attribute import commands"
      }
     ]
    },
@@ -1904,6 +1904,10 @@
   {
    "date": "2026-12-13",
    "members": 747
+  },
+  {
+   "date": "2026-12-14",
+   "members": 753
   }
  ]
 }
