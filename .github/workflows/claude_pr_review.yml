@@ -320,6 +320,7 @@ jobs:
           COMMENT_LINE: ${{ github.event.comment.line }}
         run: |
           set -euo pipefail
+          mkdir -p .review-context
           # Every thread, page by page - a long discussion can pass 100. Each
           # thread's replies are capped at its first 100, which is plenty for
           # deciding whether it is settled.
