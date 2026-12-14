@@ -342,8 +342,16 @@ So:
 - **A version gate only with evidence**: an `${acVersion}` expression or a raised `minArchicad` only
   with results from the older version showing it behaves differently (quoted in the PR). **Never by
   language**: no `skipInLanguage` or language gate to make a check pass.
-- **A failure only in a non-INT Archicad** (GER, FRA, ...) is a language or template issue: the
-  international Archicad decides; the check is not changed for it.
+- **A check relies on nothing the template or the library's language gives** (#4003): it makes the
+  attributes, elements, layouts and library parts it uses and sets the tool settings it depends on (a
+  window's marker, a door's size); it finds things by what it saved, by GUID or by type, never by their
+  place in a read-everything answer (`attributes[1]`), by how many the
+  template has, or by a name another language translates ("General GDL Object"); it never expects an
+  English text Archicad writes. German Archicad failed such checks on `main` while INT passed them.
+- **A failure only in a non-INT Archicad** (GER, FRA, ...) that `main` has there too is that Archicad's
+  template or a command wrong for its users: the check is made universal (above) or the command fixed,
+  never weakened or gated by language. A failure the change brings there (`main` passes it in that
+  Archicad: the result's `new` rows) is the change's, as in INT.
 - **A refused write is put back and read back**: the command restores what it changed, and the check
   reads the element again and asserts the old values.
 - **Refusals are found by read-back, never predicted**: the command applies, reads back and reports
@@ -354,8 +362,13 @@ So:
 The add-on build check's `guardrails` job (`tools/check_guardrails.py`, main's copy) fails a PR that, in
 an existing check file, has fewer assertion rows (`path` or `expr`, `expectAny` cases included), adds an
 `expectAny` or a version or language gate, widens a tolerance or removes a step, or that changes the
-docs the release generates (`docs/llms-full.txt`, `docs/commands/**`, `docs/limits/index.md`); each
-finding names the file and row. Only a maintainer, with the evidence, sets the `check-change-approved`
+docs the release generates (`docs/llms-full.txt`, `docs/commands/**`, `docs/limits/index.md`), and, in
+an added or changed step of any check file, new ones included, that leans on the template: an item a
+read-everything command (`GetAttributesByType`, `GetDatabases`, `GetNavigatorItemTree`, ...) was not
+pointed at by the check, picked by its place after the first or by a
+count, a library part saved by its place in `GetAvailableLibraryParts`, or a name of the international
+template or library (`LOCALIZED_NAMES`) the step sends; each
+finding names the file and row. `--template-audit` lists that for every check as it is. Only a maintainer, with the evidence, sets the `check-change-approved`
 label (then re-runs the job), which turns the findings into a notice. Auto-merge never merges a bot PR
 that changes an existing check's expectations: a person does. It labels such a PR `check-change-review` and
 names the findings in a comment once per head commit, so a maintainer finds it.
@@ -434,12 +447,21 @@ python test_examples.py
   to its next commit), except that an INT runner still tests a commit that failed only in another language
   (below; an older status without the language is read from the result comment it links). The international Archicad decides: a trusted tester's INT pass of the head outweighs every failure
   in another language's Archicad (GER, FRA, ...), whose template, names and licence differ, on its own version
-  and on the versions no INT runner tested. `archicad_test_status.yml` puts the language in the status
-  (`FAIL 3/5 GER, tested by ...`), keeps an INT result (pass or failure) when another language's result follows it on its version,
-  replaces another language's failure there with a trusted INT pass, sets such a failure on another version as `FAIL 0/2 GER, tested by ...;
-  outweighed by the INT pass of AC30` (a success that is no pass), whichever came first, and starts a fresh
-  review when the head's `claude-review` failed; the review neither blocks nor parks on such a failure, nor
-  counts it as its own check failing.
+  and on the versions no INT runner tested, unless the change brought it (#4003). A runner keeps the failing
+  rows of its last baseline of `main` per Archicad version and language (`remember_baseline`, at most
+  `BASELINE_KEEP_HOURS` old), and a pull request's result in that Archicad lists its failures in two parts,
+  `### New with this change` and `### Fails on main too in Archicad 30 GER: not this change`, and ends the
+  first line's counts with `new <n>`. Another language's result has a status of its own,
+  `archicad-test/AC30-GER`, so it never replaces an INT result on its version (#4063): a failure with new rows is `FAIL 3/5 GER new 2, tested by ...`, a failure like
+  any other (it blocks, and no INT pass outweighs it); one with none (`new 0`, or a runner that does not say)
+  is set as `...; informative only, main fails there too`, or `...; outweighed by the INT pass of AC30` when a
+  trusted INT pass is there (a success that is no pass, so nothing blocks, hands over, leaves out or stops on
+  it). A trusted INT pass also turns an older failure in another language's Archicad that names no `new` into
+  outweighed, and starts a fresh review when the head's `claude-review` failed. A failure in another
+  language's Archicad with no new rows starts no review; the review reads only a result's new rows as the
+  change's, for every language, and neither blocks nor parks on the rows `main` fails too. A computer with one version in two languages (Archicad 30 GER and 30 INT)
+  has an entry per language in `runner.json` (`"language"`, written by `setup`), keyed `30 INT` / `30 GER` where the
+  version alone was (`ac_id`), with its own add-on list, and tests the INT one first (#4003).
   A failure the tester's Archicad language causes (a translated name, a default its template lacks) the review
   calls a German (or that language's) version issue and opens no new `test-blocker` issue for it, and
   nobody changes the check for it (*Checks: never weaken to pass*). A runner tests a PR only on the versions it needs, and numbers each result
@@ -1088,8 +1110,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   each tester's latest per Archicad version and language from the last three days, and for each check file
   that fails there, confirmed by that tester's result before or by another tester's, and that no open
   `test-blocker` issue names, opens a `test-blocker` issue (at most `BASELINE_ISSUES_MAX`, default 3, per
-  run; none for a check that fails only in other languages' Archicad than INT, with no pass in that language on
-  another version, as the international Archicad decides: a check is not made to pass in German Archicad by an issue) with the failing rows and where it passes, and starts the issue bot on it: fix the command, or the
+  run) with the failing rows and where it passes, and starts the issue bot on it; a check that fails only in other
+  languages' Archicad than INT, with no pass in that language on another version, gets a `language-only` issue
+  instead, which a person takes, not the issue bot (#4003: left to the bots such checks were weakened or gated):
+  make the check universal (*Checks: never weaken to pass*) or fix the command for that language's users. The
+  bot is told to fix the command, or the
   check when it relies on what that version or language lacks (never by weakening it: *Checks: never
   weaken to pass*), or say what
   Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
