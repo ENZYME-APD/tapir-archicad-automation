@@ -1,6 +1,7 @@
 {
   "title": "ModifyLevelDimensions: a text box written back as read (textBox, secondTextBox textAngle) leaves each text at its automatic position (note1.fixPos, note2.fixPos stay false) (#4122)",
   "minTapir": "3.0.1",
+  "minArchicad": "29",
   "steps": [
     {
       "id": "create a static level dimension with two texts",
