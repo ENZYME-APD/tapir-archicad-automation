@@ -1743,7 +1743,9 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
     }
 
     if (toolTipText != nullptr && ev.GetSource () == &progressStopItem) {
-        *toolTipText = PaletteText (ID_PALETTE_STRINGS_STOP_TOOLTIP);
+        if (progress.stopDisplayed) {   // else, on the Mac, it is the grey Run triangle (UpdateProgressDisplay)
+            *toolTipText = PaletteText (ID_PALETTE_STRINGS_STOP_TOOLTIP);
+        }
         return;
     }
     if (toolTipText != nullptr && ev.GetSource () == &progressTextItem) {
