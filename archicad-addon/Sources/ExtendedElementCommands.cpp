@@ -36868,6 +36868,15 @@ GS::Optional<GS::UniString> ReadRailingDefaultSegmentChange (const GS::ObjectSta
     return GS::NoValue;
 }
 
+// The yOffset to write into a railing's default segment so that it reads back as offset (#4117). Archicad answers
+// the yOffset of a default segment whose refLineLocation is Right with the opposite sign of the one written (Archicad
+// 29: -0.05 read, -0.05 written, +0.05 read back; Archicad 30 INT: 0.08 written, -0.08 read back), so the value
+// GetDetailsOfElements returns is written with its sign turned. segment holds the refLineLocation it is written with.
+static double ToWrittenRailingDefaultSegmentOffset (const API_RailingSegmentType& segment, double offset)
+{
+    return segment.refLineLocation == APIRLL_Right ? -offset : offset;
+}
+
 // Writes a default segment change into the railing and sets the changed fields in its mask.
 void ApplyRailingDefaultSegmentChange (API_Element& element, API_Element& mask, const RailingDefaultSegmentChange& change)
 {
@@ -36884,7 +36893,7 @@ void ApplyRailingDefaultSegmentChange (API_Element& element, API_Element& mask, 
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.refLineLocation);
     }
     if (change.lateralOffset.HasValue ()) {
-        element.railing.defSegment.yOffset = change.lateralOffset.Get ();
+        element.railing.defSegment.yOffset = ToWrittenRailingDefaultSegmentOffset (element.railing.defSegment, change.lateralOffset.Get ());
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.yOffset);
     }
     if (change.verticalOffset.HasValue ()) {
@@ -36930,8 +36939,6 @@ void AppendRailingDefaultSegmentNotApplied (GS::UniString& notApplied, const Rai
     if (change.lateralOffset.HasValue () && std::abs (segment.yOffset - change.lateralOffset.Get ()) > tolerance) {
         if (segment.refLineLocation == APIRLL_Center) {
             notApplied += " Archicad only offsets a default segment whose referenceLineLocation is Left or Right.";
-        } else if (segment.refLineLocation == APIRLL_Right && std::abs (segment.yOffset + change.lateralOffset.Get ()) <= tolerance) {
-            notApplied += " Archicad stores the lateral offset of a default segment whose referenceLineLocation is Right with the opposite sign.";
         }
     }
     checkValue ("verticalOffset", change.verticalOffset, segment.zOffset);
@@ -37777,7 +37784,16 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         if (ACAPI_Element_Get (&current) == NoError) {
                             AddChangedRailingSettingsToMask (write.original, current, mask);
                         }
-                        const GS::UniString why = PutElementBack (write.original, mask, nullptr, 0, CompareRailingSettings);
+                        // The lateral offset of a Right default segment is written with its sign turned, so it reads
+                        // back as it was (ToWrittenRailingDefaultSegmentOffset, #4117); the read-back is compared with
+                        // the railing as it was read.
+                        API_Element toWrite = write.original;
+                        if (typeId == API_RailingID && ACAPI_ELEMENT_MASK_CHECK (mask, API_RailingType, defSegment.yOffset)) {
+                            toWrite.railing.defSegment.yOffset = ToWrittenRailingDefaultSegmentOffset (toWrite.railing.defSegment, write.original.railing.defSegment.yOffset);
+                        }
+                        const GS::UniString why = PutElementBack (toWrite, mask, nullptr, 0, [&] (const API_Element&, const API_Element& readBack) {
+                            return CompareRailingSettings (write.original, readBack);
+                        });
                         if (!why.IsEmpty ()) {
                             notPutBack += GS::UniString (" The ") + (typeId == API_RailingSegmentID ? GS::UniString ("segment") : (typeId == API_RailingNodeID ? GS::UniString ("node") : (typeId == API_RailingID ? GS::UniString ("railing") : GS::UniString ("component ") + APIGuidToString (write.original.header.guid)))) + " was not put back: " + why + ".";
                         }
