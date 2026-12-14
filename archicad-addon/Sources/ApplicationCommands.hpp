@@ -396,6 +396,17 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+// Lists the modal dialogs and alerts open in Archicad (also those Tapir did not open), with their
+// title, texts and buttons, read with the Dialog Manager (DGGetDialogId, DGGetItemText).
+class GetBlockingDialogsCommand : public CommandBase
+{
+public:
+    GetBlockingDialogsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 // Converts base64 encoded images from one image format to another with Archicad's own
 // converters (ACAPI_Conversion_ConvertPicture, ACAPI_Conversion_ConvertMimePicture).
 class ConvertImagesCommand : public CommandBase

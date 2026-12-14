@@ -4438,6 +4438,155 @@ GS::ObjectState SetDialogAutoCloseCommand::Execute (const GS::ObjectState& param
     return CreateSuccessfulExecutionResult ();
 }
 
+GetBlockingDialogsCommand::GetBlockingDialogsCommand () :
+    CommandBase (CommonSchema::NotUsed)
+{
+}
+
+GS::String GetBlockingDialogsCommand::GetName () const
+{
+    return "GetBlockingDialogs";
+}
+
+GS::Optional<GS::UniString> GetBlockingDialogsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "inModalState": {
+                "type": "boolean",
+                "description": "True while Archicad's Dialog Manager is in a modal state, that is a modal dialog or alert is open and waits for the user. True with an empty dialogs list means a dialog the Dialog Manager does not list, such as a system file dialog."
+            },
+            "dialogs": {
+                "type": "array",
+                "description": "The modal dialogs and alerts open in Archicad, whoever opened them, in the order the Dialog Manager lists them.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "dialogId": {
+                            "type": "integer",
+                            "description": "The Dialog Manager's id of the dialog while it is open."
+                        },
+                        "kind": {
+                            "type": "string",
+                            "enum": [
+                                "Modal",
+                                "Alert"
+                            ],
+                            "description": "Modal for a modal dialog, Alert for an alert."
+                        },
+                        "title": {
+                            "type": "string",
+                            "description": "The title of the dialog's window. It may be empty, for an alert."
+                        },
+                        "texts": {
+                            "type": "array",
+                            "description": "The visible static texts of the dialog that are not empty, in the order of its items: for an alert, its message.",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "buttons": {
+                            "type": "array",
+                            "description": "The visible buttons of the dialog, in the order of its items.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "itemId": {
+                                        "type": "integer",
+                                        "description": "The button's item id in the dialog."
+                                    },
+                                    "text": {
+                                        "type": "string",
+                                        "description": "The button's text."
+                                    },
+                                    "enabled": {
+                                        "type": "boolean",
+                                        "description": "Whether the button can be pressed."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "itemId",
+                                    "text",
+                                    "enabled"
+                                ]
+                            }
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "dialogId",
+                        "kind",
+                        "title",
+                        "texts",
+                        "buttons"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "inModalState",
+            "dialogs"
+        ]
+    })";
+}
+
+GS::ObjectState GetBlockingDialogsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+{
+    GS::ObjectState response ("inModalState", DGIsInModalState ());
+    const auto& dialogs = response.AddList<GS::ObjectState> ("dialogs");
+
+    const std::pair<short, const char*> kinds[] = {
+        { static_cast<short> (DG_DT_MODAL), "Modal" },
+        { static_cast<short> (DG_DT_ALERT), "Alert" }
+    };
+
+    // The Dialog Manager lists every dialog of a type from DG_DF_FIRST on with DG_DF_NEXT;
+    // the seen list and the limit only guard against a list that would not end.
+    const USize maxDialogs = 64;
+    GS::Array<short> seen;
+    for (const auto& kind : kinds) {
+        short dialId = DGGetDialogId (0, DG_DF_FIRST, kind.first);
+        while (dialId > 0 && !seen.Contains (dialId) && seen.GetSize () < maxDialogs) {
+            seen.Push (dialId);
+            if (DGIsDialogOpen (dialId) != 0) {
+                GS::ObjectState dialog;
+                dialog.Add ("dialogId", static_cast<Int32> (dialId));
+                dialog.Add ("kind", GS::UniString (kind.second));
+                dialog.Add ("title", DGGetDialogTitle (dialId));
+                const auto& texts = dialog.AddList<GS::UniString> ("texts");
+                const auto& buttons = dialog.AddList<GS::ObjectState> ("buttons");
+
+                const short itemCount = DGGetDialogItemCount (dialId);
+                for (short item = 1; item <= itemCount; ++item) {
+                    if (DGIsItemVisible (dialId, item) == 0) {
+                        continue;
+                    }
+                    const short itemType = DGGetDialogItemType (dialId, item);
+                    if (itemType == DG_ITM_BUTTON) {
+                        GS::ObjectState button;
+                        button.Add ("itemId", static_cast<Int32> (item));
+                        button.Add ("text", DGGetItemText (dialId, item));
+                        button.Add ("enabled", DGIsItemEnabled (dialId, item));
+                        buttons (button);
+                    } else if (itemType == DG_ITM_STATICTEXT) {
+                        const GS::UniString text = DGGetItemText (dialId, item);
+                        if (!text.IsEmpty ()) {
+                            texts (text);
+                        }
+                    }
+                }
+                dialogs (dialog);
+            }
+            dialId = DGGetDialogId (dialId, DG_DF_NEXT, kind.first);
+        }
+    }
+
+    return response;
+}
+
 ConvertImagesCommand::ConvertImagesCommand () :
     CommandBase (CommonSchema::Used)
 {
