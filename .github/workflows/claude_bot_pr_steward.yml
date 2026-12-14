@@ -48,8 +48,9 @@ name: Claude Bot PR Steward
 #            or for up to two hours for one to start. So is one parked on an
 #            issue whose fix is parked on this one's own issue: neither moves
 #            until one carries the other's change (#3663 and #3716). A part of
-#            a split parked on its own issue (its failing rows another part's
-#            share) waits for the other parts instead: once one is merged,
+#            a split from before the issue bot stopped splitting, parked on its
+#            own issue (its failing rows another part's share), waits for the
+#            other parts instead: once one is merged,
 #            main is merged in for a new test; with none open, a person merges
 #            it, as a later part may wait for its merge (#3917).
 #   restart- acts on what a fix run that pushed nothing said (see "Runs that
@@ -719,7 +720,8 @@ jobs:
                 ISSUE_OPEN_*)
                   own=$(sed -nE 's#^claude/issue-([0-9]+)-.*#\1#p' <<<"$branch")
                   if [ -n "$own" ] && [ "$dep" = "$own" ]; then
-                    # Parked on its own issue: a part of a split whose test failed
+                    # Parked on its own issue: a part of a split (from before the issue
+                    # bot stopped splitting; none is opened any more) whose test failed
                     # only on rows of its issue that another part takes on (#3917,
                     # #3956). The issue closes only after its parts are merged, so
                     # the part waits for the other parts instead: once one of them
@@ -1412,7 +1414,7 @@ jobs:
               Archicad version prove an API name it doubts) - a fresh review
               reads your comment and judges again.
             - `waits-for:#N`: the change needs the earlier pull request #N
-              (for example the add-on part a Grasshopper part builds on)
+              (for example another issue's fix that this one builds on)
               merged first, and nothing can be done before - it is left
               alone until #N is merged. N is a pull request number, never
               this one's.

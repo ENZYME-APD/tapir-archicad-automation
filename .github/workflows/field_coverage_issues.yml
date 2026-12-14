@@ -9,40 +9,38 @@ name: Field Coverage Issues
 #
 #   - While fewer than FIELD_COVERAGE_PARALLEL issues labelled field-coverage
 #     are busy (repository variable, default 1: the bots still work on them, as
-#     parts are not all opened or a pull request is still built, reviewed or
-#     fixed; an issue whose pull requests only wait for a test or a person does
-#     not count, so issues waiting for the testers never stop the loop), and
-#     while the pull requests waiting for a test, with six more for each busy
-#     issue, fit in FIELD_COVERAGE_TEST_BUILDS combined test builds (repository
-#     variable, default 3, of TEST_BUNDLE_MAX each, default 40, as
-#     test_bundle.yml), it opens one for the next
-#     fields (tools/field_coverage_issue.py chooses them: the element type with
-#     the most generic-only fields first, whole types, at most six parts split
-#     by element type: each type in one part, small types sharing a part up to
-#     FIELD_COVERAGE_BATCH fields (repository variable, default 15), a larger
-#     type in several; fewer than a third of that waits while open issues'
-#     families hold other fields back (#3772, #3773); never a
-#     type of a family an issue the bots still work on holds - railings, stairs and
-#     curtain walls with their parts, and the other FAMILIES of the script - so two
-#     issues' parts are not written side by side; an issue whose pull requests only
-#     wait for a test or a person holds only the types of its fields still without
-#     a key, as one stuck part of #3669 held all 337 railing fields back) and starts
-#     the issue bot (claude_issue_triage.yml) on it.
+#     no pull request is opened yet or it is still built, reviewed or fixed; an
+#     issue whose pull request only waits for a test or a person does not count,
+#     so issues waiting for the testers never stop the loop), and while the pull
+#     requests waiting for a test, with one more for each busy issue, fit in
+#     FIELD_COVERAGE_TEST_BUILDS combined test builds (repository variable,
+#     default 3, of TEST_BUNDLE_MAX each, default 40, as test_bundle.yml), it
+#     opens one for the next fields (tools/field_coverage_issue.py chooses them:
+#     the element type with the most generic-only fields first, whole types, up
+#     to FIELD_COVERAGE_BATCH fields (repository variable, default 15), small
+#     types sharing the issue, a larger type giving its first fields and the
+#     rest to the next issues; fewer than a third of that waits while open
+#     issues' families hold other fields back (#3772, #3773); never a type of a
+#     family an issue the bots still work on holds - railings, stairs and curtain
+#     walls with their parts, and the other FAMILIES of the script - so two
+#     issues' pull requests are not written side by side; an issue whose pull
+#     request only waits for a test or a person holds only the types of its
+#     fields still without a key, as one stuck pull request of #3669 held all 337
+#     railing fields back) and starts the issue bot (claude_issue_triage.yml) on it.
 #   - The issue bot gives each field a key in its element type's commands and
-#     a check that writes and reads it back, in one pull request or one per
-#     part as the issue's Part column says. The steward, the review, the testers' community test runners
+#     a check that writes and reads it back, in one pull request (never split
+#     into parts). The steward, the review, the testers' community test runners
 #     (the pull requests change archicad-addon/Sources/ and add checks, so
 #     they get needs-test) and auto-merge carry them like any bot pull request.
 #   - It closes an issue once none of its fields is generic only on main any
-#     more, or once all its pull requests are merged or closed (each part of a
-#     split counted once) and the coverage was made from a main that has every
-#     merge (the head of the latest successful API coverage run), or when its
-#     split opened nothing for two days. The fields still without a key are
-#     then written into its body (<!-- field-coverage-left: ... -->) and listed
-#     in a comment for a person; later issues skip them, so the loop never hands
-#     out the same field twice. An issue its pull request closed (Fixes #n, or
-#     auto-merge after the last part) gets the same list. Then the next issue
-#     opens.
+#     more, or once its pull requests are merged or closed and the coverage was
+#     made from a main that has every merge (the head of the latest successful
+#     API coverage run), or when no pull request was opened for it in two days.
+#     The fields still without a key are then written into its body
+#     (<!-- field-coverage-left: ... -->) and listed in a comment for a person;
+#     later issues skip them, so the loop never hands out the same field twice.
+#     An issue its pull request closed (Fixes #n) gets the same list. Then the
+#     next issue opens.
 #
 # When it runs, so that the next issue follows a merge within minutes:
 #   - after a merge of a pull request on a claude/issue- branch: a person's
@@ -61,10 +59,9 @@ name: Field Coverage Issues
 # request by themselves, tens a day. What limits it is the model: at most
 # CLAUDE_MAX_RUNS (default 8) Claude runs at a time, shared with the issue
 # bot's other issues, the reviews and the steward's fix rounds, and each field
-# pull request takes a fix run, a review and often a fix round. Four issues,
-# up to 24 pull requests, leave room for the rest. The parts of one issue are
-# opened one after another, so the issues side by side are what runs in
-# parallel. Every field pull request also adds to CommonSchemaDefinitions.json,
+# pull request takes a fix run, a review and often a fix round. An issue is one
+# pull request, so the busy issues side by side are what runs in parallel.
+# Every field pull request also adds to CommonSchemaDefinitions.json,
 # so a merge can leave the others a conflict, which the steward's fix round
 # merges.
 #
@@ -137,7 +134,6 @@ jobs:
           case "$BUNDLE" in ''|*[!0-9]*|0) BUNDLE=40 ;; esac
           case "$BUILDS" in ''|*[!0-9]*|0) BUILDS=3 ;; esac
           BACKLOG=$((BUNDLE * BUILDS))
-          PARTS=6   # the most pull requests one issue becomes (its split plan's parts)
           script=tools/field_coverage_issue.py
 
           gh api "repos/$REPO/contents/field-coverage.json?ref=api-coverage" \
@@ -210,7 +206,7 @@ jobs:
             jq -r --argjson n "$n" '.[] | select(.number == $n) | .body' open.json > body.txt
             created=$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .created_at' open.json)
             # An issue that stays open. It takes one of the PARALLEL places only while the bots still
-            # work on it ("busy", the default); one whose pull requests only wait for a test or a
+            # work on it ("busy", the default); one whose pull request only waits for a test or a
             # person ("waiting") does not, so issues waiting for the testers never stop the loop.
             # A waiting issue holds back only the element types of its fields still without a key,
             # a busy one their families (tools/field_coverage_issue.py, TypesOfOpenIssues).
@@ -228,31 +224,23 @@ jobs:
             fi
             if [ -n "$left" ]; then
               prs=$(prsOf "$n")
-              # Its split plan's parts and the parts opened so far (counted once each, as the
-              # issue bot does, so a closed retry of a part is not another part).
-              planned=$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
-                --jq '.[] | select(.user.login == "github-actions[bot]") | .body' |
-                grep -oE 'claude-split-plan: parts=[0-9]+' | tail -n 1 | grep -oE '[0-9]+$' || true)
-              parts=$(jq "[.[].ref | capture(\"^claude/issue-$n-part(?<k>[0-9]+)-\") | .k] | unique | length" <<<"$prs")
               if [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" -gt 0 ]; then
-                # Waiting: every part opened, and each open pull request built and reviewed (the
-                # steward labels it needs-test then) or handed to a person (needs-maintainer).
+                # Waiting: its open pull request built and reviewed (the steward labels it
+                # needs-test then) or handed to a person (needs-maintainer).
                 inWork=$(jq '[.[] | select(.state == "open")
                                | select((.labels | index("needs-test")) or (.labels | index("needs-maintainer")) | not)] | length' <<<"$prs")
-                if [ "$inWork" -eq 0 ] && { [ -z "$planned" ] || [ "$parts" -ge "$planned" ] || [ "$parts" -ge "$PARTS" ]; }; then
-                  echo "#$n: its pull requests are still open, waiting for a test or a person."; keep waiting; continue
+                if [ "$inWork" -eq 0 ]; then
+                  echo "#$n: its pull request is still open, waiting for a test or a person."; keep waiting; continue
                 fi
-                echo "#$n: its pull requests are still open, and the bots still work on them."; keep; continue
+                echo "#$n: its pull request is still open, and the bots still work on it."; keep; continue
               fi
-              # Still on its way: a split whose parts are not all opened, or no pull request at
-              # all - unless nothing happened for two days: then the chain stopped, and what is
-              # left goes to a person.
-              if [ "$(jq length <<<"$prs")" -eq 0 ] || { [ -n "$planned" ] && [ "$parts" -lt "$planned" ] && [ "$parts" -lt 6 ]; }; then
-                last=$(jq -r --arg c "$created" '[$c] + [.[].closed_at // empty] | max' <<<"$prs")
-                if [ $(( now - $(epoch "$last") )) -lt 172800 ]; then
-                  echo "#$n: its pull requests are not all opened yet."; keep; continue
+              # Still on its way: no pull request yet - unless none came for two days: then
+              # the issue bot gave up, and what is left goes to a person.
+              if [ "$(jq length <<<"$prs")" -eq 0 ]; then
+                if [ $(( now - $(epoch "$created") )) -lt 172800 ]; then
+                  echo "#$n: no pull request opened yet."; keep; continue
                 fi
-                echo "#$n: no new pull request for two days - closing it with what is left."
+                echo "#$n: no pull request for two days - closing it with what is left."
               fi
               if ! mergesCovered "$prs"; then
                 echo "#$n: done, but the coverage does not have its last merge yet."
@@ -265,8 +253,7 @@ jobs:
             echo "Closed #$n (still without a key: ${left:-none})."
           done
 
-          # 2. The issues a pull request closed (Fixes #n, or auto-merge after the last
-          # part) get their list too, once the coverage has their merges; until then
+          # 2. The issues a pull request closed (Fixes #n) get their list too, once the coverage has their merges; until then
           # their fields are not known to be done, so no new issue opens.
           closed='[]'
           for page in 1 2 3; do
@@ -291,7 +278,7 @@ jobs:
 
           # 3. The next issues, while fewer than PARALLEL are busy and what they may still bring
           # fits in BUILDS combined test builds: the pull requests waiting for a test now (the combined
-          # test build's own, labelled do-not-merge, left out) and PARTS for each busy issue.
+          # test build's own, labelled do-not-merge, left out) and one for each busy issue.
           waitingTests=0
           for page in 1 2 3; do
             part=$(gh api "repos/$REPO/issues?state=open&labels=needs-test&per_page=100&page=$page")
@@ -304,7 +291,7 @@ jobs:
             -f description="Command keys for element fields, opened by field_coverage_issues.yml" >/dev/null 2>&1 || true
           opened=""
           while [ "$busy" -lt "$PARALLEL" ]; do
-            if [ $((waitingTests + PARTS * (busy + 1))) -gt "$BACKLOG" ]; then
+            if [ $((waitingTests + busy + 1)) -gt "$BACKLOG" ]; then
               echo "No new issue: with $waitingTests pull requests waiting for a test, another issue's would not fit in $BUILDS combined test builds."; break
             fi
             echo "$stillOpen" > open-bodies.json
@@ -312,9 +299,9 @@ jobs:
             if [ ! -s body.md ]; then
               echo "No more fields to hand out now (the rest have a key, are left for a person or are an open issue's)."; break
             fi
-            # The table's rows: "| <part> | `API_<Type>` | `<field>` | ...". Read with || true, as grep
+            # The table's rows: "| `API_<Type>` | `<field>` | ...". Read with || true, as grep
             # exits 1 on no match and set -e would then stop the run without a word.
-            rows=$(grep -E '^\|( [0-9]+ \|)? `API_[A-Za-z0-9]+Type` \|' body.md || true)
+            rows=$(grep -E '^\| `API_[A-Za-z0-9]+Type` \|' body.md || true)
             count=$(grep -c . <<<"$rows" || true)
             if [ "$count" -eq 0 ]; then
               echo "::error::tools/field_coverage_issue.py wrote an issue without a table row this step can read; not opened."

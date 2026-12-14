@@ -541,6 +541,16 @@ jobs:
                fixes an open `test-blocker` issue, which it tests on every
                version its checks run on (the failure may be on one only).
 
+            10. The whole issue. A pull request opened by the issue bot with
+               `Fixes #<n>` is the only pull request of that issue (the bot
+               never splits an issue into parts), and merging it closes the
+               issue. Read the issue with `gh issue view <n>`: a defect or
+               request of it that the change leaves out, or a "still to do"
+               its body lists, is a blocking finding that names what is
+               missing, so the steward's fix round completes it in this pull
+               request. A part the issue bot opened before this rule
+               (`Part <k> of <N> of #<n>`) is judged by its own part only.
+
             Post inline comments on the specific lines, and exactly one summary
             comment, written once when the review is finished. Do not post a
             comment when you start, do not post progress updates, and do not
@@ -688,7 +698,8 @@ jobs:
               head gets a new issue that names it. Never name the issue this
               pull request fixes (its `Fixes #<n>`): a failure that issue
               describes is this pull request's own, and the verdict is
-              blocking. A part of a split (`Part <k> of <N> of #<n>`) names
+              blocking. A part of a split from before the issue bot stopped
+              splitting (`Part <k> of <N> of #<n>`) names
               #<n> only when every failing row is another part's share (the
               body or the split plan gives it to that part): the steward then
               waits for the other parts, not for the issue. Write neither marker when

@@ -830,11 +830,10 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       || echo "::warning::merged release fix #$pr, but could not start weekly_release.yml - start it by hand"
   fi
 
-  # A part of a split issue (claude_issue_triage.yml) says
-  # `Part k of N of #n` instead of `Fixes`, so the issue stays open
-  # until every part is in: close it once all N parts are merged.
-  # Otherwise start claude_split_next_part.yml for it: a merge made
-  # with this token starts no pull_request_target run (#2145).
+  # A part of a split issue, from before the issue bot stopped splitting
+  # (claude_issue_triage.yml), says `Part k of N of #n` instead of `Fixes`,
+  # so the issue stays open until every part is in: close it once all N
+  # parts are merged.
   if [ "$isBot" = "true" ]; then
     part=$(printf '%s\n' "$body" \
       | grep -oE 'Part [0-9]+ of [0-9]+ of #[0-9]+' | head -n 1 || true)
@@ -847,9 +846,6 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       if [ "$merged" -ge "$parts" ]; then
         gh issue close "$issue" --repo "$REPO" --reason completed \
           --comment "All $parts parts are merged; closing." || echo "::warning::could not close #$issue"
-      else
-        gh workflow run claude_split_next_part.yml --repo "$REPO" --ref main -f pr_number="$pr" \
-          || echo "::warning::could not start the next part of #$issue"
       fi
     fi
     # A field-coverage or api-coverage issue's pull request: its workflow closes the

@@ -573,8 +573,8 @@ the script does, listing every change in plain words and asking the author to co
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
 login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue a bot
-opened keeps `author` `Tapir` and the README names the Discord user), always in one pull request with
-the whole script, never split into parts, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
+opened keeps `author` `Tapir` and the README names the Discord user), in one pull request with
+the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
 `python tools/check_marketplace.py` checks every folder against marketplace/README.md (the add-on
@@ -815,21 +815,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Co-authored-by:` trailer for the person who opened the issue (their GitHub
   no-reply address, worked out by a step without a model; none for issues a bot
   opened) and its PR body says `Reported by @<login>`, so the reporter is
-  credited when the PR is merged. An issue too large for
-  one PR gets a split plan (`<!-- claude-split-plan: parts=N -->`, at most six
-  parts; never for a `marketplace/` script, which is always one PR) and one PR per
-  part, opened one run at a time (`next-part` job) on
-  `claude/issue-<n>-part<k>-…` branches with `Part <k> of <N> of #<n>`; a part that
-  needs an earlier one or changes the same commands, functions or schema definitions
-  waits for its merge (the plan's `<!-- claude-split-after: K=J,... -->` line), as parts
-  built side by side conflicted and each new head was tested in Archicad again; a run
-  that opened its part still starts the next one when it then fails, and one that
-  opened none ends the chain. Merging a part restarts a stopped chain:
-  `claude_split_next_part.yml` (`pull_request_target: closed`, and dispatched by
-  `claude_auto_merge.yml`, whose `GITHUB_TOKEN` merges start no run; no model, no
-  checkout; `CLAUDE_SPLIT_NEXT_PART=false` turns it off) dispatches the issue
-  when it is open, has fewer part PRs than planned and no run queued or in
-  progress (#2145). No label
+  credited when the PR is merged. An issue is always one PR, however large, never
+  split into parts (until Dec 2026 it was, with `<!-- claude-split-plan: -->` comments and
+  `Part <k> of <N> of #<n>` PRs on `claude/issue-<n>-part<k>-…` branches: parts conflicted
+  once one was merged, a part that needed another could not be tested alone, and each wrote
+  a release-note line for half a feature). A fix too large for one run pushes what builds
+  and says what is still to do; the review blocks a bot PR that leaves part of its issue
+  undone, so the steward's fix rounds finish it in the same PR. An issue of several
+  defects is one PR fixing all of them, as `Fixes` closes it. On an issue with an old split
+  plan the bot plans no more parts: what no open or merged part brings goes into one PR. No label
   is needed; applying `claude-fix` re-runs `fix` on an existing issue, and a
   `workflow_dispatch` with an `issue_number` runs it on that issue. Its header
   documents the security bounds and the repository rulesets they rely on.
@@ -838,7 +832,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with FAIL and something scored; a PASS starts none): it then names the cause of each
   failing check and blocks when the change or its check must change, which on a bot PR
   starts the steward's fix round. It also blocks a bot PR that changes what users notice and has no
-  `Release-note:` or `Release-fix:` trailer (see *Release notes*). When every failing row of a trusted tester's test of a bot PR's
+  `Release-note:` or `Release-fix:` trailer (see *Release notes*), and one with `Fixes #<n>` that leaves
+  part of issue #<n> undone, as that one PR is all the issue gets. When every failing row of a trusted tester's test of a bot PR's
   head has a cause outside the change (a setup step Archicad refuses, a bug `main` has too, the
   tester's Archicad), the review passes but names the issue that failure belongs to: an open one
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
@@ -911,8 +906,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
   as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
-  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split (`Part <k> of <N> of #<n>`)
-  parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
+  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
+  issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
   merged by hand, as a later part may wait for its merge (#3917). `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
@@ -1167,42 +1162,41 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
   to update it.
 - `grasshopper_coverage_issues.yml` — weekly, when the weekly release's run succeeds (`workflow_run`;
-  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens one for
-  the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
-  open, at most six times `GRASSHOPPER_COVERAGE_BATCH` (default 8), and starts the issue bot on it,
-  which writes their components with `tools/new_gh_component.py`, draws the icons and opens one pull
-  request, or splits the issue into parts of about that many commands, so they have the week to get
-  into the next release (a Grasshopper pull request has no check a tester can run, so a person merges
-  it, which a run just before the release would leave no time for). One issue at a time, so an issue the bot could not finish holds the next ones until
-  a person looks; a split issue stays open after its last part, so the next run closes it once each
-  of its commands has a component on `main`. No checkout, no model of its own;
+  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens up to six
+  for the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
+  open, each of at most `GRASSHOPPER_COVERAGE_BATCH` (default 8) commands in the coverage's order, and
+  starts the issue bot on each, which writes their components with `tools/new_gh_component.py`, draws the
+  icons and opens one pull request per issue (`Fixes`), so they have the week to get into the next release
+  (a Grasshopper pull request has no check a tester can run, so a person merges it, which a run just
+  before the release would leave no time for). While one of its issues is open, no new ones open, so an
+  issue the bot could not finish holds the next ones until a person looks; the next run also closes an
+  open one once each of its commands has a component on `main`. No checkout, no model of its own;
   `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
   at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 1, since the 7-9 Dec 2026 audit of the bots' merges; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
-  busy (the bots still work on them: parts not all opened, or a pull request still built, reviewed or fixed; an issue
-  whose pull requests only wait for a test or a person does not count, so issues waiting for the testers never stop the
-  loop), and while the pull requests waiting for a test, with six for each busy issue, fit in
+  busy (the bots still work on them: no pull request opened yet, or it is still built, reviewed or fixed; an issue
+  whose pull request only waits for a test or a person does not count, so issues waiting for the testers never stop the
+  loop), and while the pull requests waiting for a test, with one for each busy issue, fit in
   `FIELD_COVERAGE_TEST_BUILDS` (default 3) combined test builds of `TEST_BUNDLE_MAX` (default 40) each,
-  `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
-  whole types, at most six parts split by element type, the issue's Part column: each type in one part, so two
-  parts rarely change the same definition, small types sharing a part up to `FIELD_COVERAGE_BATCH` fields,
-  default 15, a larger type in several of about equal size; an issue of fewer than a third of that waits
-  while the open issues' families hold other fields back, as each part costs a whole round of the bots and a
+  `tools/field_coverage_issue.py` picks the next fields for one pull request (the element type with the most first,
+  whole types up to `FIELD_COVERAGE_BATCH` fields, default 15, small types sharing the issue, a larger type giving
+  its first fields and the rest to the next issues; an issue of fewer than a third of that waits
+  while the open issues' families hold other fields back, as each costs a whole round of the bots and a
   test (#3772, #3773); never a type of a family an issue the bots still work on holds (railings, stairs and
-  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' parts are not written
-  side by side, and of an issue whose pull requests only wait for a test or a person only the types of its fields
-  still without a key, as one stuck part of #3669 held all 337 railing fields back; fields the field round trip audit measured as
+  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' pull requests are not written
+  side by side, and of an issue whose pull request only waits for a test or a person only the types of its fields
+  still without a key, as one stuck pull request of #3669 held all 337 railing fields back; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
   commands with a check that writes and reads each back, and starts the issue bot on it. Its pull
   requests change `archicad-addon/Sources/` and add checks, so the steward labels them `needs-test`,
   testers' runners test them and auto-merge merges them. An issue is closed once its pull requests are
-  merged or closed (a split's parts counted once each) and the coverage was made from a `main` with
-  every merge (the head of the latest successful API coverage run), or after two days in which its
-  split opened nothing; the fields still without a key go into its body
+  merged or closed and the coverage was made from a `main` with
+  every merge (the head of the latest successful API coverage run), or when no pull request was opened
+  for it in two days; the fields still without a key go into its body
   (`<!-- field-coverage-left: ... -->`) and a comment for a person, and later issues skip them. An issue
-  a pull request closed (`Fixes #n`, or auto-merge after the last part) gets that list too. It runs
+  its pull request closed (`Fixes #n`) gets that list too. It runs
   after a merge on a `claude/issue-` branch (`pull_request_target` for a person's, a dispatch from
   `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run (its own through `api_coverage.yml`'s `follow`
   job, for the same reason), and by hand; when an
@@ -1213,14 +1207,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   coverage's open items (most come with a new Archicad version, whose DevKit `archicad_devkit_update.yml`
   adds), the way `field_coverage_issues.yml` works through fields. While fewer than
   `API_COVERAGE_PARALLEL` (default 1) issues labelled `api-coverage` are open, `tools/api_coverage_issue.py`
-  picks the next open items (by header, the header with the most first, whole headers, at most six parts of
-  about `API_COVERAGE_BATCH`, default 8, items; items an earlier issue left or an open issue names left out),
+  picks the next open items for one pull request (by header, the header with the most first, whole headers up
+  to `API_COVERAGE_BATCH`, default 8, items, a larger header giving its first items and the rest to the next
+  issues; items an earlier issue left and the headers an open issue works on left out),
   opens an issue that asks to put each where a script looks for it (a field of the command that reads the
   thing, an optional parameter of the one that writes it, or a new command) with a check that proves it,
   and an item no command can use left out with the reason on the issue, and starts the issue bot on it. Its
   pull requests change `archicad-addon/Sources/`, so they get `needs-test` and go the way of the field ones.
   An issue is closed once Tapir uses every item it names on `main`, or once its pull requests are merged or
-  closed and the coverage run started after the last merge, or after two days in which it opened nothing;
+  closed and the coverage run started after the last merge, or when no pull request was opened for it in two days;
   the items still unused go into its body (`<!-- api-coverage-left: ... -->`) and a comment for a person,
   who uses them or marks them in `tools/api_coverage_rules.json`, and later issues skip them. It runs when
   `field_coverage_issues.yml` does (after every API coverage run, after a merge on a `claude/issue-` branch,

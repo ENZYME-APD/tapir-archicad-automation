@@ -214,7 +214,7 @@ jobs:
       issues: write          # close a split issue once its last part merged
       checks: read
       statuses: read
-      actions: write         # see whether a newer run is waiting; start the next split part
+      actions: write         # see whether a newer run is waiting; start the release and the coverage loops
 
     steps:
       # The pass itself is .github/scripts/auto_merge.sh, taken from the

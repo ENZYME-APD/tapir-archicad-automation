@@ -117,8 +117,8 @@
     'Ask on Discord': 'Discord पर पूछें',
 
     // The community test runner tries feature pull requests too
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है, जैसा testers के <a href="../test/">community test runners</a> भी करते हैं। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is still one pull request, tested as a whole. When the design is open, the bot describes the choices and a maintainer decides.':
+        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है, जैसा testers के <a href="../test/">community test runners</a> भी करते हैं। बड़ा request भी एक ही pull request रहता है, जिसे पूरा एक साथ test किया जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
     // Drawings
     'From a message to an issue':
         'संदेश से issue तक',
