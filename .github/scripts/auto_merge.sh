@@ -135,7 +135,7 @@ changed_check_expectations () {
   base=$(gh api "repos/$REPO/compare/main...$head" --jq '.merge_base_commit.sha') || return 1
   files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
     --jq '.[] | select(.status != "added") | (.previous_filename // .filename) as $old
-          | select($old | test("^archicad-addon/Test/checks/[^/]+\.json$"))
+          | select($old | test("^archicad-addon/Test/checks/[^/]+\\.json$"))
           | [.status, .filename, $old] | @tsv') || return 1
   dir=$(mktemp -d)
   while IFS=$'\t' read -r status name prev; do
