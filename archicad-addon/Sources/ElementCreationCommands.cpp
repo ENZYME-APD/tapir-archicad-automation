@@ -13298,6 +13298,14 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
                 continue;
             }
 
+            // No parameter moves a text, but Archicad fixed the position of a text whose text box
+            // was written (note1.fixPos turned true by a textAngle written back as read, #4122). So
+            // each text's fixPos is written as it was read, and put back below if Archicad turned it.
+            const bool fixPos1 = element.levelDimension.note1.fixPos;
+            const bool fixPos2 = element.levelDimension.note2.fixPos;
+            ACAPI_ELEMENT_MASK_SET (mask, API_LevelDimensionType, note1.fixPos);
+            ACAPI_ELEMENT_MASK_SET (mask, API_LevelDimensionType, note2.fixPos);
+
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the level dimension.", err, element.header)));
@@ -13311,6 +13319,22 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to read the level dimension back after the change."));
                 continue;
+            }
+            if (changed.levelDimension.note1.fixPos != fixPos1 || changed.levelDimension.note2.fixPos != fixPos2) {
+                API_Element fixPosMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (fixPosMask);
+                ACAPI_ELEMENT_MASK_SET (fixPosMask, API_LevelDimensionType, note1.fixPos);
+                ACAPI_ELEMENT_MASK_SET (fixPosMask, API_LevelDimensionType, note2.fixPos);
+                changed.levelDimension.note1.fixPos = fixPos1;
+                changed.levelDimension.note2.fixPos = fixPos2;
+                ACAPI_Element_Change (&changed, &fixPosMask, nullptr, 0, true);
+                changed = {};
+                changed.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&changed);
+                if (err != NoError) {
+                    executionResults (CreateFailedExecutionResult (err, "Failed to read the level dimension back after the change."));
+                    continue;
+                }
             }
             const double tolerance = 1e-6;
             GS::UniString notApplied;
@@ -13369,6 +13393,12 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
                 notApplied += " secondTextContent";
             }
             notApplied += GetLevelDimensionTextBoxesNotKept (item, element.levelDimension, changed.levelDimension);
+            if (changed.levelDimension.note1.fixPos != fixPos1) {
+                notApplied += " the main text's position (Archicad changed whether it is fixed)";
+            }
+            if (changed.levelDimension.note2.fixPos != fixPos2) {
+                notApplied += " the second text's position (Archicad changed whether it is fixed)";
+            }
             // The custom text itself is not compared: Archicad may write an Autotext key differently
             // from how it was given. GetDetailsOfElements reads it back in customText.
             if (!notApplied.IsEmpty ()) {
