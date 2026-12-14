@@ -831,7 +831,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   sub-issues or is a child itself; @-mentions neutralised by a zero-width space; `CLAUDE_CHILD_ISSUES=false` turns it off)
   opens them as GitHub sub-issues ending with `<!-- claude-child-of: <n> -->`, labels the parent
   `split-into-issues` and starts the bot on each, so each gets its own PR, test and release-note
-  line. A child issue credits and tags the parent's reporter (the bot, the steward's test-build
+  line; the first child it cannot open or link as a sub-issue stops it (an unlinked one is closed
+  again, the parent stays unlabelled and gets a comment for a maintainer, and the job fails). A child issue credits and tags the parent's reporter (the bot, the steward's test-build
   comment), once GitHub confirms it is the parent's sub-issue; the hourly `close-split` job closes
   the parent when every child is closed, and the review blocks a child's PR that changes the same
   code as a sibling's open PR. On an issue with an old split

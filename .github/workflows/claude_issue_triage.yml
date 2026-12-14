@@ -847,18 +847,55 @@ jobs:
           fi
 
           count=$(jq length children.json)
-          opened=""
+          start() {
+            for n in $opened; do
+              gh workflow run claude_issue_triage.yml --repo "$REPO" --ref main -f issue_number="$n" \
+                || echo "::warning::could not start the issue bot on #$n - apply the claude-fix label to it"
+            done
+          }
+          # Every child must be a sub-issue: only then does the guard above see it on
+          # a re-run, close-split wait for it and its run credit the reporter. So the
+          # first child that cannot be opened or linked stops the split: an unlinked
+          # one is closed again, and the parent stays unlabelled, for a person.
+          opened=""; failed=""
           for k in $(seq 0 $((count - 1))); do
             title=$(jq -r ".[$k].title" children.json)
             { jq -r ".[$k].body" children.json
               printf '\n\n---\nSplit from #%s by the issue bot: one of %s independent issues, each fixed in a pull request of its own. #%s closes once all of them are closed.\n<!-- claude-child-of: %s -->\n' \
                 "$ISSUE_NUMBER" "$count" "$ISSUE_NUMBER" "$ISSUE_NUMBER"; } > child.md
-            read -r number id < <(gh api "repos/$REPO/issues" -f title="$title" -F body=@child.md --jq '"\(.number) \(.id)"')
-            gh api -X POST "repos/$REPO/issues/$ISSUE_NUMBER/sub_issues" -F sub_issue_id="$id" >/dev/null \
-              || echo "::warning::could not make #$number a sub-issue of #$ISSUE_NUMBER"
+            created=$(gh api "repos/$REPO/issues" -f title="$title" -F body=@child.md --jq '"\(.number) \(.id)"') || created=""
+            number=""; id=""
+            read -r number id <<<"$created" || true
+            if ! [[ "$number" =~ ^[0-9]+$ && "$id" =~ ^[0-9]+$ ]]; then
+              failed="the issue \"$title\" could not be opened"
+              break
+            fi
+            if ! gh api -X POST "repos/$REPO/issues/$ISSUE_NUMBER/sub_issues" -F sub_issue_id="$id" >/dev/null; then
+              gh api "repos/$REPO/issues/$number/comments" \
+                -f body="Closed again: it could not be linked as a sub-issue of #$ISSUE_NUMBER, which it was split from (see there)." >/dev/null || true
+              gh api -X PATCH "repos/$REPO/issues/$number" -f state=closed -f state_reason=not_planned >/dev/null \
+                || echo "::warning::could not close #$number again"
+              failed="#$number could not be linked as a sub-issue of this one, so it was closed again"
+              break
+            fi
             echo "Opened #$number: $title"
             opened="$opened $number"
           done
+
+          if [ -n "$failed" ]; then
+            { echo "Opening the child issues asked for above stopped: $failed."
+              echo
+              if [ -n "$opened" ]; then
+                echo "Opened and linked before that, each to be fixed in a pull request of its own:"
+                for n in $opened; do echo "- #$n"; done
+                echo
+              fi
+              echo "The rest are not opened, so this issue does not close by itself. A maintainer opens them as sub-issues of this one, or applies the \`claude-fix\` label once none is linked."; } > comment.md
+            gh api "repos/$REPO/issues/$ISSUE_NUMBER/comments" -F body=@comment.md >/dev/null || true
+            start
+            echo "::error::Stopped opening child issues of #$ISSUE_NUMBER: $failed."
+            exit 1
+          fi
 
           gh api "repos/$REPO/labels" -f name=split-into-issues -f color=c5def5 \
             -f description="Split into independent child issues by the issue bot; closes when they all are" >/dev/null 2>&1 || true
@@ -870,11 +907,7 @@ jobs:
             echo
             echo "This issue closes once all of them are closed."; } > comment.md
           gh api "repos/$REPO/issues/$ISSUE_NUMBER/comments" -F body=@comment.md >/dev/null
-
-          for n in $opened; do
-            gh workflow run claude_issue_triage.yml --repo "$REPO" --ref main -f issue_number="$n" \
-              || echo "::warning::could not start the issue bot on #$n - apply the claude-fix label to it"
-          done
+          start
 
   # ----------------------------------------------------------- close-split --
   # Hourly, with the retry job: closes an issue labelled split-into-issues (the
