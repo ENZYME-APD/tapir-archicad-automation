@@ -2053,7 +2053,7 @@ static bool EmitCriterionNode (const GS::ObjectState& node, GS::UniString& outXM
     if (TryEmitNumField (node, "roofAltitude", kRoofAltitudePropertyGuid, outXML))
         return true;
     int floorIndex = 0;
-    if (node.Get ("floorIndex", floorIndex)) {
+    if (GetIndexValue (node, "floorIndex", floorIndex)) {
         // Uses IntPropertyCriterionXML (Value-wrapped Variant), not IntEqualsPropertyCriterionXML -
         // confirmed live that ArchiCAD rejects (silently reduces to a match-all rule) the unwrapped
         // form for this particular field, unlike every other IntEqualsPropertyCriterionXML user.

@@ -948,7 +948,7 @@ GS::ObjectState ChangeWindowCommand::Execute (const GS::ObjectState& parameters,
     }
 
     Int32 storyIndex = 0;
-    const bool hasStoryIndex = parameters.Get ("storyIndex", storyIndex);
+    const bool hasStoryIndex = GetIndexValue (parameters, "storyIndex", storyIndex);
     if (hasStoryIndex) {
         if (windowInfo.typeID != APIWind_FloorPlanID) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "storyIndex is only valid when windowType is 'FloorPlan'.");

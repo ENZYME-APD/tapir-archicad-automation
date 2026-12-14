@@ -8,6 +8,7 @@
 #include "BiHashTable.hpp"
 #include "HashSet.hpp"
 
+#include <cmath>
 #include <functional>
 #include <vector>
 #include <map>
@@ -460,6 +461,27 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+
+// JSON has no separate integer type, so clients routinely send 2.0 where an index is
+// expected. GS::ObjectState::Get with an integer target rejects such a value, which used to
+// drop the field without any error (#530). This accepts a floating point value as well and
+// floors it - std::floor, not truncation, so a negative index (stories below 0) rounds the
+// same way as a positive one. Read every story index of the parameters with it (floorInd,
+// floorIndex, storyIndex): a story index sent as 1.0 put elements on the current story and
+// answered success (#4110).
+template <typename IntType>
+bool GetIndexValue (const GS::ObjectState& os, const char* fieldName, IntType& target)
+{
+    if (os.Get (fieldName, target)) {
+        return true;
+    }
+    double doubleValue = 0.0;
+    if (os.Get (fieldName, doubleValue)) {
+        target = static_cast<IntType> (std::floor (doubleValue));
+        return true;
+    }
+    return false;
+}
 
 // Compares an element as it was with the element as read back; answers an empty text when the
 // fields that matter are the same, otherwise the names of those that differ (with both values).

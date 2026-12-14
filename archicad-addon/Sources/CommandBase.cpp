@@ -1712,7 +1712,7 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories)
 {
     short floorIndex = 0;
-    if (parameters.Get (floorIndexFieldName, floorIndex)) {
+    if (GetIndexValue (parameters, floorIndexFieldName, floorIndex)) {
         return { floorIndex, zPos - GetZPos (floorIndex, 0.0, stories) };
     }
     return GetFloorIndexAndOffset (zPos, stories);

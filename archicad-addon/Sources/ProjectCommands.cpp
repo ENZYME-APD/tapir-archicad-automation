@@ -3171,7 +3171,7 @@ GS::ObjectState InsertStoryCommand::Execute (const GS::ObjectState& parameters, 
 {
     short storyIndex = 0;
     GS::UniString position;
-    if (!parameters.Get ("storyIndex", storyIndex) || !parameters.Get ("position", position)) {
+    if (!GetIndexValue (parameters, "storyIndex", storyIndex) || !parameters.Get ("position", position)) {
         return CreateErrorResponse (APIERR_BADPARS, "storyIndex and position are required.");
     }
     if (position != "Above" && position != "Below") {
@@ -3474,7 +3474,7 @@ GS::ObjectState DeleteStoryCommand::Execute (const GS::ObjectState& parameters, 
     const bool dryRun = IsDryRun (parameters);
 
     short storyIndex = 0;
-    if (!parameters.Get ("storyIndex", storyIndex)) {
+    if (!GetIndexValue (parameters, "storyIndex", storyIndex)) {
         return CreateFailedExecutionResult (APIERR_BADPARS, "storyIndex is required.");
     }
     bool deleteElements = false;
@@ -3640,7 +3640,7 @@ GS::Optional<GS::UniString> ModifyStoryCommand::GetRawResponseSchema () const
 GS::ObjectState ModifyStoryCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     short storyIndex = 0;
-    if (!parameters.Get ("storyIndex", storyIndex)) {
+    if (!GetIndexValue (parameters, "storyIndex", storyIndex)) {
         return CreateErrorResponse (APIERR_BADPARS, "storyIndex is required.");
     }
 
@@ -7763,7 +7763,7 @@ GS::ObjectState IFCFileOperationCommand::Execute (const GS::ObjectState& paramet
     // So the requested story is made the active one for the merge, the same way ChangeWindow
     // does it, and the previous story and window are restored afterwards.
     Int32 storyIndex = 0;
-    const bool hasStoryIndex = parameters.Get ("storyIndex", storyIndex);
+    const bool hasStoryIndex = GetIndexValue (parameters, "storyIndex", storyIndex);
     API_WindowInfo previousWindow = {};
     bool windowSwitched = false;
     short previousStory = 0;
@@ -8424,7 +8424,7 @@ GS::ObjectState CreateHotlinkInstancesCommand::Execute (const GS::ObjectState& p
                 }
             }
             Int32 floorIndex;
-            if (instanceData.Get ("floorIndex", floorIndex)) {
+            if (GetIndexValue (instanceData, "floorIndex", floorIndex)) {
                 element.header.floorInd = static_cast<short> (floorIndex);
             } else if (haveStoryInfo) {
                 element.header.floorInd = storyInfo.actStory;
@@ -9199,7 +9199,7 @@ GS::ObjectState MergeFileCommand::Execute (const GS::ObjectState& parameters, GS
     bool mirrored = false;
     parameters.Get ("mirrored", mirrored);
     Int32 floorIndex = 0;
-    parameters.Get ("floorIndex", floorIndex);
+    GetIndexValue (parameters, "floorIndex", floorIndex);
 
     // The model elements are in the floor plan database, whatever window is in front.
     API_DatabaseInfo previousDatabase = {};
