@@ -25160,8 +25160,8 @@ static GSErrCode RestoreRoofSurfaces (const API_Guid& roofGuid, const API_ShellB
 
 // Reads "cutBodyType" (the Trimming Body on the Model panel of Roof and Shell Settings,
 // API_ShellBaseType::cutBodyType) into cutBodyType. Only the given allowed values are
-// accepted: roofs offer ContoursDown and PivotLinesDown, shells UpwardsExtrusion and
-// DownwardsExtrusion (Editable needs an editable trimming body, which is not written here).
+// accepted: roofs offer ContoursDown and PivotLinesDown, shells Editable, UpwardsExtrusion and
+// DownwardsExtrusion (#4127: ModifyShells takes the Editable GetDetailsOfElements reads).
 // The input schemas' enums (RoofCutBodyTypeUpdate / ShellCutBodyTypeUpdate) refuse any other value
 // before Execute runs; these checks still refuse it for a caller whose request skipped that
 // validation, as happened while the "$ref"s were not resolved (#3223).
@@ -26921,13 +26921,20 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, edgeError.Get ()));
                 continue;
             }
+            // The trimming body (#4127): every value GetDetailsOfElements reads, Editable too, so the
+            // details read can be written back. The value the shell already has is not written again,
+            // so an Editable trimming body keeps its shape; another value is read back below.
             bool cutBodyGiven = false;
-            error = GetShellBaseCutBodyType (item, { APIShellBaseCutBody_UpwardsExtrusion, APIShellBaseCutBody_DownwardsExtrusion }, element.shell.shellBase.cutBodyType, cutBodyGiven);
+            const API_ShellBaseCutBodyTypeID oldCutBodyType = element.shell.shellBase.cutBodyType;
+            error = GetShellBaseCutBodyType (item, { APIShellBaseCutBody_Editable, APIShellBaseCutBody_UpwardsExtrusion, APIShellBaseCutBody_DownwardsExtrusion }, element.shell.shellBase.cutBodyType, cutBodyGiven);
             if (error.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, error.Get ()));
                 continue;
             }
-            if (cutBodyGiven) {
+            const bool cutBodyKept = cutBodyGiven && element.shell.shellBase.cutBodyType == oldCutBodyType;
+            const bool cutBodyWritten = cutBodyGiven && !cutBodyKept;
+            const API_ShellBaseCutBodyTypeID newCutBodyType = element.shell.shellBase.cutBodyType;
+            if (cutBodyWritten) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, shellBase.cutBodyType);
                 changed = true;
             }
@@ -26969,7 +26976,7 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             }
 
             if (!changed && !edgeMaterials.any) {
-                results.Push (edgeTypeOrDirectionWritten ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No shell fields to modify."));
+                results.Push (edgeTypeOrDirectionWritten || cutBodyKept ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No shell fields to modify."));
                 continue;
             }
 
@@ -27000,6 +27007,17 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 stored.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&stored) != NoError || stored.shell.shellBase.compositionPriority != element.shell.shellBase.compositionPriority) {
                     results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep the shell's junctionOrder."));
+                    continue;
+                }
+            }
+            // The trimming body, read back (#4127): a value Archicad does not keep is not reported as done.
+            if (cutBodyWritten) {
+                API_Element stored = {};
+                stored.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&stored) != NoError || stored.shell.shellBase.cutBodyType != newCutBodyType) {
+                    GS::UniString name;
+                    item.Get ("cutBodyType", name);
+                    results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep the shell's trimming body (cutBodyType '" + name + "')."));
                     continue;
                 }
             }

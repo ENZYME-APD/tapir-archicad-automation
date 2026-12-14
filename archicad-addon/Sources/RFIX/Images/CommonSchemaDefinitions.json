@@ -17689,10 +17689,11 @@
     "ShellCutBodyTypeUpdate": {
         "type": "string",
         "enum": [
+            "Editable",
             "UpwardsExtrusion",
             "DownwardsExtrusion"
         ],
-        "description": "The Trimming Body of the shell (Model panel of Shell Settings): Upward Extrusion or Downward Extrusion. GetDetailsOfElements reports it as cutBodyType. An Editable trimming body cannot be set yet."
+        "description": "The Trimming Body of the shell (Model panel of Shell Settings): Editable, Upward Extrusion or Downward Extrusion, as GetDetailsOfElements reports it (cutBodyType), so the value read can be written back. The value the shell already has is left as it is (an Editable trimming body keeps its shape); another value is written and read back, and the item fails when Archicad did not keep it."
     },
     "AssemblySegmentLengthTypeInput": {
         "type": "string",
