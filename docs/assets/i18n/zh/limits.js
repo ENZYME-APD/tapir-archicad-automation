@@ -307,6 +307,10 @@
     'Read the Drawing Manager status of a drawing placed on a master layout': '读取放置在主布局上的图纸在 Drawing Manager 中的状态',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         '请在 Archicad 的 Drawing Manager 中查看。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 仍会读取图纸的来源和路径，但不返回其 <code>status</code>。',
+    'Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)':
+        '让 Archicad 检查图纸的来源自上次更新以来是否已更改（Drawing Manager 的检查状态）',
+    'After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.':
+        '更改来源视图后，请对其图纸调用 <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a>。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取的 <code>status</code> 是 Archicad 最后一次得出的状态：更新后它会一直保持 UpToDate，直到有人在 Drawing Manager 中按下检查状态。',
 
     // Library parts and GDL
     'Library parts and GDL': '库部件与 GDL',

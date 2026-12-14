@@ -331,6 +331,10 @@
         'Leer el estado en el Drawing Manager de un dibujo colocado en un layout maestro',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Compruébelo en el Drawing Manager de Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> sigue leyendo el origen y la ruta del dibujo, y omite su <code>status</code>.',
+    'Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)':
+        'Hacer que Archicad compruebe si el origen de un dibujo cambió desde su última actualización (Comprobar estado del Drawing Manager)',
+    'After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.':
+        'Tras cambiar una vista de origen, llame a <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> para sus dibujos. El <code>status</code> que lee <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> es el último que calculó Archicad: tras una actualización sigue en UpToDate hasta que alguien pulsa Comprobar estado en el Drawing Manager.',
 
     // Library parts and GDL
     'Library parts and GDL': 'Objetos de biblioteca y GDL',

@@ -812,6 +812,13 @@
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The only status function, <code>ACAPI_Drawing_CheckDrawingStatus</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30), returns <code>APIERR_BADINDEX</code> when &ldquo;the drawing comes from a master layout&rdquo;. In AC25&ndash;AC26 it is <code>APIDb_CheckDrawingStatusID</code> (<code>APIdefs_Database.h</code>), whose errors those headers do not list. <code>ACAPI_Drawing_GetDrawingLink</code> gives no status.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3359">#3359</a></td>
                         </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_Drawing_CheckDrawingStatus</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30; <code>APIDb_CheckDrawingStatusID</code> in <code>APIdefs_Database.h</code> of AC25&ndash;AC26) is the only status function, and it checks &ldquo;quickly (as seen on the Drawing Link Manager palette)&rdquo;: on AC29 it read UpToDate after its worksheet was changed by <code>CreateTexts</code>, also after the layouts were opened, until <code>UpdateDrawings</code> (#4048). No <code>ACAPI_Drawing_</code> function or <code>APIDb_</code> ID of AC25&ndash;AC30 checks the source again.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4048">#4048</a></td>
+                        </tr>
 
                         <tr class="area"><th colspan="5" scope="colgroup" data-i18n>Library parts and GDL</th></tr>
                         <tr>
