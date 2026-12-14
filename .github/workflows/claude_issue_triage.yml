@@ -35,7 +35,7 @@ name: Claude Issue Triage
 #
 # A run can also have issues opened: the `children` job opens two to six child
 # issues from the run's own nonce-marked comment, once per issue and never for
-# a child issue, with their @-mentions put in code; so an issue leads to at
+# a child issue, with their @-mentions neutralised; so an issue leads to at
 # most six more issues, none of which can lead to further ones.
 #
 # The fix job may also run three scripts of tools/: move_functions.py, which moves
@@ -752,7 +752,7 @@ jobs:
   # six children, never on an issue that already has sub-issues or is a child
   # itself (no grandchildren). The titles and bodies are a model's, written
   # from the issue's text: each is checked for shape and length, and an
-  # @-mention in it is put in code, so it notifies nobody. Each child is a
+  # @-mention in it gets a zero-width space after the @, so it notifies nobody. Each child is a
   # GitHub sub-issue of the issue and ends with `<!-- claude-child-of: <n> -->`,
   # so the fix run credits the parent's reporter; the parent gets the
   # `split-into-issues` label, which the close-split job reads. A dispatch per
@@ -807,7 +807,9 @@ jobs:
               Fail (f'its list is no JSON ({error})')
           if not isinstance (children, list) or not 2 <= len (children) <= 6:
               Fail ('it is not a list of two to six issues')
-          mention = re.compile (r'(?<![\w`/.@])@([A-Za-z0-9][A-Za-z0-9-]{0,38})(?![\w-])')
+          # A zero-width space after the @, as Dependabot does: no mention for GitHub, in a code
+          # span or out of it (backticks around it could close a span the text already opened).
+          mention = re.compile (r'(?<!\w)@(?=[A-Za-z0-9])')
           safe = []
           for child in children:
               if not isinstance (child, dict) or not isinstance (child.get ('title'), str) or not isinstance (child.get ('body'), str):
@@ -817,7 +819,7 @@ jobs:
                   Fail ('a title or body of it is empty or too long')
               if any ('<!--' in text or '-->' in text for text in (title, body)):
                   Fail ('a title or body of it holds an HTML comment')
-              safe.append ({'title': mention.sub (r'`@\1`', title), 'body': mention.sub (r'`@\1`', body)})
+              safe.append ({'title': mention.sub ('@\u200b', title), 'body': mention.sub ('@\u200b', body)})
           json.dump (safe, open ('children.json', 'w'))
           EOF
           if [ -f invalid.txt ]; then

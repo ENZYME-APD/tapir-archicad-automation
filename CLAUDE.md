@@ -828,7 +828,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the run opens no PR but asks for two to six child issues in a comment ending with a
   `<!-- claude-child-issues: <nonce> [JSON] -->` block, and the `children` job (no model; only the
   Actions bot's comment of that run, with its nonce, counts; never for an issue that already has
-  sub-issues or is a child itself; @-mentions put in code; `CLAUDE_CHILD_ISSUES=false` turns it off)
+  sub-issues or is a child itself; @-mentions neutralised by a zero-width space; `CLAUDE_CHILD_ISSUES=false` turns it off)
   opens them as GitHub sub-issues ending with `<!-- claude-child-of: <n> -->`, labels the parent
   `split-into-issues` and starts the bot on each, so each gets its own PR, test and release-note
   line. A child issue credits and tags the parent's reporter (the bot, the steward's test-build
