@@ -37177,12 +37177,18 @@ GS::UniString CompareRailingSettings (const API_Element& before, const API_Eleme
 
 // Adds to the mask of a put-back every setting of the element that differs between the element as it was and as
 // it is now, with the first byte of each member it is in (Archicad checks a mask there): a write Archicad does not
-// keep can change other fields too, which the mask of the change alone would leave as they are.
+// keep can change other fields too, which the mask of the change alone would leave as they are. Where the element
+// field table is not available (before Archicad 29), any setting that differs (CompareRailingSettingBytes) puts the
+// whole element back with a full mask: in Archicad 26 GER a refused rails model of the default segment was put back
+// with the mask of the change alone, and the railing read back different (#4117).
 static void AddChangedRailingSettingsToMask (const API_Element& original, const API_Element& current, API_Element& mask)
 {
     const API_ElemTypeID typeId = GetElemTypeId (original.header);
     const ElementFields::FieldTable* table = ElementFields::GetFieldTable (typeId);
     if (table == nullptr) {
+        if (!CompareRailingSettingBytes (original, current).IsEmpty ()) {
+            ACAPI_ELEMENT_MASK_SETFULL (mask);
+        }
         return;
     }
     char* maskBytes = reinterpret_cast<char*> (&mask);
