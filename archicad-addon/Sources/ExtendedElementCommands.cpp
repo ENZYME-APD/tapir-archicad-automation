@@ -13,6 +13,7 @@
 #include "GSUnID.hpp"
 #include "ElementFieldTable.hpp"
 #include "NotificationCommands.hpp"
+#include "PolygonGeometry.hpp"
 
 #ifdef ServerMainVers_2900
 #include	"ACAPI/Element/Opening/OpeningDefault.hpp"
@@ -10157,7 +10158,7 @@ const std::pair<const char*, API_SkylightFixModeID> SkylightFixModes[] = {
 GS::UniString SkylightDetailSchemaFields ()
 {
     return R"(
-        "anchorPosition": { "$ref": "#/Coordinate2D", "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified." },
+        "anchorPosition": { "$ref": "#/Coordinate2D", "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point. CreateSkylights puts it on the plane of a multi-plane roof whose outline holds this point (API_SkylightType::vertexID); moving it onto another plane with ModifySkylights has not been verified." },
         "anchorPoint": {
             "$ref": "#/SkylightAnchorPoint"
         },
@@ -13161,6 +13162,69 @@ GS::UniString CreateShellsCommand::GetSettingsNotKept (const API_Element& reques
         [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellEdgeTypeAndShapeDirectionNotKept (w, g, fieldMask); });
 }
 
+// Finds the plane of a decomposed multi-plane roof whose horizontal polygon holds a point, and
+// keeps the pivot polygon vertex ACAPI_Element_Decompose names it by (API_ElemPartId::main).
+class RoofPlaneAtPointFinder : public API_ElementDecomposerInterface
+{
+public:
+    explicit RoofPlaneAtPointFinder (const API_Coord& point) :
+        point (point)
+    {
+    }
+
+    virtual GSErrCode GeneratePartElement (const API_Guid& /*guid*/, const API_ElemPartId& partId, const API_Element& /*partElem*/, const API_ElementMemo& partMemo) override
+    {
+        if (!found && OutlineContainsPoint (partMemo)) {
+            found = true;
+            vertexId = partId.main;
+        }
+        return NoError;
+    }
+
+    bool    found = false;
+    UInt32  vertexId = 0;
+
+private:
+    // Whether the point is in the plane's outline, the memo's first contour (coords are 1-based
+    // and the contour ends with a copy of its first vertex), or on its edge.
+    bool OutlineContainsPoint (const API_ElementMemo& memo) const
+    {
+        if (memo.coords == nullptr) {
+            return false;
+        }
+        const GSSize nCoords = BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord);
+        GSIndex last = nCoords - 1;
+        if (memo.pends != nullptr && BMhGetSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32) > 1) {
+            last = GS::Min (last, static_cast<GSIndex> ((*memo.pends)[1]));
+        }
+        std::vector<API_Coord> outline;
+        for (GSIndex i = 1; i <= last; ++i) {
+            outline.push_back ((*memo.coords)[i]);
+        }
+        return GetRingPosition (outline, point) != RingPosition::Outside;
+    }
+
+    const API_Coord point;
+};
+
+// A skylight in a multi-plane roof sits on the plane its vertexID names (the pivot polygon
+// vertex of that plane), which Archicad does not take from anchorPosition: left at the
+// defaults', every skylight of the roof went onto the same plane, whatever its anchor
+// (#4066). The plane is the one whose outline holds the anchor; when none does, the vertexID
+// is left as it is.
+static void SetSkylightPlaneFromAnchor (API_SkylightType& skylight)
+{
+    API_Element owner = {};
+    owner.header.guid = skylight.owner;
+    if (ACAPI_Element_Get (&owner) != NoError || GetElemTypeId (owner.header) != API_RoofID || owner.roof.roofClass != API_PolyRoofID) {
+        return;
+    }
+    RoofPlaneAtPointFinder finder (skylight.anchorPosition);
+    if (ACAPI_Element_Decompose (owner.header.guid, &finder) == NoError && finder.found) {
+        skylight.vertexID = finder.vertexId;
+    }
+}
+
 CreateSkylightsCommand::CreateSkylightsCommand () :
     CreateElementsCommandBase ("CreateSkylights", API_SkylightID, "skylightsData")
 {
@@ -13221,6 +13285,7 @@ GS::Optional<GS::ObjectState> CreateSkylightsCommand::SetTypeSpecificParameters 
     if (detailsError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, detailsError.Get ());
     }
+    SetSkylightPlaneFromAnchor (element.skylight);
 
     GS::UniString libraryPartName;
     if (parameters.Get ("libraryPartName", libraryPartName) && !libraryPartName.IsEmpty ()) {
