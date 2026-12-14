@@ -822,7 +822,19 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   a release-note line for half a feature). A fix too large for one run pushes what builds
   and says what is still to do; the review blocks a bot PR that leaves part of its issue
   undone, so the steward's fix rounds finish it in the same PR. An issue of several
-  defects is one PR fixing all of them, as `Fixes` closes it. On an issue with an old split
+  defects is one PR fixing all of them, as `Fixes` closes it, unless its pieces are genuinely
+  independent: each works and is proven by a check of its own without the others, changes other
+  commands, functions and schema definitions than every other, and is worth shipping alone. Then
+  the run opens no PR but asks for two to six child issues in a comment ending with a
+  `<!-- claude-child-issues: <nonce> [JSON] -->` block, and the `children` job (no model; only the
+  Actions bot's comment of that run, with its nonce, counts; never for an issue that already has
+  sub-issues or is a child itself; @-mentions put in code; `CLAUDE_CHILD_ISSUES=false` turns it off)
+  opens them as GitHub sub-issues ending with `<!-- claude-child-of: <n> -->`, labels the parent
+  `split-into-issues` and starts the bot on each, so each gets its own PR, test and release-note
+  line. A child issue credits and tags the parent's reporter (the bot, the steward's test-build
+  comment), once GitHub confirms it is the parent's sub-issue; the hourly `close-split` job closes
+  the parent when every child is closed, and the review blocks a child's PR that changes the same
+  code as a sibling's open PR. On an issue with an old split
   plan the bot plans no more parts: what no open or merged part brings goes into one PR. No label
   is needed; applying `claude-fix` re-runs `fix` on an existing issue, and a
   `workflow_dispatch` with an `issue_number` runs it on that issue. Its header
@@ -832,8 +844,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with FAIL and something scored; a PASS starts none): it then names the cause of each
   failing check and blocks when the change or its check must change, which on a bot PR
   starts the steward's fix round. It also blocks a bot PR that changes what users notice and has no
-  `Release-note:` or `Release-fix:` trailer (see *Release notes*), and one with `Fixes #<n>` that leaves
-  part of issue #<n> undone, as that one PR is all the issue gets. When every failing row of a trusted tester's test of a bot PR's
+  `Release-note:` or `Release-fix:` trailer (see *Release notes*), one with `Fixes #<n>` that leaves
+  part of issue #<n> undone, as that one PR is all the issue gets, and a child issue's PR that changes
+  the same code as an open PR of a sibling child issue. When every failing row of a trusted tester's test of a bot PR's
   head has a cause outside the change (a setup step Archicad refuses, a bug `main` has too, the
   tester's Archicad), the review passes but names the issue that failure belongs to: an open one
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no

@@ -622,11 +622,22 @@ jobs:
             fi
             # The issue this pull request fixes, from `Fixes #N` or
             # `Part k of N of #n`, and who opened it - tagged unless a bot did.
+            # A child issue the issue bot split off another (a sub-issue of it,
+            # its body ending with `<!-- claude-child-of: <n> -->`) tags who
+            # opened the parent.
             issue=$(printf '%s\n' "$prBody" \
               | grep -oiE '(fixes #[0-9]+|part [0-9]+ of [0-9]+ of #[0-9]+)' | head -n 1 | grep -oE '[0-9]+$' || true)
             author=""
             if [ -n "$issue" ]; then
               read -r author kind < <(gh api "repos/$REPO/issues/$issue" --jq '"\(.user.login) \(.user.type)"') || true
+              if [ "${author:-}" = "github-actions[bot]" ]; then
+                parent=$(gh api "repos/$REPO/issues/$issue" --jq '.body // ""' 2>/dev/null \
+                  | grep -oE '<!-- claude-child-of: [0-9]+ -->' | head -n 1 | grep -oE '[0-9]+' || true)
+                if [ -n "$parent" ] && gh api "repos/$REPO/issues/$parent/sub_issues?per_page=100" --jq '.[].number' 2>/dev/null \
+                    | grep -qx "$issue"; then
+                  read -r author kind < <(gh api "repos/$REPO/issues/$parent" --jq '"\(.user.login) \(.user.type)"') || true
+                fi
+              fi
               if [ "${kind:-}" != "User" ] || ! [[ "$author" =~ ^[A-Za-z0-9-]+$ ]]; then
                 author=""
               fi
@@ -1414,7 +1425,9 @@ jobs:
               Archicad version prove an API name it doubts) - a fresh review
               reads your comment and judges again.
             - `waits-for:#N`: the change needs the earlier pull request #N
-              (for example another issue's fix that this one builds on)
+              (for example another issue's fix that this one builds on, or
+              a sibling child issue's pull request that changes the same code,
+              when the review asks to wait for it)
               merged first, and nothing can be done before - it is left
               alone until #N is merged. N is a pull request number, never
               this one's.

@@ -116,8 +116,8 @@
     'Ask on Discord': 'Discord で質問',
 
     // The community test runner tries feature pull requests too
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is still one pull request, tested as a whole. When the design is open, the bot describes the choices and a maintainer decides.':
-        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。テスターの <a href="../test/">community test runners</a> も同じように試します。大きなリクエストでも 1 つの pull request にまとめ、全体としてテストします。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。',
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is still one pull request, tested as a whole; pieces that work on their own become issues of their own. When the design is open, the bot describes the choices and a maintainer decides.':
+        '明確で求められているリクエストは、修正と同じように作られます。ボットが実装して pull request を作成し、あなたに試してもらいます。テスターの <a href="../test/">community test runners</a> も同じように試します。大きなリクエストでも 1 つの pull request にまとめ、全体としてテストします。単独で動く部分は、それぞれ別の issue になります。設計が決まっていない場合は、ボットが選択肢を説明し、メンテナーが決めます。',
     // Drawings
     'From a message to an issue':
         'メッセージから issue へ',
