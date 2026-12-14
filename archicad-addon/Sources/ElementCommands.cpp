@@ -1,4 +1,5 @@
 #include "ElementCommands.hpp"
+#include "CommandCancel.hpp"
 
 #include "ElementCreationCommands.hpp"
 #include "PropertyCommands.hpp"
@@ -1915,9 +1916,15 @@ static GS::Array<API_Guid> GetOwnersOfSectionElementsOfType (API_ElemTypeID elem
     return owners;
 }
 
+// With cancelled, the listing shows the progress ring (CommandProgress) and stops when the user stops it, with
+// *cancelled set; a call after a stopped one lists nothing and returns APIERR_CANCEL.
 template <typename ListProxyType>
-static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& parameters, ListProxyType& elementsListProxy)
+static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& parameters, ListProxyType& elementsListProxy, bool* cancelled = nullptr)
 {
+    if (cancelled != nullptr && *cancelled) {
+        return APIERR_CANCEL;
+    }
+
     API_ElemTypeID elemType = API_ZombieElemID;
     GS::UniString elementTypeStr;
     if (parameters.Get ("elementType", elementTypeStr)) {
@@ -1950,7 +1957,13 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         subElemObjectChecker.ReadZoneStamps ();
     }
     GS::HashSet<API_Guid> listedGuids;
+    CommandProgress progress ("Listing elements", elemList.GetSize (), cancelled != nullptr);
+    UInt32 done = 0;
     for (const API_Guid& elemGuid : elemList) {
+        if (!progress.Step (done++)) {
+            *cancelled = true;
+            return NoError;
+        }
         const API_Guid parentGuid = GetParentElemOfSectElem (elemGuid);
         if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (parentGuid)) {
             continue;
@@ -3385,8 +3398,9 @@ GS::ObjectState GetElementsByTypeCommand::Execute (const GS::ObjectState& parame
 
     GS::Array<GS::ObjectState> databases;
     bool databasesParameterExists = parameters.Get ("databases", databases);
+    bool cancelled = false;
     if (!databasesParameterExists || databases.IsEmpty ()) {
-        GetElementsFromCurrentDatabase (parameters, elements);
+        GetElementsFromCurrentDatabase (parameters, elements, &cancelled);
     }
     else {
         const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
@@ -3394,7 +3408,7 @@ GS::ObjectState GetElementsByTypeCommand::Execute (const GS::ObjectState& parame
         const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
 
         auto action = [&]() -> GSErrCode {
-            return GetElementsFromCurrentDatabase (parameters, elements);
+            return GetElementsFromCurrentDatabase (parameters, elements, &cancelled);
         };
         auto actionSuccess = [&]() -> void {
             executionResultForDatabases (CreateSuccessfulExecutionResult ());
@@ -3409,6 +3423,9 @@ GS::ObjectState GetElementsByTypeCommand::Execute (const GS::ObjectState& parame
         }
     }
 
+    if (cancelled) {
+        response.Add ("cancelled", true);
+    }
     return response;
 }
 
@@ -3701,6 +3718,9 @@ GS::Optional<GS::UniString> GetDetailsOfElementsCommand::GetRawResponseSchema ()
                         }
                     ]
                 }
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -5112,7 +5132,12 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
 
     const Stories stories = GetStories ();
 
+    CommandProgress progress ("Element details", static_cast<UInt32> (elementGuids.GetSize ()));
+    UInt32 done = 0;
     for (const API_Guid& guid : elementGuids) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         if (guid == APINULLGuid) {
             if (hasElementsParam) {
                 detailsOfElements (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -6725,6 +6750,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         detailsOfElements (detailsOfElement);
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -7309,7 +7335,9 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     // The story levels, for keepPosition.
     const Stories stories = GetStories ();
 
-    CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
+    CommandProgress progress ("Setting element details", static_cast<UInt32> (sortedElements.GetSize ()));
+    UInt32 done = 0;
+    CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() -> GSErrCode {
         // Archicad finds an element of another 2D database (a 3D Document, a worksheet, a detail,
         // a layout ...) from the current one, but its changes and draw order tools then answer
         // NoError and leave it untouched (#3549). So the current database is switched to the one
@@ -7328,6 +7356,9 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         });
 
         for (const GS::ObjectState& elementWithDetails : sortedElements) {
+            if (!progress.Step (done++)) {
+                return APIERR_CANCEL;
+            }
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
@@ -8397,6 +8428,9 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
 
         return NoError;
     });
+    if (progress.IsCancelled ()) {
+        return CreateCancelledErrorResponse (progress);
+    }
 
     changeReporter.Report ();
 
@@ -13539,6 +13573,9 @@ GS::Optional<GS::UniString> FilterElementsCommand::GetRawResponseSchema () const
         "properties": {
             "elements": {
                 "$ref": "#/Elements"
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -13602,7 +13639,12 @@ GS::ObjectState FilterElementsCommand::Execute (const GS::ObjectState& parameter
     GS::ObjectState response;
     const auto& filteredElements = response.AddList<GS::ObjectState> ("elements");
 
+    CommandProgress progress ("Filtering elements", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             continue;
@@ -13641,6 +13683,7 @@ GS::ObjectState FilterElementsCommand::Execute (const GS::ObjectState& parameter
         filteredElements (CreateElementIdObjectState (elemGuid));
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -14102,6 +14145,9 @@ GS::Optional<GS::UniString> Get3DBoundingBoxesCommand::GetRawResponseSchema () c
             "properties": {
             "boundingBoxes3D": {
                 "$ref": "#/BoundingBoxes3D"
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -14127,7 +14173,12 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
     GS::ObjectState response;
     const auto& boundingBoxes3D = response.AddList<GS::ObjectState> ("boundingBoxes3D");
 
+    CommandProgress progress ("3D bounding boxes", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             boundingBoxes3D (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -14236,6 +14287,7 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
         boundingBoxes3D (GS::ObjectState ("boundingBox3D", boundingBox3D));
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -14284,6 +14336,9 @@ GS::Optional<GS::UniString> Get2DBoundingBoxesCommand::GetRawResponseSchema () c
             "properties": {
             "boundingBoxes2D": {
                 "$ref": "#/BoundingBoxes2D"
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -14309,7 +14364,12 @@ GS::ObjectState Get2DBoundingBoxesCommand::Execute (const GS::ObjectState& param
     GS::ObjectState response;
     const auto& boundingBoxes2D = response.AddList<GS::ObjectState> ("boundingBoxes2D");
 
+    CommandProgress progress ("2D bounding boxes", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             boundingBoxes2D (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -14347,6 +14407,7 @@ GS::ObjectState Get2DBoundingBoxesCommand::Execute (const GS::ObjectState& param
         boundingBoxes2D (GS::ObjectState ("boundingBox2D", boundingBox2D));
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 

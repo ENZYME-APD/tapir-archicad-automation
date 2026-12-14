@@ -3,6 +3,7 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "TapirPalette.hpp"
 #include "MissingIndices.hpp"
 
 #include <cmath>
@@ -135,6 +136,17 @@ bool ArchicadSchemaCommand::IsProcessWindowVisible () const
 
 GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
+    // The palette's spinner shows while the command runs and a moment after (#2193). Archicad runs the commands on
+    // the main thread (CommandBase::GetExecutionPolicy), one after the other; a command ExecuteCommands runs is
+    // called directly, not through here, so it shows no spinner of its own.
+    static int depth = 0;   // a command that calls another through Archicad keeps the outer one's spinner
+    if (!mCommand->ShowsSpinner () || depth > 0) {
+        return mCommand->Execute (parameters, processControl);
+    }
+    struct Spinner {
+        explicit Spinner (const GS::String& name) { ++depth; TapirPalette::BeginCommandSpinner (GS::UniString (name.ToCStr ())); }
+        ~Spinner () { TapirPalette::EndCommandSpinner (); --depth; }
+    } spinner (mCommand->GetName ());
     return mCommand->Execute (parameters, processControl);
 }
 
