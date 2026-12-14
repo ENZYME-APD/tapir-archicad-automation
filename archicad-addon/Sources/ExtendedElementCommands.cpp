@@ -36990,37 +36990,120 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
         const size_t offset = static_cast<size_t> (reinterpret_cast<const char*> (member) - base);
         skipped.Push (std::make_pair (offset, offset + size));
     };
+    // Like the element field table (IsRailingSettingField), the owners, the counts Archicad computes, the filler
+    // members and the compiler's padding are no setting and are left out: in Archicad 26 GER a railing put back read
+    // back with every value as before, yet the byte comparison called it different (#4117).
+    const auto skipMember = [&] (const auto& member) { skip (&member, sizeof (member)); };
     const auto skipHead = [&] (const API_Elem_Head& head) { skip (&head, sizeof (API_Elem_Head)); };
-    const auto skipEnd = [&] (const API_RailingRailEndType& railEnd) { skipHead (railEnd.head); skipHead (railEnd.finishDef.head); };
+    const auto skipFrame = [&] (const API_RailingFrameData& frame) { skipMember (frame.filler_1); };
+    const auto skipDistribution = [&] (const API_RailingDistributionData& distribution) { skipMember (distribution.filler_1); };
+    const auto skipPost = [&] (const API_RailingPostType& post) { skipHead (post.head); skipMember (post.owner); };
+    const auto skipBalusterSet = [&] (const API_RailingBalusterSetType& set) {
+        skipHead (set.head);
+        skipMember (set.owner);
+        skipMember (set.filler_1);
+        skipFrame (set.frame);
+        skipDistribution (set.distribution);
+        skipHead (set.defBaluster.head);
+        skipMember (set.defBaluster.owner);
+        skipMember (set.defBaluster.horizontalPosition.filler_1);
+        skipMember (set.nBalusters);
+        skipMember (set.filler_2);
+    };
+    const auto skipEnd = [&] (const API_RailingRailEndType& railEnd) {
+        skipHead (railEnd.head);
+        skipMember (railEnd.owner);
+        skipMember (railEnd.filler_1);
+        skipHead (railEnd.finishDef.head);
+        skipMember (railEnd.finishDef.owner);
+    };
+    const auto skipConnection = [&] (const API_RailingRailConnectionType& connection) {
+        skipHead (connection.head);
+        skipMember (connection.owner);
+        skipMember (connection.filler_1);
+    };
+    const auto skipToprail = [&] (const API_RailingToprailType& toprail) { skipHead (toprail.head); skipMember (toprail.owner); skipMember (toprail.filler_1); };
+    const auto skipHandrail = [&] (const API_RailingHandrailType& handrail) { skipHead (handrail.head); skipMember (handrail.owner); skipMember (handrail.filler_1); };
+    const auto skipRail = [&] (const API_RailingRailType& rail) { skipHead (rail.head); skipMember (rail.owner); skipMember (rail.filler_1); };
+    const auto skipInnerPost = [&] (const API_RailingInnerPostType& innerPost) {
+        skipHead (innerPost.head);
+        skipMember (innerPost.owner);
+        skipMember (innerPost.horizontalPosition.filler_1);
+        skipMember (innerPost.filler_1);
+    };
+    const auto skipPanel = [&] (const API_RailingPanelType& panel) {
+        skipHead (panel.head);
+        skipMember (panel.owner);
+        skipMember (panel.filler_1);
+        skipFrame (panel.frame);
+    };
     const auto skipNode = [&] (const API_RailingNodeType& node) {
         skipHead (node.head);
-        skipHead (node.defPost.head);
+        skipMember (node.owner);
+        skipMember (node.filler_1);
+        skipPost (node.defPost);
         skipEnd (node.defRailEnd);
         skipEnd (node.defHandrailEnd[0]);
         skipEnd (node.defHandrailEnd[1]);
         skipEnd (node.defToprailEnd);
         for (const API_RailingRailConnectionType* connection : { &node.defRailConnection, &node.defHandrailConnection[0], &node.defHandrailConnection[1], &node.defToprailConnection }) {
-            skipHead (connection->head);
+            skipConnection (*connection);
         }
+        skipMember (node.filler_2);
+        skipMember (node.nRailConnections);
+        skipMember (node.nRailEnds);
+        skipMember (node.filler_3);
     };
     const auto skipSegment = [&] (const API_RailingSegmentType& segment) {
-        for (const API_Elem_Head* head : { &segment.head, &segment.defPattern.head, &segment.defPattern.defPanel.head, &segment.defPattern.defBalusterSet.head,
-                &segment.defPattern.defBalusterSet.defBaluster.head, &segment.defPattern.defInnerPost.head, &segment.defDefaultHandrail.head,
-                &segment.defHandrails.head, &segment.defToprail.head, &segment.defDefaultRail.head, &segment.defRails.head }) {
-            skipHead (*head);
-        }
+        skipHead (segment.head);
+        skipMember (segment.owner);
+        skipMember (segment.filler_1);
+        const API_RailingPatternType& pattern = segment.defPattern;
+        skipHead (pattern.head);
+        skipMember (pattern.owner);
+        skipDistribution (pattern.distribution);
+        skipPanel (pattern.defPanel);
+        skipBalusterSet (pattern.defBalusterSet);
+        skipInnerPost (pattern.defInnerPost);
+        skipMember (pattern.nPanels);
+        skipMember (pattern.nBalusterSets);
+        skipMember (pattern.nInnerPosts);
+        skipMember (pattern.filler_1);
+        skipHandrail (segment.defDefaultHandrail);
+        skipHandrail (segment.defHandrails);
+        skipToprail (segment.defToprail);
+        skipRail (segment.defDefaultRail);
+        skipRail (segment.defRails);
     };
     size_t typeSize = sizeof (API_RailingType);
     switch (GetElemTypeId (before.header)) {
-        case API_RailingToprailID:      typeSize = sizeof (API_RailingToprailType);     break;
-        case API_RailingRailID:         typeSize = sizeof (API_RailingRailType);        break;
-        case API_RailingHandrailID:     typeSize = sizeof (API_RailingHandrailType);    break;
-        case API_RailingPostID:         typeSize = sizeof (API_RailingPostType);        break;
-        case API_RailingInnerPostID:    typeSize = sizeof (API_RailingInnerPostType);   break;
-        case API_RailingPanelID:        typeSize = sizeof (API_RailingPanelType);       break;
+        case API_RailingToprailID:
+            typeSize = sizeof (API_RailingToprailType);
+            skipToprail (before.railingToprail);
+            break;
+        case API_RailingRailID:
+            typeSize = sizeof (API_RailingRailType);
+            skipRail (before.railingRail);
+            break;
+        case API_RailingHandrailID:
+            typeSize = sizeof (API_RailingHandrailType);
+            skipHandrail (before.railingHandrail);
+            break;
+        case API_RailingPostID:
+            typeSize = sizeof (API_RailingPostType);
+            skipPost (before.railingPost);
+            break;
+        case API_RailingInnerPostID:
+            typeSize = sizeof (API_RailingInnerPostType);
+            skipInnerPost (before.railingInnerPost);
+            break;
+        case API_RailingPanelID:
+            typeSize = sizeof (API_RailingPanelType);
+            skipPanel (before.railingPanel);
+            break;
         case API_RailingBalusterSetID:
             typeSize = sizeof (API_RailingBalusterSetType);
-            skipHead (before.railingBalusterSet.defBaluster.head);
+            skipBalusterSet (before.railingBalusterSet);
             break;
         case API_RailingNodeID:
             typeSize = sizeof (API_RailingNodeType);
@@ -37030,11 +37113,23 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
             typeSize = sizeof (API_RailingSegmentType);
             skipSegment (before.railingSegment);
             break;
-        default:
-            skipNode (before.railing.defNode);
-            skipSegment (before.railing.defSegment);
-            skip (&before.railing.bottomOffset, sizeof (double));
+        default: {
+            const API_RailingType& railing = before.railing;
+            skipMember (railing.linkToSettings.filler_1);
+            // The bytes the compiler puts between linkToSettings and defNode, which no member holds.
+            const char* linkEnd = reinterpret_cast<const char*> (&railing.linkToSettings) + sizeof (railing.linkToSettings);
+            skip (linkEnd, static_cast<size_t> (reinterpret_cast<const char*> (&railing.defNode) - linkEnd));
+            skipNode (railing.defNode);
+            skipSegment (railing.defSegment);
+            skipMember (railing.visibility.filler_1);
+            skipMember (railing.filler_1);
+            skipMember (railing.nVertices);
+            skipMember (railing.nNodes);
+            skipMember (railing.nSegments);
+            skipMember (railing.filler_2);
+            skip (&railing.bottomOffset, sizeof (double));
             break;
+        }
     }
     const char* got = reinterpret_cast<const char*> (&after);
     for (size_t i = sizeof (API_Elem_Head); i < typeSize; ++i) {
