@@ -7042,6 +7042,60 @@ GS::Optional<GS::UniString> CheckWallOutlineTakesEffect (
     return {};
 }
 
+// Writes a polygonal wall's outline in polygonMemo with the fields of element that mask holds and
+// reads the wall back: empty when it took effect, otherwise what Archicad did. The caller leaves
+// type, begC, endC and angle out of mask, which ACAPI_Element_Change takes "for non-polygonal
+// walls only" (ACAPinc.h, API_WallID, AC27-AC30); the reference line follows from rLinInd.
+GS::Optional<GS::UniString> WriteWallOutline (
+    const API_Element& element,
+    const API_Element& mask,
+    const API_ElementMemo& polygonMemo,
+    const GS::Array<API_Coord>& requestedOutline,
+    const API_Coord& requestedBegC,
+    const API_Coord& requestedEndC)
+{
+    API_Element elementToChange = element;
+    const GSErrCode changeErr = ACAPI_Element_Change (&elementToChange, &mask, &polygonMemo, APIMemoMask_Polygon, true);
+    if (changeErr != NoError) {
+        return GS::UniString::Printf ("ACAPI_Element_Change error %d", (int) changeErr);
+    }
+    API_Element changedWall = {};
+    changedWall.header.guid = element.header.guid;
+    const GSErrCode getErr = ACAPI_Element_Get (&changedWall);
+    if (getErr != NoError) {
+        return GS::UniString::Printf ("the wall could not be read back (error %d)", (int) getErr);
+    }
+    if (changedWall.wall.type != APIWtyp_Poly) {
+        return GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one";
+    }
+    return CheckWallOutlineTakesEffect (changedWall, requestedOutline, requestedBegC, requestedEndC);
+}
+
+// Writes requestedOutline into the wall's own memo (SetWallOutlineInOwnMemo, keeping its vertex
+// and edge IDs, the corners in the order given so the edge indices of element point at the edges
+// given) and that with WriteWallOutline. newMemo is the memo PreparePolygonalWall built, for its
+// arcs. Called inside a WallDefaultBasicStructureScope.
+GS::Optional<GS::UniString> WriteWallOutlineInOwnMemo (
+    const API_Element& element,
+    const API_Element& mask,
+    const API_ElementMemo& newMemo,
+    const GS::Array<API_Coord>& requestedOutline,
+    const API_Coord& requestedBegC,
+    const API_Coord& requestedEndC)
+{
+    API_ElementMemo ownMemo = {};
+    const GS::OnExit ownMemoGuard ([&ownMemo] () { ACAPI_DisposeElemMemoHdls (&ownMemo); });
+    const GSErrCode ownErr = ACAPI_Element_GetMemo (element.header.guid, &ownMemo, APIMemoMask_Polygon);
+    if (ownErr != NoError) {
+        return GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) ownErr);
+    }
+    auto outlineError = SetWallOutlineInOwnMemo (ownMemo, requestedOutline, newMemo, element.wall.poly.nArcs);
+    if (outlineError.HasValue ()) {
+        return outlineError;
+    }
+    return WriteWallOutline (element, mask, ownMemo, requestedOutline, requestedBegC, requestedEndC);
+}
+
 // Called after ApplyWallDetails (#2973). The DevKit (API_WallReferenceLineLocationID) says an
 // offset cannot be specified when the reference line is Center or CoreCenter: Archicad keeps
 // offset 0 there while the command reports success. A non-zero offset on such a wall, after
@@ -11084,63 +11138,41 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::CreateElement (API_Element& el
 
     // Archicad 29 stored the vertex after the reference edge as endC of a new polygonal wall, while
     // ModifyWalls' write of an outline with the same edge indices kept the edge's own end (#4109).
-    // The reference line is then written again on the wall's own polygon, as ModifyWalls writes an
-    // outline (without type, begC, endC and angle, which ACAPI_Element_Change takes for
-    // non-polygonal walls only), and read back; a wall whose reference line is still elsewhere is
-    // deleted again and the item fails.
+    // The outline and the six edge indices are then written again into the wall's own polygon,
+    // the corners in the order given so the indices point at the edges given, the way ModifyWalls
+    // writes an outline (WriteWallOutlineInOwnMemo), and read back; a wall whose outline or
+    // reference line is still not the one given is deleted again and the item fails.
     const API_Coord requestedBegC = requestedElement.wall.begC;
     const API_Coord requestedEndC = requestedElement.wall.endC;
     if (!IsSame2DCoordinate (created.wall.begC, requestedBegC) || !IsSame2DCoordinate (created.wall.endC, requestedEndC)) {
-        GS::UniString rewriteResult;
+        API_Element toChange = created;
+        toChange.wall.poly = requestedElement.wall.poly;
+        toChange.wall.rLinInd = requestedElement.wall.rLinInd;
+        toChange.wall.rLinEndInd = requestedElement.wall.rLinEndInd;
+        toChange.wall.refInd = requestedElement.wall.refInd;
+        toChange.wall.refEndInd = requestedElement.wall.refEndInd;
+        toChange.wall.oppInd = requestedElement.wall.oppInd;
+        toChange.wall.oppEndInd = requestedElement.wall.oppEndInd;
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, poly);
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, rLinInd);
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, rLinEndInd);
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, refInd);
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, refEndInd);
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, oppInd);
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, oppEndInd);
+        GS::Optional<GS::UniString> rewriteError;
         {
             const WallDefaultBasicStructureScope basicStructureDefault;
-            API_ElementMemo ownMemo = {};
-            const GS::OnExit ownMemoGuard ([&ownMemo] () { ACAPI_DisposeElemMemoHdls (&ownMemo); });
-            err = ACAPI_Element_GetMemo (created.header.guid, &ownMemo, APIMemoMask_Polygon);
-            if (err != NoError) {
-                rewriteResult = GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) err);
-            } else {
-                API_Element toChange = created;
-                API_Element mask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (mask);
-                toChange.wall.rLinInd = requestedElement.wall.rLinInd;
-                toChange.wall.rLinEndInd = requestedElement.wall.rLinEndInd;
-                toChange.wall.refInd = requestedElement.wall.refInd;
-                toChange.wall.refEndInd = requestedElement.wall.refEndInd;
-                toChange.wall.oppInd = requestedElement.wall.oppInd;
-                toChange.wall.oppEndInd = requestedElement.wall.oppEndInd;
-                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, poly);
-                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, rLinInd);
-                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, rLinEndInd);
-                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, refInd);
-                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, refEndInd);
-                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, oppInd);
-                ACAPI_ELEMENT_MASK_SET (mask, API_WallType, oppEndInd);
-                err = ACAPI_Element_Change (&toChange, &mask, &ownMemo, APIMemoMask_Polygon, true);
-                if (err != NoError) {
-                    rewriteResult = GS::UniString::Printf ("ACAPI_Element_Change error %d", (int) err);
-                }
-            }
+            rewriteError = WriteWallOutlineInOwnMemo (toChange, mask, memo, GetWallOutlineCorners (memo), requestedBegC, requestedEndC);
         }
-        API_Element rewritten = {};
-        rewritten.header.guid = created.header.guid;
-        if (rewriteResult.IsEmpty ()) {
-            err = ACAPI_Element_Get (&rewritten);
-            if (err != NoError) {
-                rewriteResult = GS::UniString::Printf ("the wall could not be read back (error %d)", (int) err);
-            } else if (rewritten.wall.type != APIWtyp_Poly) {
-                rewriteResult = GS::UniString ("Archicad made it a ") + WallGeometryTypeName (rewritten.wall.type) + " wall";
-            } else if (!IsSame2DCoordinate (rewritten.wall.begC, requestedBegC) || !IsSame2DCoordinate (rewritten.wall.endC, requestedEndC)) {
-                rewriteResult = GS::UniString::Printf ("Archicad kept the reference line from (%.4f, %.4f) to (%.4f, %.4f)",
-                    rewritten.wall.begC.x, rewritten.wall.begC.y, rewritten.wall.endC.x, rewritten.wall.endC.y);
-            }
-        }
-        if (!rewriteResult.IsEmpty ()) {
+        if (rewriteError.HasValue ()) {
             ACAPI_Element_Delete ({ created.header.guid });
             return CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf (
                 "Archicad created the polygonal wall with its reference line from (%.4f, %.4f) to (%.4f, %.4f) instead of the edge from (%.4f, %.4f) to (%.4f, %.4f), and writing it again failed (",
                 created.wall.begC.x, created.wall.begC.y, created.wall.endC.x, created.wall.endC.y,
-                requestedBegC.x, requestedBegC.y, requestedEndC.x, requestedEndC.y) + rewriteResult + "), so the wall was deleted again.");
+                requestedBegC.x, requestedBegC.y, requestedEndC.x, requestedEndC.y) + rewriteError.Get () + "), so the wall was deleted again.");
         }
     }
     return {};
@@ -21798,50 +21830,19 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             const GS::Array<API_Coord> requestedOutline = GetWallOutlineCorners (memo);
             const API_Coord requestedBegC = element.wall.begC;
             const API_Coord requestedEndC = element.wall.endC;
-            // Writes the outline in polygonMemo with the rest of the item and reads the wall back:
-            // empty when it took effect, otherwise what Archicad did.
-            const auto writeOutline = [&] (const API_ElementMemo& polygonMemo) -> GS::Optional<GS::UniString> {
-                API_Element elementToChange = element;
-                const GSErrCode changeErr = ACAPI_Element_Change (&elementToChange, &mask, &polygonMemo, APIMemoMask_Polygon, true);
-                if (changeErr != NoError) {
-                    return GS::UniString::Printf ("ACAPI_Element_Change error %d", (int) changeErr);
-                }
-                API_Element changedWall = {};
-                changedWall.header.guid = element.header.guid;
-                const GSErrCode getErr = ACAPI_Element_Get (&changedWall);
-                if (getErr != NoError) {
-                    return GS::UniString::Printf ("the wall could not be read back (error %d)", (int) getErr);
-                }
-                if (changedWall.wall.type != APIWtyp_Poly) {
-                    return GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one";
-                }
-                return CheckWallOutlineTakesEffect (changedWall, requestedOutline, requestedBegC, requestedEndC);
-            };
             GS::UniString ownMemoResult;
             GS::Optional<GS::UniString> newMemoResult;
             bool written = false;
             {
                 const WallDefaultBasicStructureScope basicStructureDefault;
-                API_ElementMemo ownMemo = {};
-                const GS::OnExit ownMemoGuard ([&ownMemo] () { ACAPI_DisposeElemMemoHdls (&ownMemo); });
-                const GSErrCode ownErr = ACAPI_Element_GetMemo (element.header.guid, &ownMemo, APIMemoMask_Polygon);
-                if (ownErr != NoError) {
-                    ownMemoResult = GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) ownErr);
+                auto ownWriteError = WriteWallOutlineInOwnMemo (element, mask, memo, requestedOutline, requestedBegC, requestedEndC);
+                if (ownWriteError.HasValue ()) {
+                    ownMemoResult = ownWriteError.Get ();
                 } else {
-                    auto outlineError = SetWallOutlineInOwnMemo (ownMemo, requestedOutline, memo, element.wall.poly.nArcs);
-                    if (outlineError.HasValue ()) {
-                        ownMemoResult = outlineError.Get ();
-                    } else {
-                        auto ownWriteError = writeOutline (ownMemo);
-                        if (ownWriteError.HasValue ()) {
-                            ownMemoResult = ownWriteError.Get ();
-                        } else {
-                            written = true;
-                        }
-                    }
+                    written = true;
                 }
                 if (!written) {
-                    newMemoResult = writeOutline (memo);
+                    newMemoResult = WriteWallOutline (element, mask, memo, requestedOutline, requestedBegC, requestedEndC);
                     written = !newMemoResult.HasValue ();
                 }
             }
