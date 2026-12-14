@@ -12,11 +12,12 @@ namespace SystemInput {
 void Reset ();
 
 // Whether Esc was pressed since the last Reset or call, while Archicad was the application in front (on macOS:
-// whether it is down now, in any application).
+// whether it is down now, while Archicad is in front).
 bool WasEscPressed ();
 
 // Whether the left mouse button was pressed since the last Reset or call with the pointer inside the rectangle,
-// given in screen coordinates as DG gives an item's (DG::Item::GetNativeRectInScreenSpace).
+// given in screen coordinates as DG gives an item's (DG::Item::GetNativeRectInScreenSpace). On macOS only while
+// Archicad is in front.
 bool WasClickedIn (double left, double top, double right, double bottom);
 
 }

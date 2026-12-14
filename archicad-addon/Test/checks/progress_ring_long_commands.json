@@ -41,14 +41,11 @@
       }
     },
     {
-      "id": "an Object of the loaded library",
+      "id": "the Objects of the loaded library",
       "command": "GetAvailableLibraryParts",
       "creates": false,
       "params": {
         "filterByTypeId": "Object"
-      },
-      "save": {
-        "objectParent": "libraryParts[0].guid"
       }
     },
     {
@@ -59,7 +56,7 @@
         "libraryParts": [
           {
             "name": "Tapir Check Progress Ring 1",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckProgressRing/Tapir Check Progress Ring 1.gsm",
             "a": 1.0,
