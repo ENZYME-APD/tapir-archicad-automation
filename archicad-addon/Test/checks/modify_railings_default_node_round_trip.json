@@ -58,7 +58,7 @@
       ]
     },
     {
-      "id": "case 2 (reported): topRailIndex -1 and firstExtrusionLength -0.05",
+      "id": "case 2a (reported): topRailIndex -1",
       "command": "ModifyRailings",
       "creates": false,
       "params": {
@@ -66,22 +66,51 @@
           {
             "elementId": { "guid": "${r}" },
             "defaultNode": {
-              "post": { "verticalPosition": { "topRailIndex": -1 } },
-              "toprailConnection": { "firstExtrusionLength": -0.05 }
+              "post": { "verticalPosition": { "topRailIndex": -1 } }
             }
           }
         ]
       },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "topRailIndex -1 and a negative firstExtrusionLength accepted and read back by the command" } ]
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "topRailIndex -1 accepted and read back by the command" },
+        { "path": "executionResults[0].error", "exists": false, "name": "topRailIndex -1: no error" }
+      ]
     },
     {
-      "id": "read case 2 back",
+      "id": "read case 2a back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": -1, "name": "case 2 post topRailIndex -1" },
-        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.bottomRailIndex", "eq": 0, "name": "case 2 post bottomRailIndex kept, as it was not given" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.bottomRailIndex", "eq": 0, "name": "case 2 post bottomRailIndex kept, as it was not given" }
+      ]
+    },
+    {
+      "id": "case 2b (reported): top rail connection firstExtrusionLength -0.05",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "toprailConnection": { "firstExtrusionLength": -0.05 }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "a negative firstExtrusionLength accepted and read back by the command" },
+        { "path": "executionResults[0].error", "exists": false, "name": "a negative firstExtrusionLength: no error" }
+      ]
+    },
+    {
+      "id": "read case 2b back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
         { "path": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength", "approx": -0.05, "name": "case 2 top rail connection firstExtrusionLength -0.05" }
       ]
     },
