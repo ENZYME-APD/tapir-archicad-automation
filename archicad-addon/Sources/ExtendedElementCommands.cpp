@@ -28316,22 +28316,50 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
             }
 
             // A new body comes back casting a shadow again: a morph set to cast none did after
-            // its body was replaced (#2470). The shadow settings the morph had, or the ones the
-            // item gave, are written again on their own when Archicad did not keep them.
+            // its body was replaced (#2470). Its texture projection is set up again around the
+            // morph's position too, so a body written back as it was read moved the projection's
+            // origin there (#4123). The shadow and texture projection settings the morph had, or
+            // the ones the item gave, are written again on their own when Archicad did not keep them.
             if (replacingBody) {
+                const auto textureProjectionKept = [&element] (const API_Element& morph) {
+                    if (morph.morph.textureProjectionType != element.morph.textureProjectionType) {
+                        return false;
+                    }
+                    for (UIndex i = 0; i < 4; ++i) {
+                        const API_Coord3D& got = morph.morph.textureProjectionCoords[i];
+                        const API_Coord3D& wanted = element.morph.textureProjectionCoords[i];
+                        if (std::abs (got.x - wanted.x) > 1e-6 || std::abs (got.y - wanted.y) > 1e-6 || std::abs (got.z - wanted.z) > 1e-6) {
+                            return false;
+                        }
+                    }
+                    return true;
+                };
                 API_Element changedMorph = {};
                 changedMorph.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&changedMorph) == NoError &&
-                    (changedMorph.morph.castShadow != element.morph.castShadow || changedMorph.morph.receiveShadow != element.morph.receiveShadow)) {
-                    API_Element shadowMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (shadowMask);
+                    (changedMorph.morph.castShadow != element.morph.castShadow || changedMorph.morph.receiveShadow != element.morph.receiveShadow ||
+                     !textureProjectionKept (changedMorph))) {
+                    API_Element keepMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (keepMask);
                     changedMorph.morph.castShadow = element.morph.castShadow;
                     changedMorph.morph.receiveShadow = element.morph.receiveShadow;
-                    ACAPI_ELEMENT_MASK_SET (shadowMask, API_MorphType, castShadow);
-                    ACAPI_ELEMENT_MASK_SET (shadowMask, API_MorphType, receiveShadow);
-                    err = ACAPI_Element_Change (&changedMorph, &shadowMask, nullptr, 0, true);
+                    changedMorph.morph.textureProjectionType = element.morph.textureProjectionType;
+                    for (UIndex i = 0; i < 4; ++i) {
+                        changedMorph.morph.textureProjectionCoords[i] = element.morph.textureProjectionCoords[i];
+                    }
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, castShadow);
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, receiveShadow);
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, textureProjectionType);
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, textureProjectionCoords);
+                    err = ACAPI_Element_Change (&changedMorph, &keepMask, nullptr, 0, true);
                     if (err != NoError) {
-                        results.Push (CreateFailedExecutionResult (err, "Morph modified, but failed to keep its shadow settings with the new body."));
+                        results.Push (CreateFailedExecutionResult (err, "Morph modified, but failed to keep its shadow and texture projection settings with the new body."));
+                        continue;
+                    }
+                    API_Element keptMorph = {};
+                    keptMorph.header.guid = element.header.guid;
+                    if (ACAPI_Element_Get (&keptMorph) == NoError && !textureProjectionKept (keptMorph)) {
+                        results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Morph modified, but Archicad did not keep its texture projection with the new body."));
                         continue;
                     }
                 }
