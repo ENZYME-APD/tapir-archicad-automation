@@ -234,6 +234,28 @@ they meant.
 A script that cannot do its job without one of these is not listed until a
 maintainer has looked at it.
 
+### Confidential: always removed, never repeated
+
+The shared file is public in its issue as it was sent, so the person sharing is
+asked to remove what is confidential first; the adaptation removes what they
+missed. The adapted script, its README, listing and screenshots, the commit
+messages, the pull request and the comments leave out:
+
+- client, project, office and company names, and people's names (other than the
+  credited author);
+- trademarks, product and brand names and logos that are not Archicad's, Tapir's
+  or a public library's the script imports;
+- email addresses, phone numbers, internal server and share addresses, and
+  internal paths;
+- office standard, job and project numbers or codes, and anything the comments
+  say is internal or confidential.
+
+Each becomes a neutral example or a setting, as above. The list of changes says
+what kind of thing was removed and where ("a client name in a comment", "the
+office's server path became the setting `OUTPUT_FOLDER`"), never the removed
+text itself. When the script would leak something that cannot be removed without
+changing what it does, it is not listed until a maintainer has looked at it.
+
 ### Made to fit other offices
 
 - Hard-coded property names, layer names, stories, paths and classification
@@ -267,7 +289,8 @@ maintainer has looked at it.
 - From the Tapir Palette's Share button or in the Discord channel
   `#share-a-script`: the script arrives as an issue labelled `script-share`, and
   the issue bot opens a pull request adding its folder here. No GitHub account
-  is needed.
+  is needed. The issue is public and holds the file as it was sent, so remove
+  anything confidential from it before sharing.
 - By a pull request adding `marketplace/<slug>/` yourself.
 
 Either way the pull request is reviewed before it is merged, and the script is

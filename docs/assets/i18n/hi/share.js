@@ -46,6 +46,8 @@
         'हर शेयर की गई script मुफ़्त और open source है। जब तक आप कोई दूसरा open-source लाइसेंस न चुनें, आपकी script <a class="inline" href="https://opensource.org/license/mit">MIT लाइसेंस</a> के तहत प्रकाशित होती है: कोई भी उसे इस्तेमाल कर सकता है, बदल सकता है और शेयर कर सकता है, बशर्ते आपका नाम और लाइसेंस उसके साथ रहें। यह बिना किसी warranty के आती है। आप उसके लेखक बने रहते हैं, और उसका पेज आपको श्रेय देता है।',
     'Only share a script you wrote, or one whose author agreed to share it.':
         'सिर्फ़ वही script शेयर करें जो आपने लिखी हो, या जिसके लेखक ने उसे शेयर करने की सहमति दी हो।',
+    'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
+        'Adapt होने से पहले script, जैसी आपने भेजी, एक public GitHub issue में डाली जाती है, जिसे कोई भी पढ़ सकता है। पहले सारी गोपनीय जानकारी हटा दें: client, प्रोजेक्ट और ऑफ़िस के नाम, trademarks, आंतरिक paths और codes।',
 
     // What the AI changes
     'What the AI changes': 'AI क्या बदलता है',
@@ -63,8 +65,8 @@
     'deleting or overwriting files, and writing anywhere but the project\'s folder and <code>Documents/Tapir</code>;':
         'फ़ाइलें delete या overwrite करना, और प्रोजेक्ट के folder और <code>Documents/Tapir</code> के अलावा कहीं और लिखना;',
     'passwords, tokens and keys;': 'passwords, tokens और keys;',
-    'user names, <code>C:\\Users\\…</code> paths, and project, client and office names, in the code and its comments.':
-        'code और उसकी comments में user names, <code>C:\\Users\\…</code> paths, और प्रोजेक्ट, client और ऑफ़िस के नाम।',
+    'user names, <code>C:\\Users\\…</code> paths, internal codes, and project, client, office and company names, trademarks and logos, in the code and its comments; the pull request says what kind of thing was removed, never the text itself.':
+        'code और उसकी comments में user names, <code>C:\\Users\\…</code> paths, आंतरिक codes, और प्रोजेक्ट, client, ऑफ़िस और कंपनी के नाम, trademarks और logos; pull request बताता है कि किस तरह की जानकारी हटाई गई, ख़ुद वह text कभी नहीं।',
     'Made to fit other offices': 'दूसरे ऑफ़िसों के लिए ढाली गई',
     'Settings instead of your names': 'आपके नामों की जगह settings',
     'Property names, layers, stories, paths and classification codes you typed in become settings at the top of the script, or fields of its window.':

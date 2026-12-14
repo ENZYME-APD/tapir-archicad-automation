@@ -1,0 +1,9 @@
+{
+  "name": "tapir-share-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test worker.test.js",
+    "deploy": "wrangler deploy"
+  }
+}
