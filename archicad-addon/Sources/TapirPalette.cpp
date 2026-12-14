@@ -4038,6 +4038,7 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
     IO::fileSystem.CreateFolderTree (customScriptsFolderLoc);
 
     std::vector<IO::Name> subfolderNames;
+    std::vector<IO::Name> topLevelFileNames;
     IO::Folder customScriptsFolder (customScriptsFolderLoc);
     customScriptsFolder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
         if (isFolder) {
@@ -4051,20 +4052,25 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
             return;
         }
 
-        hasCustomScript = true;
-
-        // Each one goes first, as when they were inserted at the top of the dropdown.
-        GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (IO::Location (customScriptsFolderLoc, name));
-        if (PrepareScript (*popUpItemData)) {
-            customScripts.Insert (0, popUpItemData);
-        }
+        topLevelFileNames.push_back (name);
     });
 
-    // The .py files directly in each subfolder, after the files of the folder itself, by folder and file name; the
-    // dropdown shows each subfolder's name as a heading before its scripts (#2963). Deeper folders are not read.
     const auto byName = [] (const IO::Name& a, const IO::Name& b) {
         return a.ToString ().IsLess (b.ToString (), CaseInsensitive);
     };
+
+    // The files of the folder itself first, by name, as the file system's order is no order (APFS) (#4089).
+    std::stable_sort (topLevelFileNames.begin (), topLevelFileNames.end (), byName);
+    for (const IO::Name& fileName : topLevelFileNames) {
+        hasCustomScript = true;
+        GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (IO::Location (customScriptsFolderLoc, fileName));
+        if (PrepareScript (*popUpItemData)) {
+            customScripts.Push (popUpItemData);
+        }
+    }
+
+    // The .py files directly in each subfolder, after the files of the folder itself, by folder and file name; the
+    // dropdown shows each subfolder's name as a heading before its scripts (#2963). Deeper folders are not read.
     std::stable_sort (subfolderNames.begin (), subfolderNames.end (), byName);
     for (const IO::Name& subfolderName : subfolderNames) {
         const IO::Location subfolderLoc (customScriptsFolderLoc, subfolderName);
