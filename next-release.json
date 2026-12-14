@@ -1,33 +1,17 @@
 {
  "version": 1,
- "since": "2.2.0",
+ "since": "3.0.0",
  "next": {
-  "version": "2.3.0",
-  "kind": "minor"
+  "version": "3.0.1",
+  "kind": "patch"
  },
- "date": "2026-12-14",
+ "date": "2026-12-21",
  "groups": [
   {
    "key": "archicad",
    "lines": [
     {
-     "text": "The Tapir Installer run from the command line (--console) downloads nothing for an Archicad whose Tapir is already the newest release, so a scheduled run on an office's computers no longer fetches the Add-On again and again; --reinstall installs it anyway.",
-     "highlight": false
-    },
-    {
-     "text": "The Tapir Palette can show a long command's progress as a ring with the percentage over its Run button, with a red Stop button and Esc to stop it; the TestProgressRing developer command tries it first.",
-     "highlight": false
-    },
-    {
-     "text": "Scripts can show their progress in the Tapir Palette with the new ShowScriptProgress command: a ring with the percentage over the Run button and a Stop button the user can click to end the script early.",
-     "highlight": false
-    },
-    {
-     "text": "Palette scripts can show their progress as a ring in the Tapir Palette with show_progress of the built-in scripts' utilities, and end early when the user clicks its Stop button.",
-     "highlight": false
-    },
-    {
-     "text": "The Tapir palette has new icons in Tapir's green, and its script list looks like the lists of Archicad's Info Box.",
+     "text": "The GetProjectNotes and SetProjectNotes descriptions now say they work on File Info Project Info (the Project Notes palette cannot be reached by the Archicad API) and how long each field can be.",
      "highlight": false
     }
    ],
@@ -37,334 +21,23 @@
    "key": "commands",
    "lines": [
     {
-     "text": "ModifyRailings sets the default node of a railing (whether its nodes are shown, continue the pattern or are static, the rails its post stands between, and the shape of its rail ends), and GetDetailsOfElements reads it as defaultNode.",
+     "text": "The command reference now says that a drawing's status from GetDetailsOfElements is the one Archicad last worked out, so a drawing can read UpToDate after its source changed until UpdateDrawings is run.",
      "highlight": false
     },
     {
-     "text": "ModifyRailings sets the rail connection model of a railing's default node (connection type, base connection, offsets, extrusion lengths and fillets), and GetDetailsOfElements reads it.",
-     "highlight": false
-    },
-    {
-     "text": "CreateCameras, ModifyCameras and ModifyCameraSets set the frames the animation waits at a camera, the Bezier direction of the path and the cameras the animation shows, and CreateShells and ModifyShells set a shell's Junction Order.",
-     "highlight": false
-    },
-    {
-     "text": "CreateCameras and ModifyCameras set the frames the animation waits at a camera, GetCameras also reads the Bezier direction of the path and the cameras the animation shows, and CreateShells and ModifyShells set a shell's Junction Order.",
-     "highlight": false
-    },
-    {
-     "text": "CreateBeams and ModifyBeams set a beam's junction sequence, CreateColumns and ModifyColumns a column's Relation to Zones, CreateMeshes and ModifyMeshes whether a mesh's cover fill uses the surface fill, and CreateRoofs and ModifyRoofs a roof's Junction Order.",
-     "highlight": false
-    },
-    {
-     "text": "CreateColumns and ModifyColumns set a column's Relation to Zones, CreateMeshes and ModifyMeshes whether a mesh's cover fill uses the surface fill, and CreateRoofs and ModifyRoofs a roof's Junction Order; GetDetailsOfElements also reads a beam's junction sequence.",
-     "highlight": false
-    },
-    {
-     "text": "CreateColumns and ModifyColumns set a column's Relation to Zones, and GetDetailsOfElements also reads a beam's junction sequence, a roof's Junction Order, whether a mesh's cover fill uses the surface fill, and the home story link of beams, columns, meshes and roofs.",
-     "highlight": false
-    },
-    {
-     "text": "CreateSections now says, when Archicad refuses a section, whether the Section tool's default layer and marker library part exist.",
-     "highlight": false
-    },
-    {
-     "text": "CreateCurtainWalls says which frame, panel, junction or accessory library parts are missing from the loaded libraries when Archicad refuses to create a curtain wall.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings sets the top rail end model of a railing's default node (end type, connections, extrusions, fillet and arc), and GetDetailsOfElements reads it back.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyCurtainWalls sets a curtain wall's relation to zones, its theoretical inside and outside borders and the position of its boundary frames, and GetDetailsOfElements reads them.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyCurtainWalls can flip a curtain wall's default junctions and accessories (junction, accessory), and GetDetailsOfElements reads them with their category and library part.",
-     "highlight": false
-    },
-    {
-     "text": "GetDetailsOfElements reads a curtain wall's default junction and accessory (whether they are flipped, their category and library part).",
-     "highlight": false
-    },
-    {
-     "text": "CreateArcs, CreateCircles and SetDetailsOfElements set the Line Category of an arc or circle (Drafting, Cut or Skin Separator) with lineCategory, and GetDetailsOfElements reads it.",
-     "highlight": false
-    },
-    {
-     "text": "SetSectionsAndElevationsDetails sets the length of a segmented section line and the bold, italic and underline style of the story level markers, and SetInteriorElevationsDetails sets an interior elevation segment's solid operations on zones, excluded view blocking walls, cut elements and detection by limit lines.",
-     "highlight": false
-    },
-    {
-     "text": "SetSectionsAndElevationsDetails and SetInteriorElevationsDetails set the length of a segmented section line and the bold, italic and underline style of the story level markers, and GetDetailsOfElements shows an interior elevation segment's solid operations on zones, excluded view blocking walls, cut elements and detection by limit lines.",
-     "highlight": false
-    },
-    {
-     "text": "CreateFavoritesFromElements makes a Favorite from a Duct, Pipe or Cable Carrier route too (Archicad 29 and later).",
-     "highlight": false
-    },
-    {
-     "text": "ModifyCurtainWalls sets the corner frames of a curtain wall (cut line, surface, building material, contour, panel connection hole, angle, object type and connection priority under cornerFrame), and GetDetailsOfElements reads them.",
-     "highlight": false
-    },
-    {
-     "text": "CreateSkylights and ModifySkylights can mirror a skylight to its X axis (oSide, refSide), and GetDetailsOfElements tells whether a Detail or Worksheet marker is a source, linked or unlinked marker.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings sets the two handrail connection models of a railing's default node (connection type, base connection, offsets, extrusion lengths and fillets), and GetDetailsOfElements reads them.",
-     "highlight": false
-    },
-    {
-     "text": "CreateLineElements, CreatePolylines, CreateArcs, CreateCircles, CreateSplines, ModifyPolylines and SetDetailsOfElements set the Line Category (Drafting, Cut or Skin Separator) of lines, polylines, arcs, circles and splines, and GetDetailsOfElements reads it.",
-     "highlight": false
-    },
-    {
-     "text": "GetDetailsOfElements returns the 3D location of each measured point of an angle dimension and the layer of a dimension's text.",
-     "highlight": false
-    },
-    {
-     "text": "GetSectionsAndElevationsDetails reads what a Section or Elevation marker refers to, CreateSections and CreateElevations take referToDrawing, and SetSectionsAndElevationsDetails switches referToDrawing and makes a marker unlinked.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyCurtainWalls sets the boundary frames of a curtain wall (boundaryFrame: cut line pen and line type, building material, panel connection hole, contour, angle, frame type and connection priority), and GetDetailsOfElements reads them.",
-     "highlight": false
-    },
-    {
-     "text": "CreateHatches, ModifyHatches and SetDetailsOfElements set the pen, text size and leader line of a fill's area text, and GetDetailsOfElements reads them, with the step number and library part of each stair tread, riser and structure.",
-     "highlight": false
-    },
-    {
-     "text": "GetDetailsOfElements shows which library parts the rail end, rail connection and handrail connection models of a railing's default node are drawn with.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyZones and SetDetailsOfElements set a zone's home story link (linkToSettings.homeStoryDifference), and GetDetailsOfElements reports it.",
-     "highlight": false
-    },
-    {
-     "text": "GetDetailsOfElements reads a curtain wall segment's pen, whether it is a system or a custom segment, and how many contours and pattern cells it has.",
-     "highlight": false
-    },
-    {
-     "text": "CreateCurtainWalls takes the offset of the panels from the reference line and the side (flipped), as ModifyCurtainWalls does, so a new curtain wall lies where it is meant to whatever the template's default.",
-     "highlight": false
-    },
-    {
-     "text": "GetDetailsOfElements gives the 3D centre of each curtain wall panel and tells which panel class is the curtain wall's default.",
-     "highlight": false
-    },
-    {
-     "text": "GetAppCommands lists Archicad's menu commands and ExecuteAppCommand runs one that opens no dialog, such as Undo, Redo or Close, so a script or AI assistant can undo a step or close a window tab.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings now says why the default node of a railing that is not placed on an element stays static when you ask for isStatic false.",
-     "highlight": false
-    },
-    {
-     "text": "CreateFavoritesFromElements and UpdateFavoritesFromElements make and update a Favorite from any MEP element (terminal, accessory, equipment, fitting, flexible segment, branch or take-off), not only from a route.",
-     "highlight": false
-    },
-    {
-     "text": "GetElementTable's description now explains that each page without elements lists the whole project again, and that a large project is read much faster by calling GetAllElements once and passing its elements to GetElementTable in chunks of about 2000.",
-     "highlight": false
-    },
-    {
-     "text": "CreateAngleDimensions, ModifyAngleDimensions and the other dimension commands take useLeaderLine in textBox, giving a dimension text a leader line, which anchorAtTextEnd needs.",
-     "highlight": false
-    },
-    {
-     "text": "GetMEPSystemGroups gives the route a physical system starts from (rootRoutingElementId), and GetMEPDistributionSystems lists the physical systems rooted in each distribution system.",
-     "highlight": false
-    },
-    {
-     "text": "GetHotlinks takes sourceLocation to list only the hotlink nodes of one source file.",
-     "highlight": false
-    },
-    {
-     "text": "GetGDLParametersOfLibraryParts takes parameterNames to return only the named parameters, and CreateLibraryParts takes isSubtype to make a part other parts can be made below.",
-     "highlight": false
-    },
-    {
-     "text": "ExecuteCommands can create doors and windows, and a command of a batch can use an element an earlier command of the same batch created (resultOf), so a wall and its openings are one undo step.",
-     "highlight": false
-    },
-    {
-     "text": "SetDetailsOfElements sets the title of a placed Drawing - its font, bold/italic/underline, text pen and size, pen, flip and preview mode - and GetDetailsOfElements reads them back.",
-     "highlight": false
-    },
-    {
-     "text": "CreateInteriorElevations sets how far each segment's depth line lies beyond its edge (horizontalOffset), and GetDetailsOfElements reads a linear dimension's 3D position, direction and plane normal and its arc base point.",
-     "highlight": false
-    },
-    {
-     "text": "CreateLabels and ModifyLabels set the pen, line type, surface and section fill of a Symbol label, and GetDetailsOfElements reads them in symbolStyle.",
-     "highlight": false
-    },
-    {
-     "text": "CreateLabels and ModifyLabels set a Symbol label's mirroring, angle, level, size, fixed hotspot, fixed angle and story visibility, and CreateLabels places a Symbol label of a named library part also when the Label tool is set to Text labels.",
-     "highlight": false
-    },
-    {
-     "text": "GetDetailsOfElements reads whether a Symbol label's light is on, and CreateLabels and ModifyLabels say so when Archicad does not keep a change to it.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyCurtainWalls sets the surface of a curtain wall's boundary frames (boundaryFrame.surfaceId), and GetDetailsOfElements reads the pen and library part of curtain wall junctions and accessories.",
-     "highlight": false
-    },
-    {
-     "text": "CreateStairs and ModifyStairs set the library parts of a stair's treads, risers and structures (libraryPartGuid), and GetDetailsOfElements reads the hole defaults of beams, the default edge type and profile direction of shells, the contour line weight of hatches and the custom tread settings of stairs.",
-     "highlight": false
-    },
-    {
-     "text": "GetDetailsOfElements returns the lookId of objects and lamps, the number Archicad gives elements that look the same in 2D.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings and GetDetailsOfElements reach every rail end and rail connection model of a railing's nodes and default node, their visible post count and the default node's post and connection offsets.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings and GetDetailsOfElements reach the default segment of a railing and the top rail, handrail and rail models of its segments.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings and GetDetailsOfElements reach the pattern of a railing's default segment and the baluster of its baluster sets.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings fails a railing whose node or segment model values Archicad does not keep, names them and puts the railing back as it was.",
-     "highlight": false
-    },
-    {
-     "text": "ModifyRailings changes the library parts of a railing's posts, rail end finishes, top rail, handrail and rail models, and puts a railing back completely when Archicad does not keep a value.",
+     "text": "SplitElements splits walls that have doors and windows, each staying on the part of the wall it lies in, and refuses a split line that crosses one, naming it.",
      "highlight": false
     }
    ],
-   "count": 4
+   "count": 0
   }
  ],
  "fixes": [
-  "When Archicad refuses to create an element, the Create commands now name the layer, attribute or library part the project does not have, and whether it came from the tool defaults or the request, instead of only \"Failed to create new Line\".",
-  "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps keep the height (z) you give instead of leaving the object at level 0.",
-  "When CreateLabels cannot create a label, its error now names the layer the label was to go on and says whether that layer exists.",
-  "When CreateDetailMarkers or CreateWorksheetMarkers cannot place a marker, the error now says whether the tool's default layer and marker symbol are missing from the project.",
-  "GetCurrentViewImage reports the real width and height in pixels of the image it returns on a Retina Mac, instead of half of them.",
-  "UpdateLibraryPartSections changes the scripts, Comment and Keywords of a part made by CreateLibraryPartFromElements, or of the embedded library of a saved project, instead of refusing it as not editable.",
-  "GetUnusedAttributes no longer lists a layer, fill, surface or other attribute as unused when only an MEP (Pipe, Duct, Cable Carrier) Favorite uses it, and deleting or replacing an attribute now updates those Favorites too (Archicad 29 and later).",
-  "ModifyCurtainWallClasses changes the classes of curtain walls that Archicad refused to write together with their frames and panels, and otherwise says which part of the change Archicad refused.",
-  "CreateSkylights now keeps a skylight mirrored to its X axis (oSide, refSide) instead of creating it unmirrored.",
-  "ModifyWalls changes the outline of a polygonal wall instead of failing with \"Failed to change the outline of the polygonal wall.\", and says why it cannot turn a straight wall polygonal.",
-  "ModifyCurtainWalls changes the height of a curtain wall again where Archicad ignored the new height and answered that the contours of its segments could not be read.",
-  "DeleteElements deletes elements that the window's renovation filter hides, instead of failing with \"Failed to delete the element.\".",
-  "SetElementFields no longer zeroes the depth of a curtain wall's corner frame (cornerFrameData.d); it now refuses that field as read-only.",
-  "The Tapir menu's Online Checks submenu shows its three choices with plain names again, the tick marks the setting in use, and each choice sets what it says instead of the one above it.",
-  "CreateAnalyticalLoadGroups and CreateAnalyticalLoadCombinations answer an error for a load group with an empty name and for a load case that does not exist, instead of creating it and reporting success.",
-  "GetDetailsOfElements and ModifyCurtainWalls give and take the reference line of a flipped curtain wall where it is on the floor plan in Archicad 25 and 26, instead of mirrored to the other side of the origin.",
-  "CreateAnalyticalLoadCombinations answers an error instead of success when it is given a nationalStandard for a category other than ANS, or a type for ANS or ALS, which Archicad does not keep.",
-  "SaveProject's error after a cancelled \"earlier version\" alert now names that cause, and its description says to save a project from an older Archicad to a new path first, as a save in place waits on that alert.",
-  "GetCollisions gives the same answer from any window, instead of reporting joined walls as colliding with a Layout in front or under a renovation filter that hides one of them.",
-  "SetAnalyticalReleases says that the release of a beam or column needs a description for each of its ends when Archicad refuses one without them, instead of only that it failed.",
-  "GetModelExtent gives the model extent from the floor plan in Archicad 28 and 30 too, instead of asking you to open the 3D window first.",
-  "CloseWindows now says that Archicad cannot close its floor plan, 3D, section, layout and other windows through its API, instead of a bare \"Failed to close the window.\"",
-  "GetKeynoteAutoTexts and CreateKeynoteLabels answer with an error for a keynote item that does not exist, instead of returning tokens or placing a label for it.",
-  "DeleteAndReplaceAttributes, ReindexAttributes and the unused and missing attribute lists no longer warn that a new 3D Document that was never opened could not be checked.",
-  "CreateDrawings places a clipped Drawing of a view that stores its zoom with the view's origin at the given position also at a scale other than 1, instead of off to the side.",
-  "Archicad no longer crashes on quitting after SetMasterLayoutContext, and calling it again for another layout now takes the new layout.",
-  "GetAnalyticalVisibilitySettings always answers loadVisibilityMode, as Unknown when Archicad holds a mode the API has no name for, instead of leaving it out.",
-  "SetAnalyticalVisibilitySettings reports a load visibility mode Archicad did not keep, naming the value it reads back when the API has no name for it.",
-  "GenerateDocumentation writes the units m² and m³ in the schema definitions as they are, instead of other characters.",
-  "CreateMorphs works with a Section, Elevation or Layout in front, and CreateMEPRoutingElements and the other MEP create commands put their elements in the model there instead of in that window's drawing.",
-  "CreateAssociativeDimensionsOnSection returns an error instead of the id of a dimension Archicad removed right after creating it, e.g. a WallCompositeFaces dimension with a vertical direction.",
-  "SetClassificationsOfElementDefaults says when Archicad refuses a classification item because it is not available for that element type, instead of a bare failure.",
-  "DeleteNavigatorItems deletes the viewpoints made with CreateAddOnViewpoints (roots, groups and leaves) instead of failing on every one.",
-  "CreateAddOnViewpoints answers an error for an item whose parentViewpointId is not an existing add-on viewpoint, instead of a null guid as if it had been created.",
-  "CreatePropertyDefinitions tells you to leave out nonLocalizedValue when Archicad refuses it on an option of a custom enum property, instead of only saying it failed to create the property.",
-  "ChangeFavorite and CreateFavorite with conflictPolicy OverwriteExisting now really give the Favorite its new settings instead of reporting success and keeping the old ones.",
-  "CheckMEPPortConnectability answers false for ports of two domains in Archicad 30 too, instead of an answer without isConnectable.",
-  "DeleteAndReplaceAttributes deletes a layer whose elements sit on layouts or master layouts even when the layer is hidden or locked in the Layout Book, instead of failing on every one of them.",
-  "Set3DDocumentSettings, Set3DProjectionSettings, CreateFills, SetLast3DDefaultLevels, CreatePropertyDefinitions and UpdatePropertyDefinitions accept whole numbers in their number lists again, instead of turning 1 into almost 0.",
-  "ModifyLabels re-points a label's leader line with begCoordinate alone and moves its text alone with endCoordinate again, and moves the whole label by the offset given to all its coordinates.",
-  "ModifyAngleDimensions and ModifyRadialDimensions put a dimension back as it was when Archicad did not keep one of the given settings, instead of leaving the others changed.",
-  "Set3DWindowSettings answers an error naming the zoom values for a call that changes the size of the 3D window and gives a zoom, which Archicad resets after a resize, instead of reporting them kept; Get3DWindowSettings no longer changes the zoom, and Set3DWindowSettings reports each other value Archicad did not keep.",
-  "CreateAnalyticalLoads answers an error for a curve or contour given to a load that is not on a CustomEdge or CustomSurface part, which Tapir creates without custom data, instead of dropping it, and needs customData only for those parts.",
-  "MergeFile now merges a file whose hotlink was created but never placed, GetHotlinks lists such hotlinks, and DeleteHotlinkNodes says what it deleted and that Archicad keeps the node, also for a placed node, instead of reporting success.",
-  "When an element is locked with Locking in the Edit menu, the Modify commands, SetDetailsOfElements, MoveElements and DeleteElements now say the element itself is locked, not its layer.",
-  "SetDetailsOfElements reports an error instead of success when Archicad does not keep the drawIndex asked for, such as a door below its host wall.",
-  "SaveAsModuleFile works with the 3D window in front instead of failing, and says why when the current window cannot save a module.",
-  "CreateAnalyticalLoadGroups refuses a load group without a name and CreateAnalyticalLoadCombinations a load factor whose load case does not exist, instead of creating them.",
-  "CreateAnalyticalLoadCombinations answers an error naming the nationalStandard or type Archicad did not keep, and deletes that combination, instead of reporting success.",
-  "DeleteElements no longer ends Archicad when it deletes a section, elevation, detail or worksheet marker while that viewpoint's own window is in front.",
-  "Archicad no longer quits some time after a notification client was registered with SetElementNotificationClient, while a command such as deleting a layout sent its events.",
-  "When the layer of the tool defaults or of a favorite is not in the project, the Create commands refuse the new element with an error that names that layer and where it came from and says to pass layerIndex, instead of a bare \"Failed to create\" (or, in the last days' builds, quietly placing it on the Archicad Layer).",
-  "CreateHotlinkInstances no longer places an instance on the Archicad Layer when the layer of the Hotlink tool defaults was deleted; it refuses it with an error that names that layer and says to pass layerIndex.",
-  "CreateMorphs keeps the whole-morph surfaceId when the faces have their own surfaces too.",
-  "ModifySlabs keeps a slab's side surface when it writes the surfaces of single edges or the polygon.",
-  "CreateSkylights, ModifySkylights and ModifyShells report an error instead of success when Archicad does not keep a skylight's azimuth or display option or a shell's edge surfaces, and ModifySkylights puts the skylight back.",
-  "ModifyStairs makes a stair's going smaller instead of refusing it.",
-  "CreateStairs no longer reports success for a structureVisibilityOnStories, finishVisible or RCP showNumbering/showUpDownText Archicad did not keep, and both CreateStairs and ModifyStairs say to give uniformSymbolRepresentationEnabled false when Archicad kept a view's story items.",
-  "ModifyStairs puts a stair back as it was when Archicad does not apply a given setting, instead of leaving it half changed.",
-  "GetSubelementsOfHierarchicalElements and GetRailingSegmentPatterns list the patterns of a railing, with the baluster sets and inner posts that belong to them, also where Archicad leaves the patterns out of the railing's data.",
-  "CreateRailings with favoriteName and RecreateRailings leave the Railing tool defaults as they were, so railings made afterwards keep their baluster sets.",
-  "CreateMEPSystemGroups no longer makes a system group without a name; it answers an error, as ModifyMEPSystemGroups does.",
-  "CreateMeshes refuses a lineTypeIndex the project does not have instead of making a mesh with a missing line type.",
-  "SetMEPRoutingParameters no longer reports success for a routing node's elbow radius factor that Archicad did not apply.",
-  "CreateProjectInfoGroups adds the new groups at the end of the Project Info group list, in the order given, instead of first and reversed.",
-  "ModifyMEPPhysicalSystems and CreateMEPPhysicalSystems answer an error when Archicad leaves the root element out of the physical system because it is of another MEP system, instead of success.",
-  "ModifyMEPPhysicalSystems puts the old name, root element and MEP system back when Archicad would leave the root element out of the physical system, and says so.",
-  "GetQuantitiesOfElements answers an error for a wall whose conditional surfaces Archicad does not change with minOpeningSize, which Archicad ignores (the project's calculation rules decide), instead of quantities that look as if it had been applied.",
-  "ModifyObjects and ModifyLamps keep a number of stories above or below that an Object or Lamp is shown on, instead of failing it.",
-  "SetBuiltInPropertyValuesOfAttributes says when Archicad keeps a built-in property read-only, such as a Building Material's Description, instead of only that it failed.",
-  "SetViewSettings no longer turns on a view's stored zoom when it gets rotation 0 together with saveZoom false.",
-  "A circle made with CreateCircles is read back as a Circle, a favorite made from a circle works with CreateCircles, and lines of zero length and arcs or circles without a radius are refused.",
-  "ModifyMeshes no longer answers success when Archicad keeps a mesh's cover fill origin or angle, and ModifyMeshes, ModifyZones and SetDetailsOfElements put the element back as it was when they refuse such an item.",
-  "CreateCameras no longer reports a two-point perspective camera as created when Archicad drops that setting.",
-  "CreateChangeMarkers keeps the position of a Change Marker with a cloud, given or the polygon's centre, which Archicad dropped when it created the marker.",
-  "SetOpeningDetails moves and rotates an Opening with its transformation again, instead of refusing every matrix written with whole numbers as not orthogonal.",
-  "CreateWindows and CreateDoors no longer answer success for a layerIndex Archicad did not apply (it keeps a window or door on the layer of its wall), and SetDetailsOfElements says so for windows, doors and Openings.",
-  "GetDetailsOfElements no longer reports a Text or Label split into empty and duplicate runs after ChangeTextContent changed its content.",
-  "CreateLabels and ModifyLabels keep a Text label's frame pen, anchor, angle and frame offset given in style, and refuse what Archicad does not allow instead of answering success.",
-  "ModifyAssociativeDimensions changes the arrow direction and fill of an elevation marker instead of failing.",
-  "GetElementsOfGroups lists the groups nested in a group, not only its elements.",
-  "ImportFavorites imports a prefs file again in Archicad 30, where it answered success and added nothing.",
-  "CreateHotlinkNodes no longer says a node was not created when Archicad kept the node it named after its file.",
-  "Deleting an embedded library folder with DeleteEmbeddedLibraryItems no longer makes Archicad crash when a library part is saved after it.",
-  "GetLibraryPartMetadata and GetLibraryPartPictures answer an empty text or list for a part without a description or pictures instead of an error.",
-  "CreateAnalyticalLoads no longer makes Archicad 29 and 30 quit on the first load (#3650), and GetAnalyticalLoads reads back an edge or surface load that is not on a custom part.",
-  "CreateAnalyticalLoads takes an optional layerIndex (only the loaded member's layer, where Archicad puts a load) and GetAnalyticalLoads returns each load's layerIndex.",
-  "ModifyCurtainWallClasses no longer leaves a curtain wall half changed when Archicad does not keep a panel class surface: it names the surface and puts the curtain wall back.",
-  "SetInteriorElevationsDetails no longer resets an interior elevation's common marker or writes one segment's change onto the others: such a change fails and the interior elevation is put back.",
-  "GetDimensionData and GetDetailsOfElements return a witness point's custom text with its measured value autotext again, and ModifyAssociativeDimensions no longer replaces that autotext with its current value.",
-  "GetDrawingPrimitivesOfElements returns the texts of a zone's stamp again in Archicad 29 and 30.",
-  "ModifyShells now really flips an existing shell (isFlipped), keeping its GUID, instead of answering success while the shell stayed as it was.",
-  "CreateAssociativeDimensions creates dimensions on elements in Archicad 30 again, such as a wall's reference line end points, instead of failing with an error about wall faces.",
-  "CreateLineElements, CreatePolylines, CreateArcs, CreateSplines and SetDetailsOfElements read arrowheads back and fail an item whose arrowhead (or polyline pen weight) Archicad did not keep, instead of answering success.",
-  "The Script Manager installs marketplace scripts, and shows their README and screenshots, also on networks that block jsDelivr's CDN, by downloading them from GitHub instead."
+  "CreateSkylights puts each skylight in a multi-plane roof on the roof plane under its anchor point, instead of all of them on the same plane.",
+  "Set3DFilterAndCutSettings no longer takes the pipes and ducts out of the 3D model when it is called with no change or the same settings.",
+  "ModifyMeshes now says why a mesh could not be changed, for example \"because its layer is hidden\", like the other Modify commands.",
+  "ChangeLibraryPartOfElements with keepParameters keeps the values of Angle parameters instead of dividing them by 57.3 on each swap."
  ],
  "newScripts": [],
- "newCommands": [
-  {
-   "group": "Application",
-   "names": [
-    "ExecuteAppCommand",
-    "GetAppCommands"
-   ]
-  },
-  {
-   "group": "Developer",
-   "names": [
-    "TestProgressRing"
-   ]
-  },
-  {
-   "group": "Script UI",
-   "names": [
-    "ShowScriptProgress"
-   ]
-  }
- ]
+ "newCommands": []
 }
