@@ -1,0 +1,2505 @@
+{
+ "version": 1,
+ "groups": [
+  "Project Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 2,
+ "parts": 3,
+ "groupIndex": "https://archicad-api.com/commands/project.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "BreakHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to break is reported as an error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkNodes": {
+      "type": "array",
+      "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. Archicad keeps the node afterwards with no placed instance, and a node that had no placed instance to break is an error item. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+      "items": {
+       "$ref": "#/HotlinkNodeReference"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkNodes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "BreakHotlinkNodesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/BreakHotlinkNodes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/BreakHotlinkNodes.py",
+    "description": "Places a hotlink made from the first wall and breaks it with BreakHotlinkNodes. The node's source is the first wall, saved as a module in the temp folder. After the break the placed copy of the wall stays in the project as an ordinary wall at (50, 0). Needs at least one Wall.",
+    "code": "\"\"\"Places a hotlink made from the first wall and breaks it with BreakHotlinkNodes.\n\nThe node's source is the first wall, saved as a module in the temp folder. After the break the\nplaced copy of the wall stays in the project as an ordinary wall at (50, 0). Needs at least one Wall.\n\"\"\"\nimport os\nimport tempfile\nimport aclib\n\nwalls = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\nmodulePath = os.path.join (tempfile.mkdtemp (), 'TapirExample.mod')\naclib.RunTapirCommand ('SaveAsModuleFile', {'moduleFilePath': modulePath, 'elements': walls})\nnodeId = aclib.RunTapirCommand ('CreateHotlinkNodes', {'hotlinkNodes': [{'sourceLocation': modulePath}]})['hotlinkNodes'][0]['hotlinkNodeId']\naclib.RunTapirCommand ('CreateHotlinkInstances', {'hotlinkInstances': [{'hotlinkNodeId': nodeId, 'origin': {'x': 50.0, 'y': 0.0}}]})\n\naclib.PrintJson (aclib.RunTapirCommand ('BreakHotlinkNodes', {\n    'hotlinkNodes': [{'hotlinkNodeId': nodeId}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#BreakHotlinkNodes"
+  },
+  {
+   "name": "DeleteHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards with no placed instance (GetHotlinks lists it), so each item is an error that says so; a node that had no placed instance to delete is reported as an error too.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkNodes": {
+      "type": "array",
+      "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node's placed instances are deleted with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards, with no placed instance, so the item is an error that says the instances were deleted and the node kept; a node that had no placed instance to delete is an error item too; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+      "items": {
+       "$ref": "#/HotlinkNodeReference"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkNodes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteHotlinkNodesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/DeleteHotlinkNodes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/DeleteHotlinkNodes.py",
+    "description": "Places a hotlink made from the first wall and deletes its node, with the instance, with DeleteHotlinkNodes. The node's source is the first wall, saved as a module in the temp folder. Needs at least one Wall. Archicad deletes the instance and keeps the node, with no placed instance, so the item is an error that says so.",
+    "code": "\"\"\"Places a hotlink made from the first wall and deletes its node, with the instance, with DeleteHotlinkNodes.\n\nThe node's source is the first wall, saved as a module in the temp folder. Needs at least one Wall.\nArchicad deletes the instance and keeps the node, with no placed instance, so the item is an error that says so.\n\"\"\"\nimport os\nimport tempfile\nimport aclib\n\nwalls = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\nmodulePath = os.path.join (tempfile.mkdtemp (), 'TapirExample.mod')\naclib.RunTapirCommand ('SaveAsModuleFile', {'moduleFilePath': modulePath, 'elements': walls})\nnodeId = aclib.RunTapirCommand ('CreateHotlinkNodes', {'hotlinkNodes': [{'sourceLocation': modulePath}]})['hotlinkNodes'][0]['hotlinkNodeId']\naclib.RunTapirCommand ('CreateHotlinkInstances', {'hotlinkInstances': [{'hotlinkNodeId': nodeId, 'origin': {'x': 50.0, 'y': 0.0}}]})\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteHotlinkNodes', {\n    'hotlinkNodes': [{'hotlinkNodeId': nodeId}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteHotlinkNodes"
+  },
+  {
+   "name": "MergeFile",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too; a node of the file with no placed instance is used for the merge instead. Archicad keeps the file's node afterwards with no placed instance (GetHotlinks lists it), and a later merge of the file uses it again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sourceLocation": {
+      "type": "string",
+      "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes, or left by an earlier merge) is used for the merge, and Archicad keeps it afterwards with no placed instance; one that takes a single story, or whose reference story is not story 0 of the file, is refused."
+     },
+     "origin": {
+      "$ref": "#/HotlinkOrigin",
+      "description": "Optional. Where the origin of the file lands in the project. Defaults to the project origin; if z is omitted, it is 0."
+     },
+     "rotationAngle": {
+      "type": "number",
+      "description": "Optional rotation about the origin, counter-clockwise, in radians. Defaults to 0."
+     },
+     "mirrored": {
+      "type": "boolean",
+      "description": "Optional. Reflects the file's local X axis before the rotation. Defaults to false."
+     },
+     "floorIndex": {
+      "type": "integer",
+      "description": "Optional story of the project that the story with index 0 of the file goes to; the other stories of the file follow it. Defaults to 0, so each story of the file goes to the story with the same index."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sourceLocation"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements the merge added to the model, every element of the file's model. Archicad leaves them grouped together, as it leaves the elements of a broken hotlink; UngroupElements dissolves the group."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "MergeFileComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/MergeFile.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/MergeFile.py",
+    "description": "Merges a module file into the project with MergeFile, 10 m north of where it was saved. The script saves a wall it creates as a module in a temporary folder first; the wall and the merged elements are deleted at the end. Requires Archicad 27 or later (SaveAsModuleFile with an element list).",
+    "code": "\"\"\"Merges a module file into the project with MergeFile, 10 m north of where it was saved.\n\nThe script saves a wall it creates as a module in a temporary folder first; the wall and the merged\nelements are deleted at the end. Requires Archicad 27 or later (SaveAsModuleFile with an element list).\n\"\"\"\nimport os\nimport tempfile\n\nimport aclib\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [\n    {'begCoordinate': {'x': 100.0, 'y': 100.0}, 'endCoordinate': {'x': 104.0, 'y': 100.0}, 'height': 3.0, 'floorIndex': 0}\n]})['elements']\nmodulePath = os.path.join (tempfile.mkdtemp (), 'TapirMergeFileExample.mod')\naclib.RunTapirCommand ('SaveAsModuleFile', {'moduleFilePath': modulePath, 'elements': walls})\n\n# The file's origin lands at (0, 10): the merged wall runs from (100, 110) to (104, 110).\nmerged = aclib.RunTapirCommand ('MergeFile', {'sourceLocation': modulePath, 'origin': {'x': 0.0, 'y': 10.0}})\naclib.PrintJson (merged)\n\naclib.RunTapirCommand ('DeleteElements', {'elements': walls + merged['elements']})\nos.remove (modulePath)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MergeFile"
+  },
+  {
+   "name": "GetHotlinkOwnersOfElements",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Tells for each element whether it comes from a hotlinked module, and returns the hotlink element that contains it and the hotlink instance it belongs to. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkOwners": {
+      "type": "array",
+      "description": "The hotlink each element comes from, aligned with the input.",
+      "items": {
+       "$ref": "#/HotlinkOwnersOfElementOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkOwners"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetHotlinkOwnersOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetHotlinkOwnersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetHotlinkOwnersOfElements.py",
+    "description": "Prints for the first ten walls whether each comes from a hotlink, and from which, with GetHotlinkOwnersOfElements. Needs at least one Wall. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints for the first ten walls whether each comes from a hotlink, and from which, with GetHotlinkOwnersOfElements.\n\nNeeds at least one Wall. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Wall'})['elements'][:10]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetHotlinkOwnersOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetHotlinkOwnersOfElements"
+  },
+  {
+   "name": "GetHotlinkProxyElementTable",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Maps the proxy elements of placed hotlink instances to the elements of the source file they were made from, so an element seen in a hotlinked module can be traced back to its source element.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkInstances": {
+      "type": "array",
+      "description": "The placed hotlink instances: elements of type Hotlink, for example the hotlinkId of an element inside one. Not the nodes GetHotlinks returns.",
+      "items": {
+       "$ref": "#/ElementIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkInstances"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "proxyElementTables": {
+      "type": "array",
+      "description": "One item per requested instance, in order: its proxy elements with the source elements they were made from, or an error.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/HotlinkProxyElementTable"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "proxyElementTables"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetHotlinkProxyElementTableComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetHotlinkProxyElementTable.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetHotlinkProxyElementTable.py",
+    "description": "Prints, for each placed hotlink instance, which source element each of its elements was made from, with GetHotlinkProxyElementTable. Needs at least one placed Hotlink.",
+    "code": "\"\"\"Prints, for each placed hotlink instance, which source element each of its elements was made from, with GetHotlinkProxyElementTable.\n\nNeeds at least one placed Hotlink.\n\"\"\"\nimport aclib\n\ninstances = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Hotlink'})['elements']\nif not instances:\n    raise SystemExit ('No placed hotlink in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetHotlinkProxyElementTable', {'hotlinkInstances': instances}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetHotlinkProxyElementTable"
+  },
+  {
+   "name": "GetHotlinkSourceStatus",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Tells for each source file of a hotlink of the project (the locations GetHotlinks returns) whether it is available, missing, not accessible, incompatible or offline; any other path gets an error item. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinks": {
+      "type": "array",
+      "description": "The source files of hotlinks of the project: the location of each node GetHotlinks returns. Archicad tells the status only of these; any other path, an existing file or not, gets an error item saying it is not the source of a hotlink of this project.",
+      "items": {
+       "$ref": "#/HotlinkSourceReference"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinks"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkSourceStatuses": {
+      "type": "array",
+      "description": "One item per requested hotlink, in order: the availability of its source file, or an error.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/HotlinkSourceStatusResult"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkSourceStatuses"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetHotlinkSourceStatusComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetHotlinkSourceStatus.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetHotlinkSourceStatus.py",
+    "description": "Prints whether the source file of each top-level hotlink is available, with GetHotlinkSourceStatus. Needs at least one hotlink. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints whether the source file of each top-level hotlink is available, with GetHotlinkSourceStatus.\n\nNeeds at least one hotlink. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nhotlinks = aclib.RunTapirCommand ('GetHotlinks')['hotlinks']\nif not hotlinks:\n    raise SystemExit ('No hotlink in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetHotlinkSourceStatus', {\n    'hotlinks': [{'location': h['location']} for h in hotlinks]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetHotlinkSourceStatus"
+  },
+  {
+   "name": "OpenProject",
+   "group": "Project Commands",
+   "version": "1.0.7",
+   "description": "Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has no query for them, so call SaveProject first when they must be kept.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectFilePath": {
+      "type": "string",
+      "description": "The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectFilePath"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "OpenProjectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/OpenProject.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/OpenProject.py",
+    "description": "Opens the open project's file again with OpenProject, which discards the unsaved changes. Needs a saved, non-Teamwork project. Discards unsaved changes without asking.",
+    "code": "\"\"\"Opens the open project's file again with OpenProject, which discards the unsaved changes.\n\nNeeds a saved, non-Teamwork project. Discards unsaved changes without asking.\n\"\"\"\nimport aclib\n\nprojectInfo = aclib.RunTapirCommand ('GetProjectInfo')\nif projectInfo['isTeamwork'] or 'projectPath' not in projectInfo:\n    raise SystemExit ('Needs a saved, non-Teamwork project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('OpenProject', {'projectFilePath': projectInfo['projectPath']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#OpenProject"
+  },
+  {
+   "name": "NewProject",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Starts a new, untitled project from the template set in Archicad's New Project settings, as File > New does; with newAndReset also the working environment is reset, as New and Reset All does. The unsaved changes of the open project are discarded, as with OpenProject.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "newAndReset": {
+      "type": "boolean",
+      "description": "Optional. Also reset the working environment to the template's, as File > New > New and Reset All does, instead of keeping the current one as File > New does. Defaults to false."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "NewProjectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/NewProject.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/NewProject.py",
+    "description": "Starts a new, untitled project from the New Project template with NewProject. Discards the unsaved changes of the open project.",
+    "code": "\"\"\"Starts a new, untitled project from the New Project template with NewProject.\n\nDiscards the unsaved changes of the open project.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('NewProject', {'newAndReset': False}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#NewProject"
+  },
+  {
+   "name": "CloseProject",
+   "group": "Project Commands",
+   "version": "1.3.1",
+   "description": "Closes the currently opened project. Fails, instead of answering success, when Archicad leaves the project open, as it does with its last open project.",
+   "inputSchema": null,
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "CloseProjectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/CloseProject.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/CloseProject.py",
+    "description": "Closes the open project with CloseProject. Closes the project. Save it first. When Archicad keeps the project open (as it does with its last open project), the command fails and says so instead of answering success.",
+    "code": "\"\"\"Closes the open project with CloseProject.\n\nCloses the project. Save it first. When Archicad keeps the project open (as it does\nwith its last open project), the command fails and says so instead of answering success.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CloseProject'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CloseProject"
+  },
+  {
+   "name": "SaveProject",
+   "group": "Project Commands",
+   "version": "1.3.1",
+   "description": "Saves the currently opened project, in place or to a given path. With overwrite false it refuses to replace an existing file at the path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPath": {
+      "type": "string",
+      "description": "Optional. Full path of a .pln file to save the project to, as File > Save As does: the open project then refers to that file. This saves an untitled project, or one opened from an older Archicad version, which cannot be saved in place. An existing file at the path is overwritten, unless overwrite is false. When omitted, or when it is the project's own file, the project is saved in place, which keeps the refusal of a project opened read-only. A save in place of a project opened from an older Archicad version shows Archicad's alert that the file will no longer open in earlier versions, and the command waits until someone answers it (Cancel answers APIERR_READONLY); the API cannot tell such a project apart beforehand, so save it to a new path the first time, after which saves in place work without the alert."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Optional, true by default. Only together with projectPath: false refuses to save when a file already exists at projectPath, the project's own file included, and writes nothing."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SaveProjectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SaveProject.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SaveProject.py",
+    "description": "Saves the open project to its file with SaveProject. Overwrites the project file with the current state. An untitled project needs projectPath.",
+    "code": "\"\"\"Saves the open project to its file with SaveProject.\n\nOverwrites the project file with the current state. An untitled project needs projectPath.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('SaveProject', {}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SaveProject"
+  },
+  {
+   "name": "SaveAsModuleFile",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Saves the given elements, or the current selection, as a hotlink module (.mod) file. With overwrite false it refuses to replace an existing file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "moduleFilePath": {
+      "type": "string",
+      "description": "Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail, or the 3D window, from which the floor plan is used (the front window stays as it is)."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Optional, true by default. false refuses to save when a file already exists at moduleFilePath, and writes nothing."
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "Optional. The elements that go into the module; omitted, the current selection does, as Save Selection as Module would. Pass GetAllElements for the whole project. Archicad 25 and 26 support the selection form only."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "moduleFilePath"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SaveAsModuleFileComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SaveAsModuleFile.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SaveAsModuleFile.py",
+    "description": "Saves the first ten walls as a hotlink module (.mod) in the temp folder with SaveAsModuleFile. Needs at least one Wall. Without elements the current selection is saved.",
+    "code": "\"\"\"Saves the first ten walls as a hotlink module (.mod) in the temp folder with SaveAsModuleFile.\n\nNeeds at least one Wall. Without elements the current selection is saved.\n\"\"\"\nimport os\nimport tempfile\nimport aclib\n\nwalls = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Wall'})['elements'][:10]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SaveAsModuleFile', {\n    'moduleFilePath': os.path.join (tempfile.mkdtemp (), 'TapirWalls.mod'),\n    'elements': walls\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SaveAsModuleFile"
+  },
+  {
+   "name": "SaveProjectAsArchive",
+   "group": "Project Commands",
+   "version": "1.6.0",
+   "description": "Saves the open project as an archive (.pla) file, with the library parts it uses inside. With overwrite false it refuses to replace an existing file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "archiveFilePath": {
+      "type": "string",
+      "description": "Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. A Teamwork project stays open as the shared project (tried in Archicad 27); whether a solo project switches to the archive, as Save As does, is not checked."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Optional, true by default. false refuses to save when a file already exists at archiveFilePath, and writes nothing."
+     },
+     "includeLibraryParts": {
+      "type": "boolean",
+      "description": "Optional, true by default. Whether the full library goes into the archive, which makes the archive usable as a linked library of another project. With false the archive is much smaller, and in Archicad 27 it still held every library part placed in the project."
+     },
+     "includeProperties": {
+      "type": "boolean",
+      "description": "Optional, true by default. Whether the properties go into the archive."
+     },
+     "includeTextures": {
+      "type": "boolean",
+      "description": "Optional, false by default. Whether the linked textures go into the archive."
+     },
+     "includeBackgroundPicture": {
+      "type": "boolean",
+      "description": "Optional, false by default. Whether the background picture goes into the archive."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "archiveFilePath"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SaveProjectAsArchiveComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SaveProjectAsArchive.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SaveProjectAsArchive.py",
+    "description": "Saves the open project as an archive (.pla) in the temp folder with SaveProjectAsArchive.",
+    "code": "\"\"\"Saves the open project as an archive (.pla) in the temp folder with SaveProjectAsArchive.\"\"\"\nimport os\nimport tempfile\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('SaveProjectAsArchive', {\n    'archiveFilePath': os.path.join (tempfile.mkdtemp (), 'TapirArchive.pla'),\n    'includeLibraryParts': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SaveProjectAsArchive"
+  },
+  {
+   "name": "GetRenderingScenes",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the names of the rendering scenes of the project (the Scene list of the PhotoRendering Settings palette), the most recently used first, and the name of the current scene.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "sceneNames": {
+      "type": "array",
+      "description": "The names of the rendering scenes of the project (the Scene list of the PhotoRendering Settings palette), in the order of recent usage: the most recently used scene, the current one, first.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "currentSceneName": {
+      "type": "string",
+      "description": "The name of the current rendering scene, the one selected in the PhotoRendering Settings palette: the first of sceneNames. Left out when the project has no rendering scene."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sceneNames"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetRenderingScenesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetRenderingScenes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetRenderingScenes.py",
+    "description": "Prints the names of the rendering scenes and the current scene with GetRenderingScenes.",
+    "code": "\"\"\"Prints the names of the rendering scenes and the current scene with GetRenderingScenes.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetRenderingScenes'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRenderingScenes"
+  },
+  {
+   "name": "SetCurrentRenderingScene",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Makes the given rendering scene the current one, as selecting it in the PhotoRendering Settings palette does.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sceneName": {
+      "type": "string",
+      "description": "The name of the rendering scene to make current, one of the names GetRenderingScenes returns."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sceneName"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetCurrentRenderingSceneComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetCurrentRenderingScene.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetCurrentRenderingScene.py",
+    "description": "Makes the last rendering scene the current one with SetCurrentRenderingScene, then restores the original scene.",
+    "code": "\"\"\"Makes the last rendering scene the current one with SetCurrentRenderingScene, then restores the original scene.\"\"\"\nimport aclib\n\nscenes = aclib.RunTapirCommand ('GetRenderingScenes')\nif not scenes['sceneNames']:\n    raise SystemExit ('No rendering scene in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetCurrentRenderingScene', {'sceneName': scenes['sceneNames'][-1]}))\naclib.RunTapirCommand ('GetRenderingScenes')\n\nif 'currentSceneName' in scenes:\n    aclib.PrintJson (aclib.RunTapirCommand ('SetCurrentRenderingScene', {'sceneName': scenes['currentSceneName']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetCurrentRenderingScene"
+  },
+  {
+   "name": "PhotoRender",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Renders the 3D model with the current rendering scene, or with the given one, as Document > Creative Imaging > PhotoRender Projection does, and saves the image to a file (png, jpg, bmp, tiff or gif). The image size, resolution and quality come from the scene; a width, height or resolution given here is used for this render only, the scene is not changed. With overwrite false it refuses to replace an existing file; a folder that does not exist is refused before rendering.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "imageFilePath": {
+      "type": "string",
+      "description": "Absolute path of the image file to write. Its folder must exist: a missing folder is refused before anything is rendered. An existing file is overwritten, unless overwrite is false."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Optional, true by default. false refuses to render when a file already exists at imageFilePath, and writes nothing."
+     },
+     "format": {
+      "$ref": "#/ImageFormat",
+      "description": "Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif)."
+     },
+     "sceneName": {
+      "type": "string",
+      "description": "Optional. The rendering scene to render with, one of the names GetRenderingScenes returns. It is made the current scene first, as SetCurrentRenderingScene does, and stays current afterwards. Omitted, the current scene is used."
+     },
+     "width": {
+      "type": "integer",
+      "description": "Optional. The width of the image in pixels (the Size field of the PhotoRendering Settings palette). Omitted, the width of the scene is used. The image settings of the scene are changed for this render only and restored afterwards.",
+      "minimum": 1,
+      "maximum": 32767
+     },
+     "height": {
+      "type": "integer",
+      "description": "Optional. The height of the image in pixels (the Size field of the PhotoRendering Settings palette). Omitted, the height of the scene is used. The image settings of the scene are changed for this render only and restored afterwards.",
+      "minimum": 1,
+      "maximum": 32767
+     },
+     "resolution": {
+      "type": "integer",
+      "description": "Optional. The resolution of the image in dpi (the Resolution field of the PhotoRendering Settings palette). Omitted, the resolution of the scene is used. The image settings of the scene are changed for this render only and restored afterwards.",
+      "minimum": 1,
+      "maximum": 32767
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "imageFilePath"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "PhotoRenderComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/PhotoRender.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/PhotoRender.py",
+    "description": "Renders the 3D model with the current rendering scene into a 640x480 png in the temp folder with PhotoRender. The model is rendered as the 3D window shows it. The scene's own size and resolution are not changed.",
+    "code": "\"\"\"Renders the 3D model with the current rendering scene into a 640x480 png in the temp folder with PhotoRender.\n\nThe model is rendered as the 3D window shows it. The scene's own size and resolution are not changed.\n\"\"\"\nimport os\nimport tempfile\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('PhotoRender', {\n    'imageFilePath': os.path.join (tempfile.mkdtemp (), 'TapirRender.png'),\n    'format': 'png',\n    'width': 640,\n    'height': 480,\n    'resolution': 72\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#PhotoRender"
+  },
+  {
+   "name": "SaveCurrentWindowAsImage",
+   "group": "Project Commands",
+   "version": "1.7.2",
+   "description": "Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format. Master layout windows are not supported: save a layout that uses the master layout instead. With overwrite false it refuses to replace an existing file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "imageFilePath": {
+      "type": "string",
+      "description": "Absolute path of the image file to write. An existing file is overwritten, unless overwrite is false."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Optional, true by default. false refuses to save when a file already exists at imageFilePath, and writes nothing."
+     },
+     "format": {
+      "$ref": "#/ImageFormat",
+      "description": "Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif)."
+     },
+     "colorDepth": {
+      "$ref": "#/ImageColorDepth",
+      "description": "Optional, trueColor by default."
+     },
+     "dithered": {
+      "type": "boolean",
+      "description": "Optional, false by default. Whether the image is dithered when its color depth drops colors."
+     },
+     "entireDrawing": {
+      "type": "boolean",
+      "description": "Optional, false by default. Whether the image covers the entire drawing of a 2D window instead of its current zoom, as the Entire Drawing option of the Save as picture dialog does."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "imageFilePath"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "imageFilePath": {
+      "type": "string",
+      "description": "The path of the written image file."
+     },
+     "zoom": {
+      "$ref": "#/Zoom",
+      "description": "The zoom of the window the image shows, as GetView2DTransformations reports it. Absent for the 3D window."
+     },
+     "rotation": {
+      "type": "number",
+      "description": "The orientation of the window in radian, as GetView2DTransformations reports it. Absent for the 3D window."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "imageFilePath"
+    ]
+   },
+   "grasshopperComponents": [
+    "SaveCurrentWindowAsImageComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SaveCurrentWindowAsImage.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SaveCurrentWindowAsImage.py",
+    "description": "Saves what the current window shows as a png in the temp folder with SaveCurrentWindowAsImage. Master layout windows are not supported.",
+    "code": "\"\"\"Saves what the current window shows as a png in the temp folder with SaveCurrentWindowAsImage.\n\nMaster layout windows are not supported.\n\"\"\"\nimport os\nimport tempfile\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('SaveCurrentWindowAsImage', {\n    'imageFilePath': os.path.join (tempfile.mkdtemp (), 'TapirWindow.png'),\n    'format': 'png',\n    'colorDepth': 'trueColor',\n    'entireDrawing': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SaveCurrentWindowAsImage"
+  },
+  {
+   "name": "GetCurrentViewImage",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Returns what the 3D window, or the PhotoRendering window, shows as a base64 encoded png or jpg image with its size in pixels, without writing a file. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "$ref": "#/ViewImageSource",
+      "description": "Optional, 3DWindow by default."
+     },
+     "format": {
+      "$ref": "#/ViewImageFormat",
+      "description": "Optional, png by default."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "image": {
+      "type": "string",
+      "description": "The base64 encoded image, in the requested format."
+     },
+     "width": {
+      "type": "integer",
+      "description": "The width of the image in pixels, as encoded (on a Retina Mac twice the window's size in points)."
+     },
+     "height": {
+      "type": "integer",
+      "description": "The height of the image in pixels, as encoded (on a Retina Mac twice the window's size in points)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "image",
+     "width",
+     "height"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCurrentViewImageComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetCurrentViewImage.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetCurrentViewImage.py",
+    "description": "Gets what the 3D window shows as a png with GetCurrentViewImage and writes it to the temp folder. Needs the 3D window to be open. Requires Archicad 30 or later.",
+    "code": "\"\"\"Gets what the 3D window shows as a png with GetCurrentViewImage and writes it to the temp folder.\n\nNeeds the 3D window to be open. Requires Archicad 30 or later.\n\"\"\"\nimport base64\nimport os\nimport tempfile\nimport aclib\n\nresponse = aclib.RunTapirCommand ('GetCurrentViewImage', {'source': '3DWindow', 'format': 'png'})\nif not response or 'image' not in response:\n    raise SystemExit ('No image: {}'.format (response))\n\nfilePath = os.path.join (tempfile.mkdtemp (), 'Tapir3DWindow.png')\nwith open (filePath, 'wb') as imageFile:\n    imageFile.write (base64.b64decode (response['image']))\nprint ('Saved the {}x{} image to {}'.format (response['width'], response['height'], filePath))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCurrentViewImage"
+  },
+  {
+   "name": "GetCalculationUnits",
+   "group": "Project Commands",
+   "version": "1.4.0",
+   "description": "Gets the project calculation units.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "length": {
+      "type": "object",
+      "properties": {
+       "unit": {
+        "$ref": "#/LengthType"
+       },
+       "accuracy": {
+        "$ref": "#/AccuracyType"
+       },
+       "decimals": {
+        "type": "integer",
+        "description": "Number of decimals to display for length values."
+       },
+       "roundInch": {
+        "type": "integer",
+        "description": "Fractional inches."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "unit",
+       "accuracy",
+       "decimals"
+      ]
+     },
+     "area": {
+      "$ref": "#/CalculationUnitAreaFormat"
+     },
+     "volume": {
+      "$ref": "#/CalculationUnitVolumeFormat"
+     },
+     "angle": {
+      "$ref": "#/AngleUnitFormat"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "length",
+     "area",
+     "volume",
+     "angle"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCalculationUnitsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetCalculationUnits.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetCalculationUnits.py",
+    "description": "Prints the calculation units of the project (length, area, volume, angle) with GetCalculationUnits.",
+    "code": "\"\"\"Prints the calculation units of the project (length, area, volume, angle) with GetCalculationUnits.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCalculationUnits'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCalculationUnits"
+  },
+  {
+   "name": "GetDimensionStandards",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the dimension standards of the project (Options > Project Preferences > Dimensions) with their name and the unit, decimals and rounding of each dimension type, optionally only the one with the given name. Read-only. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Only the dimension standard with this name is returned (case-sensitive). The list is empty when no standard has this name."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dimensionStandards": {
+      "type": "array",
+      "items": {
+       "$ref": "#/DimensionStandard"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dimensionStandards"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDimensionStandardsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetDimensionStandards.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetDimensionStandards.py",
+    "description": "Prints the dimension standards of the project with the unit and rounding of each dimension type, with GetDimensionStandards. Pass a name to get only that standard. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the dimension standards of the project with the unit and rounding of each dimension type, with GetDimensionStandards.\n\nPass a name to get only that standard. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDimensionStandards', {}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDimensionStandards"
+  },
+  {
+   "name": "GetExportTolerance",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the export tolerance: the largest distance allowed between an arc and the straight segments that replace it when curves are segmented for export. Archicad only provides this value while an export is in progress, so outside an export the command returns an error saying so.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "arcTolerance": {
+      "type": "number",
+      "description": "The largest distance allowed between an arc and the straight segments that replace it when Archicad segments curves for export, in meters."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "arcTolerance"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetExportToleranceComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetExportTolerance.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetExportTolerance.py",
+    "description": "Prints the export tolerance (the largest arc segmentation error) with GetExportTolerance. Archicad provides this value only while an export is in progress, so called from a script the command normally returns an error saying that no export is in progress.",
+    "code": "\"\"\"Prints the export tolerance (the largest arc segmentation error) with GetExportTolerance.\n\nArchicad provides this value only while an export is in progress, so called from a script the\ncommand normally returns an error saying that no export is in progress.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetExportTolerance'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetExportTolerance"
+  },
+  {
+   "name": "GetLast3DDefaultLevels",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the last 3D default levels of the given element types' defaults.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementTypes": {
+      "type": "array",
+      "description": "The element types to get the last 3D default level of.",
+      "items": {
+       "$ref": "#/ElementType"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementTypes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "levels": {
+      "type": "array",
+      "description": "The last 3D default level of each element type, in the order of elementTypes, in meters.",
+      "items": {
+       "type": "number"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "levels"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLast3DDefaultLevelsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetLast3DDefaultLevels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetLast3DDefaultLevels.py",
+    "description": "Prints the last 3D default levels of the wall, column and slab defaults with GetLast3DDefaultLevels.",
+    "code": "\"\"\"Prints the last 3D default levels of the wall, column and slab defaults with GetLast3DDefaultLevels.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLast3DDefaultLevels', {'elementTypes': ['Wall', 'Column', 'Slab']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLast3DDefaultLevels"
+  },
+  {
+   "name": "SetLast3DDefaultLevels",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Sets the last 3D default levels of the given element types' defaults.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementTypes": {
+      "type": "array",
+      "description": "The element types to set the last 3D default level of.",
+      "items": {
+       "$ref": "#/ElementType"
+      },
+      "minItems": 1
+     },
+     "levels": {
+      "type": "array",
+      "description": "The new last 3D default level of each element type, in the order of elementTypes, in meters.",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementTypes",
+     "levels"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetLast3DDefaultLevelsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetLast3DDefaultLevels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetLast3DDefaultLevels.py",
+    "description": "Sets the last 3D default levels of the wall and slab defaults with SetLast3DDefaultLevels, then restores them.",
+    "code": "\"\"\"Sets the last 3D default levels of the wall and slab defaults with SetLast3DDefaultLevels, then restores them.\"\"\"\nimport aclib\n\nelementTypes = ['Wall', 'Slab']\noriginalLevels = aclib.RunTapirCommand ('GetLast3DDefaultLevels', {'elementTypes': elementTypes})['levels']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLast3DDefaultLevels', {\n    'elementTypes': elementTypes,\n    'levels': [1.0, 2.5]\n}))\naclib.RunTapirCommand ('GetLast3DDefaultLevels', {'elementTypes': elementTypes})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLast3DDefaultLevels', {'elementTypes': elementTypes, 'levels': originalLevels}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLast3DDefaultLevels"
+  },
+  {
+   "name": "GetProjectPreferences",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules (conditional element rules and insulation and air fills), the zones, the reference levels, the legacy settings, the layouts settings and the data safety settings (the temporary folder), the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "preferenceTypes": {
+      "type": "array",
+      "description": "The preference pages to get. Every page when missing.",
+      "items": {
+       "$ref": "#/ProjectPreferenceType"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "The pages asked for, by name.",
+    "properties": {
+     "workingUnits": {
+      "$ref": "#/WorkingUnitPreferences"
+     },
+     "dimensions": {
+      "$ref": "#/DimensionPreferences"
+     },
+     "calculationUnits": {
+      "$ref": "#/CalculationUnitPreferences"
+     },
+     "zones": {
+      "$ref": "#/ZonePreferences"
+     },
+     "referenceLevels": {
+      "$ref": "#/ProjectReferenceLevels"
+     },
+     "floorPlanCutPlane": {
+      "$ref": "#/FloorPlanCutPlanePreferences"
+     },
+     "legacy": {
+      "$ref": "#/LegacyPreferences"
+     },
+     "imagingAndCalculation": {
+      "$ref": "#/ImagingAndCalculationPreferences"
+     },
+     "layouts": {
+      "$ref": "#/LayoutPreferences"
+     },
+     "dataSafety": {
+      "$ref": "#/DataSafetyPreferences"
+     },
+     "calculationRules": {
+      "$ref": "#/CalculationRulePreferences"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "grasshopperComponents": [
+    "GetProjectPreferencesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetProjectPreferences.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectPreferences.py",
+    "description": "Prints the working units, the reference levels, the floor plan cut plane, the legacy settings, the calculation rules and the temporary folder with GetProjectPreferences. Without preferenceTypes every page is returned. ImagingAndCalculation is the Work Environment page of the same name.",
+    "code": "\"\"\"Prints the working units, the reference levels, the floor plan cut plane, the legacy settings, the calculation rules and the temporary folder with GetProjectPreferences.\n\nWithout preferenceTypes every page is returned. ImagingAndCalculation is the Work Environment page of the same name.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetProjectPreferences', {'preferenceTypes': ['WorkingUnits', 'ReferenceLevels', 'FloorPlanCutPlane', 'Legacy', 'CalculationRules', 'DataSafety']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectPreferences"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeIds": {
+   "type": "array",
+   "description": "A list of attributes.",
+   "items": {
+    "$ref": "#/AttributeIdArrayItem"
+   }
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ImageFormat": {
+   "type": "string",
+   "description": "The format of an image file.",
+   "enum": [
+    "png",
+    "jpg",
+    "bmp",
+    "tiff",
+    "gif"
+   ]
+  },
+  "ImageColorDepth": {
+   "type": "string",
+   "description": "The color depth of an image, as in the Save as picture dialog.",
+   "enum": [
+    "blackAndWhite",
+    "16Colors",
+    "256Colors",
+    "16Grays",
+    "256Grays",
+    "trueColor",
+    "trueColorWithAlpha"
+   ]
+  },
+  "HotlinkNodeReference": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId"
+   ],
+   "description": "A reference to one hotlink node."
+  },
+  "HotlinkSourceStatus": {
+   "type": "string",
+   "enum": [
+    "AuthCanceld",
+    "SourceMissing",
+    "SourceAvailable",
+    "SourceNotAccessible",
+    "SourceIncompatible",
+    "SourceOffline"
+   ],
+   "description": "The API_HotlinkSourceStatus value without its prefix (AuthCanceld is spelled as in the API)."
+  },
+  "HotlinkSourceReference": {
+   "type": "object",
+   "properties": {
+    "location": {
+     "type": "string",
+     "description": "Absolute path of the hotlink's source file."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "location"
+   ]
+  },
+  "HotlinkSourceStatusResult": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "$ref": "#/HotlinkSourceStatus"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "status"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "HotlinkNodeId": {
+   "type": "object",
+   "description": "The identifier of a hotlink node - the reference to a module source file, which instances are placed from.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "HotlinkOrigin": {
+   "type": "object",
+   "description": "Where a hotlink instance's origin lands, in the project's coordinates.",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "z": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "HotlinkOwnersOfElement": {
+   "type": "object",
+   "description": "The hotlink an element comes from. Both ids are omitted when the element is not part of a hotlinked module.",
+   "properties": {
+    "isInHotlink": {
+     "type": "boolean",
+     "description": "True when Archicad reports a hotlink for the element, that is, when at least one of the ids below is returned."
+    },
+    "hotlinkElementId": {
+     "$ref": "#/ElementId",
+     "description": "The hotlink element which contains the element (ACAPI_Hotlink_GetContainingHotlinkGuid)."
+    },
+    "hotlinkInstanceId": {
+     "$ref": "#/ElementId",
+     "description": "The hotlink instance the element belongs to (ACAPI_Hotlink_GetHotLinkOwner)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "isInHotlink"
+   ]
+  },
+  "HotlinkOwnersOfElementOrError": {
+   "type": "object",
+   "description": "The hotlink an element comes from, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/HotlinkOwnersOfElement"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "LengthType": {
+   "type": "string",
+   "description": "The type of the length measurement unit.",
+   "enum": [
+    "Meter",
+    "Decimeter",
+    "Centimeter",
+    "Millimeter",
+    "FootFracInch",
+    "FootDecInch",
+    "DecFoot",
+    "FracInch",
+    "DecInch"
+   ]
+  },
+  "AreaType": {
+   "type": "string",
+   "description": "The type of the area measurement unit.",
+   "enum": [
+    "SquareMeter",
+    "SquareCentimeter",
+    "SquareMillimeter",
+    "SquareFoot",
+    "SquareInch"
+   ]
+  },
+  "VolumeType": {
+   "type": "string",
+   "description": "The type of the volume measurement unit.",
+   "enum": [
+    "CubicMeter",
+    "Liter",
+    "CubicCentimeter",
+    "CubicMillimeter",
+    "CubicFoot",
+    "CubicInch",
+    "CubicYard",
+    "Gallon"
+   ]
+  },
+  "AngleType": {
+   "type": "string",
+   "description": "The type of the angle measurement unit.",
+   "enum": [
+    "DecimalDegree",
+    "DegreeMinSec",
+    "Grad",
+    "Radian",
+    "Surveyors"
+   ]
+  },
+  "AccuracyType": {
+   "type": "string",
+   "description": "Methods for rounding decimal values.",
+   "enum": [
+    "Off",
+    "ShowSmall5",
+    "ShowSmall25",
+    "ShowSmall1",
+    "ShowSmall01",
+    "InchCaseFractions"
+   ]
+  },
+  "Zoom": {
+   "type": "object",
+   "description": "A rectangular zoom box in model coordinates.",
+   "properties": {
+    "xMin": {
+     "type": "number",
+     "description": "The minimum X value of the zoom box."
+    },
+    "yMin": {
+     "type": "number",
+     "description": "The minimum Y value of the zoom box."
+    },
+    "xMax": {
+     "type": "number",
+     "description": "The maximum X value of the zoom box."
+    },
+    "yMax": {
+     "type": "number",
+     "description": "The maximum Y value of the zoom box."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "xMax",
+    "yMax"
+   ]
+  },
+  "ViewImageSource": {
+   "type": "string",
+   "description": "The window whose image is returned: the 3D window, or the PhotoRendering window.",
+   "enum": [
+    "3DWindow",
+    "RenderingWindow"
+   ]
+  },
+  "ViewImageFormat": {
+   "type": "string",
+   "description": "The image format.",
+   "enum": [
+    "png",
+    "jpg"
+   ]
+  },
+  "HotlinkProxyElementTable": {
+   "type": "object",
+   "properties": {
+    "proxyElements": {
+     "type": "array",
+     "description": "The proxy elements of the instance, in no particular order.",
+     "items": {
+      "$ref": "#/HotlinkProxyElement"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "proxyElements"
+   ]
+  },
+  "HotlinkProxyElement": {
+   "type": "object",
+   "properties": {
+    "proxyElementId": {
+     "$ref": "#/ElementId",
+     "description": "The proxy element in the current project."
+    },
+    "sourceElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element in the hotlink's source file the proxy was made from."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "proxyElementId",
+    "sourceElementId"
+   ]
+  },
+  "ProjectPreferenceType": {
+   "type": "string",
+   "enum": [
+    "WorkingUnits",
+    "Dimensions",
+    "CalculationUnits",
+    "Zones",
+    "ReferenceLevels",
+    "FloorPlanCutPlane",
+    "Legacy",
+    "ImagingAndCalculation",
+    "Layouts",
+    "DataSafety",
+    "CalculationRules"
+   ]
+  },
+  "CalculationRulePreferences": {
+   "type": "object",
+   "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
+   "properties": {
+    "elementRules": {
+     "type": "array",
+     "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
+     "items": {
+      "$ref": "#/CalculationRule"
+     }
+    },
+    "wallInsulationFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as insulation in walls."
+    },
+    "wallAirFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as air in walls."
+    },
+    "roofInsulationFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as insulation in roofs."
+    },
+    "shellInsulationFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as insulation in shells."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementRules",
+    "wallInsulationFills",
+    "wallAirFills",
+    "roofInsulationFills",
+    "shellInsulationFills"
+   ]
+  },
+  "ImagingAndCalculationPreferences": {
+   "type": "object",
+   "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
+   "properties": {
+    "autoRebuild3D": {
+     "type": "boolean",
+     "description": "Rebuild the 3D window whenever it is brought to the front."
+    },
+    "activate3DOnChange": {
+     "type": "boolean",
+     "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
+    },
+    "keepZoomedSection": {
+     "type": "boolean",
+     "description": "Keep the magnified detail of a section window when it is rebuilt."
+    },
+    "showProgressWindow": {
+     "type": "boolean",
+     "description": "Show the 3D progress window."
+    },
+    "interruptOnError": {
+     "type": "boolean",
+     "description": "Interrupt imaging processes with error messages."
+    },
+    "progressSounds": {
+     "type": "boolean",
+     "description": "Play sounds for 3D processes."
+    },
+    "generate3DReport": {
+     "type": "boolean",
+     "description": "Write the 3D report."
+    },
+    "reportLevel": {
+     "$ref": "#/ImagingReportLevel"
+    },
+    "selectedElementsListing": {
+     "$ref": "#/SelectedElementsListingMode"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "autoRebuild3D",
+    "activate3DOnChange",
+    "keepZoomedSection",
+    "showProgressWindow",
+    "interruptOnError",
+    "progressSounds",
+    "generate3DReport",
+    "reportLevel",
+    "selectedElementsListing"
+   ]
+  },
+  "LayoutPreferences": {
+   "type": "object",
+   "description": "The Layouts page.",
+   "properties": {
+    "masterItemsColor": {
+     "$ref": "#/ColorRGB",
+     "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
+    },
+    "useOwnMasterItemsColor": {
+     "type": "boolean",
+     "description": "Show the master items in their own colors instead of masterItemsColor."
+    },
+    "adjustDrawingFrameToViewZoom": {
+     "type": "boolean",
+     "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "masterItemsColor",
+    "useOwnMasterItemsColor",
+    "adjustDrawingFrameToViewZoom"
+   ]
+  },
+  "LegacyPreferences": {
+   "type": "object",
+   "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
+   "properties": {
+    "columnIntersectionPriority": {
+     "type": "integer",
+     "description": "The priority of columns when they intersect other elements, as set on the page."
+    },
+    "aboveHomeStoryLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+    },
+    "belowHomeStoryLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+    },
+    "roofContourDisplay": {
+     "$ref": "#/LegacyRoofContourDisplay"
+    },
+    "useLegacyIntersections": {
+     "type": "boolean",
+     "description": "Use the legacy intersection and surface methods for model elements."
+    },
+    "hideZonesOnSections": {
+     "type": "boolean",
+     "description": "Hide zones on sections."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "columnIntersectionPriority",
+    "aboveHomeStoryLineTypeId",
+    "belowHomeStoryLineTypeId",
+    "roofContourDisplay",
+    "useLegacyIntersections",
+    "hideZonesOnSections"
+   ]
+  },
+  "DataSafetyPreferences": {
+   "type": "object",
+   "description": "The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.",
+   "properties": {
+    "temporaryFolder": {
+     "type": "string",
+     "description": "The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "temporaryFolder"
+   ]
+  },
+  "CalculationRule": {
+   "type": "object",
+   "properties": {
+    "propertyType": {
+     "$ref": "#/CalculationRuleQuantity"
+    },
+    "holeLimit": {
+     "type": "number",
+     "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
+     "minimum": 0
+    },
+    "elementTypes": {
+     "type": "array",
+     "description": "The element types the rule applies to.",
+     "items": {
+      "$ref": "#/CalculationRuleElementType"
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyType",
+    "holeLimit",
+    "elementTypes"
+   ],
+   "description": "A conditional rule for omitting small holes from element quantities."
+  },
+  "CalculationRuleQuantity": {
+   "type": "string",
+   "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
+   "enum": [
+    "Volume",
+    "Surface",
+    "Length"
+   ]
+  },
+  "CalculationRuleElementType": {
+   "type": "string",
+   "enum": [
+    "Wall",
+    "Slab",
+    "Roof",
+    "Shell",
+    "Beam"
+   ],
+   "description": "An element type whose quantities a calculation rule can affect."
+  },
+  "ImagingReportLevel": {
+   "type": "string",
+   "description": "The level of detail of the 3D report.",
+   "enum": [
+    "No",
+    "Brief",
+    "Short",
+    "Detailed",
+    "Full"
+   ]
+  },
+  "SelectedElementsListingMode": {
+   "type": "string",
+   "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
+   "enum": [
+    "ShowAlert",
+    "ListAll",
+    "UseFilters"
+   ]
+  },
+  "LegacyRoofContourDisplay": {
+   "type": "string",
+   "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
+   "enum": [
+    "AllVisibleContours",
+    "OnlyTheTopSurface"
+   ]
+  },
+  "WorkingUnitPreferences": {
+   "type": "object",
+   "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
+   "properties": {
+    "length": {
+     "$ref": "#/WorkingUnitLengthFormat"
+    },
+    "area": {
+     "$ref": "#/WorkingUnitAreaFormat"
+    },
+    "volume": {
+     "$ref": "#/WorkingUnitVolumeFormat"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "length",
+    "area",
+    "volume",
+    "angle"
+   ]
+  },
+  "WorkingUnitLengthFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "roundInch"
+   ]
+  },
+  "WorkingUnitAreaFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for area values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals"
+   ]
+  },
+  "WorkingUnitVolumeFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/VolumeType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for volume values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals"
+   ]
+  },
+  "CalculationUnitPreferences": {
+   "type": "object",
+   "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
+   "properties": {
+    "length": {
+     "$ref": "#/CalculationUnitLengthFormat"
+    },
+    "area": {
+     "$ref": "#/CalculationUnitAreaFormat"
+    },
+    "volume": {
+     "$ref": "#/CalculationUnitVolumeFormat"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "length",
+    "area",
+    "volume",
+    "angle"
+   ]
+  },
+  "CalculationUnitLengthFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "accuracy",
+    "decimals"
+   ]
+  },
+  "DimensionPreferences": {
+   "type": "object",
+   "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
+   "properties": {
+    "dimensionStandardIndex": {
+     "type": "integer",
+     "description": "The index of the dimension standard the page follows."
+    },
+    "linear": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the linear dimensions."
+    },
+    "angle": {
+     "$ref": "#/AngleDimensionFormat"
+    },
+    "radial": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the radial dimensions."
+    },
+    "level": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the level dimensions."
+    },
+    "elevation": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the elevation dimensions."
+    },
+    "doorWindow": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the door, window and skylight dimensions."
+    },
+    "parapet": {
+     "$ref": "#/LengthDimensionFormat",
+     "description": "The format of the sill height (parapet) dimensions."
+    },
+    "area": {
+     "$ref": "#/AreaDimensionFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "dimensionStandardIndex",
+    "linear",
+    "angle",
+    "radial",
+    "level",
+    "elevation",
+    "doorWindow",
+    "parapet",
+    "area"
+   ]
+  },
+  "LengthDimensionFormat": {
+   "type": "object",
+   "description": "The display format of a length dimension.",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "showZeroWhole": {
+     "type": "boolean",
+     "description": "Show the zero before the decimal point of values below one."
+    },
+    "showZeroInch": {
+     "type": "boolean",
+     "description": "Show zero inches in feet and inches values."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "roundInch",
+    "accuracy",
+    "showZeroWhole",
+    "showZeroInch",
+    "hideZeroDecimals"
+   ]
+  },
+  "AngleDimensionFormat": {
+   "type": "object",
+   "description": "The format of the angle dimensions.",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "hideZeroDecimals"
+   ]
+  },
+  "AreaDimensionFormat": {
+   "type": "object",
+   "description": "The format of the area values the dimensions show (area calculations).",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "hideZeroDecimals"
+   ]
+  },
+  "DimensionStandard": {
+   "type": "object",
+   "description": "A dimension standard of the project, as listed in Options > Project Preferences > Dimensions.",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The 1-based index of the dimension standard."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the dimension standard, as the dimensionStyle of GetViewSettings and SetViewSettings."
+    },
+    "settings": {
+     "$ref": "#/DimensionStandardSettings"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "name",
+    "settings"
+   ]
+  },
+  "DimensionStandardSettings": {
+   "type": "object",
+   "properties": {
+    "linear": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "angle": {
+     "$ref": "#/StandardAngleDimensionFormat"
+    },
+    "radial": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "level": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "elevation": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "doorWindow": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "parapet": {
+     "$ref": "#/StandardLengthDimensionFormat"
+    },
+    "area": {
+     "$ref": "#/AreaDimensionFormat"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "linear",
+    "angle",
+    "radial",
+    "level",
+    "elevation",
+    "doorWindow",
+    "parapet",
+    "area"
+   ]
+  },
+  "StandardLengthDimensionFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals displayed."
+    },
+    "showSmall5": {
+     "type": "integer",
+     "description": "The extra accuracy (small 5) setting of the displayed values, 0 when off, as Archicad stores it."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of fractional inches."
+    },
+    "showZeroWhole": {
+     "type": "boolean",
+     "description": "Whether a zero whole part is displayed."
+    },
+    "showZeroInch": {
+     "type": "integer",
+     "description": "Whether zero inches are displayed, as Archicad stores it."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Whether trailing zero decimals are hidden."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "showSmall5",
+    "roundInch",
+    "showZeroWhole",
+    "showZeroInch",
+    "hideZeroDecimals"
+   ]
+  },
+  "StandardAngleDimensionFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals displayed."
+    },
+    "accuracy": {
+     "type": "integer",
+     "description": "Accuracy of the angle values."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Whether trailing zero decimals are hidden."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "accuracy",
+    "hideZeroDecimals"
+   ]
+  },
+  "ZonePreferences": {
+   "type": "object",
+   "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
+   "properties": {
+    "lowCeilingAreaReduction": {
+     "$ref": "#/LowCeilingAreaReduction"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "lowCeilingAreaReduction"
+   ]
+  },
+  "LowCeilingAreaReduction": {
+   "type": "object",
+   "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
+   "properties": {
+    "activeHeightLimits": {
+     "type": "integer",
+     "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
+    },
+    "heightLimits": {
+     "type": "array",
+     "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
+     "items": {
+      "$ref": "#/ZoneHeightLimit"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "reductionPercentAboveHeightLimits": {
+     "type": "number",
+     "description": "The reduction of the area above the highest height limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "activeHeightLimits",
+    "heightLimits",
+    "reductionPercentAboveHeightLimits"
+   ]
+  },
+  "ZoneHeightLimit": {
+   "type": "object",
+   "properties": {
+    "height": {
+     "type": "number",
+     "description": "The ceiling height limit in meters."
+    },
+    "reductionPercent": {
+     "type": "number",
+     "description": "The reduction of the area under this limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "height",
+    "reductionPercent"
+   ]
+  },
+  "FloorPlanCutPlanePreferences": {
+   "type": "object",
+   "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+   "properties": {
+    "cutPlaneHeight": {
+     "type": "number",
+     "description": "The height of the cut plane from the current story in meters."
+    },
+    "topLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevel",
+     "description": "The top of the floor plan range: elements are shown up to this level."
+    },
+    "bottomLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevel",
+     "description": "The bottom of the floor plan range: elements are shown down to this level."
+    },
+    "absoluteDisplayLimit": {
+     "type": "number",
+     "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cutPlaneHeight",
+    "topLevel",
+    "bottomLevel",
+    "absoluteDisplayLimit"
+   ]
+  },
+  "FloorPlanCutPlaneLevel": {
+   "type": "object",
+   "description": "A floor plan display limit measured from a relative story.",
+   "properties": {
+    "relativeStory": {
+     "type": "integer",
+     "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
+    },
+    "offset": {
+     "type": "number",
+     "description": "The offset of the level from that story in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "relativeStory",
+    "offset"
+   ]
+  },
+  "ProjectReferenceLevels": {
+   "type": "object",
+   "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+   "properties": {
+    "level1": {
+     "$ref": "#/ProjectReferenceLevel",
+     "description": "The first reference level."
+    },
+    "level2": {
+     "$ref": "#/ProjectReferenceLevel",
+     "description": "The second reference level."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "level1",
+    "level2"
+   ]
+  },
+  "ProjectReferenceLevel": {
+   "type": "object",
+   "description": "A named reference level measured from Project Zero.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the reference level, e.g. Sea Level."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "The elevation of the reference level from Project Zero in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "elevation"
+   ]
+  },
+  "AngleUnitFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for angle values."
+    },
+    "accuracy": {
+     "type": "integer",
+     "description": "Accuracy for angle values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "decimals",
+    "accuracy"
+   ]
+  },
+  "CalculationUnitAreaFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for area values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "accuracy",
+    "decimals"
+   ]
+  },
+  "CalculationUnitVolumeFormat": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/VolumeType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for volume values."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "unit",
+    "accuracy",
+    "decimals"
+   ]
+  }
+ }
+}

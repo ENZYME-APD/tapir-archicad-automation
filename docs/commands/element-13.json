@@ -1,0 +1,2051 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 13,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreateZones",
+   "group": "Element Commands",
+   "version": "1.1.8",
+   "description": "Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), home story link (linkToSettings), contour line, cover fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon or reference point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "zonesData": {
+      "type": "array",
+      "description": "Array of data to create Zones.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Zone.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "floorIndex": {
+         "type": "number",
+         "description": "Optional story index of the new zone. An automatic zone (geometry.referencePosition) is found around its reference point on this story, which is made active in the floor plan while the zone is created; the previously active story is restored afterwards."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+        },
+        "name": {
+         "type": "string",
+         "description": "Name of the zone."
+        },
+        "numberStr": {
+         "type": "string",
+         "description": "Zone number."
+        },
+        "categoryAttributeId": {
+         "$ref": "#/AttributeId",
+         "description": "The identifier of the zone category attribute."
+        },
+        "stampPosition": {
+         "$ref": "#/Coordinate2D",
+         "description": "Position of the origin of the zone stamp."
+        },
+        "stampAngle": {
+         "type": "number",
+         "description": "Optional zone stamp rotation angle in radians."
+        },
+        "fixedStampAngle": {
+         "type": "boolean",
+         "description": "If true, the zone stamp angle remains fixed when the element is rotated."
+        },
+        "contourLine": {
+         "$ref": "#/ZoneContourLine",
+         "description": "Optional contour line of the zone. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
+        },
+        "coverFill": {
+         "$ref": "#/ZoneCoverFill",
+         "description": "Optional cover fill of the zone. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
+        },
+        "surface": {
+         "$ref": "#/ZoneSurface",
+         "description": "Optional 3D surface of the zone (the Model panel). Fields that are left out keep the value of the favorite or of the Zone tool defaults."
+        },
+        "polygonDisplay": {
+         "$ref": "#/ZonePolygonDisplay",
+         "description": "Optional zone polygon display: Gross uses the reference line of the bounding walls, Net their inner edges. Only has an effect for a zone whose boundary is the reference line of the walls. When omitted, the value of the favorite or of the Zone tool defaults is kept."
+        },
+        "stampPen": {
+         "$ref": "#/ZoneStampPen",
+         "description": "Optional pen of the zone stamp. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
+        },
+        "reducePercent": {
+         "$ref": "#/ZoneReducePercent",
+         "description": "Optional percentage the calculated area of the zone is reduced by; 0 means no reduction. When omitted, the value of the favorite or of the Zone tool defaults is kept."
+        },
+        "allowOverlap": {
+         "type": "boolean",
+         "description": "Optional, defaults to false. Archicad answers a new zone whose area overlaps an existing zone on the same story with a modal warning dialog that blocks the API until it is dismissed, so by default such an item fails with an error naming the overlapping zone and no element is created for it. Set it to true to skip this check and create the zone anyway; the dialog may then appear. Zones that only touch (a shared edge or corner) do not overlap; curved edges are checked by their chords, and an automatic zone counts as overlapping when its referencePosition lies inside an existing zone."
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Optional height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height); when omitted, the height and top link of the favorite or of the Zone tool defaults are kept. Do not combine with relativeTopStory."
+        },
+        "bottomOffset": {
+         "type": "number",
+         "description": "Optional base level of the zone relative to its home story level."
+        },
+        "topOffset": {
+         "type": "number",
+         "description": "Optional offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero."
+        },
+        "relativeTopStory": {
+         "type": "number",
+         "description": "Optional top link: non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not combine with height."
+        },
+        "floorThickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "description": "Optional thickness of the floor finish (subfloor thickness) of the zone."
+        },
+        "roomLSize": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Optional letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings",
+         "description": "Optional link of the zone to its home story. With newCreationMode true, homeStoryDifference (a number of stories) selects the home story relative to the story active in the floor plan, and floorIndex is not used for it; otherwise Archicad fills homeStoryDifference from the home story."
+        },
+        "geometry": {
+         "$ref": "#/ZoneCreationGeometry"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "numberStr",
+        "geometry"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "zonesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateZonesComponent",
+    "ZonesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateZones.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateZones.py",
+    "description": "Creates a 6 m x 5 m zone named Office from its outline with CreateZones, with its contour line drawn. A zone that would overlap an existing zone on the same story fails with an error instead (unless allowOverlap is true). Give 'geometry': {'referencePosition': {'x': ..., 'y': ...}} instead to create an automatic zone in the room around that point. contourLine and coverFill take the same keys in ModifyZones; fields left out keep the Zone tool defaults.",
+    "code": "\"\"\"Creates a 6 m x 5 m zone named Office from its outline with CreateZones, with its contour line drawn.\n\nA zone that would overlap an existing zone on the same story fails with an error instead (unless\nallowOverlap is true). Give 'geometry': {'referencePosition': {'x': ..., 'y': ...}} instead to\ncreate an automatic zone in the room around that point. contourLine and coverFill take the same\nkeys in ModifyZones; fields left out keep the Zone tool defaults.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateZones', {'zonesData': [{\n    'name': 'Office',\n    'numberStr': '001',\n    'contourLine': {'use': True, 'pen': 3},\n    'geometry': {\n        'polygonCoordinates': [\n            {'x': 100.0, 'y': 0.0},\n            {'x': 106.0, 'y': 0.0},\n            {'x': 106.0, 'y': 5.0},\n            {'x': 100.0, 'y': 5.0}\n        ]\n    }\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateZones"
+  },
+  {
+   "name": "CreatePolylines",
+   "group": "Element Commands",
+   "version": "1.1.5",
+   "description": "Creates Polyline elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "polylinesData": {
+      "type": "array",
+      "description": "Array of data to create Polylines. The settings left out come from the Polyline tool defaults, or from the favorite given by favoriteName.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Polyline.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new polyline. Polylines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no polyline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
+        },
+        "linePenIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the polyline contour. Optional parameter."
+        },
+        "lineTypeIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Line type attribute index of the polyline contour. Optional parameter, ignored when lineTypeId is given."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type attribute of the polyline contour, as CreateLineElements and SetDetailsOfElements take it and GetDetailsOfElements returns it. Takes precedence over lineTypeIndex."
+        },
+        "roomSeparator": {
+         "type": "boolean",
+         "description": "Is this a zone boundary line? Optional parameter."
+        },
+        "lineCategory": {
+         "$ref": "#/LineCategory",
+         "description": "Optional Line Category of the polyline."
+        },
+        "drawSegmentMode": {
+         "$ref": "#/PolylineDrawSegmentMode"
+        },
+        "startArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "endArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "linkedArrowAttributes": {
+         "$ref": "#/LinkedArrowAttributes",
+         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
+        },
+        "penWeightMm": {
+         "type": "number",
+         "description": "Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen. The new polyline is read back, and a pen weight Archicad did not keep fails the item (the polyline is not made): Archicad keeps no pen weight override written through the API."
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The 2D coordinates of the polyline. Two consecutive points must not be the same point: such a polyline is refused with an error naming them (RegularizePolylines removes them).",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 2
+        },
+        "arcs": {
+         "type": "array",
+         "description": "The arcs of the polyline.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "coordinates"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "polylinesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreatePolylinesComponent",
+    "PolylinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreatePolylines.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreatePolylines.py",
+    "description": "Creates a polyline of two straight segments and one arc segment with CreatePolylines. arcAngle is in radians; arcs refer to the indices of the coordinates. drawSegmentMode Continuous runs the line type's dashes over the whole polyline instead of restarting them on every segment (SegmentBySegment).",
+    "code": "\"\"\"Creates a polyline of two straight segments and one arc segment with CreatePolylines.\n\narcAngle is in radians; arcs refer to the indices of the coordinates.\ndrawSegmentMode Continuous runs the line type's dashes over the whole polyline\ninstead of restarting them on every segment (SegmentBySegment).\n\"\"\"\nimport aclib\nimport math\n\naclib.PrintJson (aclib.RunTapirCommand ('CreatePolylines', {'polylinesData': [{\n    'coordinates': [\n        {'x': 0.0, 'y': 0.0},\n        {'x': 3.0, 'y': 3.0},\n        {'x': 6.0, 'y': 0.0},\n        {'x': 9.0, 'y': 0.0}\n    ],\n    'arcs': [{'begIndex': 2, 'endIndex': 3, 'arcAngle': math.pi / 2}],\n    'drawSegmentMode': 'Continuous'\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreatePolylines"
+  },
+  {
+   "name": "ModifyPolylines",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Changes existing Polyline elements with the keys CreatePolylines takes and GetDetailsOfElements returns: the pen, the line type, zone boundary (roomSeparator), the dash mode (drawSegmentMode), the arrowheads at both ends, and the polygon (coordinates with its arcs, replaced as a whole; the polyline keeps its GUID). Only the given settings are changed. With databaseId the polylines are looked for in that database, e.g. a worksheet, a detail or a layout. The polyline is read back, so a value Archicad did not keep is reported as a failure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "polylinesWithDetails": {
+      "type": "array",
+      "description": "The Polylines to change, each with the settings to change. Only the given settings are changed; the keys are those CreatePolylines takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs. The pen weight override (penWeightMm of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on an existing polyline.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "linePenIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the polyline contour. Optional parameter."
+        },
+        "lineTypeIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Line type attribute index of the polyline contour. Optional parameter, ignored when lineTypeId is given."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type attribute of the polyline contour, as CreateLineElements and SetDetailsOfElements take it and GetDetailsOfElements returns it. Takes precedence over lineTypeIndex."
+        },
+        "roomSeparator": {
+         "type": "boolean",
+         "description": "Is this a zone boundary line? Optional parameter."
+        },
+        "lineCategory": {
+         "$ref": "#/LineCategory",
+         "description": "Optional Line Category of the polyline."
+        },
+        "drawSegmentMode": {
+         "$ref": "#/PolylineDrawSegmentMode"
+        },
+        "startArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional new arrowhead at the start. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
+        },
+        "endArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional new arrowhead at the end. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them; two consecutive points must not be the same point. Optional parameter.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 2
+        },
+        "arcs": {
+         "type": "array",
+         "description": "The arcs of the new polygon, with indices into coordinates (endIndex is begIndex + 1). Only taken with coordinates; without it the new polygon has straight segments only.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "polylinesWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyPolylinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyPolylines.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyPolylines.py",
+    "description": "Creates a polyline, then changes its pen, dash mode, end arrowhead and points with ModifyPolylines. The settings have the keys CreatePolylines takes and GetDetailsOfElements returns; only the given ones are changed. coordinates replaces all the points of the polyline (arcs only come with it); the polyline keeps its GUID.",
+    "code": "\"\"\"Creates a polyline, then changes its pen, dash mode, end arrowhead and points with ModifyPolylines.\n\nThe settings have the keys CreatePolylines takes and GetDetailsOfElements returns; only the given\nones are changed. coordinates replaces all the points of the polyline (arcs only come with it);\nthe polyline keeps its GUID.\n\"\"\"\nimport math\nimport aclib\n\npolyline = aclib.RunTapirCommand ('CreatePolylines', {'polylinesData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 3.0, 'y': 3.0}, {'x': 6.0, 'y': 0.0}]\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyPolylines', {'polylinesWithDetails': [{\n    'elementId': polyline['elementId'],\n    'linePenIndex': 3,\n    'drawSegmentMode': 'Continuous',\n    'endArrow': {'type': 'FullArrow30', 'size': 3.0},\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 3.0, 'y': 3.0}, {'x': 6.0, 'y': 0.0}, {'x': 9.0, 'y': 0.0}],\n    'arcs': [{'begIndex': 2, 'endIndex': 3, 'arcAngle': math.pi / 2}]\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [polyline]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyPolylines"
+  },
+  {
+   "name": "CreateLineElements",
+   "group": "Element Commands",
+   "version": "1.5.6",
+   "description": "Creates Line elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "linesData": {
+      "type": "array",
+      "description": "Array of data to create Lines.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new line. Lines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no line. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
+        },
+        "begCoordinate": {
+         "$ref": "#/Coordinate2D"
+        },
+        "endCoordinate": {
+         "$ref": "#/Coordinate2D"
+        },
+        "startArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "endArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "linkedArrowAttributes": {
+         "$ref": "#/LinkedArrowAttributes",
+         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
+        },
+        "roomSeparator": {
+         "type": "boolean",
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
+        },
+        "linePenIndex": {
+         "type": "integer",
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineCategory": {
+         "$ref": "#/LineCategory",
+         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "begCoordinate",
+        "endCoordinate"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "linesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateLineElementsComponent",
+    "LinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateLineElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateLineElements.py",
+    "description": "Creates a 6 m long cut line with a filled arrowhead at its end with CreateLineElements. The pen, line type, Line Category, layer and arrowheads come from the Line tool defaults unless given. The lineCategory is Drafting, Cut or SkinSeparator, as in the Line tool's settings. An arrowhead given is shown unless its 'visible' is False; its size is in mm. Before Archicad 29 both ends share one arrowhead type, size and pen.",
+    "code": "\"\"\"Creates a 6 m long cut line with a filled arrowhead at its end with CreateLineElements.\n\nThe pen, line type, Line Category, layer and arrowheads come from the Line tool defaults\nunless given. The lineCategory is Drafting, Cut or SkinSeparator, as in the Line tool's\nsettings. An arrowhead given is shown unless its 'visible' is False; its size is in mm.\nBefore Archicad 29 both ends share one arrowhead type, size and pen.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateLineElements', {'linesData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'lineCategory': 'Cut',\n    'startArrow': {'visible': False},\n    'endArrow': {'type': 'FullArrow30', 'size': 3.0}\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLineElements"
+  },
+  {
+   "name": "CreateArcs",
+   "group": "Element Commands",
+   "version": "1.5.6",
+   "description": "Creates Arc elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "arcsData": {
+      "type": "array",
+      "description": "Array of data to create Arcs.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Arc.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new arc. Arcs have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no arc. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
+        },
+        "origin": {
+         "$ref": "#/Coordinate2D"
+        },
+        "radius": {
+         "type": "number",
+         "description": "Radius of the arc; an arc of radius 0 or less is refused."
+        },
+        "begAngle": {
+         "type": "number",
+         "description": "Beginning angle of the arc in radians."
+        },
+        "endAngle": {
+         "type": "number",
+         "description": "End angle of the arc in radians."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Optional angle of the ellipse's 'a' axis in radians. Defaults to 0.0."
+        },
+        "ratio": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Optional 'a/b' ratio of the ellipse, as GetDetailsOfElements returns it. Defaults to 1.0, a circular arc."
+        },
+        "reflected": {
+         "type": "boolean",
+         "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
+        },
+        "startArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "endArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "linkedArrowAttributes": {
+         "$ref": "#/LinkedArrowAttributes",
+         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
+        },
+        "roomSeparator": {
+         "type": "boolean",
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
+        },
+        "linePenIndex": {
+         "type": "integer",
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineCategory": {
+         "$ref": "#/LineCategory",
+         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "origin",
+        "radius",
+        "begAngle",
+        "endAngle"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "arcsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "ArcsComponent",
+    "CreateArcsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateArcs.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateArcs.py",
+    "description": "Creates a half elliptic arc with a 2 m radius and an a/b ratio of 2 with CreateArcs. Angles are in radians, counterclockwise from the X axis. Leave out ratio (or give 1.0) for a circular arc; angle turns the ellipse's 'a' axis. lineCategory puts it in the Cut line category (Drafting, Cut or SkinSeparator, as in the Arc settings).",
+    "code": "\"\"\"Creates a half elliptic arc with a 2 m radius and an a/b ratio of 2 with CreateArcs.\n\nAngles are in radians, counterclockwise from the X axis. Leave out ratio (or give\n1.0) for a circular arc; angle turns the ellipse's 'a' axis. lineCategory puts\nit in the Cut line category (Drafting, Cut or SkinSeparator, as in the Arc settings).\n\"\"\"\nimport aclib\nimport math\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateArcs', {'arcsData': [{\n    'origin': {'x': 0.0, 'y': 0.0},\n    'radius': 2.0,\n    'begAngle': 0.0,\n    'endAngle': math.pi,\n    'ratio': 2.0,\n    'lineCategory': 'Cut'\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateArcs"
+  },
+  {
+   "name": "CreateCircles",
+   "group": "Element Commands",
+   "version": "1.5.6",
+   "description": "Creates Circle elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "circlesData": {
+      "type": "array",
+      "description": "Array of data to create Circles.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Circle.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new circle. Circles have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no circle. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
+        },
+        "origin": {
+         "$ref": "#/Coordinate2D"
+        },
+        "radius": {
+         "type": "number",
+         "description": "Radius of the circle; a circle of radius 0 or less is refused."
+        },
+        "roomSeparator": {
+         "type": "boolean",
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
+        },
+        "linePenIndex": {
+         "type": "integer",
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineCategory": {
+         "$ref": "#/LineCategory",
+         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "origin",
+        "radius"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "circlesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CirclesComponent",
+    "CreateCirclesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateCircles.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateCircles.py",
+    "description": "Creates a circle with a 2 m radius with CreateCircles.",
+    "code": "\"\"\"Creates a circle with a 2 m radius with CreateCircles.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateCircles', {'circlesData': [{\n    'origin': {'x': 0.0, 'y': 0.0},\n    'radius': 2.0\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCircles"
+  },
+  {
+   "name": "CreateHotspots",
+   "group": "Element Commands",
+   "version": "1.5.6",
+   "description": "Creates Hotspot elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotspotsData": {
+      "type": "array",
+      "description": "Array of data to create Hotspots.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Hotspot.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new hotspot. Hotspots have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no hotspot. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
+        },
+        "position": {
+         "$ref": "#/Coordinate2D"
+        },
+        "height": {
+         "type": "number"
+        },
+        "penIndex": {
+         "type": "integer",
+         "description": "Optional pen index. By default the current pen is used."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "position"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotspotsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateHotspotsComponent",
+    "HotspotsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateHotspots.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateHotspots.py",
+    "description": "Creates two hotspots with CreateHotspots, the second at 1.5 m height.",
+    "code": "\"\"\"Creates two hotspots with CreateHotspots, the second at 1.5 m height.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateHotspots', {'hotspotsData': [\n    {'position': {'x': 0.0, 'y': 0.0}},\n    {'position': {'x': 2.0, 'y': 0.0}, 'height': 1.5}\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHotspots"
+  },
+  {
+   "name": "CreatePictures",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Creates Picture elements from PNG, JPEG, GIF, TIFF or BMP images, given as a file path or as base64 text, at an exact size in model units: give the width, the height or both (one of them keeps the image's proportions). The image is placed by its anchor point at position, and can be rotated, mirrored and drawn with transparent white pixels. With databaseId the pictures are placed in that database, e.g. a worksheet, a detail or a layout, instead of the current one. GetDetailsOfElements reads the settings of a placed picture.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "picturesData": {
+      "type": "array",
+      "description": "Array of data to create Pictures.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Picture. Give the image either as a file (path) or as its bytes (imageData), not both.",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "The full path of a PNG, JPEG, GIF, TIFF or BMP image file. The image is copied into the project: the picture does not change when the file changes or is deleted later."
+        },
+        "imageData": {
+         "type": "string",
+         "description": "The PNG, JPEG, GIF, TIFF or BMP image file as base64 text, instead of path."
+        },
+        "name": {
+         "type": "string",
+         "description": "Optional name of the picture. By default the file name of path, or empty for imageData."
+        },
+        "position": {
+         "$ref": "#/Coordinate2D",
+         "description": "Where the anchor point of the picture is placed, in model units (on a layout in layout units)."
+        },
+        "anchorPoint": {
+         "$ref": "#/PictureAnchorPoint",
+         "description": "The point of the picture's box that is placed at position and that the picture is rotated around. BottomLeft by default."
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "The width of the picture in model units. When only height is given, the width keeps the proportions of the image."
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "The height of the picture in model units. When only width is given, the height keeps the proportions of the image."
+        },
+        "angle": {
+         "type": "number",
+         "description": "The rotation angle of the picture in radians, around its anchor point. 0 by default."
+        },
+        "mirrored": {
+         "type": "boolean",
+         "description": "Mirror the picture to its local vertical axis. false by default."
+        },
+        "transparent": {
+         "type": "boolean",
+         "description": "Draw the white pixels of the picture transparent. false by default."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "position"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the pictures in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "picturesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreatePicturesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreatePictures.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreatePictures.py",
+    "description": "Places a picture 4 m wide with CreatePictures (the height keeps the image's proportions) and reads its settings back with GetDetailsOfElements. A scanned plan is placed the same way from its file: {'path': 'C:/Scans/site_plan.png', ...}.",
+    "code": "\"\"\"Places a picture 4 m wide with CreatePictures (the height keeps the image's proportions) and reads its settings back with GetDetailsOfElements.\n\nA scanned plan is placed the same way from its file: {'path': 'C:/Scans/site_plan.png', ...}.\n\"\"\"\nimport aclib\n\n# A 4x2 pixel BMP image as base64 text, so the example runs without an image file.\nimage = 'Qk1OAAAAAAAAADYAAAAoAAAABAAAAAIAAAABABgAAAAAABgAAAATCwAAEwsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'\n\nresult = aclib.RunTapirCommand ('CreatePictures', {'picturesData': [\n    {'imageData': image, 'name': 'Site plan', 'position': {'x': 0.0, 'y': 0.0}, 'anchorPoint': 'BottomLeft', 'width': 4.0}\n]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [\n    {'elementId': element['elementId']} for element in result['elements'] if 'elementId' in element\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreatePictures"
+  },
+  {
+   "name": "CreateHatches",
+   "group": "Element Commands",
+   "version": "1.5.6",
+   "description": "Creates Hatch elements based on the given parameters. A hatch can have holes, in the same format SetDetailsOfElements accepts for hatches, and takes its fill orientation, fill category (drafting, cut or cover), contour pen and line type, background (a pen, transparent or the window background) and the percentage it subtracts from the zone area in the same call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hatchesData": {
+      "type": "array",
+      "description": "Array of data to create Hatches. The settings left out come from the Fill tool defaults, or from the favorite given by favoriteName.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Hatch.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The 2D coordinates of the hatch outline. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "arcs": {
+         "type": "array",
+         "description": "The arcs of the hatch outline.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "holes": {
+         "$ref": "#/Holes2D",
+         "description": "Optional holes of the hatch, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline). The same format SetDetailsOfElements accepts and GetDetailsOfElements returns for hatches."
+        },
+        "contourPenIndex": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Optional pen index for the contour; 0 switches the contour off."
+        },
+        "contourPenWeight": {
+         "type": "number",
+         "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+        },
+        "contourLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type of the contour."
+        },
+        "fillPenIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too."
+        },
+        "fillBackgroundPenIndex": {
+         "type": "integer",
+         "minimum": -1,
+         "maximum": 255,
+         "description": "Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too."
+        },
+        "foregroundColor": {
+         "$ref": "#/ColorRGB",
+         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables."
+        },
+        "backgroundColor": {
+         "$ref": "#/ColorRGB",
+         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given."
+        },
+        "fillId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written."
+        },
+        "buildingMaterialId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch."
+        },
+        "roomSpecial": {
+         "type": "integer",
+         "minimum": -128,
+         "maximum": 100,
+         "description": "The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off."
+        },
+        "showArea": {
+         "type": "boolean",
+         "description": "Optional: show the area text of the hatch."
+        },
+        "areaTextPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
+        },
+        "areaTextSize": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "description": "Optional height of the area text's characters, in millimeters on paper."
+        },
+        "areaTextLeaderLine": {
+         "type": "boolean",
+         "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
+        },
+        "fillOrientation": {
+         "$ref": "#/HatchOrientation",
+         "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
+        },
+        "fillCategory": {
+         "$ref": "#/HatchFillCategory",
+         "description": "Optional fill category: Drafting, Cut or Cover."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "coordinates"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hatchesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateHatchesComponent",
+    "FillsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateHatches.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateHatches.py",
+    "description": "Creates a 4 m x 4 m hatch with a 1 m x 1 m hole and a red foreground with CreateHatches. Don't repeat the first point at the end of the outline. Colors are RGB values between 0 and 1. The fill pattern is rotated by 45 degrees in the same call, the hatch is a cut fill, and its background is transparent (background pen 0; -1 is the window background color).",
+    "code": "\"\"\"Creates a 4 m x 4 m hatch with a 1 m x 1 m hole and a red foreground with CreateHatches.\n\nDon't repeat the first point at the end of the outline. Colors are RGB values between 0 and 1.\nThe fill pattern is rotated by 45 degrees in the same call, the hatch is a cut fill, and its\nbackground is transparent (background pen 0; -1 is the window background color).\n\"\"\"\nimport math\n\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateHatches', {'hatchesData': [{\n    'coordinates': [\n        {'x': 0.0, 'y': 0.0},\n        {'x': 4.0, 'y': 0.0},\n        {'x': 4.0, 'y': 4.0},\n        {'x': 0.0, 'y': 4.0}\n    ],\n    'holes': [{\n        'polygonOutline': [\n            {'x': 1.0, 'y': 1.0},\n            {'x': 2.0, 'y': 1.0},\n            {'x': 2.0, 'y': 2.0},\n            {'x': 1.0, 'y': 2.0}\n        ]\n    }],\n    'foregroundColor': {'red': 1.0, 'green': 0.0, 'blue': 0.0},\n    'fillBackgroundPenIndex': 0,\n    'fillCategory': 'Cut',\n    'fillOrientation': {\n        'type': 'Rotated',\n        'matrix00': math.cos (math.pi / 4), 'matrix10': math.sin (math.pi / 4),\n        'matrix01': -math.sin (math.pi / 4), 'matrix11': math.cos (math.pi / 4)\n    }\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHatches"
+  },
+  {
+   "name": "ModifyHatches",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Changes existing Hatch (Fill) elements with the keys CreateHatches takes and GetDetailsOfElements returns: the contour pen and line type, the fill pen and background pen or their RGB colors, the fill or building material, the fill category, the fill orientation, the area text and the percentage subtracted from the zone area, and the polygon (coordinates with its arcs and holes, replaced as a whole; the hatch keeps its GUID). Only the given settings are changed. With databaseId the hatches are looked for in that database, e.g. a worksheet, a detail or a layout. The hatch is read back, so a value Archicad did not keep is reported as a failure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hatchesWithDetails": {
+      "type": "array",
+      "description": "The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The new outline of the hatch, replacing the whole polygon, as CreateHatches takes it. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored. Optional parameter.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "arcs": {
+         "type": "array",
+         "description": "The arcs of the new outline, with indices into coordinates. Only taken with coordinates; without it the new outline has straight edges only.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "holes": {
+         "$ref": "#/Holes2D",
+         "description": "The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes."
+        },
+        "contourPenIndex": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Optional pen index for the contour; 0 switches the contour off."
+        },
+        "contourPenWeight": {
+         "type": "number",
+         "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+        },
+        "contourLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type of the contour."
+        },
+        "fillPenIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too."
+        },
+        "fillBackgroundPenIndex": {
+         "type": "integer",
+         "minimum": -1,
+         "maximum": 255,
+         "description": "Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too."
+        },
+        "foregroundColor": {
+         "$ref": "#/ColorRGB",
+         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables."
+        },
+        "backgroundColor": {
+         "$ref": "#/ColorRGB",
+         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given."
+        },
+        "fillId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written."
+        },
+        "buildingMaterialId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch."
+        },
+        "roomSpecial": {
+         "type": "integer",
+         "minimum": -128,
+         "maximum": 100,
+         "description": "The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off."
+        },
+        "showArea": {
+         "type": "boolean",
+         "description": "Optional: show the area text of the hatch."
+        },
+        "areaTextPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
+        },
+        "areaTextSize": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "description": "Optional height of the area text's characters, in millimeters on paper."
+        },
+        "areaTextLeaderLine": {
+         "type": "boolean",
+         "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
+        },
+        "fillOrientation": {
+         "$ref": "#/HatchOrientation",
+         "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
+        },
+        "fillCategory": {
+         "$ref": "#/HatchFillCategory",
+         "description": "Optional fill category: Drafting, Cut or Cover."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hatchesWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyHatchesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyHatches.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyHatches.py",
+    "description": "Creates a 4 m x 4 m hatch, then gives it a hole, a red background and a cut fill category with ModifyHatches. The settings have the keys CreateHatches takes and GetDetailsOfElements returns; only the given ones are changed. coordinates replaces the whole polygon (arcs and holes only come with it); the hatch keeps its GUID. Colors are RGB values between 0 and 1.",
+    "code": "\"\"\"Creates a 4 m x 4 m hatch, then gives it a hole, a red background and a cut fill category with ModifyHatches.\n\nThe settings have the keys CreateHatches takes and GetDetailsOfElements returns; only the given\nones are changed. coordinates replaces the whole polygon (arcs and holes only come with it); the\nhatch keeps its GUID. Colors are RGB values between 0 and 1.\n\"\"\"\nimport aclib\n\nsquare = [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}, {'x': 4.0, 'y': 4.0}, {'x': 0.0, 'y': 4.0}]\nhatch = aclib.RunTapirCommand ('CreateHatches', {'hatchesData': [{'coordinates': square}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyHatches', {'hatchesWithDetails': [{\n    'elementId': hatch['elementId'],\n    'coordinates': square,\n    'holes': [{'polygonOutline': [{'x': 1.0, 'y': 1.0}, {'x': 2.0, 'y': 1.0}, {'x': 2.0, 'y': 2.0}, {'x': 1.0, 'y': 2.0}]}],\n    'backgroundColor': {'red': 1.0, 'green': 0.0, 'blue': 0.0},\n    'contourPenIndex': 3,\n    'fillCategory': 'Cut',\n    'showArea': True\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [hatch]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyHatches"
+  },
+  {
+   "name": "CreateSplines",
+   "group": "Element Commands",
+   "version": "1.5.6",
+   "description": "Creates Spline elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "splinesData": {
+      "type": "array",
+      "description": "Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Spline.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new spline. Splines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no spline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The 2D coordinates of the spline points. Do not repeat the first point at the end even for a closed spline.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "closed": {
+         "type": "boolean",
+         "description": "Is this a closed curve? Optional, defaults to false."
+        },
+        "startArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "endArrow": {
+         "$ref": "#/LineArrowhead",
+         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
+        },
+        "linkedArrowAttributes": {
+         "$ref": "#/LinkedArrowAttributes",
+         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
+        },
+        "roomSeparator": {
+         "type": "boolean",
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
+        },
+        "linePenIndex": {
+         "type": "integer",
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+        },
+        "lineCategory": {
+         "$ref": "#/LineCategory",
+         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "coordinates"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "splinesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateSplinesComponent",
+    "SplinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateSplines.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateSplines.py",
+    "description": "Creates an open and a closed spline through the given points with CreateSplines. Archicad smooths the curve through the points itself.",
+    "code": "\"\"\"Creates an open and a closed spline through the given points with CreateSplines.\n\nArchicad smooths the curve through the points itself.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateSplines', {'splinesData': [\n    {\n        'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 2.0, 'y': 3.0}, {'x': 4.0, 'y': 0.0}]\n    },\n    {\n        'coordinates': [{'x': 6.0, 'y': 0.0}, {'x': 8.0, 'y': 2.0}, {'x': 10.0, 'y': 0.0}, {'x': 8.0, 'y': -2.0}],\n        'closed': True\n    }\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateSplines"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Hole2D": {
+   "type": "object",
+   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the hole.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "Legacy alias of polygonOutline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "polygonOutline"
+     ]
+    },
+    {
+     "required": [
+      "polygonCoordinates"
+     ]
+    }
+   ]
+  },
+  "Holes2D": {
+   "type": "array",
+   "description": "A list of 2D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole2D"
+   }
+  },
+  "NewElementDrawIndex": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 14,
+   "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
+  },
+  "PolylineDrawSegmentMode": {
+   "type": "string",
+   "description": "How the dashes of the polyline's line type are drawn: SegmentBySegment restarts the pattern on every segment, Continuous runs it over the whole polyline.",
+   "enum": [
+    "SegmentBySegment",
+    "Continuous"
+   ]
+  },
+  "LineCategory": {
+   "type": "string",
+   "description": "The Line Category of a Line, Polyline, Arc, Circle or Spline (API determination). Drafting (the default, APILine_DetOrigin): not affected by the Line Weight and Section Fill settings of the Model View Options. Cut (APILine_DetContourLine): drawn bold when 'Bold Cut Line' is chosen in the Line Weight menu. SkinSeparator (APILine_DetInnerLine): separates the skins of composite structures, hidden or shown with the Cut Fill type of the Model View Options.",
+   "enum": [
+    "Drafting",
+    "Cut",
+    "SkinSeparator"
+   ]
+  },
+  "LinkedArrowAttributes": {
+   "type": "boolean",
+   "description": "Are the size and pen of the start and end arrowheads linked (Archicad 29 and later; \"Links the start and end arrows sizes and pens\")? Read from Archicad 29 on, not returned before. Writing true links them: a size or pen given for one end only applies to both ends, two ends given different ones are refused, and without a size or pen given the end takes the start's. Writing false unlinks them. When it is not given, ends given a different size or pen are unlinked. Before Archicad 29 both ends always share one size and pen: true is accepted and changes nothing, false is refused."
+  },
+  "LineArrowhead": {
+   "type": "object",
+   "description": "An arrowhead at one end of a Line, Polyline, Arc or Spline. Archicad 29 and later keep a separate type, size and pen for each end (ends given a different size or pen are unlinked, unless linkedArrowAttributes is given; see LinkedArrowAttributes). Before Archicad 29 both ends share one type, size and pen: a value given for one end applies to both, two ends given different values are refused, and both ends read back the same type, size and pen.",
+   "properties": {
+    "visible": {
+     "type": "boolean",
+     "description": "Is the arrowhead shown? When the object is given without it, the arrowhead is shown."
+    },
+    "type": {
+     "$ref": "#/LineArrowheadType"
+    },
+    "size": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The arrowhead size in mm."
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen index of the arrowhead."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LineArrowheadType": {
+   "type": "string",
+   "description": "The arrowhead type: circles, slash lines, open, closed (outline) and full (filled) arrows of 15, 30, 45, 60 or 90 degrees, the pepita circle, BandArrow (the double line) and the half arrows (harpoons; Ccw: barb up, Cw: barb down).",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  },
+  "PictureAnchorPoint": {
+   "type": "string",
+   "description": "The anchor point of the picture on a 3x3 grid of its box (API_PictureType::anchorPoint).",
+   "enum": [
+    "TopLeft",
+    "TopCenter",
+    "TopRight",
+    "MiddleLeft",
+    "Center",
+    "MiddleRight",
+    "BottomLeft",
+    "BottomCenter",
+    "BottomRight"
+   ]
+  },
+  "AutomaticZoneGeometry": {
+   "type": "object",
+   "description": "Automatic zone placement.",
+   "properties": {
+    "referencePosition": {
+     "$ref": "#/Coordinate2D",
+     "description": "Reference point to automatically find zone."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "referencePosition"
+   ]
+  },
+  "ManualZoneGeometry": {
+   "type": "object",
+   "description": "Manual zone placement.",
+   "properties": {
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the zone.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the zone.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygonCoordinates"
+   ]
+  },
+  "ZoneCreationGeometry": {
+   "description": "Defines the geometry of a zone. Used as input for creating zones.",
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/AutomaticZoneGeometry"
+    },
+    {
+     "$ref": "#/ManualZoneGeometry"
+    }
+   ]
+  },
+  "ZoneContourLine": {
+   "type": "object",
+   "description": "The contour line of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
+   "properties": {
+    "use": {
+     "type": "boolean",
+     "description": "Whether the contour line is drawn."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the contour line.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type attribute of the contour line."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneCoverFill": {
+   "type": "object",
+   "description": "The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed. ModifyZones and SetDetailsOfElements read the zone back: a useLocalOrigo, locOrigo or fillAngle that Archicad did not keep makes the item fail and is named in it, and the zone is put back as it was (#3409).",
+   "properties": {
+    "use": {
+     "type": "boolean",
+     "description": "Whether the cover fill is drawn."
+    },
+    "fillId": {
+     "$ref": "#/AttributeId",
+     "description": "The fill attribute of the cover fill."
+    },
+    "foregroundPen": {
+     "type": "integer",
+     "description": "The pen index of the fill pattern.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "backgroundPen": {
+     "type": "integer",
+     "description": "The pen index of the fill background. 0 is a transparent background; -1 also occurs in projects and is accepted, so a value read with GetDetailsOfElements can always be written back.",
+     "minimum": -1,
+     "maximum": 255
+    },
+    "use3DHatching": {
+     "type": "boolean",
+     "description": "\"Use the fill of the surface\": true draws the cover fill with the vectorial 3D hatch of the zone's top surface instead of fillId."
+    },
+    "useLocalOrigo": {
+     "type": "boolean",
+     "description": "The orientation of the cover fill. true: the fill is linked to the zone (rotated), starting at locOrigo in the direction of fillAngle. false: the fill is linked to the project origin and is not rotated."
+    },
+    "locOrigo": {
+     "$ref": "#/Coordinate2D",
+     "description": "The origin of the cover fill when useLocalOrigo is true."
+    },
+    "fillAngle": {
+     "type": "number",
+     "description": "The angle of the cover fill when useLocalOrigo is true, in radians."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneSurface": {
+   "type": "object",
+   "description": "The 3D surface of a zone (the Model panel of the Zone Settings dialog). GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
+   "properties": {
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface attribute of the zone's 3D body: of all its sides when useOnAllSides is true, otherwise of the sides that do not inherit a surface from a bounding element."
+    },
+    "useOnAllSides": {
+     "type": "boolean",
+     "description": "true: surfaceId is used on all sides of the zone. false: the sides inherit the surfaces of the bounding walls and trimming elements."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZonePolygonDisplay": {
+   "type": "string",
+   "description": "The zone polygon display of the Zone settings: Gross uses the reference line of the bounding walls, Net their inner edges. Archicad only uses it for a zone whose boundary is the reference line of the walls (boundaryMethod ReferenceLine in GetDetailsOfElements); for other zones it is stored but has no effect.",
+   "enum": [
+    "Gross",
+    "Net"
+   ]
+  },
+  "ZoneStampPen": {
+   "type": "object",
+   "description": "The pen of the zone stamp. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
+   "properties": {
+    "uniform": {
+     "type": "boolean",
+     "description": "Uniform stamp pen: true draws the whole stamp with pen, false uses the pens defined in the zone stamp (category) library part."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the zone stamp. Only used when uniform is true.",
+     "minimum": 1,
+     "maximum": 255
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneReducePercent": {
+   "type": "number",
+   "description": "Reduces the calculated area of the zone by this percentage (\"reduce area by %\" of the Zone settings). 0 means no reduction.",
+   "minimum": 0.0,
+   "maximum": 100.0
+  },
+  "HatchFillCategory": {
+   "type": "string",
+   "description": "The fill category of a hatch (Fill Category of the Hatch Settings), which decides which Display Options settings the fill follows: Drafting fills, Cut fills or Cover fills.",
+   "enum": [
+    "Drafting",
+    "Cut",
+    "Cover"
+   ]
+  },
+  "HatchOrientationType": {
+   "type": "string",
+   "enum": [
+    "Global",
+    "Rotated",
+    "Distorted",
+    "Centered"
+   ]
+  },
+  "HatchOrientation": {
+   "type": "object",
+   "description": "Orientation and distortion parameters of a fill. When modifying an element, omitted properties keep their current values.",
+   "properties": {
+    "type": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "origin": {
+     "$ref": "#/Coordinate2D",
+     "description": "The origin of the fill relative to the project origin."
+    },
+    "matrix00": {
+     "type": "number",
+     "description": "X component of the primary distortion (direction) vector."
+    },
+    "matrix10": {
+     "type": "number",
+     "description": "Y component of the primary distortion (direction) vector."
+    },
+    "matrix01": {
+     "type": "number",
+     "description": "X component of the secondary distortion vector."
+    },
+    "matrix11": {
+     "type": "number",
+     "description": "Y component of the secondary distortion vector."
+    },
+    "innerRadius": {
+     "type": "number",
+     "description": "Radius for circular fill distortion, used when type is Centered."
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

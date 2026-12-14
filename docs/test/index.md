@@ -27,6 +27,8 @@ It only works while Archicad is closed, and it never opens your own projects.
 
 **Good to know** The runner installs Tapir versions that are still being tested, built from public pull requests. If you can, use it under a Windows user of its own, not the one your live projects are open under.
 
+Where your test fits, from a pull request to its release, is on [How Tapir works](https://archicad-api.com/dev/#pr).
+
 ## Set it *up.*
 
 Three steps, once. After that, one double-click opens the runner.

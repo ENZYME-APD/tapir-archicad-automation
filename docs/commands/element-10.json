@@ -1,0 +1,2615 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 10,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreateWindows",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates Window elements in host walls based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "windowsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
+        },
+        "ownerWallId": {
+         "$ref": "#/ElementId"
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "sillHeight": {
+         "type": "number"
+        },
+        "centerOffset": {
+         "type": "number",
+         "minimum": 0.0
+        },
+        "reflected": {
+         "type": "boolean"
+        },
+        "refSide": {
+         "type": "boolean"
+        },
+        "oSide": {
+         "type": "boolean"
+        },
+        "reveal": {
+         "type": "boolean",
+         "description": "Turn the reveal on or off."
+        },
+        "revealDepthOffset": {
+         "type": "number",
+         "description": "Distance the frame plane is moved across the wall thickness, along the wall normal."
+        },
+        "displayOption": {
+         "$ref": "#/DisplayOption"
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the opening's floor plan symbol; used unless useObjectPens is true."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true."
+        },
+        "cutLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the cut lines of the opening."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId",
+         "description": "Fill of the section of the opening; used unless useObjectSectionAttributes is true."
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the fill of the section of the opening."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer",
+         "minimum": -1,
+         "maximum": 255,
+         "description": "Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color."
+        },
+        "sectionContourPen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255
+        },
+        "aboveViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the overhead lines (\"Overhead Line Pens\")."
+        },
+        "aboveViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the overhead lines (\"Overhead Lines\")."
+        },
+        "belowViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the uncut lines of the opening."
+        },
+        "belowViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the uncut lines (\"Uncut Lines\")."
+        },
+        "useObjectPens": {
+         "type": "boolean",
+         "description": "Use the pens defined in the library part instead of 'pen'."
+        },
+        "useObjectLineTypes": {
+         "type": "boolean",
+         "description": "Use the line types defined in the library part instead of 'lineTypeId'."
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean",
+         "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
+        },
+        "verticalLink": {
+         "$ref": "#/WindowDoorVerticalLink"
+        },
+        "verticalLinkStoryIndex": {
+         "type": "integer",
+         "description": "The index of the story the opening is anchored to when verticalLink is 'SillToStory' or 'HeaderToStory' (API_VerticalLink::linkValue). When a story anchor is given without it, the opening keeps the story it is anchored to, or else its home story."
+        },
+        "subFloorThickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "description": "Sub-floor thickness: the floor build-up the sill height is given from (API_OpeningBaseType::subFloorThickness)."
+        },
+        "revealDepthLocation": {
+         "$ref": "#/WindowDoorRevealDepthLocation"
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "The one surface of the whole window or door (API_OpeningBaseType::mat); used unless useObjectMaterials is true."
+        },
+        "useObjectMaterials": {
+         "type": "boolean",
+         "description": "Use the surfaces defined in the library part instead of 'surfaceId'."
+        },
+        "directionType": {
+         "$ref": "#/WindowDoorDirectionType"
+        },
+        "fixPoint": {
+         "$ref": "#/WindowDoorFixPoint"
+        },
+        "libraryPartName": {
+         "type": "string",
+         "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a window library part. Set on the created window only, with its A and B from `width` and `height` (or the tool default's width and height); the Window tool defaults are not changed."
+        },
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional. Name of an existing Window favorite (as returned by `GetFavoritesByType`). Applied to the Window tool defaults before the create."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "ownerWallId",
+        "centerOffset"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "windowsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "WindowsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateWindows.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateWindows.py",
+    "description": "Creates a wall and places a 1 m x 1.5 m window in it with CreateWindows. centerOffset is measured along the wall from its begin point. The library part comes from the Window tool defaults, or from libraryPartName or favoriteName. id sets the window's Element ID and layerIndex its layer; without them it gets the next automatic ID and the layer of the tool defaults.",
+    "code": "\"\"\"Creates a wall and places a 1 m x 1.5 m window in it with CreateWindows.\n\ncenterOffset is measured along the wall from its begin point. The library part comes from the Window\ntool defaults, or from libraryPartName or favoriteName. id sets the window's Element ID and layerIndex\nits layer; without them it gets the next automatic ID and the layer of the tool defaults.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateWindows', {'windowsData': [{\n    'ownerWallId': wall['elementId'],\n    'id': 'W-01',\n    'centerOffset': 3.0,\n    'sillHeight': 0.9,\n    'width': 1.0,\n    'height': 1.5\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWindows"
+  },
+  {
+   "name": "CreateDoors",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates Door elements in host walls based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "doorsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
+        },
+        "ownerWallId": {
+         "$ref": "#/ElementId"
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "sillHeight": {
+         "type": "number"
+        },
+        "centerOffset": {
+         "type": "number",
+         "minimum": 0.0
+        },
+        "reflected": {
+         "type": "boolean"
+        },
+        "refSide": {
+         "type": "boolean"
+        },
+        "oSide": {
+         "type": "boolean"
+        },
+        "reveal": {
+         "type": "boolean",
+         "description": "Turn the reveal on or off."
+        },
+        "revealDepthOffset": {
+         "type": "number",
+         "description": "Distance the frame plane is moved across the wall thickness, along the wall normal."
+        },
+        "displayOption": {
+         "$ref": "#/DisplayOption"
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the opening's floor plan symbol; used unless useObjectPens is true."
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true."
+        },
+        "cutLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the cut lines of the opening."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId",
+         "description": "Fill of the section of the opening; used unless useObjectSectionAttributes is true."
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the fill of the section of the opening."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer",
+         "minimum": -1,
+         "maximum": 255,
+         "description": "Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color."
+        },
+        "sectionContourPen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255
+        },
+        "aboveViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the overhead lines (\"Overhead Line Pens\")."
+        },
+        "aboveViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the overhead lines (\"Overhead Lines\")."
+        },
+        "belowViewLinePen": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 255,
+         "description": "Pen of the uncut lines of the opening."
+        },
+        "belowViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the uncut lines (\"Uncut Lines\")."
+        },
+        "useObjectPens": {
+         "type": "boolean",
+         "description": "Use the pens defined in the library part instead of 'pen'."
+        },
+        "useObjectLineTypes": {
+         "type": "boolean",
+         "description": "Use the line types defined in the library part instead of 'lineTypeId'."
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean",
+         "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
+        },
+        "verticalLink": {
+         "$ref": "#/WindowDoorVerticalLink"
+        },
+        "verticalLinkStoryIndex": {
+         "type": "integer",
+         "description": "The index of the story the opening is anchored to when verticalLink is 'SillToStory' or 'HeaderToStory' (API_VerticalLink::linkValue). When a story anchor is given without it, the opening keeps the story it is anchored to, or else its home story."
+        },
+        "subFloorThickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "description": "Sub-floor thickness: the floor build-up the sill height is given from (API_OpeningBaseType::subFloorThickness)."
+        },
+        "revealDepthLocation": {
+         "$ref": "#/WindowDoorRevealDepthLocation"
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "The one surface of the whole window or door (API_OpeningBaseType::mat); used unless useObjectMaterials is true."
+        },
+        "useObjectMaterials": {
+         "type": "boolean",
+         "description": "Use the surfaces defined in the library part instead of 'surfaceId'."
+        },
+        "directionType": {
+         "$ref": "#/WindowDoorDirectionType"
+        },
+        "fixPoint": {
+         "$ref": "#/WindowDoorFixPoint"
+        },
+        "libraryPartName": {
+         "type": "string",
+         "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a door library part. Set on the created door only, with its A and B from `width` and `height` (or the tool default's width and height); the Door tool defaults are not changed."
+        },
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional. Name of an existing Door favorite (as returned by `GetFavoritesByType`). Applied to the Door tool defaults before the create."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "ownerWallId",
+        "centerOffset"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "doorsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "DoorsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateDoors.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateDoors.py",
+    "description": "Creates a wall and places a 1 m x 2.1 m door in it with CreateDoors. centerOffset is measured along the wall from its begin point. The library part comes from the Door tool defaults, or from libraryPartName or favoriteName.",
+    "code": "\"\"\"Creates a wall and places a 1 m x 2.1 m door in it with CreateDoors.\n\ncenterOffset is measured along the wall from its begin point. The library part comes from the Door\ntool defaults, or from libraryPartName or favoriteName.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateDoors', {'doorsData': [{\n    'ownerWallId': wall['elementId'],\n    'centerOffset': 2.0,\n    'width': 1.0,\n    'height': 2.1\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateDoors"
+  },
+  {
+   "name": "CreateOpenings",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates Opening elements in the given host elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "openingsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ownerElementId": {
+         "$ref": "#/ElementId"
+        },
+        "basePoint": {
+         "$ref": "#/Coordinate3D"
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "ownerElementId",
+        "basePoint"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openingsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateOpeningsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateOpenings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateOpenings.py",
+    "description": "Creates a wall and cuts a 0.8 m x 0.8 m opening into it with CreateOpenings. basePoint is the bottom left corner of the opening in world coordinates.",
+    "code": "\"\"\"Creates a wall and cuts a 0.8 m x 0.8 m opening into it with CreateOpenings.\n\nbasePoint is the bottom left corner of the opening in world coordinates.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateOpenings', {'openingsData': [{\n    'ownerElementId': wall['elementId'],\n    'basePoint': {'x': 2.0, 'y': 0.0, 'z': 1.0},\n    'width': 0.8,\n    'height': 0.8\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateOpenings"
+  },
+  {
+   "name": "GetOpeningDefault",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Returns the settings of the Opening tool defaults: the extrusion parameters (as GetOpeningDetails returns them) and the floor plan parameters (as GetOpeningFloorPlanParameters returns them). Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "extrusionParameters": {
+      "$ref": "#/OpeningExtrusionParameters"
+     },
+     "floorPlanParameters": {
+      "$ref": "#/OpeningDefaultFloorPlanParameters"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "extrusionParameters",
+     "floorPlanParameters"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetOpeningDefaultComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetOpeningDefault.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningDefault.py",
+    "description": "Prints the extrusion and floor plan settings of the Opening tool defaults with GetOpeningDefault. Requires Archicad 29 or later.",
+    "code": "\"\"\"Prints the extrusion and floor plan settings of the Opening tool defaults with GetOpeningDefault.\n\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningDefault', {}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningDefault"
+  },
+  {
+   "name": "SetOpeningDefault",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Changes the settings of the Opening tool defaults, with the names GetOpeningDefault returns. Only the given settings change. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "extrusionParameters": {
+      "$ref": "#/OpeningExtrusionParametersUpdate"
+     },
+     "floorPlanParameters": {
+      "$ref": "#/OpeningFloorPlanParametersUpdate",
+      "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "The type of the elements the changed settings are the defaults of."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementType"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetOpeningDefaultComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetOpeningDefault.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningDefault.py",
+    "description": "Changes the floor plan display mode of the Opening tool defaults with SetOpeningDefault, then restores it. Requires Archicad 29 or later.",
+    "code": "\"\"\"Changes the floor plan display mode of the Opening tool defaults with SetOpeningDefault, then restores it.\n\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\ndefault = aclib.RunTapirCommand ('GetOpeningDefault', {})\noldMode = default['floorPlanParameters'].get ('floorPlanDisplayMode', 'Symbolic')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDefault', {\n    'floorPlanParameters': {'floorPlanDisplayMode': 'Projected'}\n}))\naclib.RunTapirCommand ('GetOpeningDefault', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDefault', {\n    'floorPlanParameters': {'floorPlanDisplayMode': oldMode}\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningDefault"
+  },
+  {
+   "name": "PlaceOpenings",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Places openings with the Opening tool settings at points of their parent elements. A point off the parent element's surface is moved to the closest point of the surface. Each opening can be given its own extrusion and floor plan settings, which change only that opening and not the tool's settings. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "openingsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "parentElementId": {
+         "$ref": "#/ElementId",
+         "description": "The element to place the opening in."
+        },
+        "point": {
+         "$ref": "#/Coordinate3D",
+         "description": "Where to place the opening. A point off the parent element's surface is moved to the closest point of the surface."
+        },
+        "extrusionParameters": {
+         "$ref": "#/OpeningExtrusionParametersUpdate"
+        },
+        "floorPlanParameters": {
+         "$ref": "#/OpeningFloorPlanParametersUpdate",
+         "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "parentElementId",
+        "point"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openingsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "PlaceOpeningsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/PlaceOpenings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/PlaceOpenings.py",
+    "description": "Creates a wall and places two openings in it with PlaceOpenings. The first opening uses the Opening tool settings, the second gets its own size and floor plan display (the tool settings are not changed). Requires Archicad 29 or later.",
+    "code": "\"\"\"Creates a wall and places two openings in it with PlaceOpenings.\n\nThe first opening uses the Opening tool settings, the second gets its own size and floor plan display\n(the tool settings are not changed). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 8.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('PlaceOpenings', {'openingsData': [\n    {\n        'parentElementId': wall['elementId'],\n        'point': {'x': 2.0, 'y': 0.0, 'z': 1.0}\n    },\n    {\n        'parentElementId': wall['elementId'],\n        'point': {'x': 5.0, 'y': 0.0, 'z': 1.0},\n        'extrusionParameters': {'linkedStatus': 'NotLinked', 'width': 1.2, 'height': 0.6},\n        'floorPlanParameters': {'floorPlanDisplayMode': 'Projected'}\n    }\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#PlaceOpenings"
+  },
+  {
+   "name": "GetOpeningFloorPlanParameters",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Returns the floor plan parameters of Opening elements: the floor plan display mode, the divided opening mode, the open edge style, the reference axis, the cut surface and outline lines, the cover fills and the cut and uncut symbols. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The Opening elements (made with the Opening tool) to read."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "openings": {
+      "type": "array",
+      "description": "The floor plan parameters of the openings, in the order of the given elements.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/OpeningFloorPlanDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openings"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetOpeningFloorPlanParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetOpeningFloorPlanParameters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningFloorPlanParameters.py",
+    "description": "Prints the floor plan parameters of every opening with GetOpeningFloorPlanParameters. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
+    "code": "\"\"\"Prints the floor plan parameters of every opening with GetOpeningFloorPlanParameters.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements']\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningFloorPlanParameters', {'elements': openings}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningFloorPlanParameters"
+  },
+  {
+   "name": "SetOpeningFloorPlanParameters",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Changes the floor plan parameters of Opening elements returned by GetOpeningFloorPlanParameters, and sets or removes their cut and uncut symbols. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "openingsWithFloorPlanParameters": {
+      "type": "array",
+      "items": {
+       "$ref": "#/OpeningFloorPlanModificationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openingsWithFloorPlanParameters"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetOpeningFloorPlanParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetOpeningFloorPlanParameters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningFloorPlanParameters.py",
+    "description": "Shows the reference axis of the first opening with SetOpeningFloorPlanParameters, then restores it. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
+    "code": "\"\"\"Shows the reference axis of the first opening with SetOpeningFloorPlanParameters, then restores it.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements'][:1]\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\nold = aclib.RunTapirCommand ('GetOpeningFloorPlanParameters', {'elements': openings})['openings'][0]['floorPlanParameters']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningFloorPlanParameters', {'openingsWithFloorPlanParameters': [{\n    'elementId': openings[0]['elementId'],\n    'floorPlanParameters': {'showReferenceAxis': not old['showReferenceAxis']}\n}]}))\naclib.RunTapirCommand ('GetOpeningFloorPlanParameters', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningFloorPlanParameters', {'openingsWithFloorPlanParameters': [{\n    'elementId': openings[0]['elementId'],\n    'floorPlanParameters': {'showReferenceAxis': old['showReferenceAxis']}\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningFloorPlanParameters"
+  },
+  {
+   "name": "GetOpeningSymbolParameters",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Returns the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of GetGDLParametersOfElements. A symbol the opening does not have is left out. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The Opening elements (made with the Opening tool) to read."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "openings": {
+      "type": "array",
+      "description": "The GDL parameters of the floor plan symbols of the openings, in the order of the given elements.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/OpeningSymbolParameters"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openings"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetOpeningSymbolParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetOpeningSymbolParameters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningSymbolParameters.py",
+    "description": "Prints the GDL parameters of the cut and uncut floor plan symbols of every opening with GetOpeningSymbolParameters. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
+    "code": "\"\"\"Prints the GDL parameters of the cut and uncut floor plan symbols of every opening with GetOpeningSymbolParameters.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements']\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningSymbolParameters', {'elements': openings}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningSymbolParameters"
+  },
+  {
+   "name": "SetOpeningSymbolParameters",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Changes the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of SetGDLParametersOfElements. Only the given parameters are changed. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "items": {
+       "$ref": "#/OpeningSymbolParametersUpdate"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetOpeningSymbolParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetOpeningSymbolParameters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningSymbolParameters.py",
+    "description": "Flips a Boolean parameter of the cut symbol of the first opening with SetOpeningSymbolParameters, then restores it. Needs an Opening (made with the Opening tool) with a cut symbol that has a Boolean parameter. Requires Archicad 29 or later.",
+    "code": "\"\"\"Flips a Boolean parameter of the cut symbol of the first opening with SetOpeningSymbolParameters, then restores it.\n\nNeeds an Opening (made with the Opening tool) with a cut symbol that has a Boolean parameter.\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements'][:1]\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\nsymbol = aclib.RunTapirCommand ('GetOpeningSymbolParameters', {'elements': openings})['openings'][0]\nbooleans = [p for p in symbol.get ('cutSymbolParameters', []) if p['type'] == 'Boolean' and 'dimension1' not in p]\nif not booleans:\n    raise SystemExit ('The first opening has no cut symbol with a Boolean parameter.')\n\nparameter = booleans[0]\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningSymbolParameters', {'elements': [{\n    'elementId': openings[0]['elementId'],\n    'cutSymbolParameters': [{'name': parameter['name'], 'value': not parameter['value']}]\n}]}))\naclib.RunTapirCommand ('GetOpeningSymbolParameters', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningSymbolParameters', {'elements': [{\n    'elementId': openings[0]['elementId'],\n    'cutSymbolParameters': [{'name': parameter['name'], 'value': parameter['value']}]\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningSymbolParameters"
+  },
+  {
+   "name": "GetOpeningDetails",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Returns the details of Opening elements: whether they exist, the parent element, the cut and connected elements, the geometry (anchor point, extrusion direction, axes, polygon) and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides). Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The Opening elements (made with the Opening tool) to read."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "openings": {
+      "type": "array",
+      "description": "The details of the openings, in the order of the given elements.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/OpeningDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openings"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetOpeningDetailsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetOpeningDetails.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningDetails.py",
+    "description": "Prints the parent element, cut elements, geometry and extrusion settings of every opening with GetOpeningDetails. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
+    "code": "\"\"\"Prints the parent element, cut elements, geometry and extrusion settings of every opening with GetOpeningDetails.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements']\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningDetails', {'elements': openings}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningDetails"
+  },
+  {
+   "name": "SetOpeningDetails",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Changes the details of Opening elements: the parent element, the cut elements, the polygon, a transformation of the geometry and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides) returned by GetOpeningDetails. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "openingsWithDetails": {
+      "type": "array",
+      "description": "The Opening elements (made with the Opening tool) to change, each with the details to set. A detail that is left out stays as it is.",
+      "items": {
+       "$ref": "#/OpeningModificationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openingsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetOpeningDetailsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetOpeningDetails.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningDetails.py",
+    "description": "Moves the first opening 0.5 m along X with SetOpeningDetails, reads it back, then moves it back. Needs at least one Opening (made with the Opening tool). The transformation is a 3x4 matrix, row by row, with the translation in the 4th, 8th and 12th numbers. Requires Archicad 29 or later.",
+    "code": "\"\"\"Moves the first opening 0.5 m along X with SetOpeningDetails, reads it back, then moves it back.\n\nNeeds at least one Opening (made with the Opening tool). The transformation is a 3x4 matrix, row by\nrow, with the translation in the 4th, 8th and 12th numbers. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements'][:1]\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.RunTapirCommand ('GetOpeningDetails', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDetails', {'openingsWithDetails': [{\n    'elementId': openings[0]['elementId'],\n    'transformation': [1, 0, 0, 0.5,\n                       0, 1, 0, 0,\n                       0, 0, 1, 0]\n}]}))\naclib.RunTapirCommand ('GetOpeningDetails', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDetails', {'openingsWithDetails': [{\n    'elementId': openings[0]['elementId'],\n    'transformation': [1, 0, 0, -0.5,\n                       0, 1, 0, 0,\n                       0, 0, 1, 0]\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningDetails"
+  },
+  {
+   "name": "CreateMorphs",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Creates Morph elements from simple box definitions or arbitrary bodies. Each item may name a favorite (favoriteName) to start from, a layer (layerIndex) and an Element ID (id); the given geometry and floor are kept.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "morphsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Morph favorite to base the new morph on. Its settings are applied first, then the explicitly given fields override them. The geometry (basePoint, size or body, axes) and the floor always come from this item, not from the favorite."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+        },
+        "basePoint": {
+         "$ref": "#/Coordinate3D",
+         "description": "Origin of the morph (the corner of a size box, the (0, 0, 0) of a body). Its z is absolute, measured from the project zero, unless level is given, which then decides the height instead."
+        },
+        "size": {
+         "$ref": "#/Dimensions3D",
+         "description": "Builds a simple axis-aligned box of this size. Mutually exclusive with `body` - give exactly one of the two."
+        },
+        "body": {
+         "$ref": "#/MorphBody",
+         "description": "Builds arbitrary geometry instead of a simple box. Mutually exclusive with `size` - give exactly one of the two."
+        },
+        "buildingMaterialId": {
+         "$ref": "#/AttributeId"
+        },
+        "xAxis": {
+         "$ref": "#/Coordinate3D"
+        },
+        "yAxis": {
+         "$ref": "#/Coordinate3D"
+        },
+        "zAxis": {
+         "$ref": "#/Coordinate3D"
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId"
+        },
+        "topExpansion": {
+         "type": "number",
+         "minimum": 0.0,
+         "description": "Only used with `size` (box) morphs. Expands the top rectangle outwards on all four sides by this amount, creating a frustum (e.g. sloped excavation shape). 0 creates a cuboid."
+        },
+        "castShadow": {
+         "type": "boolean"
+        },
+        "receiveShadow": {
+         "type": "boolean"
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean"
+        },
+        "showContour": {
+         "$ref": "#/StoryVisibility"
+        },
+        "showFill": {
+         "$ref": "#/StoryVisibility"
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings"
+        },
+        "displayOption": {
+         "$ref": "#/DisplayOption"
+        },
+        "viewDepthLimitation": {
+         "$ref": "#/ViewDepthLimitation"
+        },
+        "cutFillPen": {
+         "type": "integer"
+        },
+        "cutFillBackgroundPen": {
+         "type": "integer"
+        },
+        "cutLineType": {
+         "$ref": "#/AttributeId"
+        },
+        "cutLinePen": {
+         "type": "integer"
+        },
+        "uncutLineType": {
+         "$ref": "#/AttributeId"
+        },
+        "uncutLinePen": {
+         "type": "integer"
+        },
+        "overheadLineType": {
+         "$ref": "#/AttributeId"
+        },
+        "overheadLinePen": {
+         "type": "integer"
+        },
+        "useCoverFillType": {
+         "type": "boolean"
+        },
+        "outlineContourDisplay": {
+         "type": "boolean"
+        },
+        "coverFillType": {
+         "$ref": "#/AttributeId"
+        },
+        "coverFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the cover fill."
+        },
+        "coverFillBGPen": {
+         "type": "integer"
+        },
+        "use3DHatching": {
+         "type": "boolean"
+        },
+        "coverFillOrientation": {
+         "$ref": "#/CoverFillOrientation"
+        },
+        "useDistortedCoverFill": {
+         "type": "boolean"
+        },
+        "textureProjectionType": {
+         "$ref": "#/TextureProjectionType"
+        },
+        "textureProjectionCoords": {
+         "type": "array",
+         "items": {
+          "$ref": "#/Coordinate3D"
+         },
+         "minItems": 4,
+         "maxItems": 4
+        },
+        "level": {
+         "type": "number",
+         "description": "Optional height of the base point above the home story (floorIndex, or the story derived from basePoint's z when floorIndex is omitted), the same value GetDetailsOfElements reports as level. When given, it replaces basePoint's z."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional home story. If omitted, derived from the basePoint's z value."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "basePoint"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "morphsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateMorphsComponent",
+    "MorphsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateMorphs.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateMorphs.py",
+    "description": "Creates a 2 m box morph and a tetrahedron morph from vertices and faces with CreateMorphs. A body's vertices are local to the morph's basePoint; each face lists vertex indices counterclockwise as seen from outside. An item may also name a Morph favorite to start from (favoriteName), a layer (layerIndex) and an Element ID (id), as the box does with its id.",
+    "code": "\"\"\"Creates a 2 m box morph and a tetrahedron morph from vertices and faces with CreateMorphs.\n\nA body's vertices are local to the morph's basePoint; each face lists vertex indices counterclockwise\nas seen from outside. An item may also name a Morph favorite to start from (favoriteName), a layer\n(layerIndex) and an Element ID (id), as the box does with its id.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateMorphs', {'morphsData': [\n    {\n        'id': 'MORPH-BOX',\n        'basePoint': {'x': 0.0, 'y': 0.0, 'z': 0.0},\n        'size': {'x': 2.0, 'y': 2.0, 'z': 2.0}\n    },\n    {\n        'basePoint': {'x': 4.0, 'y': 0.0, 'z': 0.0},\n        'body': {\n            'vertices': [\n                {'x': 0.0, 'y': 0.0, 'z': 0.0},\n                {'x': 2.0, 'y': 0.0, 'z': 0.0},\n                {'x': 0.0, 'y': 2.0, 'z': 0.0},\n                {'x': 0.0, 'y': 0.0, 'z': 2.0}\n            ],\n            'polygons': [\n                {'vertexIds': [0, 2, 1]},\n                {'vertexIds': [0, 1, 3]},\n                {'vertexIds': [1, 2, 3]},\n                {'vertexIds': [0, 3, 2]}\n            ]\n        }\n    }\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMorphs"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "MorphPolygonHole": {
+   "type": "object",
+   "properties": {
+    "vertexIds": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 3
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertexIds"
+   ]
+  },
+  "MorphPolygon": {
+   "type": "object",
+   "properties": {
+    "vertexIds": {
+     "type": "array",
+     "description": "Counterclockwise outer-loop vertex indices for this face.",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 3
+    },
+    "filled": {
+     "type": "boolean",
+     "description": "Defaults to true. Set to false to create only this loop's edges (a wireframe outline, e.g. a bare rectangle with no surface fill) without an actual face - holes/surfaceId are ignored in that case, since there is no fill for them to apply to."
+    },
+    "holes": {
+     "type": "array",
+     "description": "Optional hole loops cut out of this face, each a clockwise list of vertex indices.",
+     "items": {
+      "$ref": "#/MorphPolygonHole"
+     }
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "Optional per-face surface (render material) override. Uses the Morph's default surface (the morph's own surfaceId) when omitted, and takes precedence over it when given. Ignored in Archicad 25 and 26."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertexIds"
+   ]
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CoverFillOrientation": {
+   "type": "object",
+   "description": "Orientation/distortion of the floor plan cover fill.",
+   "properties": {
+    "type": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "origo": {
+     "$ref": "#/Coordinate2D",
+     "description": "Origin of the fill relative to the project origin."
+    },
+    "matrix00": {
+     "type": "number",
+     "description": "X component of the primary distortion (direction) vector - the cosine of the fill angle, if not distorted."
+    },
+    "matrix10": {
+     "type": "number",
+     "description": "Y component of the primary distortion (direction) vector - the sine of the fill angle, if not distorted."
+    },
+    "matrix01": {
+     "type": "number",
+     "description": "X component of the secondary distortion vector - the cosine of the normal vector's angle, if not distorted."
+    },
+    "matrix11": {
+     "type": "number",
+     "description": "Y component of the secondary distortion vector - the sine of the normal vector's angle, if not distorted."
+    },
+    "innerRadius": {
+     "type": "number",
+     "description": "Radius for circular fill distortion (type Centered only)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Dimensions3D": {
+   "type": "object",
+   "description": "Dimensions in 3D.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X dimension."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y dimension."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z dimension."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "DisplayOption": {
+   "type": "string",
+   "description": "Floor plan display option.",
+   "enum": [
+    "Standard",
+    "StandardWithAbstract",
+    "CutOnly",
+    "OutLinesOnly",
+    "AbstractAll",
+    "CutAll"
+   ]
+  },
+  "ViewDepthLimitation": {
+   "type": "string",
+   "description": "Floor plan view depth limitation.",
+   "enum": [
+    "ToFloorPlanRange",
+    "ToAbsoluteLimit",
+    "EntireElement"
+   ]
+  },
+  "TextureProjectionType": {
+   "type": "string",
+   "description": "Projection type of the 3D texture.",
+   "enum": [
+    "Invalid",
+    "Planar",
+    "Default",
+    "Cylindric",
+    "Spheric",
+    "Box"
+   ]
+  },
+  "GDLParameterValue": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "type": {
+     "$ref": "#/GDLParameterValueType"
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of an array parameter."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
+    },
+    "value": {
+     "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "type",
+    "value"
+   ],
+   "description": "A GDL parameter value read from a parameter list."
+  },
+  "GDLParameterValueUpdate": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "index1": {
+     "type": "integer",
+     "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
+    },
+    "index2": {
+     "type": "integer",
+     "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
+    },
+    "value": {
+     "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "value"
+   ],
+   "description": "A GDL parameter value to change, optionally at an array index."
+  },
+  "GDLParameterValueType": {
+   "type": "string",
+   "enum": [
+    "Integer",
+    "Length",
+    "Angle",
+    "RealNumber",
+    "LightSwitch",
+    "RGBColor",
+    "Intensity",
+    "LineType",
+    "Material",
+    "FillPattern",
+    "PenColor",
+    "String",
+    "Boolean",
+    "BuildingMaterial",
+    "Profile"
+   ],
+   "description": "The type of the parameter."
+  },
+  "OpeningModificationData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "parentElementId": {
+     "$ref": "#/ElementId",
+     "description": "The new element the opening belongs to."
+    },
+    "addCutElements": {
+     "type": "array",
+     "description": "Elements the opening should cut as well.",
+     "items": {
+      "$ref": "#/ElementIdArrayItem"
+     }
+    },
+    "removeCutElements": {
+     "type": "array",
+     "description": "Elements the opening should no longer cut.",
+     "items": {
+      "$ref": "#/ElementIdArrayItem"
+     }
+    },
+    "polygon": {
+     "type": "array",
+     "description": "The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "transformation": {
+     "type": "array",
+     "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.'",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "extrusionParameters": {
+     "$ref": "#/OpeningExtrusionParametersUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ],
+   "description": "Partial changes to the details of one opening."
+  },
+  "OpeningFloorPlanModificationData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "floorPlanParameters": {
+     "$ref": "#/OpeningFloorPlanParametersUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "floorPlanParameters"
+   ],
+   "description": "Partial floor plan parameter changes for one opening."
+  },
+  "OpeningDetails": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "exists": {
+     "type": "boolean",
+     "description": "Whether the opening still exists in the project."
+    },
+    "parentElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element the opening was placed in. Left out when the opening has none."
+    },
+    "cutElements": {
+     "type": "array",
+     "description": "The elements the opening cuts.",
+     "items": {
+      "$ref": "#/ElementIdArrayItem"
+     }
+    },
+    "connectedOpenings": {
+     "type": "array",
+     "description": "The openings Archicad reports as connected to this one. Left out when they cannot be read.",
+     "items": {
+      "$ref": "#/ElementIdArrayItem"
+     }
+    },
+    "geometry": {
+     "$ref": "#/OpeningGeometry"
+    },
+    "extrusionParameters": {
+     "$ref": "#/OpeningExtrusionParameters"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "exists",
+    "cutElements",
+    "geometry",
+    "extrusionParameters"
+   ],
+   "description": "The details returned for one opening."
+  },
+  "OpeningFloorPlanDetails": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "floorPlanParameters": {
+     "$ref": "#/OpeningFloorPlanParameters"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "floorPlanParameters"
+   ],
+   "description": "The floor plan parameters returned for one opening."
+  },
+  "OpeningGeometry": {
+   "type": "object",
+   "properties": {
+    "anchorPoint": {
+     "$ref": "#/Coordinate3D",
+     "description": "The anchor point of the opening in world coordinates."
+    },
+    "extrusionDirection": {
+     "$ref": "#/Coordinate3D",
+     "description": "The direction the opening is extruded in."
+    },
+    "xAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The X axis of the plane of the opening's polygon."
+    },
+    "yAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The Y axis of the plane of the opening's polygon."
+    },
+    "polygon": {
+     "type": "array",
+     "description": "The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint (the origin of the opening's own coordinate system). Left out when the opening has no polygon.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "anchorPoint",
+    "extrusionDirection",
+    "xAxis",
+    "yAxis"
+   ],
+   "description": "The geometry reported for an opening."
+  },
+  "OpeningExtrusionParameters": {
+   "type": "object",
+   "description": "The size and extrusion settings. A size Archicad does not give for the opening's shape is left out.",
+   "properties": {
+    "constraint": {
+     "$ref": "#/OpeningConstraint"
+    },
+    "limitType": {
+     "$ref": "#/OpeningLimitType"
+    },
+    "linkedStatus": {
+     "$ref": "#/OpeningLinkedStatus",
+     "description": "Left out when Archicad gives none."
+    },
+    "shapeType": {
+     "$ref": "#/OpeningShapeType"
+    },
+    "width": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number"
+    },
+    "anchor": {
+     "$ref": "#/OpeningAnchor"
+    },
+    "anchorAltitude": {
+     "type": "number"
+    },
+    "extrusionStartOffset": {
+     "type": "number"
+    },
+    "finiteBodyLength": {
+     "type": "number"
+    },
+    "isExtrusionSurfaceOverridden": {
+     "type": "boolean"
+    },
+    "extrusionSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface of the extrusion faces. Only given when it is overridden."
+    },
+    "isEndSurfaceOverridden": {
+     "type": "boolean"
+    },
+    "endSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface of the end faces. Only given when it is overridden."
+    },
+    "areOverriddenSurfacesLinked": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "anchor",
+    "isExtrusionSurfaceOverridden",
+    "isEndSurfaceOverridden",
+    "areOverriddenSurfacesLinked"
+   ]
+  },
+  "OpeningExtrusionParametersUpdate": {
+   "type": "object",
+   "description": "The size and extrusion settings to change, with the names GetOpeningDetails returns. The ones left out are not changed.",
+   "properties": {
+    "constraint": {
+     "$ref": "#/OpeningConstraint"
+    },
+    "limitType": {
+     "$ref": "#/OpeningLimitType"
+    },
+    "linkedStatus": {
+     "$ref": "#/OpeningLinkedStatus",
+     "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
+    },
+    "shapeType": {
+     "$ref": "#/OpeningShapeType"
+    },
+    "width": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "The opening's width. See linkedStatus."
+    },
+    "height": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "The opening's height. See linkedStatus."
+    },
+    "anchor": {
+     "$ref": "#/OpeningAnchor"
+    },
+    "anchorAltitude": {
+     "type": "number"
+    },
+    "extrusionStartOffset": {
+     "type": "number"
+    },
+    "finiteBodyLength": {
+     "type": "number"
+    },
+    "isExtrusionSurfaceOverridden": {
+     "type": "boolean"
+    },
+    "extrusionSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface of the extrusion faces. Only used when the surface is overridden."
+    },
+    "isEndSurfaceOverridden": {
+     "type": "boolean"
+    },
+    "endSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface of the end faces. Only used when the surface is overridden."
+    },
+    "areOverriddenSurfacesLinked": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false
+  },
+  "OpeningDefaultFloorPlanParameters": {
+   "type": "object",
+   "properties": {
+    "floorPlanDisplayMode": {
+     "$ref": "#/OpeningFloorPlanDisplayMode"
+    },
+    "dividedOpeningMode": {
+     "$ref": "#/OpeningDividedMode"
+    },
+    "openEdgeStyle": {
+     "$ref": "#/OpeningEdgeStyle"
+    },
+    "showReferenceAxis": {
+     "type": "boolean",
+     "description": "Whether the reference axis of the opening is shown on the floor plan."
+    },
+    "referenceAxisPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "referenceAxisLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the reference axis."
+    },
+    "referenceAxisOverhang": {
+     "type": "number",
+     "description": "How far the reference axis reaches beyond the opening."
+    },
+    "cutSurfacesUseLineOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId."
+    },
+    "cutSurfacesLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "cutSurfacesLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "outlinesUseLineOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below."
+    },
+    "outlinesUncutLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "outlinesUncutLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "outlinesOverheadLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "outlinesOverheadLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "useCoverFills": {
+     "type": "boolean"
+    },
+    "coverFillsUseFillsOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId."
+    },
+    "coverFillId": {
+     "$ref": "#/AttributeId",
+     "description": "The fill of the cover fills."
+    },
+    "coverFillPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Foreground pen of the cover fills."
+    },
+    "coverFillBackgroundPen": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 255,
+     "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color."
+    },
+    "coverFillOrientation": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "coverFillTransformation": {
+     "$ref": "#/CoverFillTransformation",
+     "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
+    },
+    "cutSymbolLibPartId": {
+     "$ref": "#/Guid",
+     "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
+    },
+    "unCutSymbolLibPartId": {
+     "$ref": "#/Guid",
+     "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
+    }
+   },
+   "additionalProperties": false,
+   "description": "The floor plan parameters of the opening tool default."
+  },
+  "OpeningFloorPlanParameters": {
+   "type": "object",
+   "properties": {
+    "floorPlanDisplayMode": {
+     "$ref": "#/OpeningFloorPlanDisplayMode"
+    },
+    "dividedOpeningMode": {
+     "$ref": "#/OpeningDividedMode"
+    },
+    "openEdgeStyle": {
+     "$ref": "#/OpeningEdgeStyle"
+    },
+    "showReferenceAxis": {
+     "type": "boolean",
+     "description": "Whether the reference axis of the opening is shown on the floor plan."
+    },
+    "referenceAxisPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "referenceAxisLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the reference axis."
+    },
+    "referenceAxisOverhang": {
+     "type": "number",
+     "description": "How far the reference axis reaches beyond the opening."
+    },
+    "cutSurfacesUseLineOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId."
+    },
+    "cutSurfacesLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "cutSurfacesLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "outlinesUseLineOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below."
+    },
+    "outlinesUncutLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "outlinesUncutLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "outlinesOverheadLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "outlinesOverheadLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "useCoverFills": {
+     "type": "boolean"
+    },
+    "coverFillsUseFillsOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId."
+    },
+    "coverFillId": {
+     "$ref": "#/AttributeId",
+     "description": "The fill of the cover fills."
+    },
+    "coverFillPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Foreground pen of the cover fills."
+    },
+    "coverFillBackgroundPen": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 255,
+     "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color."
+    },
+    "coverFillOrientation": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "coverFillTransformation": {
+     "$ref": "#/CoverFillTransformation",
+     "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
+    },
+    "cutSymbolLibPartId": {
+     "$ref": "#/Guid",
+     "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
+    },
+    "unCutSymbolLibPartId": {
+     "$ref": "#/Guid",
+     "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "showReferenceAxis",
+    "referenceAxisPen",
+    "referenceAxisLineTypeId",
+    "referenceAxisOverhang",
+    "cutSurfacesUseLineOfCutElements",
+    "cutSurfacesLinePen",
+    "cutSurfacesLineTypeId",
+    "outlinesUseLineOfCutElements",
+    "outlinesUncutLinePen",
+    "outlinesUncutLineTypeId",
+    "outlinesOverheadLinePen",
+    "outlinesOverheadLineTypeId",
+    "useCoverFills",
+    "coverFillsUseFillsOfCutElements",
+    "coverFillId",
+    "coverFillPen",
+    "coverFillBackgroundPen",
+    "coverFillOrientation"
+   ],
+   "description": "The floor plan parameters of an opening."
+  },
+  "OpeningFloorPlanParametersUpdate": {
+   "type": "object",
+   "description": "The floor plan parameters to change, with the names GetOpeningFloorPlanParameters returns. The ones left out are not changed.",
+   "properties": {
+    "floorPlanDisplayMode": {
+     "$ref": "#/OpeningFloorPlanDisplayMode"
+    },
+    "dividedOpeningMode": {
+     "$ref": "#/OpeningDividedMode"
+    },
+    "openEdgeStyle": {
+     "$ref": "#/OpeningEdgeStyle"
+    },
+    "showReferenceAxis": {
+     "type": "boolean",
+     "description": "Whether the reference axis of the opening is shown on the floor plan."
+    },
+    "referenceAxisPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "referenceAxisLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the reference axis."
+    },
+    "referenceAxisOverhang": {
+     "type": "number",
+     "description": "How far the reference axis reaches beyond the opening."
+    },
+    "cutSurfacesUseLineOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId."
+    },
+    "cutSurfacesLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "cutSurfacesLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "outlinesUseLineOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below."
+    },
+    "outlinesUncutLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "outlinesUncutLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "outlinesOverheadLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "outlinesOverheadLineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "useCoverFills": {
+     "type": "boolean"
+    },
+    "coverFillsUseFillsOfCutElements": {
+     "type": "boolean",
+     "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId."
+    },
+    "coverFillId": {
+     "$ref": "#/AttributeId",
+     "description": "The fill of the cover fills."
+    },
+    "coverFillPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Foreground pen of the cover fills."
+    },
+    "coverFillBackgroundPen": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 255,
+     "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color."
+    },
+    "coverFillOrientation": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "coverFillTransformation": {
+     "$ref": "#/CoverFillTransformation",
+     "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
+    },
+    "cutSymbolLibPartId": {
+     "$ref": "#/Guid",
+     "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
+    },
+    "unCutSymbolLibPartId": {
+     "$ref": "#/Guid",
+     "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
+    },
+    "clearCutSymbol": {
+     "type": "boolean",
+     "description": "Removes the cut symbol of the opening. Cannot be given together with cutSymbolLibPartId."
+    },
+    "clearUnCutSymbol": {
+     "type": "boolean",
+     "description": "Removes the uncut symbol of the opening. Cannot be given together with unCutSymbolLibPartId."
+    }
+   },
+   "additionalProperties": false
+  },
+  "OpeningAnchor": {
+   "type": "string",
+   "enum": [
+    "TopLeft",
+    "TopCenter",
+    "TopRight",
+    "MiddleLeft",
+    "Center",
+    "MiddleRight",
+    "BottomLeft",
+    "BottomCenter",
+    "BottomRight"
+   ],
+   "description": "The anchor point of the opening's polygon."
+  },
+  "OpeningSymbolParameters": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "cutSymbolParameters": {
+     "type": "array",
+     "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
+     "items": {
+      "$ref": "#/GDLParameterValue"
+     }
+    },
+    "unCutSymbolParameters": {
+     "type": "array",
+     "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
+     "items": {
+      "$ref": "#/GDLParameterValue"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ],
+   "description": "The symbol parameters returned for one opening."
+  },
+  "OpeningFloorPlanDisplayMode": {
+   "type": "string",
+   "enum": [
+    "Symbolic",
+    "SymbolicCut",
+    "SymbolicOverhead",
+    "Projected"
+   ],
+   "description": "How the opening is shown on the floor plan."
+  },
+  "OpeningDividedMode": {
+   "type": "string",
+   "enum": [
+    "Disconnected",
+    "Connected"
+   ],
+   "description": "How the parts of an opening divided by the floor plan cut are shown."
+  },
+  "OpeningEdgeStyle": {
+   "type": "string",
+   "enum": [
+    "Hide",
+    "ShowUncut",
+    "ShowOverhead"
+   ],
+   "description": "How the open edges of the opening are shown on the floor plan."
+  },
+  "OpeningConstraint": {
+   "type": "string",
+   "enum": [
+    "ForcedVertical",
+    "ForcedHorizontal",
+    "Aligned",
+    "Free"
+   ],
+   "description": "How the opening's orientation is constrained."
+  },
+  "OpeningLimitType": {
+   "type": "string",
+   "enum": [
+    "Infinite",
+    "Finite",
+    "HalfInfinite"
+   ],
+   "description": "How far the opening's extrusion reaches."
+  },
+  "OpeningLinkedStatus": {
+   "type": "string",
+   "enum": [
+    "Linked",
+    "NotLinked"
+   ],
+   "description": "Whether the opening's width and height are linked."
+  },
+  "OpeningShapeType": {
+   "type": "string",
+   "enum": [
+    "Rectangular",
+    "Circular",
+    "Polygonal"
+   ],
+   "description": "The shape of the opening's polygon."
+  },
+  "OpeningSymbolParametersUpdate": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "cutSymbolParameters": {
+     "type": "array",
+     "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
+     "items": {
+      "$ref": "#/GDLParameterValueUpdate"
+     }
+    },
+    "unCutSymbolParameters": {
+     "type": "array",
+     "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
+     "items": {
+      "$ref": "#/GDLParameterValueUpdate"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ],
+   "description": "Symbol parameter changes for one opening."
+  },
+  "WindowDoorVerticalLink": {
+   "type": "string",
+   "enum": [
+    "SillToWallBottom",
+    "SillToStory",
+    "HeaderToWallBottom",
+    "HeaderToStory",
+    "SillToWallTop",
+    "HeaderToWallTop"
+   ],
+   "description": "What the vertical position of a window or door is anchored to, as the anchor in \"Preview and Positioning\" (API_OpeningBaseType::verticalLink): its sill or its header, to the bottom or the top of the owner wall, or to a story (verticalLinkStoryIndex). The DevKit has no anchor to the project zero or to a reference level."
+  },
+  "WindowDoorRevealDepthLocation": {
+   "type": "string",
+   "enum": [
+    "Side",
+    "Core"
+   ],
+   "description": "What revealDepthOffset of a window or door is measured from (API_WindowType::revealDepthLocation): 'Side' the clicked face of the wall, 'Core' the core skin (clicked side) of a composite wall."
+  },
+  "WindowDoorDirectionType": {
+   "type": "string",
+   "enum": [
+    "AssociativeToWall",
+    "Vertical"
+   ],
+   "description": "The plane of a window or door in a slanted wall (API_WindowType::directionType): 'AssociativeToWall' follows the plane of the wall, 'Vertical' stays vertical."
+  },
+  "WindowDoorFixPoint": {
+   "type": "string",
+   "enum": [
+    "Beginning",
+    "Center",
+    "End"
+   ],
+   "description": "The fixed (placement) point of a window or door, relative to the owner wall's reference line (API_WindowType::fixPoint)."
+  },
+  "StoryVisibility": {
+   "type": "object",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
+   "properties": {
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
+    },
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
+    },
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "MorphBody": {
+   "description": "A Morph's full body geometry: an indexed vertex list plus one entry per face (polygon). Shared shape between GetDetailsOfElements' output and CreateMorphs/ModifyMorphs' input - what Get reports is what Create/Modify accept back. There is no fillet/chamfer operation in the Archicad API - a caller wanting rounded geometry must supply the already-tessellated facets here; edgeOverrides only controls how an existing straight edge is DISPLAYED (hidden/visible/smooth-shaded), not its shape.",
+   "type": "object",
+   "properties": {
+    "bodyType": {
+     "type": "string",
+     "description": "Whether the body is a closed solid or an open surface shell. Reported accurately on Get; on Create/Modify this is set on the element but a confirmed Archicad SDK bug means it may not take effect (bodyType has been observed always coming back Solid regardless of what was requested - see edgeOverrides' note).",
+     "enum": [
+      "Solid",
+      "Surface"
+     ]
+    },
+    "isClosed": {
+     "type": "boolean",
+     "description": "READ-ONLY, Get output only (ignored if sent to Create/Modify). Geometrically computed from the body's edges: true if every edge in the body has exactly two adjacent faces (a watertight/manifold volume), false if any edge borders only one face (an open shell / has holes or gaps). Distinct from bodyType, which is the caller's declared INTENT (Solid vs Surface) rather than the actual computed geometry - a body can be declared bodyType 'Solid' yet still be geometrically open if a face is missing."
+    },
+    "edgeDefault": {
+     "type": "string",
+     "description": "Default display status for every edge that has no entry in edgeOverrides. Reported accurately on Get. On Create/Modify it takes effect from Archicad 29 on, where it is applied to every edge of the element with ACAPI_Element_ChangeMorphEdgeType right after the element is created or changed (e.g. 'HardHidden' hides all edges of a triangulated body). The Morph's layer must be shown and unlocked: on a hidden or locked layer CreateMorphs creates no Morph and returns an error. On Archicad 28 and earlier it is set on the element but does not take effect due to the same confirmed Archicad SDK bug as edgeOverrides (element.morph.edgeType is silently discarded by ACAPI_Element_Create/Change).",
+     "enum": [
+      "HardVisible",
+      "HardHidden",
+      "SoftHidden"
+     ]
+    },
+    "vertices": {
+     "type": "array",
+     "description": "Flat, indexed vertex list, local to the Morph's own placement (not world coordinates). A Solid body needs at least 4 (a tetrahedron, the minimum closed volume); a Surface body has no closedness requirement at all - the minimum is 2 vertices joined by a single wireEdge (a lone vertex with no edge at all is rejected by Archicad itself, confirmed live) - enforced with a bodyType-aware error message, not by this minItems floor alone.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     },
+     "minItems": 2
+    },
+    "polygons": {
+     "type": "array",
+     "description": "One entry per face loop (into `vertices`), counterclockwise as seen from outside the body. Optional - a body made entirely of wireEdges (see below) needs none. Set \"filled\": false on an entry to create only that loop's edges (e.g. the outline of a pyramid's side faces) without an actual filled face.",
+     "items": {
+      "$ref": "#/MorphPolygon"
+     }
+    },
+    "wireEdges": {
+     "type": "array",
+     "description": "Standalone edges that belong to no face at all (e.g. a bare rectangle outline, or a pyramid with a filled base but wireframe-only sides - set \"filled\": false on a polygons entry for a whole closed loop like that instead, this is for individual edges not already covered by any polygon loop). Reported accurately by GetDetailsOfElements (every edge with zero adjacent faces); accepted back by CreateMorphs/ModifyMorphs. Identifies an edge by the (unordered) pair of vertex indices it connects - reuses whatever edge already exists between those two vertices if the polygons above happen to share it.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "vertexIds": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "vertexIds"
+      ]
+     }
+    },
+    "edgeOverrides": {
+     "type": "array",
+     "description": "READ-ONLY in practice: reported accurately by GetDetailsOfElements (reflecting whatever Archicad itself currently has), but CreateMorphs/ModifyMorphs silently ignore this field on input - per-edge display status cannot be set by an add-on due to a confirmed, still-unresolved Archicad SDK bug (element.morph.edgeType/bodyType are silently discarded by ACAPI_Element_Create/Change; see the GRAPHISOFT community forum thread 'Help with setting morph's hidden edges in the API'). To hide or smooth ALL edges of a Morph use edgeDefault, which does take effect from Archicad 29 on. Sparse when present - only edges whose display status differs from edgeDefault get an entry. Identifies an edge by the (unordered) pair of vertex indices it connects.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "vertexIds": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "hidden": {
+        "type": "boolean",
+        "description": "Hide this edge's line entirely."
+       },
+       "smooth": {
+        "type": "boolean",
+        "description": "Shade the two adjacent faces smoothly across this edge instead of as a hard crease - the 'aide a la courbe' rounded-look hint. Does not change actual geometry."
+       },
+       "silhouetteOnly": {
+        "type": "boolean",
+        "description": "Show this edge's line only where it forms a silhouette/contour from the current viewpoint."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "vertexIds"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertices"
+   ]
+  },
+  "CoverFillTransformation": {
+   "type": "object",
+   "description": "Orientation and distortion parameters of a cover fill.",
+   "properties": {
+    "origin": {
+     "$ref": "#/Coordinate2D",
+     "description": "The origin of the fill relative to the center of the element."
+    },
+    "xAxis": {
+     "$ref": "#/Coordinate2D",
+     "description": "Primary distortion (direction) vector."
+    },
+    "yAxis": {
+     "$ref": "#/Coordinate2D",
+     "description": "Secondary distortion (direction) vector."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "origin",
+    "xAxis",
+    "yAxis"
+   ]
+  },
+  "HatchOrientationType": {
+   "type": "string",
+   "enum": [
+    "Global",
+    "Rotated",
+    "Distorted",
+    "Centered"
+   ]
+  }
+ }
+}

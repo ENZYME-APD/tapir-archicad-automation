@@ -1,0 +1,2468 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 3,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "SetDetailsOfElements",
+   "group": "Element Commands",
+   "version": "1.0.7",
+   "description": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, the title's text and pens (titlePreviewMode, titleFontName, titleTextSize, titlePenIndex, ...), pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting or a display order level (drawIndex) Archicad kept unchanged, such as a door, window or skylight below level 7 or below its host, is named in a failed execution result too.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithDetails": {
+      "type": "array",
+      "description": "The elements with parameters.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "details": {
+         "type": "object",
+         "description": "Details of an element.",
+         "properties": {
+          "id": {
+           "type": "string",
+           "description": "The Element ID (the ID field of the element's Settings dialog, shown in schedules and labels). The same string GetDetailsOfElements returns as id."
+          },
+          "floorIndex": {
+           "type": "number"
+          },
+          "keepPosition": {
+           "type": "boolean",
+           "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it."
+          },
+          "layerIndex": {
+           "type": "number"
+          },
+          "drawIndex": {
+           "type": "number",
+           "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element. A level Archicad does not keep (below 7 or below the host for a door, window or skylight; an Opening (Opening tool) element cannot be moved) is an error that names the level the element stayed on; the other details given are applied."
+          },
+          "typeSpecificDetails": {
+           "$ref": "#/TypeSpecificSettings"
+          }
+         },
+         "additionalProperties": false,
+         "required": []
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "details"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ArcsComponent",
+    "BeamsComponent",
+    "CirclesComponent",
+    "ColumnsComponent",
+    "CurtainWallsComponent",
+    "DoorsComponent",
+    "DrawingsComponent",
+    "FillsComponent",
+    "HotspotsComponent",
+    "LabelsComponent",
+    "LampsComponent",
+    "LevelDimensionsComponent",
+    "LinesComponent",
+    "MeshesComponent",
+    "MorphsComponent",
+    "ObjectsComponent",
+    "PolylinesComponent",
+    "RailingsComponent",
+    "RoofsComponent",
+    "SetDetailsOfTextsComponent",
+    "SetDetailsOfWallsComponent",
+    "SetDrawOrderComponent",
+    "SlabsComponent",
+    "SplinesComponent",
+    "TextsComponent",
+    "WallsApiComponent",
+    "WallsComponent",
+    "WindowsComponent",
+    "ZonesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetDetailsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetDetailsOfElements.py",
+    "description": "Raises the height of a wall by 0.5 m with SetDetailsOfElements, reads it back, then restores it. Needs at least one editable Wall. The keys of typeSpecificDetails depend on the element type, for example a Drawing takes {'penTableUsageMode': 'ModelPenTable', 'colorMode': 'Grayscale', 'isTransparentBackground': True, 'anchorPoint': 'BottomLeft', 'titleFontName': 'Arial', 'titleTextSize': 3.5}; the command's description lists them for every type. GetDetailsOfElements returns the same keys.",
+    "code": "\"\"\"Raises the height of a wall by 0.5 m with SetDetailsOfElements, reads it back, then restores it.\n\nNeeds at least one editable Wall. The keys of typeSpecificDetails depend on the element type, for\nexample a Drawing takes {'penTableUsageMode': 'ModelPenTable', 'colorMode': 'Grayscale',\n'isTransparentBackground': True, 'anchorPoint': 'BottomLeft', 'titleFontName': 'Arial',\n'titleTextSize': 3.5}; the command's description lists them\nfor every type. GetDetailsOfElements returns the same keys.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetHeight ():\n    details = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': walls, 'fields': ['details']})\n    return details['detailsOfElements'][0]['details']['height']\n\noriginalHeight = GetHeight ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetDetailsOfElements', {\n    'elementsWithDetails': [{'elementId': wallId, 'details': {'typeSpecificDetails': {'height': originalHeight + 0.5}}}]\n}))\nprint ('Height: {:.3f} m -> {:.3f} m'.format (originalHeight, GetHeight ()))\n\naclib.RunTapirCommand ('SetDetailsOfElements', {\n    'elementsWithDetails': [{'elementId': wallId, 'details': {'typeSpecificDetails': {'height': originalHeight}}}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetDetailsOfElements"
+  },
+  {
+   "name": "SetElementInfoStrings",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Sets the info string of the given elements: the Element ID shown in the Info Box, which GetDetailsOfElements returns as id. Returns one execution result per element.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ElementInfoString"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetElementInfoStringsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetElementInfoStrings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetElementInfoStrings.py",
+    "description": "Changes the Element ID of a wall with SetElementInfoStrings, reads it back, then restores it. Needs at least one editable Wall.",
+    "code": "\"\"\"Changes the Element ID of a wall with SetElementInfoStrings, reads it back, then restores it.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetElementId ():\n    return aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': walls, 'fields': ['id']})['detailsOfElements'][0]['id']\n\noriginalId = GetElementId ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetElementInfoStrings', {\n    'elements': [{'elementId': wallId, 'infoString': 'TAPIR-EXAMPLE'}]\n}))\nprint ('Element ID: {} -> {}'.format (originalId, GetElementId ()))\n\naclib.RunTapirCommand ('SetElementInfoStrings', {\n    'elements': [{'elementId': wallId, 'infoString': originalId}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetElementInfoStrings"
+  },
+  {
+   "name": "GetElementCategories",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Lists the element categories of the project (Structural Function, Position, Renovation Status, Renovation Filter and, in the German version, BRI) with their possible values. The names of the categories and values are localized: identify a category by its type and a value by its categoryValueId, never by name.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "categories": {
+      "type": "array",
+      "description": "The element categories of the project, each with its possible values.",
+      "items": {
+       "$ref": "#/ElementCategoryDetails"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "categories"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementCategoriesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementCategories.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementCategories.py",
+    "description": "Lists the element categories of the project (Structural Function, Position, Renovation Status ...) and their values with GetElementCategories. The names are localized; scripts should pick a category by its type and a value by its categoryValueId.",
+    "code": "\"\"\"Lists the element categories of the project (Structural Function, Position, Renovation Status ...) and their values with GetElementCategories.\n\nThe names are localized; scripts should pick a category by its type and a value by its categoryValueId.\n\"\"\"\nimport aclib\n\ncategories = aclib.RunTapirCommand ('GetElementCategories', {})['categories']\nfor category in categories:\n    print ('{} ({}): {}'.format (category['type'], category['name'], ', '.join (value['name'] for value in category['values'])))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementCategories"
+  },
+  {
+   "name": "GetCategoryValuesOfElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the category values (Structural Function, Position, Renovation Status ...) of the given elements, optionally only for the given category types. An element that has none of the requested categories (an annotation, for example) gets an error item. The names are localized: use the type and the categoryValueId in scripts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "categories": {
+      "type": "array",
+      "description": "The categories to read. Left out: every category the element has.",
+      "items": {
+       "$ref": "#/ElementCategoryType"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "categoryValuesOfElements": {
+      "type": "array",
+      "description": "The category values of each element, in the order of the input. A category the element does not have is left out of its list; an element that does not exist or has none of the requested categories (an annotation, for example) is represented by an error object.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ElementCategoryValues"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "categoryValuesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCategoryValuesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetCategoryValuesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetCategoryValuesOfElements.py",
+    "description": "Reads the Structural Function and Position of the first walls with GetCategoryValuesOfElements. Needs at least one Wall. Without categories every category of the elements is returned.",
+    "code": "\"\"\"Reads the Structural Function and Position of the first walls with GetCategoryValuesOfElements.\n\nNeeds at least one Wall. Without categories every category of the elements is returned.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCategoryValuesOfElements', {\n    'elements': walls,\n    'categories': ['StructuralFunction', 'Position']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCategoryValuesOfElements"
+  },
+  {
+   "name": "GetCategoryValuesOfDefaults",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the category values (Structural Function, Position, Renovation Status ...) of the tool defaults of the given element types, the values new elements of the type get, optionally only for the given category types. A category the default has no value in is listed without categoryValueId; an element type without any of the requested categories gets an error item. The names are localized: use the type and the categoryValueId in scripts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementTypes": {
+      "type": "array",
+      "description": "The element types whose tool defaults (the settings new elements get) are read.",
+      "items": {
+       "$ref": "#/ElementType"
+      }
+     },
+     "categories": {
+      "type": "array",
+      "description": "The categories to read. Left out: every category of the project.",
+      "items": {
+       "$ref": "#/ElementCategoryType"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementTypes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "categoryValuesOfDefaults": {
+      "type": "array",
+      "description": "The category values of the tool defaults of each element type, in the order of the input. A category Archicad cannot read for the type is left out of its list; an invalid element type, or one with none of the requested categories, is represented by an error object.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/DefaultCategoryValues"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "categoryValuesOfDefaults"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCategoryValuesOfDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetCategoryValuesOfDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetCategoryValuesOfDefaults.py",
+    "description": "Reads the category values new walls, slabs and columns get from their tool defaults, with GetCategoryValuesOfDefaults.",
+    "code": "\"\"\"Reads the category values new walls, slabs and columns get from their tool defaults, with GetCategoryValuesOfDefaults.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCategoryValuesOfDefaults', {\n    'elementTypes': ['Wall', 'Slab', 'Column'],\n    'categories': ['StructuralFunction', 'Position', 'RenovationStatus']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCategoryValuesOfDefaults"
+  },
+  {
+   "name": "SetCategoryValuesOfDefaults",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Sets the category values (Structural Function, Position, Renovation Status ...) of the tool defaults of the given element types: the values new elements of the type get, as the Renovation palette does for the Renovation Status. Every given category value is set for every given element type, in a single undoable step, and read back. The value must belong to the given category, as GetElementCategories lists them. The executionResults have one item per element type and category value: for each element type, in the order of the input, one per item of categoryValues, in their order. An element type without that category, or a value Archicad did not keep, gets a failed execution result. The names are localized: use the type and the categoryValueId in scripts. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks made before writing gets wouldChange, with the default's value in the category now (oldValue) and the value a real run would set (newValue).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementTypes": {
+      "type": "array",
+      "description": "The element types whose tool defaults (the settings new elements get) are set.",
+      "items": {
+       "$ref": "#/ElementType"
+      },
+      "minItems": 1
+     },
+     "categoryValues": {
+      "type": "array",
+      "description": "The category values to set for every element type: one category per item.",
+      "items": {
+       "$ref": "#/DefaultCategoryValueData"
+      },
+      "minItems": 1
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementTypes",
+     "categoryValues"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/ChangeExecutionResults",
+      "description": "One result per element type and category value: for each element type, in the order of the input, one result per item of categoryValues, in their order. A real run reads each value back after setting it, and a value Archicad did not keep gets a failed execution result. On a dry run an item that passes every check made before writing (the element type is valid, the category and the value exist, and the tool defaults of the type have the category) gets wouldChange: oldValue is the default's value in the category now and newValue the value a real run would set, both as GetCategoryValuesOfDefaults gives them (type, categoryId, categoryValueId and name; oldValue has only type and categoryId when the default has no value in the category). Archicad can still refuse an item that passes them."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetCategoryValuesOfDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetCategoryValuesOfDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetCategoryValuesOfDefaults.py",
+    "description": "Sets the Renovation Status new walls, slabs and windows get, like the Renovation palette, with SetCategoryValuesOfDefaults, reads it back, then restores it. A dry run first shows what would change. The values are identified by their categoryValueId, never by their localized names.",
+    "code": "\"\"\"Sets the Renovation Status new walls, slabs and windows get, like the Renovation palette, with SetCategoryValuesOfDefaults, reads it back, then restores it.\n\nA dry run first shows what would change. The values are identified by their categoryValueId,\nnever by their localized names.\n\"\"\"\nimport aclib\n\nelementTypes = ['Wall', 'Slab', 'Window']\n\ndef GetRenovationStatusOfDefaults ():\n    result = aclib.RunTapirCommand ('GetCategoryValuesOfDefaults', {'elementTypes': elementTypes, 'categories': ['RenovationStatus']})\n    return [item['categoryValues'][0] for item in result['categoryValuesOfDefaults']]\n\ncategories = aclib.RunTapirCommand ('GetElementCategories', {})['categories']\nrenovationStatus = next (category for category in categories if category['type'] == 'RenovationStatus')\noriginals = GetRenovationStatusOfDefaults ()\nnewValue = next (value for value in renovationStatus['values']\n                 if value['isVisibleOnUI'] and value['categoryValueId'] != originals[0].get ('categoryValueId'))\n\nparameters = {\n    'elementTypes': elementTypes,\n    'categoryValues': [{'type': 'RenovationStatus', 'categoryValueId': newValue['categoryValueId']}]\n}\naclib.PrintJson (aclib.RunTapirCommand ('SetCategoryValuesOfDefaults', dict (parameters, dryRun=True)))\naclib.PrintJson (aclib.RunTapirCommand ('SetCategoryValuesOfDefaults', parameters))\nfor elementType, value in zip (elementTypes, GetRenovationStatusOfDefaults ()):\n    print ('{}: {}'.format (elementType, value.get ('name')))\n\nfor elementType, original in zip (elementTypes, originals):\n    if 'categoryValueId' in original:\n        aclib.RunTapirCommand ('SetCategoryValuesOfDefaults', {\n            'elementTypes': [elementType],\n            'categoryValues': [{'type': 'RenovationStatus', 'categoryValueId': original['categoryValueId']}]\n        })\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetCategoryValuesOfDefaults"
+  },
+  {
+   "name": "SetCategoryValuesOfElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Sets the category values (Structural Function, Position, Renovation Status ...) of the given elements, one element and one category per item, in a single undoable step. The value must belong to the given category, as GetElementCategories lists them; an element without that category gets a failed execution result. The names are localized: use the type and the categoryValueId in scripts. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks made before writing gets wouldChange, with the element's value in the category now (oldValue) and the value a real run would set (newValue).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementCategoryValues": {
+      "type": "array",
+      "description": "The category values to set: one element and one category per item. The same element can appear in several items, one per category.",
+      "items": {
+       "$ref": "#/ElementCategoryValueData"
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementCategoryValues"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/ChangeExecutionResults",
+      "description": "One result per item of the input, in the same order. On a dry run an item that passes every check made before writing (the category and the value exist, the element exists and has the category) gets wouldChange: oldValue is the element's value in the category now and newValue the value a real run would set, both as GetCategoryValuesOfElements gives them (type, categoryId, categoryValueId and name; oldValue has only type and categoryId when the element has no value in the category). Archicad can still refuse an item that passes them."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetCategoryValuesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetCategoryValuesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetCategoryValuesOfElements.py",
+    "description": "Changes the Structural Function of a wall with SetCategoryValuesOfElements, reads it back, then restores it. Needs at least one editable Wall.",
+    "code": "\"\"\"Changes the Structural Function of a wall with SetCategoryValuesOfElements, reads it back, then restores it.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetStructuralFunction ():\n    result = aclib.RunTapirCommand ('GetCategoryValuesOfElements', {'elements': walls, 'categories': ['StructuralFunction']})\n    return result['categoryValuesOfElements'][0]['categoryValues'][0]\n\ncategories = aclib.RunTapirCommand ('GetElementCategories', {})['categories']\nstructuralFunction = next (category for category in categories if category['type'] == 'StructuralFunction')\noriginal = GetStructuralFunction ()\nnewValue = next (value for value in structuralFunction['values']\n                 if value['isVisibleOnUI'] and value['categoryValueId'] != original['categoryValueId'])\n\naclib.PrintJson (aclib.RunTapirCommand ('SetCategoryValuesOfElements', {\n    'elementCategoryValues': [{'elementId': wallId, 'type': 'StructuralFunction', 'categoryValueId': newValue['categoryValueId']}]\n}))\nprint ('Structural Function: {} -> {}'.format (original['name'], GetStructuralFunction ()['name']))\n\naclib.RunTapirCommand ('SetCategoryValuesOfElements', {\n    'elementCategoryValues': [{'elementId': wallId, 'type': 'StructuralFunction', 'categoryValueId': original['categoryValueId']}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetCategoryValuesOfElements"
+  },
+  {
+   "name": "Get3DBoundingBoxes",
+   "group": "Element Commands",
+   "version": "1.1.2",
+   "description": "Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones and Stairs are measured on their 3D model, so the box of a Wall includes its connections to other walls. The current window does not need to show the element: it works with a layout or a section open as well.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "boundingBoxes3D": {
+      "$ref": "#/BoundingBoxes3D"
+     },
+     "cancelled": {
+      "$ref": "#/CancelledFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "boundingBoxes3D"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DBoundingBoxesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/Get3DBoundingBoxes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/Get3DBoundingBoxes.py",
+    "description": "Reads the 3D bounding boxes of the first walls with Get3DBoundingBoxes. Needs at least one Wall.",
+    "code": "\"\"\"Reads the 3D bounding boxes of the first walls with Get3DBoundingBoxes.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DBoundingBoxes', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DBoundingBoxes"
+  },
+  {
+   "name": "Get2DBoundingBoxes",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Get the 2D bounding box of elements as Archicad draws them, in the coordinates of the database the element is in: the floor plan, a section, a worksheet, a layout or a master layout. Works for 2D elements (Line, PolyLine, Arc, Hatch, Text, Label, Dimension, Drawing ...) as well as for model elements; a Text's box covers its drawn lines, a Drawing's box its frame with the title. The current window does not need to show the element. The output is the array of the bounding boxes respective to the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "boundingBoxes2D": {
+      "$ref": "#/BoundingBoxes2D"
+     },
+     "cancelled": {
+      "$ref": "#/CancelledFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "boundingBoxes2D"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get2DBoundingBoxesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/Get2DBoundingBoxes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/Get2DBoundingBoxes.py",
+    "description": "Reads the 2D bounding boxes of the first walls, as Archicad draws them on the floor plan, with Get2DBoundingBoxes. Needs at least one Wall.",
+    "code": "\"\"\"Reads the 2D bounding boxes of the first walls, as Archicad draws them on the floor plan, with Get2DBoundingBoxes.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('Get2DBoundingBoxes', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get2DBoundingBoxes"
+  },
+  {
+   "name": "GetLibPartTransformations",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the placement transformation of library part instances (Window, Door, Object, Lamp, Zone) as Archicad computes it: the location, the rotation angle and the x/y scaling. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "transformations": {
+      "type": "array",
+      "description": "The placement transformation of each element, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementLibraryPartTransformation"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "transformations"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLibPartTransformationsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetLibPartTransformations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetLibPartTransformations.py",
+    "description": "Reads the location, rotation angle and scaling of the first placed objects, windows and doors with GetLibPartTransformations. Needs at least one Object, Window or Door.",
+    "code": "\"\"\"Reads the location, rotation angle and scaling of the first placed objects, windows and doors with GetLibPartTransformations.\n\nNeeds at least one Object, Window or Door.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Object', 'Window', 'Door']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\nif not elements:\n    raise SystemExit ('No object, window or door in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLibPartTransformations', {'elements': elements[:5]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibPartTransformations"
+  },
+  {
+   "name": "GetSnapPointsOfElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Gets the snap points (hotspots) of the given elements, of any element type: the points of an element that the cursor snaps to and dimensions attach to (for example the endpoints of a Wall's reference line or the vertices of a Slab), in world coordinates, each with the neig kind and subindex identifying which point of the element it is. For the 2D hotspots of library part instances see GetHotspotsOfElements. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "snapPointsOfElements": {
+      "type": "array",
+      "description": "The snap points (hotspots) of each element, aligned with the input array of elements, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "snapPoints": {
+           "type": "array",
+           "description": "The snap points (hotspots) of the element: the points Archicad snaps to and dimensions attach to, in world coordinates (meters, absolute Z). Empty when the element has none.",
+           "items": {
+            "type": "object",
+            "properties": {
+             "coordinate": {
+              "$ref": "#/Coordinate3D"
+             },
+             "neigId": {
+              "type": "integer",
+              "description": "Which kind of point of the element the hotspot is, as the DevKit's API_NeigID enumerator value of its neig (for example the begin or end point of a Wall's reference line, or a vertex of a Slab's polygon)."
+             },
+             "inIndex": {
+              "type": "integer",
+              "description": "Subindex of the point within its kind (API_Neig inIndex), for example the vertex index in the element's polygon."
+             }
+            },
+            "additionalProperties": false,
+            "required": [
+             "coordinate",
+             "neigId",
+             "inIndex"
+            ]
+           }
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "snapPoints"
+         ]
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "snapPointsOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSnapPointsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSnapPointsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSnapPointsOfElements.py",
+    "description": "Reads the snap points (hotspots) of a wall with GetSnapPointsOfElements. Needs at least one Wall.",
+    "code": "\"\"\"Reads the snap points (hotspots) of a wall with GetSnapPointsOfElements.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSnapPointsOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSnapPointsOfElements"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "CancelledFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+   "enum": [
+    true
+   ]
+  },
+  "WouldChange": {
+   "type": "object",
+   "description": "What a real run would change on a target. Each command says what its oldValue and newValue are; either is left out when it cannot be told cheaply.",
+   "properties": {
+    "oldValue": {
+     "description": "The target's value now, before the change."
+    },
+    "newValue": {
+     "description": "The value a real run would write."
+    }
+   },
+   "additionalProperties": false
+  },
+  "WouldChangeExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would change it as wouldChange says.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldChange": {
+     "$ref": "#/WouldChange"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldChange"
+   ]
+  },
+  "ChangeExecutionResult": {
+   "type": "object",
+   "description": "The result of a change for one target. On a dry run a target that passed every check gets wouldChange instead of being changed.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldChangeExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ChangeExecutionResults": {
+   "type": "array",
+   "description": "A list of change results.",
+   "items": {
+    "$ref": "#/ChangeExecutionResult"
+   }
+  },
+  "ElementCategoryType": {
+   "type": "string",
+   "description": "The type of an element category. The names of the categories and of their values are localized, so scripts should select a category by this type and a value by its categoryValueId, never by name. BRI is available only in the German localized version of Archicad.",
+   "enum": [
+    "StructuralFunction",
+    "Position",
+    "RenovationStatus",
+    "RenovationFilter",
+    "BRI"
+   ]
+  },
+  "ElementCategoryValueId": {
+   "type": "object",
+   "description": "The identifier of a value of an element category.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ElementCategoryId": {
+   "type": "object",
+   "description": "The identifier of an element category.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "DrawingNameType": {
+   "type": "string",
+   "enum": [
+    "ViewOrSourceFileName",
+    "ViewIdAndName",
+    "CustomName"
+   ],
+   "description": "How the drawing's title name is assembled (Identification tabpage of the Drawing Settings dialog)."
+  },
+  "DrawingNumberingType": {
+   "type": "string",
+   "enum": [
+    "ByLayout",
+    "ByViewId",
+    "CustomNumber"
+   ],
+   "description": "How the drawing's title ID is assigned (Identification tabpage of the Drawing Settings dialog)."
+  },
+  "DrawingPenTableUsageMode": {
+   "type": "string",
+   "enum": [
+    "OwnPenTable",
+    "ModelPenTable",
+    "PenTableIndex"
+   ],
+   "description": "Which pen table the drawing uses (API_DrawingType::penTableUsageMode): its own, the one of the model, or the pen set given by penTableIndex."
+  },
+  "DrawingColorMode": {
+   "type": "string",
+   "enum": [
+    "OriginalColors",
+    "BlackAndWhite",
+    "Grayscale"
+   ],
+   "description": "How the drawing's pens are output (API_DrawingType::colorMode)."
+  },
+  "DrawingTitlePreviewMode": {
+   "type": "string",
+   "enum": [
+    "DrawingWithTitle",
+    "TitleOnly"
+   ],
+   "description": "Whether the Title panel of Drawing Settings previews the title with the drawing or the title alone (API_DrawingTitle::previewMode)."
+  },
+  "DrawingAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "TopLeft",
+    "TopCenter",
+    "TopRight",
+    "MiddleLeft",
+    "Center",
+    "MiddleRight",
+    "BottomLeft",
+    "BottomCenter",
+    "BottomRight"
+   ],
+   "description": "The node of the drawing's bounding box the drawing is placed by (API_DrawingType::anchorPoint). Used only when useOwnOriginAsAnchor is false."
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "DefaultCategoryValues": {
+   "type": "object",
+   "properties": {
+    "categoryValues": {
+     "type": "array",
+     "items": {
+      "$ref": "#/DefaultCategoryValue"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "categoryValues"
+   ]
+  },
+  "DefaultCategoryValue": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/ElementCategoryType"
+    },
+    "categoryId": {
+     "$ref": "#/ElementCategoryId"
+    },
+    "categoryValueId": {
+     "$ref": "#/ElementCategoryValueId",
+     "description": "Left out when the default has no value in this category."
+    },
+    "name": {
+     "type": "string",
+     "description": "The localized name of the value, for display only. Left out when the default has no value in this category."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "categoryId"
+   ]
+  },
+  "DefaultCategoryValueData": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/ElementCategoryType"
+    },
+    "categoryValueId": {
+     "$ref": "#/ElementCategoryValueId",
+     "description": "A value of the category given by type, as GetElementCategories lists them."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "categoryValueId"
+   ]
+  },
+  "BoundingBox3D": {
+   "type": "object",
+   "description": "A 3D bounding box of an element.",
+   "properties": {
+    "xMin": {
+     "type": "number",
+     "description": "The minimum X value of the bounding box."
+    },
+    "yMin": {
+     "type": "number",
+     "description": "The minimum Y value of the bounding box."
+    },
+    "zMin": {
+     "type": "number",
+     "description": "The minimum Z value of the bounding box."
+    },
+    "xMax": {
+     "type": "number",
+     "description": "The maximum X value of the bounding box."
+    },
+    "yMax": {
+     "type": "number",
+     "description": "The maximum Y value of the bounding box."
+    },
+    "zMax": {
+     "type": "number",
+     "description": "The maximum Z value of the bounding box."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "zMin",
+    "xMax",
+    "yMax",
+    "zMax"
+   ]
+  },
+  "BoundingBox3DArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing a 3D bounding box.",
+   "properties": {
+    "boundingBox3D": {
+     "$ref": "#/BoundingBox3D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "boundingBox3D"
+   ]
+  },
+  "BoundingBox3DOrError": {
+   "type": "object",
+   "description": "A 3D bounding box or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/BoundingBox3DArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "BoundingBoxes3D": {
+   "type": "array",
+   "description": "A list of 3D bounding boxes.",
+   "items": {
+    "$ref": "#/BoundingBox3DOrError"
+   }
+  },
+  "BoundingBox2DArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing a 2D bounding box.",
+   "properties": {
+    "boundingBox2D": {
+     "$ref": "#/BoundingBox2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "boundingBox2D"
+   ]
+  },
+  "BoundingBox2DOrError": {
+   "type": "object",
+   "description": "A 2D bounding box or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/BoundingBox2DArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "BoundingBoxes2D": {
+   "type": "array",
+   "description": "A list of 2D bounding boxes.",
+   "items": {
+    "$ref": "#/BoundingBox2DOrError"
+   }
+  },
+  "Hole2D": {
+   "type": "object",
+   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the hole.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "Legacy alias of polygonOutline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "polygonOutline"
+     ]
+    },
+    {
+     "required": [
+      "polygonCoordinates"
+     ]
+    }
+   ]
+  },
+  "Holes2D": {
+   "type": "array",
+   "description": "A list of 2D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole2D"
+   }
+  },
+  "PolylineDrawSegmentMode": {
+   "type": "string",
+   "description": "How the dashes of the polyline's line type are drawn: SegmentBySegment restarts the pattern on every segment, Continuous runs it over the whole polyline.",
+   "enum": [
+    "SegmentBySegment",
+    "Continuous"
+   ]
+  },
+  "LineCategory": {
+   "type": "string",
+   "description": "The Line Category of a Line, Polyline, Arc, Circle or Spline (API determination). Drafting (the default, APILine_DetOrigin): not affected by the Line Weight and Section Fill settings of the Model View Options. Cut (APILine_DetContourLine): drawn bold when 'Bold Cut Line' is chosen in the Line Weight menu. SkinSeparator (APILine_DetInnerLine): separates the skins of composite structures, hidden or shown with the Cut Fill type of the Model View Options.",
+   "enum": [
+    "Drafting",
+    "Cut",
+    "SkinSeparator"
+   ]
+  },
+  "LinkedArrowAttributes": {
+   "type": "boolean",
+   "description": "Are the size and pen of the start and end arrowheads linked (Archicad 29 and later; \"Links the start and end arrows sizes and pens\")? Read from Archicad 29 on, not returned before. Writing true links them: a size or pen given for one end only applies to both ends, two ends given different ones are refused, and without a size or pen given the end takes the start's. Writing false unlinks them. When it is not given, ends given a different size or pen are unlinked. Before Archicad 29 both ends always share one size and pen: true is accepted and changes nothing, false is refused."
+  },
+  "LineArrowhead": {
+   "type": "object",
+   "description": "An arrowhead at one end of a Line, Polyline, Arc or Spline. Archicad 29 and later keep a separate type, size and pen for each end (ends given a different size or pen are unlinked, unless linkedArrowAttributes is given; see LinkedArrowAttributes). Before Archicad 29 both ends share one type, size and pen: a value given for one end applies to both, two ends given different values are refused, and both ends read back the same type, size and pen.",
+   "properties": {
+    "visible": {
+     "type": "boolean",
+     "description": "Is the arrowhead shown? When the object is given without it, the arrowhead is shown."
+    },
+    "type": {
+     "$ref": "#/LineArrowheadType"
+    },
+    "size": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The arrowhead size in mm."
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen index of the arrowhead."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LineArrowheadType": {
+   "type": "string",
+   "description": "The arrowhead type: circles, slash lines, open, closed (outline) and full (filled) arrows of 15, 30, 45, 60 or 90 degrees, the pepita circle, BandArrow (the double line) and the half arrows (harpoons; Ccw: barb up, Cw: barb down).",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  },
+  "BoundingBox2D": {
+   "type": "object",
+   "description": "A two-dimensional bounding box defined by its minimum and maximum coordinates.",
+   "properties": {
+    "xMin": {
+     "type": "number"
+    },
+    "yMin": {
+     "type": "number"
+    },
+    "xMax": {
+     "type": "number"
+    },
+    "yMax": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "xMax",
+    "yMax"
+   ]
+  },
+  "WallSettings": {
+   "type": "object",
+   "description": "Settings for modifying a wall.",
+   "properties": {
+    "begCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "height": {
+     "type": "number",
+     "description": "height relative to bottom"
+    },
+    "bottomOffset": {
+     "type": "number",
+     "description": "base level of the wall relative to the floor level"
+    },
+    "offset": {
+     "type": "number",
+     "description": "wall's base line's offset from ref. line"
+    },
+    "begThickness": {
+     "type": "number",
+     "description": "Thickness at the beginning in case of trapezoid wall"
+    },
+    "endThickness": {
+     "type": "number",
+     "description": "Thickness at the end in case of trapezoid wall"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneSettings": {
+   "type": "object",
+   "description": "Settings for modifying a zone. Only the given fields are changed, the polygon is kept. Set height and bottomOffset with ModifyZones: in SetDetailsOfElements they would make a wall's settings ambiguous.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Name of the zone."
+    },
+    "numberStr": {
+     "type": "string",
+     "description": "Zone number."
+    },
+    "categoryAttributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The identifier of the zone category attribute."
+    },
+    "stampPosition": {
+     "$ref": "#/Coordinate2D",
+     "description": "Position of the origin of the zone stamp."
+    },
+    "stampAngle": {
+     "type": "number",
+     "description": "Rotation angle of the zone stamp in radians."
+    },
+    "fixedStampAngle": {
+     "type": "boolean",
+     "description": "If true, the zone stamp angle remains fixed when the element is rotated."
+    },
+    "topOffset": {
+     "type": "number",
+     "description": "Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero."
+    },
+    "relativeTopStory": {
+     "type": "number",
+     "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height (ModifyZones) in the same call: whichever is applied last wins."
+    },
+    "floorThickness": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Thickness of the floor finish (subfloor thickness) of the zone."
+    },
+    "roomLSize": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
+    },
+    "referencePosition": {
+     "$ref": "#/Coordinate2D",
+     "description": "Moves the reference point of an automatic zone; the zone is found around the new point when zones are next updated. Ignored for a manual zone (isManual true)."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created (CreateZones)."
+    },
+    "contourLine": {
+     "$ref": "#/ZoneContourLine"
+    },
+    "coverFill": {
+     "$ref": "#/ZoneCoverFill"
+    },
+    "surface": {
+     "$ref": "#/ZoneSurface"
+    },
+    "polygonDisplay": {
+     "$ref": "#/ZonePolygonDisplay"
+    },
+    "stampPen": {
+     "$ref": "#/ZoneStampPen"
+    },
+    "reducePercent": {
+     "$ref": "#/ZoneReducePercent"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneContourLine": {
+   "type": "object",
+   "description": "The contour line of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
+   "properties": {
+    "use": {
+     "type": "boolean",
+     "description": "Whether the contour line is drawn."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the contour line.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type attribute of the contour line."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneCoverFill": {
+   "type": "object",
+   "description": "The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed. ModifyZones and SetDetailsOfElements read the zone back: a useLocalOrigo, locOrigo or fillAngle that Archicad did not keep makes the item fail and is named in it, and the zone is put back as it was (#3409).",
+   "properties": {
+    "use": {
+     "type": "boolean",
+     "description": "Whether the cover fill is drawn."
+    },
+    "fillId": {
+     "$ref": "#/AttributeId",
+     "description": "The fill attribute of the cover fill."
+    },
+    "foregroundPen": {
+     "type": "integer",
+     "description": "The pen index of the fill pattern.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "backgroundPen": {
+     "type": "integer",
+     "description": "The pen index of the fill background. 0 is a transparent background; -1 also occurs in projects and is accepted, so a value read with GetDetailsOfElements can always be written back.",
+     "minimum": -1,
+     "maximum": 255
+    },
+    "use3DHatching": {
+     "type": "boolean",
+     "description": "\"Use the fill of the surface\": true draws the cover fill with the vectorial 3D hatch of the zone's top surface instead of fillId."
+    },
+    "useLocalOrigo": {
+     "type": "boolean",
+     "description": "The orientation of the cover fill. true: the fill is linked to the zone (rotated), starting at locOrigo in the direction of fillAngle. false: the fill is linked to the project origin and is not rotated."
+    },
+    "locOrigo": {
+     "$ref": "#/Coordinate2D",
+     "description": "The origin of the cover fill when useLocalOrigo is true."
+    },
+    "fillAngle": {
+     "type": "number",
+     "description": "The angle of the cover fill when useLocalOrigo is true, in radians."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneSurface": {
+   "type": "object",
+   "description": "The 3D surface of a zone (the Model panel of the Zone Settings dialog). GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
+   "properties": {
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface attribute of the zone's 3D body: of all its sides when useOnAllSides is true, otherwise of the sides that do not inherit a surface from a bounding element."
+    },
+    "useOnAllSides": {
+     "type": "boolean",
+     "description": "true: surfaceId is used on all sides of the zone. false: the sides inherit the surfaces of the bounding walls and trimming elements."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZonePolygonDisplay": {
+   "type": "string",
+   "description": "The zone polygon display of the Zone settings: Gross uses the reference line of the bounding walls, Net their inner edges. Archicad only uses it for a zone whose boundary is the reference line of the walls (boundaryMethod ReferenceLine in GetDetailsOfElements); for other zones it is stored but has no effect.",
+   "enum": [
+    "Gross",
+    "Net"
+   ]
+  },
+  "ZoneStampPen": {
+   "type": "object",
+   "description": "The pen of the zone stamp. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
+   "properties": {
+    "uniform": {
+     "type": "boolean",
+     "description": "Uniform stamp pen: true draws the whole stamp with pen, false uses the pens defined in the zone stamp (category) library part."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the zone stamp. Only used when uniform is true.",
+     "minimum": 1,
+     "maximum": 255
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneReducePercent": {
+   "type": "number",
+   "description": "Reduces the calculated area of the zone by this percentage (\"reduce area by %\" of the Zone settings). 0 means no reduction.",
+   "minimum": 0.0,
+   "maximum": 100.0
+  },
+  "LineSettings": {
+   "type": "object",
+   "description": "Settings for modifying a Line.",
+   "properties": {
+    "begCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "roomSeparator": {
+     "type": "boolean"
+    },
+    "linePenIndex": {
+     "type": "integer"
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "lineCategory": {
+     "$ref": "#/LineCategory",
+     "description": "Optional Line Category of the line. Read back after the change: a category Archicad did not keep fails the item."
+    },
+    "startArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "endArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "linkedArrowAttributes": {
+     "$ref": "#/LinkedArrowAttributes",
+     "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ArcSettings": {
+   "type": "object",
+   "description": "Settings for modifying an Arc or Circle. begAngle/endAngle are only applied to Arc, ignored for Circle. startArrow/endArrow are only for Arc: a Circle has no ends and refuses them.",
+   "properties": {
+    "origin": {
+     "$ref": "#/Coordinate2D"
+    },
+    "radius": {
+     "type": "number"
+    },
+    "angle": {
+     "type": "number"
+    },
+    "ratio": {
+     "type": "number"
+    },
+    "begAngle": {
+     "type": "number"
+    },
+    "endAngle": {
+     "type": "number"
+    },
+    "reflected": {
+     "type": "boolean"
+    },
+    "roomSeparator": {
+     "type": "boolean"
+    },
+    "linePenIndex": {
+     "type": "integer"
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "lineCategory": {
+     "$ref": "#/LineCategory",
+     "description": "Optional Line Category of the Arc or Circle. Read back after the change: a category Archicad did not keep fails the item."
+    },
+    "startArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the start of an Arc. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "endArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the end of an Arc. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "linkedArrowAttributes": {
+     "$ref": "#/LinkedArrowAttributes",
+     "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads of an Arc. A Circle refuses it."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "HotspotSettings": {
+   "type": "object",
+   "description": "Settings for modifying a Hotspot.",
+   "properties": {
+    "position": {
+     "$ref": "#/Coordinate2D"
+    },
+    "height": {
+     "type": "number"
+    },
+    "penIndex": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "SplineSettings": {
+   "type": "object",
+   "description": "Settings for modifying a Spline. Only these settings fields are modifiable - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry.",
+   "properties": {
+    "roomSeparator": {
+     "type": "boolean"
+    },
+    "linePenIndex": {
+     "type": "integer"
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "lineCategory": {
+     "$ref": "#/LineCategory",
+     "description": "Optional Line Category of the spline. Read back after the change: a category Archicad did not keep fails the item."
+    },
+    "startArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "endArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "linkedArrowAttributes": {
+     "$ref": "#/LinkedArrowAttributes",
+     "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "PolylineSettings": {
+   "type": "object",
+   "description": "Settings for modifying a Polyline. Setting coordinates replaces the entire polygon (single contour, no holes) and may change the number of vertices.",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 2
+    },
+    "arcs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "roomSeparator": {
+     "type": "boolean"
+    },
+    "linePenIndex": {
+     "type": "integer"
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId"
+    },
+    "lineCategory": {
+     "$ref": "#/LineCategory",
+     "description": "Optional Line Category of the polyline. Read back after the change: a category Archicad did not keep fails the item."
+    },
+    "drawSegmentMode": {
+     "$ref": "#/PolylineDrawSegmentMode"
+    },
+    "startArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "endArrow": {
+     "$ref": "#/LineArrowhead",
+     "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; only the keys given are changed."
+    },
+    "linkedArrowAttributes": {
+     "$ref": "#/LinkedArrowAttributes",
+     "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "HatchSettings": {
+   "type": "object",
+   "description": "Settings for modifying a Hatch. Setting coordinates replaces the entire polygon (outline plus optional holes) and may change the number of vertices.",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "arcs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    },
+    "contourPenIndex": {
+     "type": "integer",
+     "description": "Pen of the contour; 0 switches the contour off, a pen switches it on."
+    },
+    "contourLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the contour."
+    },
+    "fillPenIndex": {
+     "type": "integer",
+     "description": "Setting a pen removes the foregroundColor override, so the pen shows."
+    },
+    "fillBackgroundPenIndex": {
+     "type": "integer",
+     "description": "Pen of the fill background; 0 makes the background transparent and -1 gives it the window background color. Setting a pen removes the backgroundColor override, so the pen shows."
+    },
+    "foregroundColor": {
+     "$ref": "#/ColorRGB",
+     "description": "RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given."
+    },
+    "backgroundColor": {
+     "$ref": "#/ColorRGB",
+     "description": "RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given."
+    },
+    "fillId": {
+     "$ref": "#/AttributeId"
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId"
+    },
+    "roomSpecial": {
+     "type": "integer",
+     "description": "The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off."
+    },
+    "showArea": {
+     "type": "boolean"
+    },
+    "areaTextPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen index of the area text."
+    },
+    "areaTextSize": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "The height of the area text's characters, in millimeters on paper."
+    },
+    "areaTextLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
+    },
+    "fillOrientation": {
+     "$ref": "#/HatchOrientation",
+     "description": "Orientation, origin and distortion of the fill pattern. Omitted properties keep their current values. A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills (there is no pattern to orient)."
+    },
+    "fillCategory": {
+     "$ref": "#/HatchFillCategory"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "DrawingSettings": {
+   "description": "Modifiable settings for a Drawing element placed on a layout.",
+   "type": "object",
+   "properties": {
+    "pos": {
+     "$ref": "#/Coordinate2D",
+     "description": "Position of the drawing on the layout, in meters. Without a clip polygon it is the lower left corner of the drawing (before rotation); with one it is where the origin of the source view lands (a modelOffset can move it by modelOffset * drawingScale)."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation angle of the drawing in radians."
+    },
+    "ratio": {
+     "type": "number",
+     "description": "Scale ratio applied to the drawing relative to its source view."
+    },
+    "drawingScale": {
+     "type": "number",
+     "description": "The nominal scale of the drawing. Archicad may keep the existing value of a placed Drawing; the element's execution result is then a failure that names the value kept, although the other settings given were applied."
+    },
+    "modelOffset": {
+     "$ref": "#/Coordinate2D",
+     "description": "Offset of the model origin within the drawing, in model meters. Used only by clipped drawings; Archicad then adds modelOffset * drawingScale (times ratio, rotated by angle) to pos."
+    },
+    "isCutWithFrame": {
+     "type": "boolean",
+     "description": "Whether the drawing is clipped by a custom polygon. Set to false to clear an existing crop and restore the drawing's full auto-fit extent. Only consulted when no clipPolygon is supplied in the same call - supplying a clipPolygon always enables clipping. Setting it to true without a clipPolygon merely re-enables the clip polygon already stored on the Drawing."
+    },
+    "clipPolygon": {
+     "type": "array",
+     "description": "Polygon used to clip the drawing view, in layout coordinates (meters on the layout, the same coordinate system as pos and bounds - not the coordinates of the source view's model). It is stored as given: pos, angle, ratio and modelOffset are not applied to it, so a polygon taken from the model must be transformed to the layout first. At least 3 points. Setting this also enables polygon clipping (isCutWithFrame becomes true); to remove clipping, set isCutWithFrame to false instead.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "nameType": {
+     "$ref": "#/DrawingNameType"
+    },
+    "customName": {
+     "type": "string",
+     "description": "The drawing's custom title name. Only used when nameType is CustomName."
+    },
+    "numberingType": {
+     "$ref": "#/DrawingNumberingType"
+    },
+    "customNumber": {
+     "type": "string",
+     "description": "The drawing's custom title ID. Only used when numberingType is CustomNumber."
+    },
+    "isInNumbering": {
+     "type": "boolean",
+     "description": "Whether the drawing is included in the automatic drawing numbering sequence."
+    },
+    "isScaleIncludedInAutotextAndIndex": {
+     "type": "boolean",
+     "description": "The 'Include scale in Autotext and index' checkbox of Drawing Settings (API_DrawingType::includeInAutoTextsAndIES): whether the drawing's scale is included in the 'Drawing Scale' and 'Original Scale' Autotexts and in indexes. Set it to false on e.g. a 1:1 schedule drawing placed next to a 1:200 plan so that the layout's scale Autotext shows only 1:200."
+    },
+    "hasBorderLine": {
+     "type": "boolean",
+     "description": "Whether the drawing shows a printable border (Drawing Settings > Frame > Add Printable Border)."
+    },
+    "borderLineTypeIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Attribute index of the line type of the drawing's border."
+    },
+    "borderPenIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Pen index of the drawing's border."
+    },
+    "borderSize": {
+     "type": "number",
+     "description": "Border size of the drawing (API_DrawingType::borderSize), in meters."
+    },
+    "titleLibraryPartIndex": {
+     "type": "number",
+     "description": "Library part index of the drawing title (API_DrawingTitle::libInd). A negative/invalid index means no title object is instantiated; setting it to a valid index (e.g. copied from another drawing) makes Archicad create the title's own placed element."
+    },
+    "penTableUsageMode": {
+     "$ref": "#/DrawingPenTableUsageMode"
+    },
+    "penTableIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Attribute index of the pen set the drawing uses (API_DrawingType::penTableIndex). Archicad uses it only when penTableUsageMode is PenTableIndex; give both to switch the drawing to a pen set."
+    },
+    "colorMode": {
+     "$ref": "#/DrawingColorMode"
+    },
+    "isTransparentBackground": {
+     "type": "boolean",
+     "description": "Whether the drawing's background is transparent (API_DrawingType::isTransparentBk)."
+    },
+    "rasterizeDPI": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The resolution, in dots per inch, a PDF drawing is rasterized at (API_DrawingType::rasterizeDPI)."
+    },
+    "anchorPoint": {
+     "$ref": "#/DrawingAnchorPoint"
+    },
+    "useOwnOriginAsAnchor": {
+     "type": "boolean",
+     "description": "Whether the drawing is placed by its own origin instead of anchorPoint (API_DrawingType::useOwnOrigoAsAnchor)."
+    },
+    "manualUpdate": {
+     "type": "boolean",
+     "description": "The Drawing Manager's Update Type: true for Manual, false for Automatic (API_DrawingType::manualUpdate). The item fails when Archicad keeps the old value."
+    },
+    "titlePreviewMode": {
+     "$ref": "#/DrawingTitlePreviewMode"
+    },
+    "titleUseUniformTextFormat": {
+     "type": "boolean",
+     "description": "Whether the drawing title uses the font and style set on the Title panel of Drawing Settings (titleFontName, titleBold, titleItalic, titleUnderline, titleTextPenIndex, titleTextSize) for all its texts, instead of the title object's own (API_DrawingTitle::useUniformTextFormat). The item fails when Archicad keeps the old value, as for every title setting below."
+    },
+    "titleFontIndex": {
+     "type": "integer",
+     "description": "Font attribute index of the drawing title's text (API_DrawingTitle::font), as GetFontsByName reports it."
+    },
+    "titleFontName": {
+     "type": "string",
+     "description": "Name of the font of the drawing title's text, as the Font attributes carry it, e.g. 'Arial'. Resolved to the font's index, taking precedence over titleFontIndex; the item fails when no loaded font has the name."
+    },
+    "titleBold": {
+     "type": "boolean",
+     "description": "Whether the drawing title's text is bold. The title's other style flags are kept."
+    },
+    "titleItalic": {
+     "type": "boolean",
+     "description": "Whether the drawing title's text is italic. The title's other style flags are kept."
+    },
+    "titleUnderline": {
+     "type": "boolean",
+     "description": "Whether the drawing title's text is underlined. The title's other style flags are kept."
+    },
+    "titleTextPenIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Pen index of the drawing title's text (API_DrawingTitle::textPen)."
+    },
+    "titleTextSize": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Size of the drawing title's text, as Archicad stores it for the Title panel of Drawing Settings (API_DrawingTitle::textSize; text sizes in Archicad's API are in millimeters)."
+    },
+    "titleFlipped": {
+     "type": "boolean",
+     "description": "Whether the drawing title object is flipped (API_DrawingTitle::flipped)."
+    },
+    "titleUseUniformSymbolPens": {
+     "type": "boolean",
+     "description": "Whether the drawing title uses the pen set on the Title panel of Drawing Settings (titlePenIndex) for its lines and symbol, instead of the title object's own pens (API_DrawingTitle::useUniformSymbolPens)."
+    },
+    "titlePenIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The common pen index of the drawing title's lines and symbol (API_DrawingTitle::pen)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "TextSettings": {
+   "type": "object",
+   "description": "Settings for modifying a Text element or a text-type Label. For Labels only the text field is applied. Setting text replaces the whole content (any per-run formatting of the old content is dropped) and switches the element to automatic width, matching the behavior of CreateTexts/CreateLabels.",
+   "properties": {
+    "text": {
+     "type": "string",
+     "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF."
+    },
+    "position": {
+     "$ref": "#/Coordinate2D",
+     "description": "The placement position of the text. Only applied to Text elements."
+    },
+    "angle": {
+     "type": "number",
+     "description": "The rotation angle in radians. Only applied to Text elements."
+    },
+    "height": {
+     "type": "number",
+     "description": "The character height in millimeters. Only applied to Text elements. A multistyle Text takes its height from the per-run sizes of its content, so applying it rebuilds the content (one paragraph per line) with the new height on every run (the runs' own pens/fonts/faces are kept) and switches the element to automatic width, as setting text does. Refused when the content holds an autotext run; give the new content explicitly via text then, or use ModifyTexts."
+    },
+    "justification": {
+     "$ref": "#/Justification",
+     "description": "Only applied to Text elements."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "TypeSpecificSettings": {
+   "description": "Defines the modifiable type-specific settings for an element. Used as input for SET requests.",
+   "type": "object",
+   "anyOf": [
+    {
+     "$ref": "#/WallSettings"
+    },
+    {
+     "$ref": "#/ZoneSettings"
+    },
+    {
+     "$ref": "#/LineSettings"
+    },
+    {
+     "$ref": "#/ArcSettings"
+    },
+    {
+     "$ref": "#/HotspotSettings"
+    },
+    {
+     "$ref": "#/SplineSettings"
+    },
+    {
+     "$ref": "#/PolylineSettings"
+    },
+    {
+     "$ref": "#/HatchSettings"
+    },
+    {
+     "$ref": "#/DrawingSettings"
+    },
+    {
+     "$ref": "#/TextSettings"
+    }
+   ]
+  },
+  "HatchFillCategory": {
+   "type": "string",
+   "description": "The fill category of a hatch (Fill Category of the Hatch Settings), which decides which Display Options settings the fill follows: Drafting fills, Cut fills or Cover fills.",
+   "enum": [
+    "Drafting",
+    "Cut",
+    "Cover"
+   ]
+  },
+  "HatchOrientationType": {
+   "type": "string",
+   "enum": [
+    "Global",
+    "Rotated",
+    "Distorted",
+    "Centered"
+   ]
+  },
+  "HatchOrientation": {
+   "type": "object",
+   "description": "Orientation and distortion parameters of a fill. When modifying an element, omitted properties keep their current values.",
+   "properties": {
+    "type": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "origin": {
+     "$ref": "#/Coordinate2D",
+     "description": "The origin of the fill relative to the project origin."
+    },
+    "matrix00": {
+     "type": "number",
+     "description": "X component of the primary distortion (direction) vector."
+    },
+    "matrix10": {
+     "type": "number",
+     "description": "Y component of the primary distortion (direction) vector."
+    },
+    "matrix01": {
+     "type": "number",
+     "description": "X component of the secondary distortion vector."
+    },
+    "matrix11": {
+     "type": "number",
+     "description": "Y component of the secondary distortion vector."
+    },
+    "innerRadius": {
+     "type": "number",
+     "description": "Radius for circular fill distortion, used when type is Centered."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LibraryPartTransformation": {
+   "type": "object",
+   "description": "The transformation chain of the library part instance: placement at location, rotation by angle, then scaling by xRatio and yRatio in the rotated coordinate system.",
+   "properties": {
+    "location": {
+     "$ref": "#/Coordinate2D",
+     "description": "The location of the referenced library part on the floor plan."
+    },
+    "angle": {
+     "type": "number",
+     "description": "The rotation angle in radians."
+    },
+    "xRatio": {
+     "type": "number",
+     "description": "The scaling along the rotated x axis."
+    },
+    "yRatio": {
+     "type": "number",
+     "description": "The scaling along the rotated y axis."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "location",
+    "angle",
+    "xRatio",
+    "yRatio"
+   ]
+  },
+  "ElementCategoryDetails": {
+   "type": "object",
+   "properties": {
+    "categoryId": {
+     "$ref": "#/ElementCategoryId"
+    },
+    "type": {
+     "$ref": "#/ElementCategoryType"
+    },
+    "name": {
+     "type": "string",
+     "description": "The localized name of the category, for display only."
+    },
+    "values": {
+     "type": "array",
+     "description": "The possible values of the category.",
+     "items": {
+      "$ref": "#/ElementCategoryValueDetails"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "categoryId",
+    "type",
+    "name",
+    "values"
+   ]
+  },
+  "ElementCategoryValueData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "type": {
+     "$ref": "#/ElementCategoryType"
+    },
+    "categoryValueId": {
+     "$ref": "#/ElementCategoryValueId",
+     "description": "A value of the category given by type, as GetElementCategories lists them."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "type",
+    "categoryValueId"
+   ]
+  },
+  "ElementCategoryValues": {
+   "type": "object",
+   "properties": {
+    "categoryValues": {
+     "type": "array",
+     "items": {
+      "$ref": "#/ElementCategoryValue"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "categoryValues"
+   ]
+  },
+  "ElementCategoryValueDetails": {
+   "type": "object",
+   "properties": {
+    "categoryValueId": {
+     "$ref": "#/ElementCategoryValueId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The localized name of the value, for display only."
+    },
+    "isVisibleOnUI": {
+     "type": "boolean",
+     "description": "The value is offered in the settings dialogs of Archicad."
+    },
+    "usableAsCriteria": {
+     "type": "boolean",
+     "description": "The value can be used as a criterion, for example in Find & Select and in Graphic Override rules."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "categoryValueId",
+    "name",
+    "isVisibleOnUI",
+    "usableAsCriteria"
+   ]
+  },
+  "ElementCategoryValue": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/ElementCategoryType"
+    },
+    "categoryId": {
+     "$ref": "#/ElementCategoryId"
+    },
+    "categoryValueId": {
+     "$ref": "#/ElementCategoryValueId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The localized name of the value, for display only."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "categoryId",
+    "categoryValueId",
+    "name"
+   ]
+  },
+  "ElementInfoString": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "infoString": {
+     "type": "string",
+     "description": "The new Element ID, as the Info Box shows it (GetDetailsOfElements returns it as id)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "infoString"
+   ]
+  },
+  "ElementLibraryPartTransformation": {
+   "type": "object",
+   "properties": {
+    "transformation": {
+     "$ref": "#/LibraryPartTransformation"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "transformation"
+   ]
+  }
+ }
+}

@@ -60,6 +60,8 @@ Let an AI assistant read and change your model, or write a script for you.
 - [A first prompt](https://archicad-api.com/mcp/#prompt)
 - [Let an AI write a script](https://archicad-api.com/ai/#scripts)
 
+Want to see how the pieces fit together, or work on Tapir itself? [How Tapir works](https://archicad-api.com/dev/) draws them on one page, with a map of the code.
+
 ## Look it *up.*
 
 When you know what you want to do: the names, the parameters and an example.

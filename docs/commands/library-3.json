@@ -1,0 +1,224 @@
+{
+ "version": 1,
+ "groups": [
+  "Library Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 3,
+ "parts": 3,
+ "groupIndex": "https://archicad-api.com/commands/library.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "InterpretGDLScript3D",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Runs a GDL 3D script, given as text or as the master and 3D scripts of a loaded library part with its default parameters, with the settings of the GDL editor, and returns whether it ran without a GDL error, how many 3D model elements it generated and their bounding box. The API returns no GDL error message or line number.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "script": {
+      "type": "string",
+      "description": "The GDL 3D script to run. Either script or libraryPartName is required."
+     },
+     "libraryPartName": {
+      "type": "string",
+      "description": "A loaded library part, by its fileName (with extension) or documentName as GetAvailableLibraryParts returns them. Its default parameters are used; without script, its master script followed by its 3D script is run."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the script ran to its end. False when the GDL interpreter stopped with an error; the API gives no message or line number of the GDL error."
+     },
+     "error": {
+      "$ref": "#/Error",
+      "description": "The error code the interpreter returned, when success is false."
+     },
+     "elementCount": {
+      "type": "integer",
+      "description": "The number of 3D model elements the script generated, when success is true; 0 for a script that generates no 3D model."
+     },
+     "boundingBox3D": {
+      "$ref": "#/BoundingBox3D",
+      "description": "The bounding box of the generated 3D model, in the local coordinates of the library part, when it has elements."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "success"
+    ]
+   },
+   "grasshopperComponents": [
+    "InterpretGDLScript3DComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/InterpretGDLScript3D.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/InterpretGDLScript3D.py",
+    "description": "InterpretGDLScript3D runs a GDL 3D script like the GDL editor does and tells whether it ran to its end. A script that stops with a GDL error gives success False; the API gives no message or line number. The model's element count tells an empty output apart.",
+    "code": "\"\"\"InterpretGDLScript3D runs a GDL 3D script like the GDL editor does and tells whether it ran to its end. A\nscript that stops with a GDL error gives success False; the API gives no message or line number. The model's\nelement count tells an empty output apart.\n\"\"\"\nimport aclib\n\ngoodScript = 'BLOCK 1, 2, 3'\nresponse = aclib.RunTapirCommand ('InterpretGDLScript3D', {\n    'script': goodScript\n})\nprint ('Good script ran:', response['success'])\nprint ('Elements:', response.get ('elementCount'))\nif 'boundingBox3D' in response:\n    box = response['boundingBox3D']\n    print ('Size:', round (box['xMax'] - box['xMin'], 3), round (box['yMax'] - box['yMin'], 3), round (box['zMax'] - box['zMin'], 3))\n\n# An uninitialized array index stops the interpreter.\nbadScript = 'DIM arr[2]\\nBLOCK arr[5], 1, 1'\nresponse = aclib.RunTapirCommand ('InterpretGDLScript3D', {\n    'script': badScript\n})\nprint ('Bad script ran:', response['success'])\n\n# With a library part: its master and 3D scripts run with its default parameters.\n# Set the name to the fileName or documentName of one of your loaded objects.\nlibraryPartName = 'Tapir Example Symbol'\nresponse = aclib.RunTapirCommand ('InterpretGDLScript3D', {\n    'libraryPartName': libraryPartName\n})\nprint (libraryPartName, 'ran:', response.get ('success'), response.get ('error', {}).get ('message', ''))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#InterpretGDLScript3D"
+  },
+  {
+   "name": "GetGDLUserGlobals",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Returns the current GDL global variables the GDL interpreter gets, with their names, types and values. Available from Archicad 28.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "globals": {
+      "type": "array",
+      "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
+      "items": {
+       "$ref": "#/GDLParameterValue"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "globals"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetGDLUserGlobalsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetGDLUserGlobals.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetGDLUserGlobals.py",
+    "description": "GetGDLUserGlobals lists the GDL global variables the GDL interpreter gets in the current context (Archicad 28 or newer). This prints how many there are and the first few.",
+    "code": "\"\"\"GetGDLUserGlobals lists the GDL global variables the GDL interpreter gets in the current context (Archicad 28\nor newer). This prints how many there are and the first few.\n\"\"\"\nimport aclib\n\nresponse = aclib.RunTapirCommand ('GetGDLUserGlobals', {})\nif 'error' in response:\n    print (response['error']['message'])\nelse:\n    globals = response['globals']\n    print ('Number of GDL globals:', len (globals))\n    for gdlGlobal in globals[:5]:\n        print (gdlGlobal['name'], gdlGlobal['type'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGDLUserGlobals"
+  }
+ ],
+ "schemaDefinitions": {
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "BoundingBox3D": {
+   "type": "object",
+   "description": "A 3D bounding box of an element.",
+   "properties": {
+    "xMin": {
+     "type": "number",
+     "description": "The minimum X value of the bounding box."
+    },
+    "yMin": {
+     "type": "number",
+     "description": "The minimum Y value of the bounding box."
+    },
+    "zMin": {
+     "type": "number",
+     "description": "The minimum Z value of the bounding box."
+    },
+    "xMax": {
+     "type": "number",
+     "description": "The maximum X value of the bounding box."
+    },
+    "yMax": {
+     "type": "number",
+     "description": "The maximum Y value of the bounding box."
+    },
+    "zMax": {
+     "type": "number",
+     "description": "The maximum Z value of the bounding box."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "zMin",
+    "xMax",
+    "yMax",
+    "zMax"
+   ]
+  },
+  "GDLParameterValue": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "type": {
+     "$ref": "#/GDLParameterValueType"
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of an array parameter."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
+    },
+    "value": {
+     "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "type",
+    "value"
+   ],
+   "description": "A GDL parameter value read from a parameter list."
+  },
+  "GDLParameterValueType": {
+   "type": "string",
+   "enum": [
+    "Integer",
+    "Length",
+    "Angle",
+    "RealNumber",
+    "LightSwitch",
+    "RGBColor",
+    "Intensity",
+    "LineType",
+    "Material",
+    "FillPattern",
+    "PenColor",
+    "String",
+    "Boolean",
+    "BuildingMaterial",
+    "Profile"
+   ],
+   "description": "The type of the parameter."
+  }
+ }
+}

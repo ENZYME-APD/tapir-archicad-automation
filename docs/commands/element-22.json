@@ -1,0 +1,373 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 22,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetProfileValuesOfElements",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ElementIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "profileValuesOfElements": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ElementProfileValuesOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "profileValuesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetProfileValuesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetProfileValuesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetProfileValuesOfElements.py",
+    "description": "Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element. The values are measured on the stretched profile each element uses, so a profile stretched by the element, or a modifier the element changed, reads with the element's own value. Writing them is not possible: the Archicad API has no function for an element's modifier values or stretch.",
+    "code": "\"\"\"Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element.\n\nThe values are measured on the stretched profile each element uses, so a profile stretched by the\nelement, or a modifier the element changed, reads with the element's own value. Writing them is not\npossible: the Archicad API has no function for an element's modifier values or stretch.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Wall', 'Beam', 'Column']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\n\nvalues = aclib.RunTapirCommand ('GetProfileValuesOfElements', {'elements': elements})['profileValuesOfElements']\naclib.PrintJson ([value for value in values if value.get ('profiles')])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ProfileModifier": {
+   "type": "object",
+   "description": "An offset modifier of the profile (Profile Manager, Modifiers): it moves edges of the profile's skins by the distance its dimension measures between two anchors. Its value is a live geometric measurement matching what the Profile Editor's dimension shows.",
+   "properties": {
+    "modifierId": {
+     "type": "string",
+     "description": "Identifier of the modifier, stable for the lifetime of the profile. Pass it to CreateProfiles' renameProfileModifiers to rename the modifier."
+    },
+    "name": {
+     "type": "string",
+     "description": "User-authored label, e.g. 'Largeur support'. Present only if the profile's author assigned one."
+    },
+    "value": {
+     "type": "number",
+     "description": "Present only when the parameter's dimension anchors could be resolved to concrete positions."
+    },
+    "edges": {
+     "type": "array",
+     "description": "The edges the modifier moves.",
+     "items": {
+      "$ref": "#/ProfileModifierEdge"
+     }
+    },
+    "begin": {
+     "$ref": "#/ProfileModifierAnchor",
+     "description": "The anchor the modifier's dimension starts at."
+    },
+    "end": {
+     "$ref": "#/ProfileModifierAnchor",
+     "description": "The anchor the modifier's dimension ends at."
+    },
+    "projectionAngle": {
+     "type": "number",
+     "description": "The direction, in radians from the x axis, the dimension is measured along. Present only when the dimension has one; otherwise it is measured along its nominal direction."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ProfileModifierEdge": {
+   "type": "object",
+   "description": "An edge of a profile skin that an offset modifier moves. Edge i of a skin runs from its outlineCoords[i] to outlineCoords[i + 1] (GetProfiles' skins[].outlineCoords, field skinOutlines); 0 and the last index are not edges of the drawn shape.",
+   "properties": {
+    "skinId": {
+     "type": "string",
+     "description": "The skin, from GetProfiles' skins[].skinId."
+    },
+    "edgeIndex": {
+     "type": "integer",
+     "description": "The edge of the skin, the same position as in GetProfiles' skins[].edges."
+    },
+    "direction": {
+     "$ref": "#/ProfileModifierEdgeDirection"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "skinId",
+    "edgeIndex"
+   ]
+  },
+  "ProfileModifierAnchor": {
+   "type": "object",
+   "description": "One end of an offset modifier's dimension. Fixed: a point (position). Vertex: a vertex of a skin (skinId, vertexIndex: a position in GetProfiles' skins[].outlineCoords, 1 or more). Edge: an edge of a skin (skinId, edgeIndex, as in ProfileModifierEdge), measured perpendicular to it. The other types follow the profile's bounding box corners or stretch zone limits and need nothing else.",
+   "properties": {
+    "type": {
+     "$ref": "#/ProfileModifierAnchorType"
+    },
+    "position": {
+     "$ref": "#/Coordinate2D",
+     "description": "The point of a Fixed anchor, in the coordinates of skins[].outlineCoords."
+    },
+    "skinId": {
+     "type": "string",
+     "description": "The skin of a Vertex or Edge anchor, from GetProfiles' skins[].skinId."
+    },
+    "vertexIndex": {
+     "type": "integer",
+     "description": "The vertex of a Vertex anchor: its position in the skin's outlineCoords."
+    },
+    "edgeIndex": {
+     "type": "integer",
+     "description": "The edge of an Edge anchor: edge i runs from outlineCoords[i] to outlineCoords[i + 1]."
+    },
+    "positiveSideOnRight": {
+     "type": "boolean",
+     "description": "Edge anchor: whether the dimension grows to the right of the edge, seen from its start to its end. CreateProfiles sets it so the value grows as the edge moves away from the other anchor when it is omitted."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ]
+  },
+  "ElementProfileValues": {
+   "type": "object",
+   "description": "The profile values of one wall, beam or column, measured on the stretched profile the element uses: the profile after the element's own stretch and modifier values.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "profiles": {
+     "type": "array",
+     "description": "One item per custom profile of the element: one for a Profile wall, one per Profile segment of a beam or column. Empty when the element uses no custom profile.",
+     "items": {
+      "$ref": "#/ElementProfileValue"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "profiles"
+   ]
+  },
+  "ElementProfileValue": {
+   "type": "object",
+   "description": "A custom profile as one element, or one segment of a beam or column, uses it.",
+   "properties": {
+    "segmentIndex": {
+     "type": "integer",
+     "description": "The segment of the beam or column, 0-based in the order GetDetailsOfElements lists the segments. Absent for a wall."
+    },
+    "profileId": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "The profile attribute. Absent when it could not be resolved."
+    },
+    "width": {
+     "type": "number",
+     "description": "Width of the stretched profile (its bounding box): the element's own width where the profile stretches horizontally."
+    },
+    "height": {
+     "type": "number",
+     "description": "Height of the stretched profile (its bounding box): the element's own height where the profile stretches vertically."
+    },
+    "profileModifiers": {
+     "type": "array",
+     "description": "The offset modifiers of the profile with the values this element has, measured the way GetProfiles measures them on the profile attribute: on the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, on the element's original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
+     "items": {
+      "$ref": "#/ProfileModifier"
+     }
+    },
+    "modifiersIncludeStretch": {
+     "type": "boolean",
+     "description": "True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers."
+    },
+    "measuredOnProfileAttribute": {
+     "type": "boolean",
+     "description": "True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "width",
+    "height",
+    "profileModifiers"
+   ]
+  },
+  "ElementProfileValuesOrError": {
+   "type": "object",
+   "description": "The profile values of one element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementProfileValues"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "ProfileModifierAnchorType": {
+   "type": "string",
+   "enum": [
+    "Fixed",
+    "Vertex",
+    "Edge",
+    "BoundingBoxUpperLeft",
+    "BoundingBoxUpperRight",
+    "BoundingBoxLowerLeft",
+    "BoundingBoxLowerRight",
+    "StretchZoneLeft",
+    "StretchZoneRight",
+    "StretchZoneBottom",
+    "StretchZoneTop",
+    "Undefined"
+   ]
+  },
+  "ProfileModifierEdgeDirection": {
+   "type": "string",
+   "enum": [
+    "Left",
+    "Right"
+   ],
+   "description": "Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted."
+  }
+ }
+}
