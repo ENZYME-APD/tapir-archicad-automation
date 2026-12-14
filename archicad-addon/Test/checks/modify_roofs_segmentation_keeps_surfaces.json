@@ -1,0 +1,105 @@
+{
+  "title": "ModifyRoofs writing a multi-plane roof's segmentation keeps its top and bottom surface overrides off (#4118)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "multi-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0, "floorIndex": 0, "thickness": 0.2, "structureType": "Basic", "eavesOverhang": 0.3,
+            "levels": [ { "levelHeight": 10.0, "levelAngle": 0.5 } ],
+            "polygonCoordinates": [ { "x": 940, "y": 740 }, { "x": 946, "y": 740 }, { "x": 946, "y": 746 }, { "x": 940, "y": 746 } ]
+          }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "roof created" }
+      ]
+    },
+    {
+      "id": "turn the top and bottom surface overrides off",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [ { "elementId": { "guid": "${r}" }, "topMaterial": { "overridden": false }, "bottomMaterial": { "overridden": false } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the overrides are off",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.roofClass", "eq": "MultiPlane" },
+        { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface not overridden" },
+        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface not overridden" }
+      ]
+    },
+    {
+      "id": "segmentsByArc 6 and SegmentsByArc",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [ { "elementId": { "guid": "${r}" }, "segmentType": "SegmentsByArc", "segmentsByArc": 6 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read back after segmentsByArc 6 and SegmentsByArc",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segmentType", "eq": "SegmentsByArc" },
+        { "path": "detailsOfElements[0].details.segmentsByArc", "eq": 6 },
+        { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface override stays off" },
+        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface override stays off" }
+      ]
+    },
+    {
+      "id": "segmentsByArc alone, the current value",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [ { "elementId": { "guid": "${r}" }, "segmentsByArc": 6 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read back after segmentsByArc alone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segmentsByArc", "eq": 6 },
+        { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface override stays off" },
+        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface override stays off" }
+      ]
+    },
+    {
+      "id": "segmentType alone, the current value (the reported case)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [ { "elementId": { "guid": "${r}" }, "segmentType": "SegmentsByArc" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read back after segmentType alone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segmentType", "eq": "SegmentsByArc" },
+        { "path": "detailsOfElements[0].details.segmentsByArc", "eq": 6, "name": "segmentsByArc kept" },
+        { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface override stays off" },
+        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface override stays off" }
+      ]
+    }
+  ]
+}
