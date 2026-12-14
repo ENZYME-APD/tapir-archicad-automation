@@ -1,0 +1,2708 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 6,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetFieldsOfElementDefaults",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Reads fields of the tool defaults of element types, the settings new elements of the type get, by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), e.g. thickness of the wall defaults: every field, or only the given ones. Reaches the default settings the other commands do not return. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementTypes": {
+      "type": "array",
+      "description": "The element types whose tool defaults are read.",
+      "items": {
+       "$ref": "#/ElementType"
+      }
+     },
+     "fields": {
+      "type": "array",
+      "description": "The paths of the fields to read (see GetElementFieldDefinitions), e.g. [\"thickness\", \"height\"]. Every field of the defaults is read when it is left out. A path the element type does not have is listed in missingFields.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementTypes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "fieldsOfElementDefaults": {
+      "type": "array",
+      "description": "The fields of the tool defaults of each element type, in the input order, or an error when the type has no fields in the table or no tool defaults.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ToolDefaultFieldValues"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "fieldsOfElementDefaults"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetFieldsOfElementDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py",
+    "description": "Reads the thickness, height and pen of the Wall and Slab tool defaults with GetFieldsOfElementDefaults.",
+    "code": "\"\"\"Reads the thickness, height and pen of the Wall and Slab tool defaults with GetFieldsOfElementDefaults.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetFieldsOfElementDefaults', {\n    'elementTypes': ['Wall', 'Slab'],\n    'fields': ['thickness', 'height', 'contPen']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetFieldsOfElementDefaults"
+  },
+  {
+   "name": "SetFieldsOfElementDefaults",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fieldsOfElementDefaults": {
+      "type": "array",
+      "description": "The element types whose tool defaults change and the fields to write to each.",
+      "items": {
+       "$ref": "#/ToolDefaultFieldsUpdate"
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "fieldsOfElementDefaults"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per item, in the input order. Tool defaults whose fields Archicad did not all keep fail with the fields and the values Archicad kept; the other fields are changed. On a dry run, a successful result has wouldChange with the oldValue and newValue of the given fields."
+     },
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetFieldsOfElementDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetFieldsOfElementDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetFieldsOfElementDefaults.py",
+    "description": "Gives the Wall tool defaults pen 5 for the contour with SetFieldsOfElementDefaults, then puts the old pen back. The walls created in between get pen 5.",
+    "code": "\"\"\"Gives the Wall tool defaults pen 5 for the contour with SetFieldsOfElementDefaults, then puts the old pen back.\n\nThe walls created in between get pen 5.\n\"\"\"\nimport aclib\n\nold = aclib.RunTapirCommand ('GetFieldsOfElementDefaults', {'elementTypes': ['Wall'], 'fields': ['contPen']})\noldPen = old['fieldsOfElementDefaults'][0]['fields']['contPen']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetFieldsOfElementDefaults', {\n    'fieldsOfElementDefaults': [{'elementType': 'Wall', 'fields': {'contPen': 5}}]\n}))\n\naclib.RunTapirCommand ('SetFieldsOfElementDefaults', {\n    'fieldsOfElementDefaults': [{'elementType': 'Wall', 'fields': {'contPen': oldPen}}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetFieldsOfElementDefaults"
+  },
+  {
+   "name": "EditHierarchicalElement",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Opens the given hierarchical element (Curtain Wall, Stair, Railing, Beam or Column) in its hierarchical 3D editing mode, as the Edit button of the element does. Fails when Archicad is already in an editing mode. Limitation: while the editing mode is open, Archicad refuses every JSON command, this add-on's included, with error 4001 (ongoing user input), FinishHierarchicalEditing included, so the mode can only be left in Archicad, with the button of its edit mode palette (reported for Archicad 29). Requires Archicad 27 or later.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementId": {
+      "$ref": "#/ElementId",
+      "description": "The hierarchical element (Curtain Wall, Stair, Railing, Beam or Column) to open in hierarchical editing mode."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementId"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "EditHierarchicalElementComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/EditHierarchicalElement.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/EditHierarchicalElement.py",
+    "description": "Opens a curtain wall in its hierarchical editing mode with EditHierarchicalElement. While the mode is open, Archicad refuses every JSON command with error 4001 (ongoing user input), so the script cannot leave it: leave it yourself in Archicad, with the button of the edit mode palette. Needs at least one Curtain Wall. Requires Archicad 27 or later.",
+    "code": "\"\"\"Opens a curtain wall in its hierarchical editing mode with EditHierarchicalElement.\n\nWhile the mode is open, Archicad refuses every JSON command with error 4001 (ongoing user input),\nso the script cannot leave it: leave it yourself in Archicad, with the button of the edit mode palette.\nNeeds at least one Curtain Wall. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\ncurtainWalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'CurtainWall'})['elements']\nif not curtainWalls:\n    raise SystemExit ('No curtain wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('EditHierarchicalElement', {'elementId': curtainWalls[0]['elementId']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#EditHierarchicalElement"
+  },
+  {
+   "name": "FinishHierarchicalEditing",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Finishes the current hierarchical editing mode (Curtain Wall, Stair, Railing, Beam or Column): accept true keeps the changes (OK), accept false discards them (Cancel). The accept parameter is required, so changes are never discarded silently. Fails when Archicad is not in such an editing mode. Limitation: while an editing mode is open, Archicad refuses JSON commands with error 4001 (ongoing user input) before they run, so this command cannot leave a mode opened by EditHierarchicalElement or in Archicad (reported for Archicad 29); leave it in Archicad instead. Requires Archicad 27 or later.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accept": {
+      "type": "boolean",
+      "description": "True to accept the changes made in the hierarchical editing mode (OK), false to discard them (Cancel)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "accept"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "FinishHierarchicalEditingComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/FinishHierarchicalEditing.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/FinishHierarchicalEditing.py",
+    "description": "Tries to leave a hierarchical editing mode with FinishHierarchicalEditing, discarding the changes (Cancel). accept True would keep the changes (OK). Limitation: while an editing mode is open, Archicad refuses JSON commands with error 4001 (ongoing user input) before they run, so this call is refused then; leave the mode in Archicad, with the button of the edit mode palette. When no editing mode is open, it fails with \"not in a hierarchical editing mode\". Requires Archicad 27 or later.",
+    "code": "\"\"\"Tries to leave a hierarchical editing mode with FinishHierarchicalEditing, discarding the changes (Cancel).\n\naccept True would keep the changes (OK). Limitation: while an editing mode is open, Archicad refuses\nJSON commands with error 4001 (ongoing user input) before they run, so this call is refused then;\nleave the mode in Archicad, with the button of the edit mode palette. When no editing mode is open,\nit fails with \"not in a hierarchical editing mode\". Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('FinishHierarchicalEditing', {'accept': False}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#FinishHierarchicalEditing"
+  },
+  {
+   "name": "GetConnectedElements",
+   "group": "Element Commands",
+   "version": "1.1.4",
+   "description": "Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads and structures of a Stair, or the posts, rails and panels of a Railing, or the segments of a Beam or Column. The subelements of a Curtain Wall, Stair, Railing, Beam or Column are the ones GetSubelementsOfHierarchicalElements lists, of the given type.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The owner (host) elements whose connected elements are collected, e.g. Walls, Curtain Walls, Stairs or Railings."
+     },
+     "connectedElementType": {
+      "$ref": "#/ElementType",
+      "description": "The type of the connected elements to collect, e.g. Window or Door for a Wall owner, or a subelement type of a Curtain Wall, Stair or Railing owner."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "connectedElementType"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ConnectedElementsOrError"
+   },
+   "grasshopperComponents": [
+    "GetConnectedElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetConnectedElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetConnectedElements.py",
+    "description": "Lists the windows placed in the first walls with GetConnectedElements. Needs at least one Wall.",
+    "code": "\"\"\"Lists the windows placed in the first walls with GetConnectedElements.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetConnectedElements', {\n    'elements': walls,\n    'connectedElementType': 'Window'\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetConnectedElements"
+  },
+  {
+   "name": "GetElementsInDrawOrder",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Returns the identifier of every element of the current database, or of the given databases, in Archicad's drawing order (the order set by Bring to Front and Send to Back), as ACAPI_DrawOrder_DrawOrderGetNext walks it. Use the optional elementType and filters parameters for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Items of the drawing order whose element Archicad cannot read are left out too, so every returned identifier can be used with the other commands.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "Optional. Only elements of this type are returned, still in drawing order. If omitted, every element is returned."
+     },
+     "filters": {
+      "type": "array",
+      "description": "Optional. The filters an element must pass to be returned, the same as for GetElementsByType.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "The databases to list the elements of, each in its own drawing order. If omitted, the current database is used."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ElementsWithExecutionResultsOrError"
+   },
+   "grasshopperComponents": [
+    "GetElementsInDrawOrderComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementsInDrawOrder.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementsInDrawOrder.py",
+    "description": "Lists the fills of the current database in Archicad's drawing order (Bring to Front / Send to Back) with GetElementsInDrawOrder.",
+    "code": "\"\"\"Lists the fills of the current database in Archicad's drawing order (Bring to Front / Send to Back) with GetElementsInDrawOrder.\"\"\"\nimport aclib\n\nfills = aclib.RunTapirCommand ('GetElementsInDrawOrder', {'elementType': 'Hatch'})['elements']\nprint ('{} fills, from the bottom to the top:'.format (len (fills)))\nfor fill in fills:\n    print (fill['elementId']['guid'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementsInDrawOrder"
+  },
+  {
+   "name": "GetDrawingPrimitivesOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Returns the 2D drawing primitives (points, lines, arcs, texts, polylines, triangles, polygons, pictures) Archicad draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone stamp with their values filled in), which each element's texts list also collects in drawing order. When Archicad draws a zone without its stamp (Archicad 29 and 30 do), the zone's texts list still has the texts of its stamp, drawn from the stamp's library part, but its primitives are not in the list; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current database. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "drawingPrimitivesOfElements": {
+      "type": "array",
+      "description": "The drawing primitives of each element, in the order of the input elements.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementDrawingPrimitives"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "drawingPrimitivesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDrawingPrimitivesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetDrawingPrimitivesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetDrawingPrimitivesOfElements.py",
+    "description": "Reads the 2D drawing primitives (lines, arcs, polygons ...) Archicad draws a wall from, with GetDrawingPrimitivesOfElements. Needs at least one Wall. The floor plan must be the current window.",
+    "code": "\"\"\"Reads the 2D drawing primitives (lines, arcs, polygons ...) Archicad draws a wall from, with GetDrawingPrimitivesOfElements.\n\nNeeds at least one Wall. The floor plan must be the current window.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDrawingPrimitivesOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDrawingPrimitivesOfElements"
+  },
+  {
+   "name": "GetStoryControlPrimitives",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Returns the 2D drawing primitives of the story levels (story lines and their markers) drawn in the given section, elevation or interior elevation database, as ACAPI_DrawingPrimitive_DrawStoryControl draws them, in the same format as GetDrawingPrimitivesOfElements. The databaseId can be obtained with GetDatabaseIdFromNavigatorItemId.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "A section, elevation or interior elevation database, for example as GetDatabaseIdFromNavigatorItemId returns it."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "databaseId"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "primitives": {
+      "type": "array",
+      "description": "The primitives of the story levels drawn in the database, in the order Archicad draws them. The Ctrl_* items mark the beginning and the end of sub-parts (texts, ...).",
+      "items": {
+       "$ref": "#/DrawingPrimitive"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "primitives"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetStoryControlPrimitivesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetStoryControlPrimitives.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetStoryControlPrimitives.py",
+    "description": "Reads the story lines and their markers drawn in the first section with GetStoryControlPrimitives. Needs at least one Section.",
+    "code": "\"\"\"Reads the story lines and their markers drawn in the first section with GetStoryControlPrimitives.\n\nNeeds at least one Section.\n\"\"\"\nimport aclib\n\nsections = aclib.RunTapirCommand ('GetDatabases', {'types': ['Section']})['databases']\nif not sections:\n    raise SystemExit ('No section in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetStoryControlPrimitives', {'databaseId': sections[0]['databaseId']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetStoryControlPrimitives"
+  },
+  {
+   "name": "GetShapePrimitivesOfElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Returns the 2D drawing primitives of each given floor plan element in the same format as GetDrawingPrimitivesOfElements, but drawn as ACAPI_DrawingPrimitive_ShapePrims draws it by default (on the current story, clipped as Archicad clips it) instead of on every story and unclipped. With includeMarkers the objects attached to the elements (window and door markers, drawing titles, ...) are drawn with them or left out; Archicad's setting is changed back afterwards. An element on another story gets an error item. The floor plan must be the current database. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "includeMarkers": {
+      "type": "boolean",
+      "description": "Whether the objects attached to the elements (window and door markers, drawing titles, ...) are drawn with them. When omitted, Archicad's current setting is used. The setting is changed back after the drawing."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "shapePrimitivesOfElements": {
+      "type": "array",
+      "description": "The drawing primitives of each element, in the order of the input elements.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementDrawingPrimitives"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "shapePrimitivesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetShapePrimitivesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetShapePrimitivesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetShapePrimitivesOfElements.py",
+    "description": "GetShapePrimitivesOfElements draws the elements as ACAPI_DrawingPrimitive_ShapePrims draws them by default, in the format of GetDrawingPrimitivesOfElements. includeMarkers draws the objects attached to the elements (window and door markers, ...) with them or leaves them out; Archicad's own setting is changed back afterwards. The floor plan must be the current database.",
+    "code": "\"\"\"GetShapePrimitivesOfElements draws the elements as ACAPI_DrawingPrimitive_ShapePrims draws them by default, in\nthe format of GetDrawingPrimitivesOfElements. includeMarkers draws the objects attached to the elements\n(window and door markers, ...) with them or leaves them out; Archicad's own setting is changed back\nafterwards. The floor plan must be the current database.\n\"\"\"\nimport aclib\nfrom collections import Counter\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements']\nif not walls:\n    print ('No walls in the project.')\n    raise SystemExit (0)\n\nfor includeMarkers in [True, False]:\n    result = aclib.RunTapirCommand ('GetShapePrimitivesOfElements', {\n        'elements': walls[:3],\n        'includeMarkers': includeMarkers\n    })\n    if result is None or 'shapePrimitivesOfElements' not in result:\n        print ('Failed: {}'.format (result))\n        raise SystemExit (1)\n\n    print ('=' * 30)\n    print ('includeMarkers: {}'.format (includeMarkers))\n    for wall, shapePrimitives in zip (walls, result['shapePrimitivesOfElements']):\n        if 'error' in shapePrimitives:\n            print ('Wall {}: error {}'.format (wall['elementId']['guid'], shapePrimitives['error']['message']))\n            continue\n        primitives = shapePrimitives['primitives']\n        print ('Wall {}: {} primitives {}'.format (\n            wall['elementId']['guid'], len (primitives), dict (Counter (p['type'] for p in primitives))))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetShapePrimitivesOfElements"
+  },
+  {
+   "name": "GetSectionElements",
+   "group": "Element Commands",
+   "version": "1.5.8",
+   "description": "Gets the elements drawn in the given section, elevation or interior elevation databases, each with the owner element it was generated from. This is the only command that returns raw section element identifiers - every other listing command converts them to their owner - so it is the way to obtain the sectionElementId that CreateAssociativeDimensionsOnSection requires.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "The section, elevation or interior elevation databases to list the section elements of. If omitted, the current database is used."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "sectionElements": {
+      "type": "array",
+      "description": "The elements drawn in the given databases, each with the owner element it was generated from.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sectionElementId": {
+         "$ref": "#/ElementId",
+         "description": "The identifier of the section element itself, accepted by CreateAssociativeDimensionsOnSection as sectionElementId."
+        },
+        "ownerElementId": {
+         "$ref": "#/ElementId",
+         "description": "The identifier of the owner element the section element was generated from - this is what every other listing command returns."
+        },
+        "ownerElementType": {
+         "$ref": "#/ElementType",
+         "description": "The type of the owner element. Only present when the owner's header is readable from the section database."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "sectionElementId",
+        "ownerElementId"
+       ]
+      }
+     },
+     "executionResultForDatabases": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sectionElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSectionElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSectionElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSectionElements.py",
+    "description": "Lists the elements drawn in the first section, each with the element it was generated from, with GetSectionElements. Needs at least one Section.",
+    "code": "\"\"\"Lists the elements drawn in the first section, each with the element it was generated from, with GetSectionElements.\n\nNeeds at least one Section.\n\"\"\"\nimport aclib\n\nsections = aclib.RunTapirCommand ('GetDatabases', {'types': ['Section']})['databases']\nif not sections:\n    raise SystemExit ('No section in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSectionElements', {'databases': [{'databaseId': sections[0]['databaseId']}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSectionElements"
+  },
+  {
+   "name": "GetRelationsOfElements",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Gets the type-specific relations of the given elements: endpoint and reference line connections of walls, beams and beam segments, boundary elements and boundary sections of zones, the zones on the two sides of windows, doors, skylights and curtain wall panels, and the zones connected to roofs and shells. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "otherElementType": {
+      "$ref": "#/ElementType",
+      "description": "Optional filter: only relations to elements of this type are returned."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "relations": {
+      "type": "array",
+      "description": "Type-specific relations of each element, aligned with the input.",
+      "items": {
+       "$ref": "#/ElementRelationsOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "relations"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetRelationsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetRelationsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRelationsOfElements.py",
+    "description": "Reads the relations of the first walls to other walls (connected endpoints and reference lines) with GetRelationsOfElements. Needs at least one Wall. Requires Archicad 26 or later.",
+    "code": "\"\"\"Reads the relations of the first walls to other walls (connected endpoints and reference lines) with GetRelationsOfElements.\n\nNeeds at least one Wall. Requires Archicad 26 or later.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetRelationsOfElements', {\n    'elements': walls,\n    'otherElementType': 'Wall'\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRelationsOfElements"
+  },
+  {
+   "name": "LinkElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Creates persistent links between pairs of elements, each from one element to another, with an optional integer flags value per link. Scripts can record their own relations between elements this way (for example which label documents which column) instead of storing GUIDs in properties. The links are stored in the project and have no effect on geometry; they are independent from groups, hotlinks and solid element operations. A link is directional: it is returned by GetLinksOfElements for the element it starts from only, and removed by UnlinkElements. Undoable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "links": {
+      "type": "array",
+      "description": "The links to create, each from one element to another.",
+      "items": {
+       "$ref": "#/ElementLinkData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "links"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per link, aligned with the input."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "LinkElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/LinkElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/LinkElements.py",
+    "description": "Links the first wall to the second one with LinkElements, reads the link back, then removes it. Scripts can record their own relations between elements this way. Needs at least two Walls.",
+    "code": "\"\"\"Links the first wall to the second one with LinkElements, reads the link back, then removes it.\n\nScripts can record their own relations between elements this way. Needs at least two Walls.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:2]\nif len (walls) < 2:\n    raise SystemExit ('Fewer than two walls in the project.')\n\n# flags is a 32-bit integer free for the script's own use.\naclib.PrintJson (aclib.RunTapirCommand ('LinkElements', {\n    'links': [{'fromElementId': walls[0]['elementId'], 'toElementId': walls[1]['elementId'], 'flags': 1}]\n}))\naclib.RunTapirCommand ('GetLinksOfElements', {'elements': walls[:1]})\n\naclib.RunTapirCommand ('UnlinkElements', {\n    'links': [{'fromElementId': walls[0]['elementId'], 'toElementId': walls[1]['elementId']}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#LinkElements"
+  },
+  {
+   "name": "UnlinkElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Removes the links created by LinkElements between the given pairs of elements. The direction matters: the link starting from fromElementId and pointing to toElementId is removed. Undoable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "links": {
+      "type": "array",
+      "description": "The links to remove, each from one element to another.",
+      "items": {
+       "$ref": "#/ElementLinkReference"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "links"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per link, aligned with the input."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "UnlinkElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/UnlinkElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/UnlinkElements.py",
+    "description": "Removes a link created by LinkElements with UnlinkElements. Links the first wall to the second one first, so it needs at least two Walls. Only the link in the given direction is removed.",
+    "code": "\"\"\"Removes a link created by LinkElements with UnlinkElements.\n\nLinks the first wall to the second one first, so it needs at least two Walls. Only the link in the given direction is removed.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:2]\nif len (walls) < 2:\n    raise SystemExit ('Fewer than two walls in the project.')\nlink = {'fromElementId': walls[0]['elementId'], 'toElementId': walls[1]['elementId']}\n\naclib.RunTapirCommand ('LinkElements', {'links': [link]})\n\naclib.PrintJson (aclib.RunTapirCommand ('UnlinkElements', {'links': [{'fromElementId': walls[0]['elementId'], 'toElementId': walls[1]['elementId']}]}))\naclib.RunTapirCommand ('GetLinksOfElements', {'elements': walls[:1]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UnlinkElements"
+  },
+  {
+   "name": "GetLinksOfElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the links created by LinkElements that start from the given elements: the linked element and the flags of each link. Links pointing to an element are not returned; query the elements they start from. Returns an error item for an element that does not exist.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements whose outgoing links are returned."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "linksOfElements": {
+      "type": "array",
+      "description": "The links starting from each element, aligned with the input.",
+      "items": {
+       "$ref": "#/ElementLinksOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "linksOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLinksOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetLinksOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetLinksOfElements.py",
+    "description": "Reads the links created by LinkElements that start from the first walls, with GetLinksOfElements. Needs at least one Wall.",
+    "code": "\"\"\"Reads the links created by LinkElements that start from the first walls, with GetLinksOfElements.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLinksOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLinksOfElements"
+  },
+  {
+   "name": "GetZoneBoundaries",
+   "group": "Element Commands",
+   "version": "1.2.3",
+   "description": "Gets the boundaries of the given Zones (connected elements, neighbour zones, etc.). Accepts either a single zoneElementId or a list of zones. Prefer the list: the expensive boundary recalculation runs once per call, so querying many Zones in one call is much faster than calling the command once per Zone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "zoneElementId": {
+      "$ref": "#/ElementId",
+      "description": "The identifier of a single Zone. Prefer the zones array: querying many Zones in one call is much faster than one call per Zone."
+     },
+     "zones": {
+      "$ref": "#/Elements",
+      "description": "A list of Zones. Only one of zoneElementId and zones can be given."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "oneOf": [
+     {
+      "$ref": "#/ZoneBoundariesOrError"
+     },
+     {
+      "$ref": "#/ZoneBoundariesOfZonesWrapper"
+     }
+    ]
+   },
+   "grasshopperComponents": [
+    "GetZoneBoundariesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetZoneBoundaries.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetZoneBoundaries.py",
+    "description": "Reads the boundaries (bounding elements, neighbour zones ...) of the first zones with GetZoneBoundaries. Needs at least one Zone.",
+    "code": "\"\"\"Reads the boundaries (bounding elements, neighbour zones ...) of the first zones with GetZoneBoundaries.\n\nNeeds at least one Zone.\n\"\"\"\nimport aclib\n\nzones = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Zone'})['elements'][:3]\nif not zones:\n    raise SystemExit ('No zone in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetZoneBoundaries', {'zones': zones}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetZoneBoundaries"
+  },
+  {
+   "name": "GetZoneReductions",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the area reductions of the given Zones, as the Zone Stamp's area calculation uses them: the polygons of the Zone covered by Walls, Columns, reducing Fills, sloping Roofs and low ceilings, each with its type, the percentage it is reduced by, its area and its outline with holes. Area calculations by local standards need these parts, which GetQuantitiesOfElements only gives as totals. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "A list of Zones."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "reductionsOfZones": {
+      "type": "array",
+      "description": "The area reductions of each Zone, aligned with the input array of elements, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ZoneReductions"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "reductionsOfZones"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetZoneReductionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetZoneReductions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetZoneReductions.py",
+    "description": "Reads the area reductions of the first zones (covered by walls, columns, fills or a low ceiling) with GetZoneReductions. Needs at least one Zone.",
+    "code": "\"\"\"Reads the area reductions of the first zones (covered by walls, columns, fills or a low ceiling) with GetZoneReductions.\n\nNeeds at least one Zone.\n\"\"\"\nimport aclib\n\nzones = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Zone'})['elements'][:3]\nif not zones:\n    raise SystemExit ('No zone in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetZoneReductions', {'elements': zones}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetZoneReductions"
+  },
+  {
+   "name": "GetPropertyObjectsOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the property objects of the given elements: the library parts of the old listing system (used by projects migrated from older Archicad versions) linked to each element by criteria or individually, with the library part's index (the same as the index returned by GetAvailableLibraryParts), name and guid. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyObjectsOfElements": {
+      "type": "array",
+      "description": "The property objects of each element, aligned with the input array of elements, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementPropertyObjects"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyObjectsOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPropertyObjectsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetPropertyObjectsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPropertyObjectsOfElements.py",
+    "description": "Lists the property objects (the library parts of the old listing system) linked to the first walls with GetPropertyObjectsOfElements. Needs at least one Wall. Usually only projects migrated from older Archicad versions have property objects.",
+    "code": "\"\"\"Lists the property objects (the library parts of the old listing system) linked to the first walls with GetPropertyObjectsOfElements.\n\nNeeds at least one Wall. Usually only projects migrated from older Archicad versions have property objects.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetPropertyObjectsOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPropertyObjectsOfElements"
+  },
+  {
+   "name": "GetDescriptorsOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the descriptors of the given elements: the listing descriptors in the property objects of each element, with the library part that declares them (index, name and guid), their listing database set and index, and their status (Normal, Deleted or Local). The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "descriptorsOfElements": {
+      "type": "array",
+      "description": "The descriptors of each element, aligned with the input array of elements, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementDescriptors"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "descriptorsOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDescriptorsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetDescriptorsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetDescriptorsOfElements.py",
+    "description": "Lists the listing descriptors in the property objects of the first walls with GetDescriptorsOfElements. Needs at least one Wall. Usually only projects migrated from older Archicad versions have property objects.",
+    "code": "\"\"\"Lists the listing descriptors in the property objects of the first walls with GetDescriptorsOfElements.\n\nNeeds at least one Wall. Usually only projects migrated from older Archicad versions have property objects.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDescriptorsOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDescriptorsOfElements"
+  },
+  {
+   "name": "GetLinkedPropertyObjectsOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets how property objects (the library parts of the old listing system) are linked to the given elements, or to the element defaults of the given element types: whether the property objects matching their criteria are linked, which of them match, and which one is assigned individually, each with the library part's index (the same as the index returned by GetAvailableLibraryParts), name and guid. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "A list of elements, or of element types to read the links of the element defaults of that type.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "elementId": {
+           "$ref": "#/ElementId"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "elementType": {
+           "$ref": "#/ElementType",
+           "description": "Read the links of the element defaults of this type instead of an element."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementType"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "linkedPropertyObjectsOfElements": {
+      "type": "array",
+      "description": "The property object links of each element or element default, aligned with the input array of elements, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementLinkedPropertyObjects"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "linkedPropertyObjectsOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLinkedPropertyObjectsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetLinkedPropertyObjectsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetLinkedPropertyObjectsOfElements.py",
+    "description": "Reads how property objects are linked to the first walls and to the wall tool defaults with GetLinkedPropertyObjectsOfElements. Needs at least one Wall.",
+    "code": "\"\"\"Reads how property objects are linked to the first walls and to the wall tool defaults with GetLinkedPropertyObjectsOfElements.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\n# The last item reads the links of the wall tool defaults instead of an element.\naclib.PrintJson (aclib.RunTapirCommand ('GetLinkedPropertyObjectsOfElements', {\n    'elements': walls + [{'elementType': 'Wall'}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLinkedPropertyObjectsOfElements"
+  },
+  {
+   "name": "SetLinkedPropertyObjectsOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Sets how property objects (the library parts of the old listing system) are linked to the given elements, or to the element defaults of the given element types: whether the property objects matching their criteria are linked, and which one is assigned individually (0 removes the individual assignment). A link that is not given stays unchanged. All changes are made in one undoable step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithLinkedPropertyObjects": {
+      "type": "array",
+      "description": "The property object links to set, each for an element or for the element defaults of an element type. A link that is not given stays unchanged.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "elementId": {
+           "$ref": "#/ElementId"
+          },
+          "linkByCriteria": {
+           "type": "boolean",
+           "description": "Link the property objects matching their criteria to the element."
+          },
+          "individualLibraryPartIndex": {
+           "type": "integer",
+           "minimum": 0,
+           "description": "The index of the library part of the property object to assign to the element individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementId"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "elementType": {
+           "$ref": "#/ElementType",
+           "description": "Set the links of the element defaults of this type instead of an element."
+          },
+          "linkByCriteria": {
+           "type": "boolean",
+           "description": "Link the property objects matching their criteria to the element defaults."
+          },
+          "individualLibraryPartIndex": {
+           "type": "integer",
+           "minimum": 0,
+           "description": "The index of the library part of the property object to assign to the element defaults individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementType"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithLinkedPropertyObjects"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetLinkedPropertyObjectsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetLinkedPropertyObjectsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetLinkedPropertyObjectsOfElements.py",
+    "description": "Switches the link by criteria of property objects on or off for a wall with SetLinkedPropertyObjectsOfElements, reads it back, then restores it. Needs at least one editable Wall.",
+    "code": "\"\"\"Switches the link by criteria of property objects on or off for a wall with SetLinkedPropertyObjectsOfElements, reads it back, then restores it.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetLinkByCriteria ():\n    linked = aclib.RunTapirCommand ('GetLinkedPropertyObjectsOfElements', {'elements': walls})\n    return linked['linkedPropertyObjectsOfElements'][0]['linkByCriteria']\n\noriginal = GetLinkByCriteria ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLinkedPropertyObjectsOfElements', {\n    'elementsWithLinkedPropertyObjects': [{'elementId': wallId, 'linkByCriteria': not original}]\n}))\nprint ('Link by criteria: {} -> {}'.format (original, GetLinkByCriteria ()))\n\naclib.RunTapirCommand ('SetLinkedPropertyObjectsOfElements', {\n    'elementsWithLinkedPropertyObjects': [{'elementId': wallId, 'linkByCriteria': original}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLinkedPropertyObjectsOfElements"
+  },
+  {
+   "name": "UpdateZones",
+   "group": "Element Commands",
+   "version": "1.5.4",
+   "description": "Updates Zones (recalculates their geometry, updates their Zone Stamps and the connected elements): the selected Zones, every Zone when nothing is selected, or the Zones given in zones. Archicad runs the update right after the command has returned, on the Zones selected at that moment, so the new geometry can only be read with a later command.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keepStampPosition": {
+      "type": "boolean",
+      "description": "Keep the position of the Zone Stamps. The default is true."
+     },
+     "undoTopTrim": {
+      "type": "boolean",
+      "description": "Undo the trimming of the top of the Zones. The default is false."
+     },
+     "undoBottomTrim": {
+      "type": "boolean",
+      "description": "Undo the trimming of the bottom of the Zones. The default is false."
+     },
+     "zones": {
+      "$ref": "#/Elements",
+      "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected; as a call with the list may leave its Zones selected, give the Zones to update in zones (all of them from GetElementsByType) rather than rely on the selection being empty."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "UpdateZonesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/UpdateZones.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/UpdateZones.py",
+    "description": "Updates the first zone of the project (geometry, Zone Stamp and connected elements) with UpdateZones. Changes the zone, as Design > Update Zones does. Archicad updates it right after the command has returned; it may leave the zone selected.",
+    "code": "\"\"\"Updates the first zone of the project (geometry, Zone Stamp and connected elements) with UpdateZones.\n\nChanges the zone, as Design > Update Zones does. Archicad updates it right after the command has returned; it may leave the zone selected.\n\"\"\"\nimport aclib\n\nzones = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Zone'})['elements'][:1]\nif not zones:\n    raise SystemExit ('No zone in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdateZones', {\n    'zones': zones,\n    'keepStampPosition': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateZones"
+  },
+  {
+   "name": "SetZoneLabelingSettings",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Turns the automatic labeling of Zones on or off and selects the Label Favorite it places. Only the given settings are changed. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "automaticLabeling": {
+      "type": "boolean",
+      "description": "Turns the automatic labeling of Zones (placing a Label on each new Zone) on or off."
+     },
+     "favoriteName": {
+      "type": "string",
+      "description": "The name of the Label Favorite that is placed on each new Zone by the automatic labeling."
+     }
+    },
+    "additionalProperties": false,
+    "minProperties": 1
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetZoneLabelingSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetZoneLabelingSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetZoneLabelingSettings.py",
+    "description": "Switches the automatic labeling of zones on or off with SetZoneLabelingSettings, reads it back, then restores it. Requires Archicad 28 or later.",
+    "code": "\"\"\"Switches the automatic labeling of zones on or off with SetZoneLabelingSettings, reads it back, then restores it.\n\nRequires Archicad 28 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetZoneLabelingSettings', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetZoneLabelingSettings', {'automaticLabeling': not original['isAutomaticLabelingOn']}))\naclib.RunTapirCommand ('GetZoneLabelingSettings', {})\n\naclib.RunTapirCommand ('SetZoneLabelingSettings', {'automaticLabeling': original['isAutomaticLabelingOn']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetZoneLabelingSettings"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "CancelledFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+   "enum": [
+    true
+   ]
+  },
+  "ElementFieldValue": {
+   "description": "The value of a field of an element's struct in the Archicad API, by the field's kind (see GetElementFieldDefinitions): a number, an integer, a boolean or a string, or for an optional pen or attribute (kinds OverriddenPen and OverriddenAttribute) an object with hasValue and value.",
+   "anyOf": [
+    {
+     "type": [
+      "number",
+      "integer",
+      "boolean",
+      "string"
+     ]
+    },
+    {
+     "$ref": "#/ElementFieldOptionalValue"
+    }
+   ]
+  },
+  "ElementFieldOptionalValue": {
+   "type": "object",
+   "description": "An optional pen or attribute of an element's struct (API_OverriddenPen or API_OverriddenAttribute in the Archicad API, e.g. cutFillPen or refMat of a wall, leftMaterial of a beam segment): value is used only when hasValue is true; otherwise the element uses its own setting (e.g. the pen or the surface of its building material). In SetElementFields and SetFieldsOfElementDefaults a member left out keeps its value, and a value given without hasValue sets hasValue to true.",
+   "properties": {
+    "hasValue": {
+     "type": "boolean",
+     "description": "Whether value replaces the element's own setting."
+    },
+    "value": {
+     "type": "integer",
+     "description": "The pen index (OverriddenPen) or the attribute index (OverriddenAttribute, e.g. of a surface). It means nothing while hasValue is false."
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "ElementFilter": {
+   "type": "string",
+   "description": "A filter type for an element. Note: elements hidden by the design option combination of the current view (Archicad 29 or newer) fail IsVisibleByRenovation and pass IsOverriddenByRenovation even when the project has no renovation filter; use GetDesignOptionForElements and GetDesignOptionCombinationOfViews to tell them apart.",
+   "enum": [
+    "IsEditable",
+    "IsVisibleByLayer",
+    "IsVisibleByRenovation",
+    "IsVisibleByStructureDisplay",
+    "IsVisibleIn3D",
+    "OnActualFloor",
+    "OnActualLayout",
+    "InMyWorkspace",
+    "IsIndependent",
+    "InCroppedView",
+    "HasAccessRight",
+    "IsOverriddenByRenovation",
+    "IncludeSubElemObjects"
+   ]
+  },
+  "ElementLinkReference": {
+   "type": "object",
+   "description": "A directional link from one element to another.",
+   "properties": {
+    "fromElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element the link starts from."
+    },
+    "toElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element the link points to."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "fromElementId",
+    "toElementId"
+   ]
+  },
+  "ElementLinkData": {
+   "type": "object",
+   "description": "A directional link from one element to another, with the flags stored on it.",
+   "properties": {
+    "fromElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element the link starts from."
+    },
+    "toElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element the link points to."
+    },
+    "flags": {
+     "type": "integer",
+     "description": "A 32-bit integer stored on the link, free for the script's own use (for example to tell apart the kinds of links it creates). Default is 0."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "fromElementId",
+    "toElementId"
+   ]
+  },
+  "ElementLinksOrError": {
+   "type": "object",
+   "description": "The links starting from an element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementLinks"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ToolDefaultFieldValues": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "structName": {
+     "type": "string",
+     "description": "The C++ struct of the element type in the Archicad API."
+    },
+    "fields": {
+     "type": "object",
+     "description": "The value of each field of the tool defaults, by its path.",
+     "additionalProperties": {
+      "$ref": "#/ElementFieldValue"
+     }
+    },
+    "missingFields": {
+     "type": "array",
+     "description": "The asked paths this element type does not have.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "inactiveFields": {
+     "type": "array",
+     "description": "The asked paths in a member of a union the defaults do not use (see variant in GetElementFieldDefinitions). Without the fields input, these are simply left out.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "structName",
+    "fields"
+   ],
+   "description": "The field values returned for one element tool default."
+  },
+  "ToolDefaultFieldsUpdate": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "fields": {
+     "type": "object",
+     "description": "The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {\"thickness\": 0.25, \"height\": 2.7, \"cutFillPen\": {\"hasValue\": true, \"value\": 5}}. Only these fields change: they are written with ACAPI_Element_ChangeDefaults and a mask of exactly their bytes, then read back.",
+     "additionalProperties": {
+      "$ref": "#/ElementFieldValue"
+     },
+     "minProperties": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "fields"
+   ],
+   "description": "Field changes for one element tool default."
+  },
+  "ElementPropertyObjects": {
+   "type": "object",
+   "properties": {
+    "propertyObjects": {
+     "type": "array",
+     "description": "The property objects (library parts of the old listing system) of the element, linked to it by criteria or individually. Empty when the element has none.",
+     "items": {
+      "$ref": "#/ElementPropertyObject"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyObjects"
+   ]
+  },
+  "ElementPropertyObject": {
+   "type": "object",
+   "properties": {
+    "libraryPartIndex": {
+     "type": "integer",
+     "description": "The index of the property object's library part, the same as the index returned by GetAvailableLibraryParts."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the library part. Absent when the library part cannot be read."
+    },
+    "guid": {
+     "type": "string",
+     "description": "The guid of the library part, the same as the guid returned by GetAvailableLibraryParts. Absent when the library part cannot be read."
+    },
+    "isIndividuallyAssigned": {
+     "type": "boolean",
+     "description": "True when the property object is assigned to the element individually, false when it is linked by criteria."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "libraryPartIndex",
+    "isIndividuallyAssigned"
+   ]
+  },
+  "ElementDescriptors": {
+   "type": "object",
+   "properties": {
+    "descriptors": {
+     "type": "array",
+     "description": "The descriptors in the property objects of the element. Empty when the element has none.",
+     "items": {
+      "$ref": "#/ElementDescriptor"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "descriptors"
+   ]
+  },
+  "ElementDescriptor": {
+   "type": "object",
+   "properties": {
+    "libraryPartIndex": {
+     "type": "integer",
+     "description": "The index of the library part that declares the descriptor, the same as the index returned by GetAvailableLibraryParts."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the library part. Absent when the library part cannot be read."
+    },
+    "guid": {
+     "type": "string",
+     "description": "The guid of the library part, the same as the guid returned by GetAvailableLibraryParts. Absent when the library part cannot be read."
+    },
+    "setIndex": {
+     "type": "integer",
+     "description": "The index of the listing database set of the descriptor. Meaningful only when status is Normal."
+    },
+    "index": {
+     "type": "integer",
+     "description": "The index of the descriptor in the listing database set when status is Normal, in the library part when status is Local."
+    },
+    "status": {
+     "$ref": "#/ElementDescriptorStatus"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "libraryPartIndex",
+    "setIndex",
+    "index",
+    "status"
+   ]
+  },
+  "ElementDescriptorStatus": {
+   "type": "string",
+   "description": "Normal: the descriptor exists in the listing database. Deleted: it is referenced, but deleted from the database. Local: it is defined in the library part. Unknown for a value this version of Tapir does not name.",
+   "enum": [
+    "Normal",
+    "Deleted",
+    "Local",
+    "Unknown"
+   ]
+  },
+  "ElementLinkedPropertyObjects": {
+   "type": "object",
+   "properties": {
+    "linkByCriteria": {
+     "type": "boolean",
+     "description": "True when the property objects matching their criteria are linked to the element."
+    },
+    "individualLibraryPartIndex": {
+     "type": "integer",
+     "description": "The index of the library part of the individually assigned property object, the same as the index returned by GetAvailableLibraryParts. 0 when no property object is assigned individually."
+    },
+    "individualLibraryPartName": {
+     "type": "string",
+     "description": "The name of the individually assigned library part. Absent when there is none or it cannot be read."
+    },
+    "individualLibraryPartGuid": {
+     "type": "string",
+     "description": "The guid of the individually assigned library part, the same as the guid returned by GetAvailableLibraryParts. Absent when there is none or it cannot be read."
+    },
+    "criteriaPropertyObjects": {
+     "type": "array",
+     "description": "The linked property objects whose criteria match the element.",
+     "items": {
+      "$ref": "#/CriteriaPropertyObject"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "linkByCriteria",
+    "individualLibraryPartIndex",
+    "criteriaPropertyObjects"
+   ]
+  },
+  "CriteriaPropertyObject": {
+   "type": "object",
+   "properties": {
+    "libraryPartIndex": {
+     "type": "integer",
+     "description": "The index of the property object's library part, the same as the index returned by GetAvailableLibraryParts."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the library part. Absent when the library part cannot be read."
+    },
+    "guid": {
+     "type": "string",
+     "description": "The guid of the library part, the same as the guid returned by GetAvailableLibraryParts. Absent when the library part cannot be read."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "libraryPartIndex"
+   ]
+  },
+  "DrawingPrimitiveType": {
+   "type": "string",
+   "description": "The API_PrimTypeID name without its API_Prim prefix and ID suffix.",
+   "enum": [
+    "Point",
+    "Line",
+    "Arc",
+    "Text",
+    "PLine",
+    "Tri",
+    "Poly",
+    "Pict",
+    "Ctrl_Beg",
+    "Ctrl_HatchBorderBeg",
+    "Ctrl_HatchBorderEnd",
+    "Ctrl_HatchLinesBeg",
+    "Ctrl_HatchLinesEnd",
+    "Ctrl_HoledimLinesBeg",
+    "Ctrl_HoledimLinesEnd",
+    "Ctrl_ArrowBeg",
+    "Ctrl_ArrowEnd",
+    "Ctrl_ElementRef",
+    "Ctrl_End",
+    "Ctrl_PlacedBorderBeg",
+    "Ctrl_PlacedBorderEnd",
+    "Ctrl_TextBeg",
+    "Ctrl_TextEnd",
+    "Ctrl_CWallPanelBeg",
+    "Ctrl_CWallPanelEnd",
+    "Ctrl_BackgroundFillBeg",
+    "Ctrl_BackgroundFillEnd",
+    "Ctrl_FrameBeg",
+    "Ctrl_FrameEnd",
+    "Unknown"
+   ]
+  },
+  "RenovationStatus": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Existing",
+    "New",
+    "Demolished"
+   ]
+  },
+  "DrawingPrimitivePolygon": {
+   "type": "object",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates"
+   ]
+  },
+  "DrawingPrimitiveHatchBorder": {
+   "type": "object",
+   "description": "Ctrl_HatchBorderBeg: the fill that follows.",
+   "properties": {
+    "doFrame": {
+     "type": "boolean"
+    },
+    "fill": {
+     "$ref": "#/AttributeIdArrayItem"
+    },
+    "fillPen": {
+     "type": "integer"
+    },
+    "fillbkgPen": {
+     "type": "integer"
+    },
+    "determination": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "doFrame",
+    "fillPen",
+    "fillbkgPen",
+    "determination"
+   ]
+  },
+  "WallRelations": {
+   "type": "object",
+   "description": "Relations of a wall.",
+   "properties": {
+    "wallConnections": {
+     "$ref": "#/EndpointConnections"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "wallConnections"
+   ]
+  },
+  "BeamRelations": {
+   "type": "object",
+   "description": "Relations of a beam.",
+   "properties": {
+    "beamConnections": {
+     "$ref": "#/EndpointConnections"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "beamConnections"
+   ]
+  },
+  "BeamSegmentRelations": {
+   "type": "object",
+   "description": "Relations of a beam segment.",
+   "properties": {
+    "beamSegmentConnections": {
+     "$ref": "#/EndpointConnections"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "beamSegmentConnections"
+   ]
+  },
+  "ZoneRelationsOfElement": {
+   "type": "object",
+   "description": "Relations of a zone.",
+   "properties": {
+    "zoneRelations": {
+     "$ref": "#/ZoneRelations"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "zoneRelations"
+   ]
+  },
+  "OpeningRelationsOfElement": {
+   "type": "object",
+   "description": "Relations of a curtain wall panel, skylight, window or door: the zones on the two sides of the opening.",
+   "properties": {
+    "openingRelations": {
+     "type": "object",
+     "properties": {
+      "fromRoom": {
+       "$ref": "#/ElementId"
+      },
+      "toRoom": {
+       "$ref": "#/ElementId"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "openingRelations"
+   ]
+  },
+  "RoofOrShellRelationsOfElement": {
+   "type": "object",
+   "description": "Relations of a roof or shell: the connected zones.",
+   "properties": {
+    "roofOrShellRelations": {
+     "type": "object",
+     "properties": {
+      "connectedRooms": {
+       "$ref": "#/Elements"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "connectedRooms"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "roofOrShellRelations"
+   ]
+  },
+  "Databases": {
+   "type": "array",
+   "description": "A list of Archicad databases.",
+   "items": {
+    "$ref": "#/DatabaseIdArrayItem"
+   }
+  },
+  "DatabaseIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "databaseId"
+   ]
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Hole2D": {
+   "type": "object",
+   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the hole.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "Legacy alias of polygonOutline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "polygonOutline"
+     ]
+    },
+    {
+     "required": [
+      "polygonCoordinates"
+     ]
+    }
+   ]
+  },
+  "Holes2D": {
+   "type": "array",
+   "description": "A list of 2D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole2D"
+   }
+  },
+  "BoundingBox2D": {
+   "type": "object",
+   "description": "A two-dimensional bounding box defined by its minimum and maximum coordinates.",
+   "properties": {
+    "xMin": {
+     "type": "number"
+    },
+    "yMin": {
+     "type": "number"
+    },
+    "xMax": {
+     "type": "number"
+    },
+    "yMax": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "xMax",
+    "yMax"
+   ]
+  },
+  "ZoneBoundariesWrapper": {
+   "type": "object",
+   "properties": {
+    "zoneBoundaries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "connectedElementId": {
+        "$ref": "#/ElementId",
+        "description": "The unique identifier of the connected element."
+       },
+       "isExternal": {
+        "type": "boolean",
+        "description": "True if the boundary is an external one."
+       },
+       "neighbouringZoneElementId": {
+        "$ref": "#/ElementId",
+        "description": "Returns the unique identifier of the other Zone the element connects to if the boundary is internal. Please note that this boundary does not represent the boundary of the element with the other Zone."
+       },
+       "area": {
+        "type": "number",
+        "description": "The area of the polygon of the boundary."
+       },
+       "polygonOutline": {
+        "type": "array",
+        "description": "The outline polygon of the boundary.",
+        "items": {
+         "$ref": "#/Coordinate3D"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "connectedElementId",
+       "isExternal",
+       "neighbouringZoneElementId",
+       "area",
+       "polygonOutline"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "zoneBoundaries"
+   ]
+  },
+  "ZoneBoundariesOrError": {
+   "type": "object",
+   "description": "The response of the zone boundaries command or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ZoneBoundariesWrapper"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ZoneBoundariesOfZonesWrapper": {
+   "type": "object",
+   "properties": {
+    "zoneBoundariesOfZones": {
+     "type": "array",
+     "description": "The boundaries of each requested Zone, in the same order as the zones array of the input.",
+     "items": {
+      "$ref": "#/ZoneBoundariesOrError"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "zoneBoundariesOfZones"
+   ]
+  },
+  "ElementsWithExecutionResults": {
+   "type": "object",
+   "description": "The response of the GetElementsByType command.",
+   "properties": {
+    "elements": {
+     "$ref": "#/Elements"
+    },
+    "executionResultForDatabases": {
+     "$ref": "#/ExecutionResults"
+    },
+    "cancelled": {
+     "$ref": "#/CancelledFlag"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elements"
+   ]
+  },
+  "ElementsWithExecutionResultsOrError": {
+   "type": "object",
+   "description": "The response of the GetElementsByType command or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementsWithExecutionResults"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ConnectedElementsWrapper": {
+   "type": "object",
+   "description": "The response of the GetConnectedElements command.",
+   "properties": {
+    "connectedElements": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "elements": {
+        "$ref": "#/Elements"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "elements"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "connectedElements"
+   ]
+  },
+  "ConnectedElementsOrError": {
+   "type": "object",
+   "description": "The response of the GetConnectedElements command or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ConnectedElementsWrapper"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ConnectionItem": {
+   "type": "object",
+   "description": "An element connected with its beginning or end point.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "connectedWithBeginPoint": {
+     "type": "boolean",
+     "description": "True if the element is connected with its beginning point, false if it is connected with its end point."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "connectedWithBeginPoint"
+   ]
+  },
+  "EndpointConnections": {
+   "type": "object",
+   "description": "The connections of a wall, beam or beam segment.",
+   "properties": {
+    "connectedToBeginPoint": {
+     "type": "array",
+     "description": "Elements connected to the beginning point of the element.",
+     "items": {
+      "$ref": "#/ConnectionItem"
+     }
+    },
+    "connectedToEndPoint": {
+     "type": "array",
+     "description": "Elements connected to the end point of the element.",
+     "items": {
+      "$ref": "#/ConnectionItem"
+     }
+    },
+    "connectedWithReferenceLineToEndPoints": {
+     "type": "array",
+     "description": "Elements connected with their reference line to the beginning or end point of the element.",
+     "items": {
+      "$ref": "#/ConnectionItem"
+     }
+    },
+    "connectedToReferenceLine": {
+     "type": "array",
+     "description": "Elements connected to the reference line of the element, not at its endpoints.",
+     "items": {
+      "$ref": "#/ConnectionItem"
+     }
+    },
+    "crossingReferenceLine": {
+     "type": "array",
+     "description": "Elements whose reference line intersects the reference line of the element.",
+     "items": {
+      "$ref": "#/ConnectionItem"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "connectedToBeginPoint",
+    "connectedToEndPoint",
+    "connectedWithReferenceLineToEndPoints",
+    "connectedToReferenceLine",
+    "crossingReferenceLine"
+   ]
+  },
+  "ElementsOfElementType": {
+   "type": "object",
+   "description": "Elements of a given type.",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "elements": {
+     "$ref": "#/Elements"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "elements"
+   ]
+  },
+  "ZoneBoundaryPart": {
+   "type": "object",
+   "description": "Section of a wall, beam or curtain wall segment related to a zone.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "roomEdgeIndex": {
+     "type": "integer",
+     "description": "Index of the zone polygon edge adjacent to the element (not present for beams)."
+    },
+    "begDistance": {
+     "type": "number",
+     "description": "Beginning distance of the section from the beginning point of the element."
+    },
+    "endDistance": {
+     "type": "number",
+     "description": "End distance of the section from the beginning point of the element."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "begDistance",
+    "endDistance"
+   ]
+  },
+  "ZoneRelations": {
+   "type": "object",
+   "description": "The relations of a zone: the related elements grouped by type and the boundary sections of walls, beams and curtain wall segments.",
+   "properties": {
+    "elementsGroupedByType": {
+     "type": "array",
+     "description": "The elements related to the zone, grouped by element type.",
+     "items": {
+      "$ref": "#/ElementsOfElementType"
+     }
+    },
+    "wallParts": {
+     "type": "array",
+     "description": "Sections of walls that border the zone.",
+     "items": {
+      "$ref": "#/ZoneBoundaryPart"
+     }
+    },
+    "beamParts": {
+     "type": "array",
+     "description": "Sections of beams related to the zone.",
+     "items": {
+      "$ref": "#/ZoneBoundaryPart"
+     }
+    },
+    "curtainWallSegmentParts": {
+     "type": "array",
+     "description": "Sections of curtain wall segments that border the zone.",
+     "items": {
+      "$ref": "#/ZoneBoundaryPart"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementsGroupedByType",
+    "wallParts",
+    "beamParts",
+    "curtainWallSegmentParts"
+   ]
+  },
+  "ElementRelationsOrError": {
+   "type": "object",
+   "description": "The type-specific relations of an element or an error. The variant depends on the type of the input element.",
+   "oneOf": [
+    {
+     "$ref": "#/WallRelations"
+    },
+    {
+     "$ref": "#/BeamRelations"
+    },
+    {
+     "$ref": "#/BeamSegmentRelations"
+    },
+    {
+     "$ref": "#/ZoneRelationsOfElement"
+    },
+    {
+     "$ref": "#/OpeningRelationsOfElement"
+    },
+    {
+     "$ref": "#/RoofOrShellRelationsOfElement"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementLinks": {
+   "type": "object",
+   "properties": {
+    "links": {
+     "type": "array",
+     "description": "The links starting from the element.",
+     "items": {
+      "$ref": "#/ElementLinkDetails"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "links"
+   ]
+  },
+  "DrawingPrimitive": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/DrawingPrimitiveType"
+    },
+    "layer": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "The layer of the element."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the primitive."
+    },
+    "drwIndex": {
+     "type": "integer"
+    },
+    "renovationStatus": {
+     "$ref": "#/RenovationStatus"
+    },
+    "lineType": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "Line, Arc, PLine, Tri and Poly: the line type."
+    },
+    "determination": {
+     "type": "integer",
+     "description": "How the type of the line or fill is determined (origin, inner line, contour line)."
+    },
+    "penWeight": {
+     "type": "number"
+    },
+    "solid": {
+     "type": "boolean"
+    },
+    "loc": {
+     "$ref": "#/Coordinate2D",
+     "description": "Point: the location. Text: the left baseline position."
+    },
+    "c1": {
+     "$ref": "#/Coordinate2D"
+    },
+    "c2": {
+     "$ref": "#/Coordinate2D"
+    },
+    "whole": {
+     "type": "boolean"
+    },
+    "reflected": {
+     "type": "boolean",
+     "description": "The arc goes clockwise."
+    },
+    "orig": {
+     "$ref": "#/Coordinate2D"
+    },
+    "r": {
+     "type": "number"
+    },
+    "begAng": {
+     "type": "number"
+    },
+    "endAng": {
+     "type": "number"
+    },
+    "angle": {
+     "type": "number"
+    },
+    "ratio": {
+     "type": "number"
+    },
+    "font": {
+     "type": "integer"
+    },
+    "faceBits": {
+     "type": "integer"
+    },
+    "effectBits": {
+     "type": "integer"
+    },
+    "anchor": {
+     "type": "string"
+    },
+    "just": {
+     "type": "string"
+    },
+    "heightMM": {
+     "type": "number"
+    },
+    "widthMM": {
+     "type": "number"
+    },
+    "widthFactor": {
+     "type": "number"
+    },
+    "charSpaceFactor": {
+     "type": "number"
+    },
+    "content": {
+     "type": "string",
+     "description": "Text: the text the primitive draws, as Archicad displays it (for example a line of a zone stamp or a label, with its values already filled in)."
+    },
+    "drawSegmentMode": {
+     "type": "integer"
+    },
+    "nCoords": {
+     "type": "integer"
+    },
+    "nSubPolys": {
+     "type": "integer"
+    },
+    "nArcs": {
+     "type": "integer",
+     "description": "The number of curved segments. Their geometry is not returned."
+    },
+    "useRgb": {
+     "type": "boolean"
+    },
+    "fillPen": {
+     "type": "integer"
+    },
+    "rgbColor": {
+     "$ref": "#/ColorRGB"
+    },
+    "coordinates": {
+     "type": "array",
+     "description": "Tri: the three corners.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "polygons": {
+     "type": "array",
+     "description": "Poly: the sub polygons, the first one is the outline, the others are holes.",
+     "items": {
+      "$ref": "#/DrawingPrimitivePolygon"
+     }
+    },
+    "rotAngle": {
+     "type": "number"
+    },
+    "destBox": {
+     "$ref": "#/BoundingBox2D",
+     "description": "Pict: the bounding box of the picture."
+    },
+    "hatchBorder": {
+     "$ref": "#/DrawingPrimitiveHatchBorder"
+    },
+    "referencedElement": {
+     "type": "object",
+     "description": "Ctrl_ElementRef: the element the item refers to. The drawing of a Wall ends with one such item for each Window and Door in it.",
+     "properties": {
+      "elementId": {
+       "$ref": "#/ElementId"
+      },
+      "type": {
+       "$ref": "#/ElementType"
+      },
+      "drwIndex": {
+       "type": "integer",
+       "description": "The drawing order index of the referenced element."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "elementId",
+      "type",
+      "drwIndex"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "pen",
+    "drwIndex",
+    "renovationStatus"
+   ]
+  },
+  "ElementDrawingPrimitives": {
+   "type": "object",
+   "properties": {
+    "primitives": {
+     "type": "array",
+     "description": "The primitives in the order Archicad draws them. The Ctrl_* items mark the beginning and the end of sub-parts (hatch borders, hatch lines, texts, curtain wall panels, ...).",
+     "items": {
+      "$ref": "#/DrawingPrimitive"
+     }
+    },
+    "texts": {
+     "type": "array",
+     "description": "The content of every Text primitive of the element, in the order Archicad draws them: the text as Archicad displays it, for example the lines of a zone stamp.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "primitives",
+    "texts"
+   ]
+  },
+  "ZoneReductions": {
+   "type": "object",
+   "properties": {
+    "reductions": {
+     "type": "array",
+     "description": "The reduction polygons of the Zone, as its Zone Stamp's area calculation uses them: the parts of the Zone polygon covered by Walls, Columns and reducing Fills, and the parts under a low ceiling (for example under a sloping Roof), each with the percentage it is reduced by and its area. Empty when nothing reduces the Zone's area.",
+     "items": {
+      "$ref": "#/ZoneReduction"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "reductions"
+   ]
+  },
+  "ElementLinkDetails": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "The element the link points to."
+    },
+    "flags": {
+     "type": "integer",
+     "description": "The flags stored on the link by LinkElements."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "flags"
+   ]
+  },
+  "ZoneReduction": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/ZoneReductionType"
+    },
+    "percent": {
+     "type": "number",
+     "description": "The percentage by which the area of the polygon reduces the Zone area, as the DevKit reports it."
+    },
+    "area": {
+     "type": "number",
+     "description": "The area of the polygon in square meters."
+    },
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the outline of the polygon in meters; the last coordinate repeats the first.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "The arcs of the outline, indices into polygonOutline. Absent when the outline has no arc.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "percent",
+    "area",
+    "polygonOutline",
+    "holes"
+   ]
+  },
+  "ZoneReductionType": {
+   "type": "string",
+   "description": "What reduces the area in the polygon, as the DevKit's APIRoomReduction type of the polygon: Wall, Column, Hatch (a Fill set to reduce the Zone area), Gable (a low ceiling, for example the part under a sloping Roof below the low ceiling height), or Rest (the remaining polygon of the Zone). Unknown for a value this version of Tapir does not name.",
+   "enum": [
+    "Rest",
+    "Wall",
+    "Column",
+    "Hatch",
+    "Gable",
+    "Unknown"
+   ]
+  }
+ }
+}

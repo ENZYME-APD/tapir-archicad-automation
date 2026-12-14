@@ -40,7 +40,9 @@ name: Archicad Test Status
 # under their own GitHub accounts, which need no access to this repository, and
 # every person's result line counts; only bots are left out. The newest result
 # of an Archicad version on a head is the one that counts, so a later result
-# replaces an earlier one. Anything else in a comment is ignored.
+# replaces an earlier one, except that a result in another language's Archicad
+# (GER, FRA, ...) never replaces an INT one on its version: the international
+# Archicad decides (below). Anything else in a comment is ignored.
 #
 # Security: the job runs no model and never checks out or runs the pull
 # request's code. It reads nothing from the comment but its first line, which
@@ -172,13 +174,23 @@ jobs:
           newest=$( { gh api --paginate "repos/$REPO/commits/$head/statuses?per_page=100" \
               --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description, target_url}' \
               2>/dev/null || true; } | jq -c -s '[group_by(.context)[] | max_by(.id)]') || newest='[]'
+          # An INT result of this version, pass or failure, stands against a later result in another
+          # language's Archicad: a GER pass that replaced an INT failure on the one status of the
+          # version (archicad-test/AC30) turned that failure into a pass, as auto-merge reads only the
+          # newest status of each version, and one that replaced a trusted INT pass lost it (#4063: one
+          # tester's runner tests Archicad 30 GER and Archicad 30 INT; testers of other languages too).
+          # A later INT result replaces it as before, and a result without a language is left as it was.
+          current=$(jq -c --arg context "archicad-test/AC$version" 'first(.[] | select(.context == $context)) // empty' <<<"$newest")
+          if [ -n "$current" ] && [ -n "$language" ] && [ "$language" != INT ]; then
+            currentDescription=$(jq -r '.description // ""' <<<"$current")
+            if [ "$(lang_of "$currentDescription" "$(jq -r '.target_url // ""' <<<"$current")")" = INT ]; then
+              echo "AC$version on $head holds an INT result ($currentDescription): a result in $language Archicad does not replace it."
+              exit 0
+            fi
+          fi
           intPassed=$(jq -r '[.[] | select(.state == "success" and ((.description // "") | test("^PASS [0-9]+/[0-9]+ INT, .*trusted tester$")))
                              | .context | sub("archicad-test/AC"; "")] | join(" ")' <<<"$newest")
           if [ "$status" = failure ] && [ -n "$language" ] && [ "$language" != INT ] && [ -n "$intPassed" ]; then
-            if [[ " $intPassed " == *" $version "* ]]; then
-              echo "A trusted tester's INT pass of AC$version stands on $head: a failure in $language Archicad does not undo it."
-              exit 0
-            fi
             status=success
             description=$(outweighed "$description" "$language" "$intPassed")
             echo "The trusted INT pass of AC$intPassed outweighs this failure in $language Archicad on AC$version."

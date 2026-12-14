@@ -20,5 +20,8 @@
     'Ask, report, test': '質問、報告、テスト',
     'Discord, bug reports and how to help.': 'Discord、バグ報告、そして協力の方法。',
     'Join in': '参加する',
-    'Go to the home page': 'ホームページへ'
+    'Go to the home page': 'ホームページへ',
+    // links between the pages (website link map)
+    'Tapir itself not working in Archicad? <a href="help/">Troubleshooting</a> has the checks.':
+        'Archicad で Tapir そのものが動かない場合は、<a href="help/">トラブルシューティング</a>で確認できます。'
 });

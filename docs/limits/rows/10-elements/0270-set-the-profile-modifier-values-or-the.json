@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile",
+    "de": "Die Werte der Profil-Modifikatoren oder die gestreckte Breite und Höhe einer Wand, eines Unterzugs oder einer Stütze mit Profil einstellen",
+    "es": "Establecer los valores de los modificadores de perfil, o el ancho y la altura estirados, de un muro, una viga o un pilar que usa un perfil",
+    "fr": "Définir les valeurs des modificateurs de profil, ou la largeur et la hauteur étirées, d'un mur, d'une poutre ou d'un poteau qui utilise un profil",
+    "hi": "Profile इस्तेमाल करने वाली wall, beam या column के profile modifier values, या stretched width और height set करना",
+    "it": "Impostare i valori dei modificatori del profilo, o la larghezza e l'altezza allungate, di un muro, una trave o un pilastro che usa un profilo",
+    "ja": "プロファイルを使う壁、梁、柱のプロファイル修正値、またはストレッチされた幅と高さを設定する",
+    "zh": "设置使用轮廓的墙、梁或柱的轮廓修改器值，或其拉伸后的宽度和高度"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Read them with <a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a>. To change them, change the profile with <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.",
+    "de": "Lesen Sie sie mit <a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a> aus. Um sie zu ändern, ändern Sie das Profil mit <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> (eine Kopie für diese Elemente oder das Profil selbst) oder stellen Sie sie in den Einstellungen des Elements in Archicad ein.",
+    "es": "Léalos con <a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a>. Para cambiarlos, cambie el perfil con <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> (una copia para estos elementos, o el propio perfil), o ajústelos en la configuración del elemento en Archicad.",
+    "fr": "Lisez-les avec <a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a>. Pour les changer, modifiez le profil avec <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> (une copie pour ces éléments, ou le profil lui-même), ou réglez-les dans les paramètres de l'élément dans Archicad.",
+    "hi": "इन्हें <a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a> से पढ़ें। बदलने के लिए profile को <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> से बदलें (इन elements के लिए एक copy, या profile खुद), या Archicad में element की settings में set करें।",
+    "it": "Leggeteli con <a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a>. Per cambiarli, modificate il profilo con <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> (una copia per questi elementi, o il profilo stesso), oppure impostateli nelle impostazioni dell'elemento in Archicad.",
+    "ja": "<a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a> で読み取れます。変更するには、<a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> でプロファイルを変更する（これらの要素用のコピー、またはプロファイル自体）か、Archicad で要素の設定から設定してください。",
+    "zh": "用 <a href=\"../archicad-addon/#GetProfileValuesOfElements\">GetProfileValuesOfElements</a> 读取它们。要更改它们，请用 <a href=\"../archicad-addon/#CreateProfiles\">CreateProfiles</a> 修改轮廓（为这些构件建一个副本，或修改轮廓本身），或在 Archicad 中构件的设置里设置。"
+  },
+  "evidence": "<code>API_WallType</code>, <code>API_BeamSegmentType</code>, <code>API_ColumnSegmentType</code> and <code>API_AssemblySegmentData</code> have no field for an element&rsquo;s modifier values or a wall&rsquo;s stretch (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30). <code>API_ElementMemo</code> holds only the profile geometry (<code>customOrigProfile</code>, <code>stretchedProfile</code>, <code>assemblySegmentProfiles</code>) and <code>customParams</code>, &ldquo;reserved for internal use&rdquo;; no <code>ACAPI_*</code> function reads or sets the values. The only table of modifier values is the analytical model&rsquo;s <code>API_AnalyticalCrossSection::profileParameters</code> (<code>APIdefs_AnalyticalModel.h</code>).",
+  "issues": [
+    2587
+  ]
+}

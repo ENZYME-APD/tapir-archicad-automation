@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Switch a mesh's cover fill to the fill of its surface material (Vectorial 3D Hatch)",
+    "de": "Die Deckfüllung eines Geländemodells auf die Schraffur seines Oberflächenmaterials umstellen (Vektorielle 3D-Schraffur)",
+    "es": "Cambiar el relleno de cubierta de una malla al relleno de su material de superficie (sombreado vectorial 3D)",
+    "fr": "Passer le motif de recouvrement d'un maillage au motif de son matériau de surface (hachure vectorielle 3D)",
+    "hi": "मेश के कवर फ़िल को उसके सरफ़ेस मटेरियल के फ़िल (Vectorial 3D Hatch) पर बदलना",
+    "it": "Impostare il retino di copertura di una mesh sul retino del suo materiale di superficie (tratteggio vettoriale 3D)",
+    "ja": "メッシュのカバー塗りつぶしを表面材質の塗りつぶし（ベクトル3Dハッチング）に切り替える",
+    "zh": "将网面的覆盖填充切换为其表面材质的填充（矢量 3D 填充图案）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Read it as <code>floorFill.use3DHatching</code> with <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.",
+    "de": "Lesen Sie sie als <code>floorFill.use3DHatching</code> mit <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> und stellen Sie sie im Dialog der Geländemodell-Einstellungen ein.",
+    "es": "Léalo como <code>floorFill.use3DHatching</code> con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> y ajústelo en el diálogo de configuración de la malla.",
+    "fr": "Lisez-le comme <code>floorFill.use3DHatching</code> avec <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> et réglez-le dans la boîte de dialogue des réglages du maillage.",
+    "hi": "इसे <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> से <code>floorFill.use3DHatching</code> के रूप में पढ़ें और Mesh Settings डायलॉग में सेट करें।",
+    "it": "Leggetelo come <code>floorFill.use3DHatching</code> con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> e impostatelo nella finestra delle impostazioni della mesh.",
+    "ja": "<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> で <code>floorFill.use3DHatching</code> として読み取り、メッシュ設定ダイアログで設定してください。",
+    "zh": "用 <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 读取 <code>floorFill.use3DHatching</code>，并在网面设置对话框中设置。"
+  },
+  "evidence": "<code>API_MeshType::use3DHatching</code> is &ldquo;Reserved for internal use&rdquo; (<code>APIdefs_Elements.h</code>, AC27&ndash;AC30); ModifyMeshes changing it from true to false was not kept in Archicad 27.",
+  "issues": [
+    3693
+  ]
+}

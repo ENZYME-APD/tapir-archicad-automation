@@ -1,0 +1,1801 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 1,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetSelectedElements",
+   "group": "Element Commands",
+   "version": "0.1.0",
+   "description": "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected).",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "ChangeSelectionComponent",
+    "GetSelectedElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSelectedElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSelectedElements.py",
+    "description": "Prints the elements currently selected in Archicad with GetSelectedElements. Select some elements in Archicad before running it.",
+    "code": "\"\"\"Prints the elements currently selected in Archicad with GetSelectedElements.\n\nSelect some elements in Archicad before running it.\n\"\"\"\nimport aclib\n\nselectedElements = aclib.RunTapirCommand ('GetSelectedElements', {})['elements']\nprint ('{} elements are selected.'.format (len (selectedElements)))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSelectedElements"
+  },
+  {
+   "name": "GetElementsByType",
+   "group": "Element Commands",
+   "version": "1.0.7",
+   "description": "Returns the identifier of every element of the given type on the plan. It works for any type. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements of the type that the window shows, the same elements GetAllElements reports there; pass the floor plan's database (GetDatabases) to list every one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType"
+     },
+     "filters": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementType"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ElementsWithExecutionResultsOrError"
+   },
+   "grasshopperComponents": [
+    "GetElementsByTypeComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementsByType.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementsByType.py",
+    "description": "Lists the walls of the project with GetElementsByType: all of them, then only the editable ones on the current story.",
+    "code": "\"\"\"Lists the walls of the project with GetElementsByType: all of them, then only the editable ones on the current story.\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements']\nprint ('{} walls in the project.'.format (len (walls)))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementsByType', {\n    'elementType': 'Wall',\n    'filters': ['IsEditable', 'OnActualFloor']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementsByType"
+  },
+  {
+   "name": "GetAllElements",
+   "group": "Element Commands",
+   "version": "1.0.7",
+   "description": "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements leaves out.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filters": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ElementsWithExecutionResultsOrError"
+   },
+   "grasshopperComponents": [
+    "ElementMetadata",
+    "GetAllElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetAllElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetAllElements.py",
+    "description": "Lists every element of the project with GetAllElements, then only the ones visible in 3D.",
+    "code": "\"\"\"Lists every element of the project with GetAllElements, then only the ones visible in 3D.\"\"\"\nimport aclib\n\nelements = aclib.RunTapirCommand ('GetAllElements', {})['elements']\nprint ('{} elements in the project.'.format (len (elements)))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAllElements', {'filters': ['IsVisibleIn3D']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAllElements"
+  },
+  {
+   "name": "GetModelSummary",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Returns in one small answer what the current database (or the given databases) holds: the number of elements per type, per home story, per layer and per renovation status, with includeClassifications per classification item, and with groupByProperties per value of the given properties. It counts the elements GetAllElements lists, with the same filters (and, like GetElementsByCriteria, by type, story, layer and property value), so a script, a dashboard or an AI assistant learns the make-up of the model without listing every element.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filters": {
+      "type": "array",
+      "description": "Count only the elements that pass every filter, as GetAllElements lists them. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless IncludeSubElemObjects is given.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "The databases to count, together. Default: the current database (the floor plan when it is in front; in a section or elevation the model elements it shows and its own 2D elements). An element in several of them is counted once."
+     },
+     "filter": {
+      "$ref": "#/ElementTypeFloorLayerFilter",
+      "description": "Count only the elements of these types, home stories and layers."
+     },
+     "propertyCriteria": {
+      "type": "array",
+      "description": "Count only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them).",
+      "items": {
+       "$ref": "#/PropertyCriterion"
+      },
+      "minItems": 1
+     },
+     "includeClassifications": {
+      "type": "boolean",
+      "description": "Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false."
+     },
+     "groupByProperties": {
+      "type": "array",
+      "description": "Also count the elements per value of these properties, at most 10 (byProperty): the 50 most frequent values of each, the empty values and the elements the property is not available for. Reads each element's values, so it takes longer on a large model. GetPropertyValueSummary gives more values and sample elements.",
+      "items": {
+       "$ref": "#/PropertyIdArrayItem"
+      },
+      "minItems": 1,
+      "maxItems": 10
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elementCount": {
+      "type": "integer",
+      "description": "The number of elements counted."
+     },
+     "byType": {
+      "type": "array",
+      "description": "The number of elements of each type, the most frequent first.",
+      "items": {
+       "$ref": "#/ModelElementTypeCount"
+      }
+     },
+     "byStory": {
+      "type": "array",
+      "description": "The number of elements per home story, by floor index from the lowest.",
+      "items": {
+       "$ref": "#/ModelStoryCount"
+      }
+     },
+     "byLayer": {
+      "type": "array",
+      "description": "The number of elements on each layer, the most used first.",
+      "items": {
+       "$ref": "#/ModelLayerCount"
+      }
+     },
+     "byRenovationStatus": {
+      "type": "array",
+      "description": "The number of elements per renovation status.",
+      "items": {
+       "$ref": "#/ModelRenovationStatusCount"
+      }
+     },
+     "byClassification": {
+      "type": "array",
+      "description": "Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
+      "items": {
+       "$ref": "#/ModelClassificationCount"
+      }
+     },
+     "unclassifiedCount": {
+      "type": "integer",
+      "description": "Only with includeClassifications: the number of elements classified in no system."
+     },
+     "byProperty": {
+      "type": "array",
+      "description": "Only with groupByProperties: the counts per value of each given property, in the order given, or an error when the property does not exist.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/PropertyValueSummary"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "executionResultForDatabases": {
+      "type": "array",
+      "description": "Only with databases: whether each database could be counted, in the order given.",
+      "items": {
+       "$ref": "#/ExecutionResult"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementCount",
+     "byType",
+     "byStory",
+     "byLayer",
+     "byRenovationStatus"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetModelSummaryComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetModelSummary.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetModelSummary.py",
+    "description": "Shows what the project holds: the number of elements per type, story, layer and renovation status, then the classifications of the elements visible in 3D, and how many distinct Element IDs there are.",
+    "code": "\"\"\"Shows what the project holds: the number of elements per type, story, layer and renovation status, then the\nclassifications of the elements visible in 3D, and how many distinct Element IDs there are.\"\"\"\nimport aclib\n\nsummary = aclib.RunTapirCommand ('GetModelSummary', {})\nprint ('{} elements in the project.'.format (summary['elementCount']))\nfor typeCount in summary['byType']:\n    print ('  {}: {}'.format (typeCount['elementType'], typeCount['count']))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetModelSummary', {'filters': ['IsVisibleIn3D'], 'includeClassifications': True}))\n\npropertyIds = aclib.RunCommand ('API.GetPropertyIds', {'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]})\nbyElementId = aclib.RunTapirCommand ('GetModelSummary', {'groupByProperties': [{'propertyId': propertyIds['properties'][0]['propertyId']}]})['byProperty'][0]\nprint ('{} distinct Element IDs, {} elements without one.'.format (byElementId['distinctValueCount'], byElementId['blank']['count']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetModelSummary"
+  },
+  {
+   "name": "GetPropertyValueSummary",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Returns, per given property, the distinct values of the elements with the number of elements that have each, the number with an empty value and the number for which the property is not available, plus a few sample elements per value. It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, so finding duplicate IDs (minCount 2), checking a naming scheme or spotting missing values needs one small answer instead of every element's value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "properties": {
+      "type": "array",
+      "description": "The properties to summarize, at most 20.",
+      "items": {
+       "$ref": "#/PropertyIdArrayItem"
+      },
+      "minItems": 1,
+      "maxItems": 20
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to read, for example the selection. Without it the elements of the current database, or of the given databases, are read as GetAllElements lists them, with the filters."
+     },
+     "filters": {
+      "type": "array",
+      "description": "Without elements: read only the elements that pass every filter, as GetAllElements lists them.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "Without elements: the databases to read, together. Default: the current database. An element in several of them is read once."
+     },
+     "filter": {
+      "$ref": "#/ElementTypeFloorLayerFilter",
+      "description": "Read only the elements of these types, home stories and layers. It narrows the given elements too."
+     },
+     "propertyCriteria": {
+      "type": "array",
+      "description": "Read only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+      "items": {
+       "$ref": "#/PropertyCriterion"
+      },
+      "minItems": 1
+     },
+     "minCount": {
+      "type": "integer",
+      "description": "List only the values that at least this many elements have: 2 lists only the repeated values, such as duplicate Element IDs. Default: 1.",
+      "minimum": 1
+     },
+     "maxValues": {
+      "type": "integer",
+      "description": "List at most this many values per property, the most frequent first (valuesTruncated tells when there were more). Default: 50.",
+      "minimum": 1,
+      "maximum": 1000
+     },
+     "samplesPerValue": {
+      "type": "integer",
+      "description": "The number of elements named for each value and for the blanks, so that a few of them can be shown or selected. Default: 3.",
+      "minimum": 0,
+      "maximum": 20
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "properties"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyValueSummaries": {
+      "type": "array",
+      "description": "One summary per given property, in the order given, or an error when the property does not exist.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/PropertyValueSummary"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "executionResultForDatabases": {
+      "type": "array",
+      "description": "Only with databases: whether each database could be read, in the order given.",
+      "items": {
+       "$ref": "#/ExecutionResult"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyValueSummaries"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPropertyValueSummaryComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetPropertyValueSummary.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPropertyValueSummary.py",
+    "description": "Lists the Element IDs used by more than one element (duplicates), with a few of the elements that share each, and how many elements have no ID at all.",
+    "code": "\"\"\"Lists the Element IDs used by more than one element (duplicates), with a few of the elements that share each,\nand how many elements have no ID at all.\"\"\"\nimport aclib\n\npropertyIds = aclib.RunCommand ('API.GetPropertyIds', {'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]})\nelementIdProperty = propertyIds['properties'][0]['propertyId']\n\nsummary = aclib.RunTapirCommand ('GetPropertyValueSummary', {\n    'properties': [{'propertyId': elementIdProperty}],\n    'minCount': 2,\n    'samplesPerValue': 3\n})['propertyValueSummaries'][0]\n\nprint ('{} elements, {} without an Element ID.'.format (summary['elementCount'], summary['blank']['count']))\nfor value in summary['values']:\n    print ('  \"{}\" is used by {} elements'.format (value['value'], value['count']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPropertyValueSummary"
+  },
+  {
+   "name": "GetElementTable",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements. Without elements every page lists the whole database again, which takes about as long as GetAllElements whatever the offset and limit; for a large project it is much faster to call GetAllElements (with the same filters) once and then GetElementTable with elements, a chunk of about 2000 at a time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "columns": {
+      "type": "array",
+      "description": "The columns of the table after the element's guid, in this order, at most 50: a field of every element, or a property.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "field": {
+           "type": "string",
+           "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
+           "enum": [
+            "ElementID",
+            "ElementType",
+            "Layer",
+            "Story",
+            "RenovationStatus"
+           ]
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "field"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "propertyId": {
+           "$ref": "#/PropertyId",
+           "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "propertyId"
+         ]
+        }
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 50
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters, again for every page, which costs about as much as GetAllElements: for a large project list them once with GetAllElements and pass them here in chunks of about 2000."
+     },
+     "filters": {
+      "type": "array",
+      "description": "Without elements: list only the elements that pass every filter, as GetAllElements lists them.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "Without elements: the databases to list, together. Default: the current database. An element in several of them is listed once."
+     },
+     "filter": {
+      "$ref": "#/ElementTypeFloorLayerFilter",
+      "description": "List only the elements of these types, home stories and layers. It narrows the given elements too."
+     },
+     "propertyCriteria": {
+      "type": "array",
+      "description": "List only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+      "items": {
+       "$ref": "#/PropertyCriterion"
+      },
+      "minItems": 1
+     },
+     "offset": {
+      "type": "integer",
+      "description": "Skip this many rows: the nextOffset of the previous page. Default: 0. Without elements a page costs the same whatever the offset, as every element is listed and counted again.",
+      "minimum": 0
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Return at most this many rows. Default: 500.",
+      "minimum": 1,
+      "maximum": 5000
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "columns"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "columns": {
+      "type": "array",
+      "description": "The header of the table: guid, then the field name or the property's name of each given column.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "rows": {
+      "type": "array",
+      "description": "One row per element of this page: its guid, then the value of each column as a string, in the order of columns. A value is empty when the element has none or the property is not available for it.",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "totalRowCount": {
+      "type": "integer",
+      "description": "The number of listed elements, on every page."
+     },
+     "nextOffset": {
+      "type": "integer",
+      "description": "Only when more rows follow: the offset of the next page."
+     },
+     "executionResultForDatabases": {
+      "type": "array",
+      "description": "Only with databases: whether each database could be read, in the order given.",
+      "items": {
+       "$ref": "#/ExecutionResult"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "columns",
+     "rows",
+     "totalRowCount"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementTableComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementTable.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementTable.py",
+    "description": "Prints the Element ID, layer and story of the walls of the project as a table, 100 rows at a time, then the walls whose Element ID is empty.",
+    "code": "\"\"\"Prints the Element ID, layer and story of the walls of the project as a table, 100 rows at a time, then the\nwalls whose Element ID is empty.\"\"\"\nimport aclib\n\ncolumns = [{'field': 'ElementID'}, {'field': 'Layer'}, {'field': 'Story'}]\nwalls = {'types': ['Wall']}\noffset = 0\nwhile True:\n    table = aclib.RunTapirCommand ('GetElementTable', {'columns': columns, 'filter': walls, 'offset': offset, 'limit': 100})\n    if offset == 0:\n        print ('{} walls'.format (table['totalRowCount']))\n        print ('\\t'.join (table['columns']))\n    for row in table['rows']:\n        print ('\\t'.join (row))\n    if 'nextOffset' not in table:\n        break\n    offset = table['nextOffset']\n\npropertyIds = aclib.RunCommand ('API.GetPropertyIds', {'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]})\nwithoutId = aclib.RunTapirCommand ('GetElementTable', {\n    'columns': [{'field': 'Layer'}, {'field': 'Story'}],\n    'filter': walls,\n    'propertyCriteria': [{'propertyId': propertyIds['properties'][0]['propertyId'], 'operator': 'equals', 'value': ''}]\n})\nprint ('{} walls without an Element ID'.format (withoutId['totalRowCount']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementTable"
+  },
+  {
+   "name": "CaptureElementState",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Captures the current state of the elements of the project and returns a stateId for it, so that GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how changes are detected (modification stamps by default, or the 3D model, which works only while the 3D window is the current window). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "$ref": "#/ElementStateType"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "stateId": {
+      "$ref": "#/ElementStateId"
+     },
+     "type": {
+      "$ref": "#/ElementStateType",
+      "description": "The type the state was captured with."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "stateId",
+     "type"
+    ]
+   },
+   "grasshopperComponents": [
+    "CaptureElementStateComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CaptureElementState.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CaptureElementState.py",
+    "description": "Captures the current state of the project's elements with CaptureElementState. GetElementChangesSince can compare a later state to it. The script releases the state at the end.",
+    "code": "\"\"\"Captures the current state of the project's elements with CaptureElementState.\n\nGetElementChangesSince can compare a later state to it. The script releases the state at the end.\n\"\"\"\nimport aclib\n\nstate = aclib.RunTapirCommand ('CaptureElementState', {'type': 'ModificationStamp'})\nprint ('Captured state: {}'.format (state['stateId']['guid']))\n\naclib.RunTapirCommand ('ReleaseElementState', {'stateId': state['stateId']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CaptureElementState"
+  },
+  {
+   "name": "GetElementChangesSince",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Returns the new, modified and deleted elements between a state captured by CaptureElementState and either another captured state (toStateId) or the current state of the project. Scripts that keep an external copy of the model use it to sync only what changed instead of re-reading every element. The changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the lists, so read those directly. Fails for a stateId that is unknown - never captured, released, or lost because the project was closed or Archicad restarted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "stateId": {
+      "$ref": "#/ElementStateId",
+      "description": "The state to compare from, as returned by CaptureElementState."
+     },
+     "toStateId": {
+      "$ref": "#/ElementStateId",
+      "description": "The state to compare to, as returned by CaptureElementState with the same type as stateId. If omitted, the current state of the project is used, so the response lists what changed since stateId was captured."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "stateId"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "newElements": {
+      "$ref": "#/Elements",
+      "description": "The elements that exist in the later state but not in the earlier one."
+     },
+     "modifiedElements": {
+      "$ref": "#/Elements",
+      "description": "The elements that exist in both states and changed between them."
+     },
+     "deletedElements": {
+      "$ref": "#/Elements",
+      "description": "The elements that exist in the earlier state but not in the later one. They cannot be read any more, only their identifiers are known."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "newElements",
+     "modifiedElements",
+     "deletedElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementChangesSinceComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementChangesSince.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementChangesSince.py",
+    "description": "Lists what changed since a captured state with GetElementChangesSince. Captures a state, creates a wall, reads the changes (the new wall), then deletes the wall and releases the state.",
+    "code": "\"\"\"Lists what changed since a captured state with GetElementChangesSince.\n\nCaptures a state, creates a wall, reads the changes (the new wall), then deletes the wall and releases the state.\n\"\"\"\nimport aclib\n\nstateId = aclib.RunTapirCommand ('CaptureElementState', {})['stateId']\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {\n    'wallsData': [{'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 5.0, 'y': 0.0}, 'height': 3.0}]\n})['elements']\n\nchanges = aclib.RunTapirCommand ('GetElementChangesSince', {'stateId': stateId})\nprint ('{} new, {} modified, {} deleted elements.'.format (\n    len (changes['newElements']), len (changes['modifiedElements']), len (changes['deletedElements'])))\n\naclib.RunTapirCommand ('DeleteElements', {'elements': walls})\naclib.RunTapirCommand ('ReleaseElementState', {'stateId': stateId})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementChangesSince"
+  },
+  {
+   "name": "ReleaseElementState",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Frees a state captured by CaptureElementState. Every state is freed anyway when the project is closed or Archicad quits.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "stateId": {
+      "$ref": "#/ElementStateId",
+      "description": "The state to free, as returned by CaptureElementState."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "stateId"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "ReleaseElementStateComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ReleaseElementState.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ReleaseElementState.py",
+    "description": "Frees a state captured by CaptureElementState with ReleaseElementState. States are freed anyway when the project is closed; releasing them earlier frees their temporary file.",
+    "code": "\"\"\"Frees a state captured by CaptureElementState with ReleaseElementState.\n\nStates are freed anyway when the project is closed; releasing them earlier frees their temporary file.\n\"\"\"\nimport aclib\n\nstateId = aclib.RunTapirCommand ('CaptureElementState', {})['stateId']\n\naclib.PrintJson (aclib.RunTapirCommand ('ReleaseElementState', {'stateId': stateId}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ReleaseElementState"
+  },
+  {
+   "name": "GetElementTypeNames",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the localized names of the given element types, as the running Archicad shows them (for example 'Wand' for Wall in German Archicad). The output is aligned with the input array of element types. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementTypes": {
+      "type": "array",
+      "description": "The element types to get the localized names of.",
+      "items": {
+       "$ref": "#/ElementType"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementTypes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "names": {
+      "type": "array",
+      "description": "The localized name of each element type, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementTypeName"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "names"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementTypeNamesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementTypeNames.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementTypeNames.py",
+    "description": "Prints the names of some element types as the running Archicad shows them, with GetElementTypeNames. The names are localized, e.g. \"Wand\" for Wall in German Archicad. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the names of some element types as the running Archicad shows them, with GetElementTypeNames.\n\nThe names are localized, e.g. \"Wand\" for Wall in German Archicad. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementTypeNames', {\n    'elementTypes': ['Wall', 'Slab', 'Zone', 'Door', 'Window']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementTypeNames"
+  },
+  {
+   "name": "GetElementsInCreationOrder",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Returns the identifier of every element of the current database, or of the given databases, in the order the elements were created.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "$ref": "#/Databases"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ElementsWithExecutionResultsOrError"
+   },
+   "grasshopperComponents": [
+    "GetElementsInCreationOrderComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementsInCreationOrder.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementsInCreationOrder.py",
+    "description": "Lists the elements of the current database in the order they were created, with GetElementsInCreationOrder.",
+    "code": "\"\"\"Lists the elements of the current database in the order they were created, with GetElementsInCreationOrder.\"\"\"\nimport aclib\n\nelements = aclib.RunTapirCommand ('GetElementsInCreationOrder', {})['elements']\nif not elements:\n    raise SystemExit ('No element in the current database.')\n\nprint ('First created element: {}'.format (elements[0]['elementId']['guid']))\nprint ('Last created element: {}'.format (elements[-1]['elementId']['guid']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementsInCreationOrder"
+  },
+  {
+   "name": "ChangeSelectionOfElements",
+   "group": "Element Commands",
+   "version": "1.0.7",
+   "description": "Adds/removes a number of elements to/from the current selection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addElementsToSelection": {
+      "$ref": "#/Elements"
+     },
+     "removeElementsFromSelection": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResultsOfAddToSelection": {
+      "$ref": "#/ExecutionResults"
+     },
+     "executionResultsOfRemoveFromSelection": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResultsOfAddToSelection",
+     "executionResultsOfRemoveFromSelection"
+    ]
+   },
+   "grasshopperComponents": [
+    "ChangeSelectionComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ChangeSelectionOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ChangeSelectionOfElements.py",
+    "description": "Adds walls to the selection and removes one of them again with ChangeSelectionOfElements. Needs at least one Wall. The original selection is restored at the end.",
+    "code": "\"\"\"Adds walls to the selection and removes one of them again with ChangeSelectionOfElements.\n\nNeeds at least one Wall. The original selection is restored at the end.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\noriginalSelection = aclib.RunTapirCommand ('GetSelectedElements', {})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeSelectionOfElements', {'addElementsToSelection': walls}))\naclib.PrintJson (aclib.RunTapirCommand ('ChangeSelectionOfElements', {'removeElementsFromSelection': walls[:1]}))\naclib.RunTapirCommand ('GetSelectedElements', {})\n\n# Restore the original selection.\naclib.RunTapirCommand ('ChangeSelectionOfElements', {'removeElementsFromSelection': walls})\naclib.RunTapirCommand ('ChangeSelectionOfElements', {'addElementsToSelection': originalSelection})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeSelectionOfElements"
+  },
+  {
+   "name": "DeselectAll",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Clears the selection in the current window.",
+   "inputSchema": null,
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "DeselectAllComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/DeselectAll.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/DeselectAll.py",
+    "description": "Clears the selection in the current window with DeselectAll. The original selection is restored at the end.",
+    "code": "\"\"\"Clears the selection in the current window with DeselectAll.\n\nThe original selection is restored at the end.\n\"\"\"\nimport aclib\n\noriginalSelection = aclib.RunTapirCommand ('GetSelectedElements', {})['elements']\nprint ('{} elements were selected.'.format (len (originalSelection)))\n\naclib.PrintJson (aclib.RunTapirCommand ('DeselectAll', {}))\nprint ('{} elements are selected now.'.format (len (aclib.RunTapirCommand ('GetSelectedElements', {})['elements'])))\n\naclib.RunTapirCommand ('ChangeSelectionOfElements', {'addElementsToSelection': originalSelection})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeselectAll"
+  },
+  {
+   "name": "GetMarquee",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Gets the marquee of the current window: its shape (rectangle, rotated rectangle or polygon), whether it is multi-story, and its outline as a polygon. Returns the type 'none' when there is no marquee.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "$ref": "#/MarqueeType"
+     },
+     "multiStory": {
+      "type": "boolean",
+      "description": "True for a multi-story (thick) marquee, false for a single-story (thin) one. Absent when there is no marquee."
+     },
+     "box": {
+      "$ref": "#/BoundingBox2D",
+      "description": "The rectangle of a 'rectangle' or 'rotatedRectangle' marquee. For a rotated rectangle it is given as Archicad stores it: in the coordinate system rotated by rotationAngle around the project origin, not around the box itself. Use polygon for the corners on the plan."
+     },
+     "rotationAngle": {
+      "type": "number",
+      "description": "The rotation angle (radians) of a 'rotatedRectangle' marquee."
+     },
+     "polygon": {
+      "type": "array",
+      "description": "The vertices of the marquee outline on the plan, each listed once: the four corners of a 'rectangle' or 'rotatedRectangle' marquee, the vertices of a 'polygon' marquee.",
+      "items": {
+       "$ref": "#/Coordinate2D"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "type"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMarqueeComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetMarquee.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetMarquee.py",
+    "description": "Reads the marquee of the current window with GetMarquee: its shape, whether it is multi-story, and its outline. The type is 'none' when there is no marquee.",
+    "code": "\"\"\"Reads the marquee of the current window with GetMarquee: its shape, whether it is multi-story, and its outline.\n\nThe type is 'none' when there is no marquee.\n\"\"\"\nimport aclib\n\nmarquee = aclib.RunTapirCommand ('GetMarquee', {})\nprint ('Marquee type: {}'.format (marquee['type']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMarquee"
+  },
+  {
+   "name": "SetMarquee",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Draws a marquee in the current window from a polygon or a box (optionally rotated), single- or multi-story. Called without polygon and box it removes the marquee.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "polygon": {
+      "type": "array",
+      "description": "The vertices of a polygon marquee, in order. The polygon is closed automatically; a repeated first vertex at the end is accepted. Give either polygon or box.",
+      "items": {
+       "$ref": "#/Coordinate2D"
+      },
+      "minItems": 3
+     },
+     "box": {
+      "$ref": "#/BoundingBox2D",
+      "description": "A rectangle marquee. With rotationAngle it is a rotated rectangle, and the box is read the way Archicad stores it (see GetMarquee): in the coordinate system rotated by rotationAngle around the project origin. Give either polygon or box."
+     },
+     "rotationAngle": {
+      "type": "number",
+      "description": "Rotation angle (radians) of the box around the project origin. Only together with box. The default is 0: a horizontal rectangle."
+     },
+     "multiStory": {
+      "type": "boolean",
+      "description": "True for a multi-story (thick) marquee, false for a single-story (thin) one. The default is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetMarqueeComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetMarquee.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetMarquee.py",
+    "description": "Draws a 10 x 10 m rectangle marquee around the origin with SetMarquee, then reads it back. The original marquee (or no marquee) is restored at the end.",
+    "code": "\"\"\"Draws a 10 x 10 m rectangle marquee around the origin with SetMarquee, then reads it back.\n\nThe original marquee (or no marquee) is restored at the end.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetMarquee', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetMarquee', {\n    'box': {'xMin': -5.0, 'yMin': -5.0, 'xMax': 5.0, 'yMax': 5.0},\n    'multiStory': False\n}))\naclib.RunTapirCommand ('GetMarquee', {})\n\n# Restore the original marquee; without polygon and box SetMarquee removes it.\nif original['type'] == 'none':\n    aclib.RunTapirCommand ('SetMarquee', {})\nelif original['type'] == 'polygon':\n    aclib.RunTapirCommand ('SetMarquee', {'polygon': original['polygon'], 'multiStory': original['multiStory']})\nelse:\n    aclib.RunTapirCommand ('SetMarquee', {\n        'box': original['box'],\n        'rotationAngle': original.get ('rotationAngle', 0.0),\n        'multiStory': original['multiStory']\n    })\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetMarquee"
+  },
+  {
+   "name": "FilterElements",
+   "group": "Element Commands",
+   "version": "1.0.7",
+   "description": "Keeps the elements that match all the given criteria: Archicad's flag filters (filters), layer (layerIndices), home story (floorIndices), element type (elementTypes) and hotlink (fromHotlink, hotlinkIds). Within one criterion any of the listed values matches; an omitted criterion does not filter.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "filters": {
+      "type": "array",
+      "description": "Optional. Archicad's own flag filters. An element is kept only when it fulfills all of them.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "layerIndices": {
+      "type": "array",
+      "description": "Optional. An element is kept only when it is on one of these layers (the layerIndex field of GetDetailsOfElements).",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 1
+     },
+     "floorIndices": {
+      "type": "array",
+      "description": "Optional. An element is kept only when its home story is one of these (the floorIndex field of GetDetailsOfElements).",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 1
+     },
+     "elementTypes": {
+      "type": "array",
+      "description": "Optional. An element is kept only when its type is one of these.",
+      "items": {
+       "$ref": "#/ElementType"
+      },
+      "minItems": 1
+     },
+     "fromHotlink": {
+      "type": "boolean",
+      "description": "Optional. true keeps only the elements that came in through a placed hotlink (they are read-only), false only the project's own elements."
+     },
+     "hotlinkIds": {
+      "type": "array",
+      "description": "Optional. An element is kept only when it came in through one of these placed hotlink instances (the hotlinkId field of GetDetailsOfElements, elements of type Hotlink).",
+      "items": {
+       "$ref": "#/ElementId"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "cancelled": {
+      "$ref": "#/CancelledFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "FilterElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/FilterElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/FilterElements.py",
+    "description": "Keeps only the editable walls and slabs of all elements with FilterElements.",
+    "code": "\"\"\"Keeps only the editable walls and slabs of all elements with FilterElements.\"\"\"\nimport aclib\n\nelements = aclib.RunTapirCommand ('GetAllElements', {})['elements']\n\nfiltered = aclib.RunTapirCommand ('FilterElements', {\n    'elements': elements,\n    'filters': ['IsEditable'],\n    'elementTypes': ['Wall', 'Slab']\n})['elements']\n\nprint ('{} of {} elements are editable walls or slabs.'.format (len (filtered), len (elements)))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#FilterElements"
+  },
+  {
+   "name": "GetElementsByCriteria",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Returns the elements, or with countOnly only their number, that match all the given criteria: element types, home stories, layers, Archicad's element filter flags and property criteria (a value compared in internal units, or a value status such as hasValue, isUserUndefined, isNotAvailable, isDefault or hasCustomValue). An unknown type, property or operator is an error, not ignored. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. It searches the current database, as GetElementsByType does (in a section or elevation window the model elements the window shows), or the given databases.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "types": {
+      "type": "array",
+      "description": "Optional filter for element types (e.g. ['Wall', 'Column']).",
+      "items": {
+       "$ref": "#/ElementType"
+      }
+     },
+     "floorIndices": {
+      "type": "array",
+      "description": "Optional filter for story/floor indices (e.g. [0, 1]).",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "layerIndices": {
+      "type": "array",
+      "description": "Optional filter for layer attribute indices.",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "filters": {
+      "type": "array",
+      "description": "Optional Archicad API element filter flags. Objects that belong to another element (zone stamps, the parts of stairs, railings and curtain walls) are left out unless IncludeSubElemObjects is given, as in GetElementsByType and GetAllElements.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      }
+     },
+     "propertyCriteria": {
+      "type": "array",
+      "description": "Optional list of property evaluation criteria. All criteria must match (AND condition).",
+      "items": {
+       "$ref": "#/PropertyCriterion"
+      }
+     },
+     "countOnly": {
+      "type": "boolean",
+      "description": "If true, only returns the count of matching elements without listing their GUIDs. Minimizes token usage."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Maximum number of matching elements to list. The count is still the total number of matches.",
+      "minimum": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "Optional. The databases to search, as GetDatabases lists them; an element found in more than one is counted once. If omitted, the current database is searched: the floor plan, or in a section or elevation window the model elements it shows."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "count": {
+      "type": "integer",
+      "description": "Total number of matching elements."
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "List of matching elements."
+     },
+     "executionResultForDatabases": {
+      "$ref": "#/ExecutionResults",
+      "description": "Only when databases is given: whether each database could be searched, in the order of databases."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "count"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementsByCriteriaComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementsByCriteria.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementsByCriteria.py",
+    "description": "Finds walls by story and by a property value with GetElementsByCriteria, first counting them only. The property criterion compares the wall thickness in metres, whatever the project's display units.",
+    "code": "\"\"\"Finds walls by story and by a property value with GetElementsByCriteria, first counting them only.\n\nThe property criterion compares the wall thickness in metres, whatever the project's display units.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementsByCriteria', {'types': ['Wall'], 'countOnly': True}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementsByCriteria', {\n    'types': ['Wall'],\n    'floorIndices': [0],\n    'limit': 5\n}))\n\nthickness = aclib.RunCommand ('API.GetPropertyIds', {\n    'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_Thickness'}]\n})['properties'][0]['propertyId']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementsByCriteria', {\n    'types': ['Wall'],\n    'propertyCriteria': [{'propertyId': thickness, 'operator': 'greaterThan', 'value': '0.2'}],\n    'limit': 5\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementsByCriteria"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ElementStateType": {
+   "type": "string",
+   "description": "How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project; Archicad only sees the 3D model while the 3D window is the current window, so a 3DModel state can only be captured, and compared with the current project, from the 3D window, and the commands fail from other windows. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.",
+   "enum": [
+    "ModificationStamp",
+    "3DModel"
+   ]
+  },
+  "ElementStateId": {
+   "type": "object",
+   "description": "The identifier of the captured state, accepted by GetElementChangesSince and ReleaseElementState. It is only valid in the Archicad session and project it was captured in.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "CancelledFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+   "enum": [
+    true
+   ]
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "ElementFilter": {
+   "type": "string",
+   "description": "A filter type for an element. Note: elements hidden by the design option combination of the current view (Archicad 29 or newer) fail IsVisibleByRenovation and pass IsOverriddenByRenovation even when the project has no renovation filter; use GetDesignOptionForElements and GetDesignOptionCombinationOfViews to tell them apart.",
+   "enum": [
+    "IsEditable",
+    "IsVisibleByLayer",
+    "IsVisibleByRenovation",
+    "IsVisibleByStructureDisplay",
+    "IsVisibleIn3D",
+    "OnActualFloor",
+    "OnActualLayout",
+    "InMyWorkspace",
+    "IsIndependent",
+    "InCroppedView",
+    "HasAccessRight",
+    "IsOverriddenByRenovation",
+    "IncludeSubElemObjects"
+   ]
+  },
+  "ElementTypeFloorLayerFilter": {
+   "type": "object",
+   "description": "A server-side element filter. An element matches when its type, its home story and its layer are each among the listed ones; an omitted or empty list does not filter.",
+   "properties": {
+    "types": {
+     "type": "array",
+     "description": "Element types to keep (e.g. ['Wall', 'Column']).",
+     "items": {
+      "$ref": "#/ElementType"
+     }
+    },
+    "floorIndices": {
+     "type": "array",
+     "description": "Home story indices to keep (e.g. [0, 1]).",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "layerIndices": {
+     "type": "array",
+     "description": "Layer attribute indices to keep.",
+     "items": {
+      "type": "integer"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "PropertyId": {
+   "type": "object",
+   "description": "The identifier of a property.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "PropertyIdArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing the property identifier.",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId"
+   ]
+  },
+  "PropertyValueBlankSummary": {
+   "type": "object",
+   "description": "The elements whose value is empty.",
+   "properties": {
+    "count": {
+     "type": "integer"
+    },
+    "sampleElements": {
+     "$ref": "#/Elements",
+     "description": "A few of them, when samples were asked for."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "count"
+   ]
+  },
+  "PropertyValueCount": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "string",
+     "description": "The value as Archicad displays it."
+    },
+    "count": {
+     "type": "integer",
+     "description": "The number of elements with this value."
+    },
+    "sampleElements": {
+     "$ref": "#/Elements",
+     "description": "A few elements with this value, when samples were asked for."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value",
+    "count"
+   ]
+  },
+  "ModelElementTypeCount": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "type": "string",
+     "description": "The element type, as GetElementsByType takes it."
+    },
+    "count": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "count"
+   ]
+  },
+  "ModelStoryCount": {
+   "type": "object",
+   "properties": {
+    "floorIndex": {
+     "type": "integer",
+     "description": "The floor index of the elements' home story."
+    },
+    "storyName": {
+     "type": "string",
+     "description": "The story's name; absent when no story has this index (elements of a layout or worksheet)."
+    },
+    "count": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "floorIndex",
+    "count"
+   ]
+  },
+  "ModelLayerCount": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The layer's name."
+    },
+    "count": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId",
+    "count"
+   ]
+  },
+  "ModelRenovationStatusCount": {
+   "type": "object",
+   "properties": {
+    "renovationStatus": {
+     "$ref": "#/RenovationStatus"
+    },
+    "count": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "renovationStatus",
+    "count"
+   ]
+  },
+  "ModelClassificationCount": {
+   "type": "object",
+   "properties": {
+    "classificationId": {
+     "$ref": "#/ClassificationId"
+    },
+    "count": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classificationId",
+    "count"
+   ]
+  },
+  "PropertyValueSummary": {
+   "type": "object",
+   "description": "The values a property has across a set of elements, as Archicad displays them in the project's units: the distinct values with their counts, the blanks, and the elements the property does not apply to.",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    },
+    "elementCount": {
+     "type": "integer",
+     "description": "The number of elements read."
+    },
+    "notAvailableCount": {
+     "type": "integer",
+     "description": "The number of elements the property is not available for (it does not apply to them, or Archicad could not evaluate it)."
+    },
+    "blank": {
+     "$ref": "#/PropertyValueBlankSummary"
+    },
+    "distinctValueCount": {
+     "type": "integer",
+     "description": "The number of different non-empty values."
+    },
+    "values": {
+     "type": "array",
+     "description": "The values, the most frequent first.",
+     "items": {
+      "$ref": "#/PropertyValueCount"
+     }
+    },
+    "valuesTruncated": {
+     "type": "boolean",
+     "description": "True when more values qualified than were listed."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId",
+    "elementCount",
+    "notAvailableCount",
+    "blank",
+    "distinctValueCount",
+    "values"
+   ]
+  },
+  "PropertyCriterion": {
+   "type": "object",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    },
+    "propertyName": {
+     "type": "string",
+     "description": "Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language."
+    },
+    "propertyGroupName": {
+     "type": "string",
+     "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
+    },
+    "operator": {
+     "type": "string",
+     "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
+     "enum": [
+      "equals",
+      "notEquals",
+      "contains",
+      "greaterThan",
+      "lessThan",
+      "greaterOrEqual",
+      "lessOrEqual",
+      "hasValue",
+      "hasAnyValue",
+      "isUndefined",
+      "isUserUndefined",
+      "isNotAvailable",
+      "isDefault",
+      "hasCustomValue"
+     ]
+    },
+    "value": {
+     "type": "string",
+     "description": "Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ClassificationSystemId": {
+   "type": "object",
+   "description": "The identifier of a classification system.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationItemId": {
+   "type": "object",
+   "description": "The identifier of a classification item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationId": {
+   "type": "object",
+   "description": "The element classification identifier.",
+   "properties": {
+    "classificationSystemId": {
+     "$ref": "#/ClassificationSystemId"
+    },
+    "classificationItemId": {
+     "$ref": "#/ClassificationItemId",
+     "description": "The element's classification in the given system. If no value is specified here, the element is Unclassified in this system."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classificationSystemId"
+   ]
+  },
+  "RenovationStatus": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Existing",
+    "New",
+    "Demolished"
+   ]
+  },
+  "MarqueeType": {
+   "type": "string",
+   "description": "The shape of the marquee in the current window, or 'none' when there is no marquee.",
+   "enum": [
+    "none",
+    "rectangle",
+    "rotatedRectangle",
+    "polygon"
+   ]
+  },
+  "Databases": {
+   "type": "array",
+   "description": "A list of Archicad databases.",
+   "items": {
+    "$ref": "#/DatabaseIdArrayItem"
+   }
+  },
+  "DatabaseIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "databaseId"
+   ]
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "BoundingBox2D": {
+   "type": "object",
+   "description": "A two-dimensional bounding box defined by its minimum and maximum coordinates.",
+   "properties": {
+    "xMin": {
+     "type": "number"
+    },
+    "yMin": {
+     "type": "number"
+    },
+    "xMax": {
+     "type": "number"
+    },
+    "yMax": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "xMax",
+    "yMax"
+   ]
+  },
+  "ElementsWithExecutionResults": {
+   "type": "object",
+   "description": "The response of the GetElementsByType command.",
+   "properties": {
+    "elements": {
+     "$ref": "#/Elements"
+    },
+    "executionResultForDatabases": {
+     "$ref": "#/ExecutionResults"
+    },
+    "cancelled": {
+     "$ref": "#/CancelledFlag"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elements"
+   ]
+  },
+  "ElementsWithExecutionResultsOrError": {
+   "type": "object",
+   "description": "The response of the GetElementsByType command or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementsWithExecutionResults"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementTypeName": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the element type in the language of the running Archicad (for example \"Wand\" for Wall in German Archicad)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "name"
+   ]
+  }
+ }
+}

@@ -2123,6 +2123,21 @@ def fork_owner(cfg: dict, pull: dict) -> str | None:
     return None if head == cfg["repo"] else head.split("/")[0]
 
 
+# The people whose results archicad_test_status.yml and auto-merge trust (a comment's author_association).
+TRUSTED_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
+
+
+def fork_trusted(cfg: dict, pull: dict) -> bool:
+    """Whether the runner may install this pull request's build: its branch is in this repository, the
+    tester trusts its fork (allowForks, trustedForks), or the fork is its author's own and the author is one
+    of the repository's owners, members or collaborators, who could push the same branch to it."""
+    owner = fork_owner(cfg, pull)
+    if not owner or cfg.get("allowForks", False) or owner in cfg.get("trustedForks", []):
+        return True
+    author = (pull.get("user") or {}).get("login") or ""
+    return owner.lower() == author.lower() and pull.get("author_association") in TRUSTED_ASSOCIATIONS
+
+
 def outcome(pull: dict, ac: dict, state: str, text: str, rows: list[dict] | None = None, body: str = "",
             label: str = "") -> dict:
     """state: tested (text is the verdict line), skipped, error, or stopped (Stop now)."""
@@ -2289,7 +2304,7 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
               place: tuple[int, int] | None = None) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
     owner = fork_owner(cfg, pull)
-    if owner and not cfg.get("allowForks", False) and owner not in cfg.get("trustedForks", []):
+    if not fork_trusted(cfg, pull):
         return outcome(pull, ac, "skipped", f"branch is in {owner}'s fork (add it to trustedForks to test it)")
     if not retest and login and gh.already_reported(number, sha, ac["version"], login):
         return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
@@ -2958,7 +2973,7 @@ def try_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, control: Control = NO_
     "crashed", or "skipped" with the reason. Posts nothing: what the tester found is posted by post_try."""
     number, sha = pull["number"], pull["head"]["sha"]
     owner = fork_owner(cfg, pull)
-    if owner and not cfg.get("allowForks", False) and owner not in cfg.get("trustedForks", []):
+    if not fork_trusted(cfg, pull):
         return outcome(pull, ac, "skipped", f"branch is in {owner}'s fork (add it to trustedForks to try it)")
     if archicad_running(ac["archicadExe"]):
         return outcome(pull, ac, "skipped", f"Archicad {ac['version']} is open: quit it first, the build is loaded "
@@ -3269,7 +3284,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
 
     def basic(pull: dict) -> dict:
         owner = fork_owner(cfg, pull)
-        trusted = not owner or cfg.get("allowForks") or owner in cfg.get("trustedForks", [])
+        trusted = fork_trusted(cfg, pull)
         labels = [lb["name"] for lb in pull.get("labels", [])]
         return {"number": pull["number"], "title": pull["title"], "sha": pull["head"]["sha"][:7],
                 "branch": "own" if not owner else owner + (" (trusted)" if trusted else " fork"),

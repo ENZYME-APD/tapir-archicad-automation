@@ -154,5 +154,8 @@
     'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
         'En Archicad, elige <em>Tapir &gt; Script Manager...</em>, busca <strong class="detail-name-ref"></strong> en la pestaña <em>Get scripts</em> y haz clic en <em>Install</em>.',
     // What to do with each code box
-    'install it with the Script Manager': 'instálalo con el Script Manager'
+    'install it with the Script Manager': 'instálalo con el Script Manager',
+    // links between the pages (website link map)
+    'Looking for a macro recorder? <a href="../macros-in-archicad/">Macros in Archicad</a> explains why a script does that job instead.':
+        '¿Buscas una grabadora de macros? <a href="../macros-in-archicad/">Macros en Archicad</a> explica por qué un script hace ese trabajo.'
 });

@@ -23,7 +23,8 @@ namespace {
 // that change the tool defaults on purpose, which are outside the undo transaction.
 // defaultsType is the element type whose tool defaults the command may change while it runs (a
 // favoriteName is applied through them): the batch puts them back when it fails.
-// Keep the names in the same order as the enum of the input schema.
+// Keep the names in the same order as the BatchCommandName enum
+// in RFIX/Images/CommonSchemaDefinitions.json.
 struct BatchableCommand
 {
     const char*    name;
@@ -508,79 +509,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetInputParametersSchema () 
                 "type": "array",
                 "description": "The commands to run, in this order, in one undo step. The batch stops at the first one that fails, and Archicad then rolls back everything the batch did.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                            "description": "The name of the Tapir command. Only these commands can run in a batch for now; others are refused before anything runs.",
-                            "enum": [
-                                "CreateArcs",
-                                "CreateBeams",
-                                "CreateCircles",
-                                "CreateClassificationItems",
-                                "CreateClassificationSystems",
-                                "CreateColumns",
-                                "CreateDoors",
-                                "CreateHatches",
-                                "CreateHotspots",
-                                "CreateLamps",
-                                "CreateLayers",
-                                "CreateLineElements",
-                                "CreateMeshes",
-                                "CreateMorphs",
-                                "CreateObjects",
-                                "CreatePolylines",
-                                "CreatePropertyDefinitions",
-                                "CreatePropertyGroups",
-                                "CreateShells",
-                                "CreateSlabs",
-                                "CreateSplines",
-                                "CreateTexts",
-                                "CreateWalls",
-                                "CreateWindows",
-                                "CreateZones",
-                                "DeleteClassificationItems",
-                                "DeleteClassificationSystems",
-                                "DeleteElements",
-                                "DeletePropertyDefinitions",
-                                "DeletePropertyGroups",
-                                "ElevateElements",
-                                "MirrorElements",
-                                "ModifyHatches",
-                                "ModifyLamps",
-                                "ModifyLayers",
-                                "ModifyMeshes",
-                                "ModifyMorphs",
-                                "ModifyObjects",
-                                "ModifyPolylines",
-                                "ModifyRoofs",
-                                "ModifyShells",
-                                "ModifySlabs",
-                                "ModifyTexts",
-                                "ModifyWalls",
-                                "ModifyZones",
-                                "MoveElements",
-                                "RotateElements",
-                                "SetClassificationsOfAttributes",
-                                "SetClassificationsOfElements",
-                                "SetDetailsOfElements",
-                                "SetPropertyValuesOfAttributes",
-                                "SetPropertyValuesOfElements",
-                                "UpdateClassificationItems",
-                                "UpdateClassificationSystems",
-                                "UpdatePropertyDefinitions",
-                                "UpdatePropertyGroups"
-                            ]
-                        },
-                        "parameters": {
-                            "type": "object",
-                            "description": "The parameters of the command, as it takes them on its own. They are checked against the command's input schema before anything runs. A top-level databaseId is not accepted in a batch. Any value in them may instead be {\"resultOf\": {\"commandIndex\": <n>, \"path\": \"<path>\"}}: it is replaced, just before this command runs, by the value at path in the response of the earlier command n of the same batch (counted from 0), e.g. {\"resultOf\": {\"commandIndex\": 0, \"path\": \"elements[0].elementId\"}} for the wall the first command created, as the ownerWallId of a door. path joins keys with dots and gives list items in brackets. Parameters with such a reference are checked against the schema when the command runs, and when they do not match, or the path names nothing, the whole batch is rolled back."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "command"
-                    ]
+                    "$ref": "#/BatchCommand"
                 },
                 "minItems": 1
             },
@@ -613,46 +542,11 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetRawResponseSchema () cons
                 "type": "array",
                 "description": "One item per command that ran, in order, up to and including the one that failed. After a rollback the elements and attributes these answers name no longer exist.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                            "description": "The name of the command."
-                        },
-                        "response": {
-                            "type": "object",
-                            "description": "The command's answer, as it gives it on its own."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "command",
-                        "response"
-                    ]
+                    "$ref": "#/BatchCommandResponse"
                 }
             },
             "failure": {
-                "type": "object",
-                "description": "Only when success is false: which command failed or was refused, and why.",
-                "properties": {
-                    "commandIndex": {
-                        "type": "integer",
-                        "description": "The index of the command in commands, from 0."
-                    },
-                    "command": {
-                        "type": "string",
-                        "description": "The name of the command."
-                    },
-                    "message": {
-                        "type": "string",
-                        "description": "Why it failed."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "commandIndex",
-                    "message"
-                ]
+                "$ref": "#/BatchCommandFailure"
             },
             "rolledBack": {
                 "type": "boolean",

@@ -5085,7 +5085,8 @@ GS::ObjectState GetCoordinateOriginsCommand::Execute (const GS::ObjectState& /*p
     return response;
 }
 
-// The fields of File > Info > Project Notes, in the order of API_ProjectNoteInfo.
+// The fields of API_ProjectNoteInfo, in its order: fields of File > Info > Project Info, not of the Project Notes
+// palette, which the Archicad API does not reach (#4026). notes holds 1023 bytes, the others 255.
 static const char* ProjectNotesPropertiesSchema = R"(
             "client": {
                 "type": "string",
@@ -5129,7 +5130,7 @@ static const char* ProjectNotesPropertiesSchema = R"(
             },
             "dateOfIssue": {
                 "type": "string",
-                "description": "Date of issue (free text, as typed in Project Notes)."
+                "description": "Date of issue (free text, as typed in Project Info)."
             },
             "keywords": {
                 "type": "string",
@@ -5137,7 +5138,7 @@ static const char* ProjectNotesPropertiesSchema = R"(
             },
             "notes": {
                 "type": "string",
-                "description": "Notes."
+                "description": "The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write."
             })";
 
 GetProjectNotesCommand::GetProjectNotesCommand () :

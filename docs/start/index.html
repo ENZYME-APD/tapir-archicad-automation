@@ -6,6 +6,9 @@
 <title data-i18n>Automate Archicad with Python – get started | Tapir</title>
 <meta name="description" data-i18n-attrs="content" content="Install Tapir, run a script from the Tapir palette in Archicad, add more scripts, write a first Python script and install the Grasshopper plugin.">
 <link rel="canonical" href="https://archicad-api.com/start/">
+<!-- For AI assistants and search engines: the site as Markdown (tools/generate_llm_files.py) and what Tapir is. -->
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
 {
@@ -128,6 +131,7 @@
                             <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, browse to the file and click <em>OK</em>.
                         </p>
                         <p data-i18n>Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.</p>
+                        <p data-i18n>No <em>Tapir</em> menu after a restart, or the installer blocked? <a href="../help/">Troubleshooting</a> walks through the checks.</p>
                         <h3 id="uninstall" data-i18n>Uninstall or remove Tapir</h3>
                         <p data-i18n>
                             Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>.
@@ -500,6 +504,7 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
                 <span class="lab">Product</span>
                 <ul>
                     <li><a href="../start/">Get started</a></li>
+                    <li><a href="../help/">Troubleshooting</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
                     <li><a href="../grasshopper/">Grasshopper guide</a></li>
@@ -514,10 +519,12 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
                     <li><a href="../tutorials/">Tutorials</a></li>
+                    <li><a href="../dev/">How Tapir works</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
                     <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
+                    <li><a href="../pager/">Pager</a></li>
                 </ul>
             </div>
             <div>

@@ -29,12 +29,8 @@
     "RunWithUpdate"
 }
 
-'GICN' ID_SCRIPT_RUNNING_ICON "ScriptRunning" {
-    "ScriptRunning"
-}
-
-'GICN' ID_SCRIPT_NOT_RUNNING_ICON "ScriptNotRunning" {
-    "ScriptNotRunning"
+'GICN' ID_RUN_DISABLED_BUTTON_ICON "RunDisabled" {
+    "RunDisabled"
 }
 
 'GICN' ID_SCRIPTMANAGER_BUTTON_ICON "ScriptManager" {

@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Make the treads of a stair custom, or give them a custom vertical offset",
+    "de": "Die Auftritte einer Treppe benutzerdefiniert machen oder ihnen einen eigenen vertikalen Versatz geben",
+    "es": "Hacer personalizadas las huellas de una escalera, o darles un desfase vertical propio",
+    "fr": "Rendre personnalisées les marches d’un escalier, ou leur donner un décalage vertical propre",
+    "hi": "Stair के treads को custom बनाना, या उन्हें अपना vertical offset देना",
+    "it": "Rendere personalizzate le pedate di una scala, o dare loro uno scostamento verticale proprio",
+    "ja": "階段の踏板をカスタムにする、または独自の垂直オフセットを与える",
+    "zh": "把楼梯的踏板设为自定义，或给它们自定义的竖向偏移"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Edit the treads in Archicad. The offset of the treads (offset in treads) and their library part (libraryPartGuid) are set with <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> and <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a>; the two commands fail an item with isCustom or zOffset in treads and name the fields; ModifyStairs puts the stair back.",
+    "de": "Bearbeiten Sie die Auftritte in Archicad. Den Versatz der Auftritte (offset in treads) und ihr Bibliothekselement (libraryPartGuid) setzen Sie mit <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> und <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a>; die beiden Befehle lassen ein Element mit isCustom oder zOffset in treads scheitern und nennen die Felder; ModifyStairs stellt die Treppe wieder her.",
+    "es": "Edite las huellas en Archicad. El desfase de las huellas (offset en treads) y su objeto de biblioteca (libraryPartGuid) se ajustan con <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> y <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a>; los dos comandos hacen fallar un elemento con isCustom o zOffset en treads y nombran los campos; ModifyStairs deja la escalera como estaba.",
+    "fr": "Modifiez les marches dans Archicad. Le décalage des marches (offset dans treads) et leur élément de bibliothèque (libraryPartGuid) se règlent avec <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> et <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> ; les deux commandes font échouer un élément avec isCustom ou zOffset dans treads et nomment les champs ; ModifyStairs remet l’escalier en l’état.",
+    "hi": "Treads को Archicad में edit करें। Treads का offset (treads में offset) और उनका library part (libraryPartGuid) <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> और <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> से सेट होते हैं; दोनों commands treads में isCustom या zOffset वाले item को fail करते हैं और fields का नाम बताते हैं; ModifyStairs stair को पहले जैसा कर देता है।",
+    "it": "Modificate le pedate in Archicad. Lo scostamento delle pedate (offset in treads) e il loro oggetto di libreria (libraryPartGuid) si impostano con <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> e <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a>; i due comandi fanno fallire un elemento con isCustom o zOffset in treads e nominano i campi; ModifyStairs rimette la scala com’era.",
+    "ja": "Archicad で踏板を編集してください。踏板のオフセット（treads の offset）とそのライブラリパーツ（libraryPartGuid）は <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> と <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> で設定できます。両コマンドは treads に isCustom または zOffset を含む項目を失敗とし、フィールドを示します。ModifyStairs は階段を元に戻します。",
+    "zh": "请在 Archicad 中编辑踏板。踏板的偏移（treads 中的 offset）及其库部件（libraryPartGuid）可用 <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> 和 <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> 设置；这两个命令会让 treads 中带 isCustom 或 zOffset 的条目失败并指出字段；ModifyStairs 会把楼梯恢复原状。"
+  },
+  "evidence": "<code>API_StairType::tread[role].isCustom</code> and <code>zOffset</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30: &ldquo;Tread is custom.&rdquo;, &ldquo;The custom offset of the tread.&rdquo;). In Archicad 30 INT 3001 a placed stair read both back unchanged (false, 0) after <code>ACAPI_Element_Change</code> with their mask bits, after <code>ACAPI_Element_ChangeParameters</code> and after <code>ACAPI_Element_Change</code> with every mask bit set. <code>ACAPI_Element_Create</code> dropped <code>isCustom</code> true at once and <code>zOffset</code> 0.05, still held at the end of the create, once the undoable command ended. The Stair tool defaults kept neither (SetFieldsOfElementDefaults). The library parts of the same structs (<code>libId</code>) are kept.",
+  "issues": [
+    3693
+  ]
+}
