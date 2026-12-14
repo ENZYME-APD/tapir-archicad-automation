@@ -1,0 +1,2533 @@
+{
+ "version": 1,
+ "groups": [
+  "MEP Commands",
+  "MEP Commands (extended)"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 2,
+ "parts": 3,
+ "groupIndex": "https://archicad-api.com/commands/mep.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "ModifyMEPPreferenceTables",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29). Each table is changed in one undoable step. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "$ref": "#/MEPPreferenceTableDomain",
+      "description": "The MEP domain of the segment preference tables."
+     },
+     "tablesToAdd": {
+      "type": "array",
+      "description": "New tables to add to the domain, before the other changes.",
+      "items": {
+       "$ref": "#/MEPPreferenceTableAddition"
+      }
+     },
+     "tables": {
+      "type": "array",
+      "description": "The tables of the domain to change, in the shape GetMEPPreferenceTables returns them. Each table is changed in one undoable step.",
+      "items": {
+       "$ref": "#/MEPPreferenceTableChange"
+      }
+     },
+     "tablesToDelete": {
+      "type": "array",
+      "description": "The guids of the tables of the domain to delete, after the other table changes.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "referenceIdsToDelete": {
+      "type": "array",
+      "description": "Reference ids to delete from the reference set of the Piping or Ventilation domain.",
+      "items": {
+       "$ref": "#/MEPReferenceId"
+      }
+     },
+     "anglesToAdd": {
+      "type": "array",
+      "description": "Angles in degrees, between 1 and 90, to add to the angle set of the Piping or Ventilation domain, so that elbow and branch rows can have them. They are added before the tables are changed. Available from Archicad 29.",
+      "items": {
+       "type": "number"
+      }
+     },
+     "anglesToDelete": {
+      "type": "array",
+      "description": "Angles to delete from the angle set of the Piping or Ventilation domain, as GetMEPPreferenceTables returns them. Available from Archicad 29.",
+      "items": {
+       "type": "number"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "domain"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "addedTables": {
+      "type": "array",
+      "description": "One item for each item of tablesToAdd: the guid of the new table, or the error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/MEPAddedPreferenceTableId"
+        },
+        {
+         "$ref": "#/FailedExecutionResult"
+        }
+       ]
+      }
+     },
+     "tables": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result for each item of tables."
+     },
+     "deletedTables": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result for each item of tablesToDelete."
+     },
+     "referenceSet": {
+      "$ref": "#/ExecutionResult",
+      "description": "Only when referenceIdsToDelete is given."
+     },
+     "addedAngles": {
+      "$ref": "#/ExecutionResult",
+      "description": "Only when anglesToAdd is given."
+     },
+     "angleSet": {
+      "$ref": "#/ExecutionResult",
+      "description": "Only when anglesToDelete is given."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "addedTables",
+     "tables",
+     "deletedTables"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyMEPPreferenceTablesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/ModifyMEPPreferenceTables.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/ModifyMEPPreferenceTables.py",
+    "description": "Adds a cable carrier segment table, renames it and fills it with rows using ModifyMEPPreferenceTables, then deletes it. Requires Archicad 28 or later.",
+    "code": "\"\"\"Adds a cable carrier segment table, renames it and fills it with rows using ModifyMEPPreferenceTables, then deletes it.\n\nRequires Archicad 28 or later.\n\"\"\"\nimport aclib\n\ntableGuid = aclib.RunTapirCommand ('ModifyMEPPreferenceTables', {\n    'domain': 'CableCarrier',\n    'tablesToAdd': [{'type': 'Segment', 'name': 'Tapir example'}]\n})['addedTables'][0]['guid']\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyMEPPreferenceTables', {\n    'domain': 'CableCarrier',\n    'tables': [{\n        'guid': tableGuid,\n        'name': 'Tapir example (renamed)',\n        'newRows': [\n            {'value': 0.1, 'description': '100'},\n            {'value': 0.2, 'description': '200'}\n        ]\n    }]\n}))\n\ntables = aclib.RunTapirCommand ('GetMEPPreferenceTables', {'domain': 'CableCarrier'})['cableCarrierTables']\nprint (next (table for table in tables if table['guid'] == tableGuid))\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyMEPPreferenceTables', {\n    'domain': 'CableCarrier',\n    'tablesToDelete': [tableGuid]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMEPPreferenceTables"
+  },
+  {
+   "name": "GetMEPSystemGroups",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the MEP system groups of the project with their physical systems: name, editable flag, root element and MEP system. Available from Archicad 29.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "systemGroups": {
+      "type": "array",
+      "description": "The system groups of the project with their physical systems.",
+      "items": {
+       "$ref": "#/MEPSystemGroupDetailsOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "systemGroups"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMEPSystemGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/GetMEPSystemGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/GetMEPSystemGroups.py",
+    "description": "Lists the MEP system groups of the project and their physical systems with GetMEPSystemGroups. Requires Archicad 29 or later.",
+    "code": "\"\"\"Lists the MEP system groups of the project and their physical systems with GetMEPSystemGroups.\n\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nfor systemGroup in aclib.RunTapirCommand ('GetMEPSystemGroups', {})['systemGroups']:\n    if 'error' in systemGroup:\n        continue\n    print (f\"{systemGroup['name']}: {', '.join (s['name'] for s in systemGroup['physicalSystems'] if 'name' in s)}\")\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMEPSystemGroups"
+  },
+  {
+   "name": "CreateMEPSystemGroups",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Creates MEP system groups. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "systemGroupsData": {
+      "type": "array",
+      "description": "Array of data to create system groups.",
+      "items": {
+       "$ref": "#/MEPSystemGroupData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "systemGroupsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "systemGroups": {
+      "type": "array",
+      "items": {
+       "$ref": "#/MEPSystemGroupIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "systemGroups"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateMEPSystemGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/CreateMEPSystemGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/CreateMEPSystemGroups.py",
+    "description": "Creates an MEP system group named \"Heating\" with CreateMEPSystemGroups. Every run adds a new group; there is no command to delete it. Requires Archicad 29 or later.",
+    "code": "\"\"\"Creates an MEP system group named \"Heating\" with CreateMEPSystemGroups.\n\nEvery run adds a new group; there is no command to delete it. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateMEPSystemGroups', {\n    'systemGroupsData': [{'name': 'Heating'}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMEPSystemGroups"
+  },
+  {
+   "name": "CreateMEPPhysicalSystems",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Creates physical systems in MEP system groups, optionally with a root element and an MEP system as their category. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "physicalSystemsData": {
+      "type": "array",
+      "description": "Array of data to create physical systems.",
+      "items": {
+       "$ref": "#/MEPPhysicalSystemData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "physicalSystemsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "physicalSystems": {
+      "type": "array",
+      "items": {
+       "$ref": "#/MEPPhysicalSystemIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "physicalSystems"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateMEPPhysicalSystemsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/CreateMEPPhysicalSystems.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/CreateMEPPhysicalSystems.py",
+    "description": "Creates a flow and a return physical system in a new MEP system group with CreateMEPPhysicalSystems. Adds a new system group \"Heating\" on every run. Requires Archicad 29 or later.",
+    "code": "\"\"\"Creates a flow and a return physical system in a new MEP system group with CreateMEPPhysicalSystems.\n\nAdds a new system group \"Heating\" on every run. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nsystemGroupId = aclib.RunTapirCommand ('CreateMEPSystemGroups', {\n    'systemGroupsData': [{'name': 'Heating'}]\n})['systemGroups'][0]['systemGroupId']\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateMEPPhysicalSystems', {\n    'physicalSystemsData': [\n        {'systemGroupId': systemGroupId, 'name': 'Boiler Flow'},\n        {'systemGroupId': systemGroupId, 'name': 'Boiler Return'}\n    ]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMEPPhysicalSystems"
+  },
+  {
+   "name": "ModifyMEPSystemGroups",
+   "group": "MEP Commands",
+   "version": "1.7.3",
+   "description": "Renames MEP system groups. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "systemGroupsData": {
+      "type": "array",
+      "description": "Array of data to modify system groups.",
+      "items": {
+       "$ref": "#/MEPSystemGroupModificationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "systemGroupsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyMEPSystemGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/ModifyMEPSystemGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/ModifyMEPSystemGroups.py",
+    "description": "Renames the first editable MEP system group of the project with ModifyMEPSystemGroups and renames it back. Needs at least one system group. Requires Archicad 29 or later.",
+    "code": "\"\"\"Renames the first editable MEP system group of the project with ModifyMEPSystemGroups and renames it back.\n\nNeeds at least one system group. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nsystemGroups = [g for g in aclib.RunTapirCommand ('GetMEPSystemGroups', {})['systemGroups'] if g.get ('isEditable')]\nif not systemGroups:\n    raise SystemExit ('No editable MEP system group in the project.')\nsystemGroup = systemGroups[0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyMEPSystemGroups', {\n    'systemGroupsData': [{'systemGroupId': systemGroup['systemGroupId'], 'name': systemGroup['name'] + ' (renamed)'}]\n}))\naclib.RunTapirCommand ('GetMEPSystemGroups', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyMEPSystemGroups', {\n    'systemGroupsData': [{'systemGroupId': systemGroup['systemGroupId'], 'name': systemGroup['name']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMEPSystemGroups"
+  },
+  {
+   "name": "ModifyMEPPhysicalSystems",
+   "group": "MEP Commands",
+   "version": "1.7.3",
+   "description": "Modifies MEP physical systems: name, root element and the MEP system used as their category. Only the given fields are changed. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "physicalSystemsData": {
+      "type": "array",
+      "description": "Array of data to modify physical systems. Only the given fields are changed.",
+      "items": {
+       "$ref": "#/MEPPhysicalSystemModificationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "physicalSystemsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyMEPPhysicalSystemsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/ModifyMEPPhysicalSystems.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/ModifyMEPPhysicalSystems.py",
+    "description": "Renames the first editable MEP physical system of the project with ModifyMEPPhysicalSystems and renames it back. Needs at least one physical system. Requires Archicad 29 or later.",
+    "code": "\"\"\"Renames the first editable MEP physical system of the project with ModifyMEPPhysicalSystems and renames it back.\n\nNeeds at least one physical system. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nphysicalSystems = [s for g in aclib.RunTapirCommand ('GetMEPSystemGroups', {})['systemGroups']\n                   for s in g.get ('physicalSystems', []) if s.get ('isEditable')]\nif not physicalSystems:\n    raise SystemExit ('No editable MEP physical system in the project.')\nphysicalSystem = physicalSystems[0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyMEPPhysicalSystems', {\n    'physicalSystemsData': [{'physicalSystemId': physicalSystem['physicalSystemId'], 'name': physicalSystem['name'] + ' (renamed)'}]\n}))\naclib.RunTapirCommand ('GetMEPSystemGroups', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyMEPPhysicalSystems', {\n    'physicalSystemsData': [{'physicalSystemId': physicalSystem['physicalSystemId'], 'name': physicalSystem['name']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMEPPhysicalSystems"
+  },
+  {
+   "name": "DeleteMEPPhysicalSystems",
+   "group": "MEP Commands",
+   "version": "1.7.3",
+   "description": "Removes MEP physical systems from their system groups. Their member elements are not deleted. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "physicalSystems": {
+      "type": "array",
+      "description": "The physical systems to remove from their system groups. Their member elements are not deleted.",
+      "items": {
+       "$ref": "#/MEPPhysicalSystemIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "physicalSystems"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteMEPPhysicalSystemsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/DeleteMEPPhysicalSystems.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/DeleteMEPPhysicalSystems.py",
+    "description": "Creates a physical system in a new MEP system group and removes it again with DeleteMEPPhysicalSystems. Leaves the new, empty system group \"Heating\" in the project. Requires Archicad 29 or later.",
+    "code": "\"\"\"Creates a physical system in a new MEP system group and removes it again with DeleteMEPPhysicalSystems.\n\nLeaves the new, empty system group \"Heating\" in the project. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nsystemGroupId = aclib.RunTapirCommand ('CreateMEPSystemGroups', {\n    'systemGroupsData': [{'name': 'Heating'}]\n})['systemGroups'][0]['systemGroupId']\nphysicalSystemId = aclib.RunTapirCommand ('CreateMEPPhysicalSystems', {\n    'physicalSystemsData': [{'systemGroupId': systemGroupId, 'name': 'Boiler Flow'}]\n})['physicalSystems'][0]['physicalSystemId']\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteMEPPhysicalSystems', {\n    'physicalSystems': [{'physicalSystemId': physicalSystemId}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteMEPPhysicalSystems"
+  },
+  {
+   "name": "GetMEPToolDefaults",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Retrieves the current settings of the MEP tools per domain, without changing them: the routing tool (MEP system, branch preference table, floor plan display settings from Archicad 29, and its segment, node, elbow (Archicad 27 and from Archicad 29) and transition defaults), its rigid segment and branch defaults, the flexible segment tool, the library part, insulation and port settings of the terminal, accessory, fitting and equipment tools, and from Archicad 30 the electrical panel tool with its number of circuit defaults. Archicad 27 gives fewer settings, and only the shape of the ports. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domains": {
+      "type": "array",
+      "description": "The domains to return the tool defaults of. All three when not given.",
+      "items": {
+       "$ref": "#/MEPDomain"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "toolDefaults": {
+      "type": "array",
+      "description": "The tool defaults of each requested domain, in the order requested.",
+      "items": {
+       "$ref": "#/MEPDomainToolDefaults"
+      }
+     },
+     "equipment": {
+      "$ref": "#/MEPElementDefaultDetails",
+      "description": "The default of the Equipment tool, which has no domain. Left out when Archicad gives none."
+     },
+     "electricalPanel": {
+      "$ref": "#/ElectricalPanelToolDefaults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "toolDefaults"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMEPToolDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/GetMEPToolDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/GetMEPToolDefaults.py",
+    "description": "Prints the current settings of the ventilation and piping MEP tools with GetMEPToolDefaults. Leave out 'domains' to get all three domains. Requires Archicad 28 or later.",
+    "code": "\"\"\"Prints the current settings of the ventilation and piping MEP tools with GetMEPToolDefaults.\n\nLeave out 'domains' to get all three domains. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMEPToolDefaults', {\n    'domains': ['Ventilation', 'Piping']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMEPToolDefaults"
+  },
+  {
+   "name": "TransferMEPSettings",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Picks up the settings of an MEP element and injects them into other MEP elements of the same type and domain, like Archicad's pick up and inject parameters. Works for routing elements, terminals, accessories, equipment, fittings, flexible segments, branches, take-offs and (from Archicad 30) electrical panels and devices. Each target is changed in its own undoable step. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sourceElementId": {
+      "$ref": "#/ElementId",
+      "description": "The MEP element to pick up the settings from: a routing element, terminal, accessory, equipment, fitting, flexible segment, branch, take-off, or (from Archicad 30) electrical panel or device."
+     },
+     "targetElements": {
+      "$ref": "#/Elements",
+      "description": "The MEP elements to inject the settings into. Each must be of the type and domain of the source element."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sourceElementId",
+     "targetElements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "TransferMEPSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/TransferMEPSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/TransferMEPSettings.py",
+    "description": "Copies the settings of a wide duct route onto a narrow one with TransferMEPSettings. Creates two temporary duct routes, transfers the settings, reads the target back and deletes both. Requires Archicad 28 or later.",
+    "code": "\"\"\"Copies the settings of a wide duct route onto a narrow one with TransferMEPSettings.\n\nCreates two temporary duct routes, transfers the settings, reads the target back and deletes both.\nRequires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nsourceId, targetId = [element['elementId'] for element in aclib.RunTapirCommand ('CreateMEPRoutingElements', {\n    'routingElementsData': [\n        {\n            'domain': 'Ventilation',\n            'nodeCoordinates': [{'x': 0.0, 'y': 0.0, 'z': 2.5}, {'x': 5.0, 'y': 0.0, 'z': 2.5}],\n            'crossSectionWidth': 0.6,\n            'crossSectionHeight': 0.4\n        },\n        {\n            'domain': 'Ventilation',\n            'nodeCoordinates': [{'x': 0.0, 'y': 2.0, 'z': 2.5}, {'x': 5.0, 'y': 2.0, 'z': 2.5}],\n            'crossSectionWidth': 0.2,\n            'crossSectionHeight': 0.2\n        }\n    ]\n})['elements']]\n\naclib.PrintJson (aclib.RunTapirCommand ('TransferMEPSettings', {\n    'sourceElementId': sourceId,\n    'targetElements': [{'elementId': targetId}]\n}))\n\naclib.RunTapirCommand ('GetMEPRoutingElements', {'elements': [{'elementId': targetId}]})\naclib.RunTapirCommand ('DeleteElements', {'elements': [{'elementId': sourceId}, {'elementId': targetId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#TransferMEPSettings"
+  },
+  {
+   "name": "GetMEPPhysicalSystemsOfElements",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Returns the physical systems each of the given MEP elements is part of. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "physicalSystemsOfElements": {
+      "type": "array",
+      "description": "The physical systems of each given element, in the order of the elements.",
+      "items": {
+       "$ref": "#/MEPPhysicalSystemsOfElement"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "physicalSystemsOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMEPPhysicalSystemsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/GetMEPPhysicalSystemsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/GetMEPPhysicalSystemsOfElements.py",
+    "description": "Prints the physical systems the first MEP elements of the project belong to with GetMEPPhysicalSystemsOfElements. Needs at least one MEP element. Requires Archicad 29 or later.",
+    "code": "\"\"\"Prints the physical systems the first MEP elements of the project belong to with GetMEPPhysicalSystemsOfElements.\n\nNeeds at least one MEP element. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nmepElements = aclib.RunTapirCommand ('GetMEPElements', {})['elements']\nif not mepElements:\n    raise SystemExit ('No MEP element in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMEPPhysicalSystemsOfElements', {\n    'elements': [{'elementId': element['elementId']} for element in mepElements[:5]]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMEPPhysicalSystemsOfElements"
+  },
+  {
+   "name": "CreateMEPFlexibleSegments",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Creates MEP flexible segments through the given control points, or along a polyline of alternating line and spline parts (Piping), with the current settings of the Flexible Segment tool of their domain, optionally with the orientation (control points) or direction (polyline) at both ends. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flexibleSegmentsData": {
+      "type": "array",
+      "description": "Array of data to place MEP flexible segments with the current settings of the Flexible Segment tool of their domain (see GetMEPToolDefaults).",
+      "items": {
+       "$ref": "#/MEPFlexibleSegmentCreationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "flexibleSegmentsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateMEPFlexibleSegmentsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/CreateMEPFlexibleSegments.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/CreateMEPFlexibleSegments.py",
+    "description": "Creates a flexible duct through three control points with CreateMEPFlexibleSegments. Uses the current settings of the Flexible Segment tool. Coordinates are in meters. Requires Archicad 28 or later.",
+    "code": "\"\"\"Creates a flexible duct through three control points with CreateMEPFlexibleSegments.\n\nUses the current settings of the Flexible Segment tool. Coordinates are in meters. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateMEPFlexibleSegments', {\n    'flexibleSegmentsData': [{\n        'domain': 'Ventilation',\n        'controlPoints': [\n            {'x': 0.0, 'y': 0.0, 'z': 2.5},\n            {'x': 1.5, 'y': -0.5, 'z': 2.5},\n            {'x': 3.0, 'y': 0.0, 'z': 2.5}\n        ]\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMEPFlexibleSegments"
+  },
+  {
+   "name": "CreateMEPTakeOffs",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Creates MEP take-offs on the given routing segments, at a distance from the beginning of the segment (not more than its length) and optionally rotated around its axis by a multiple of 90 degrees, with the current settings of the Take-Off tool of their domain (by default the domain of the segment's routing element), optionally with their length and without insulation, which apply only to what is created. Archicad only has Ventilation take-offs. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "takeOffsData": {
+      "type": "array",
+      "description": "Array of data to create MEP take-offs on routing segments with the current settings of the Take-Off tool of their domain.",
+      "items": {
+       "$ref": "#/MEPTakeOffCreationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "takeOffsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateMEPTakeOffsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/CreateMEPTakeOffs.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/CreateMEPTakeOffs.py",
+    "description": "Creates a take-off 2 m from the start of a new duct route with CreateMEPTakeOffs. Creates the duct route first; the take-off uses the current settings of the Take-Off tool of the route's domain (no 'domain' given), faces up (a quarter turn) and has no insulation. Archicad only has Ventilation take-offs. Requires Archicad 28 or later.",
+    "code": "\"\"\"Creates a take-off 2 m from the start of a new duct route with CreateMEPTakeOffs.\n\nCreates the duct route first; the take-off uses the current settings of the Take-Off tool of the route's domain\n(no 'domain' given), faces up (a quarter turn) and has no insulation. Archicad only has Ventilation take-offs.\nRequires Archicad 28 or later.\n\"\"\"\nimport math\nimport aclib\n\nrouteId = aclib.RunTapirCommand ('CreateMEPRoutingElements', {\n    'routingElementsData': [{\n        'domain': 'Ventilation',\n        'nodeCoordinates': [{'x': 0.0, 'y': 0.0, 'z': 3.0}, {'x': 6.0, 'y': 0.0, 'z': 3.0}]\n    }]\n})['elements'][0]['elementId']\nroute = aclib.RunTapirCommand ('GetMEPRoutingElements', {'elements': [{'elementId': routeId}]})['routingElements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateMEPTakeOffs', {\n    'takeOffsData': [{\n        'segmentId': route['segments'][0]['elementId'],\n        'distanceFromBeginning': 2.0,\n        'rotationAroundMainAxis': math.pi / 2,\n        'length': 0.3,\n        'defaults': {'removeInsulation': True}\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMEPTakeOffs"
+  },
+  {
+   "name": "ModifyMEPElements",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Modifies placed MEP elements: the anchor point, orientation and library part of terminals, accessories, equipment, fittings and flexible segments, their size along the local x and y axes (from Archicad 30), the control points, polyline (Piping, from Archicad 28), and width and height of flexible segments. Only the given fields are changed, in one undo step with one execution result per element; an item with a field that does not fit its element changes nothing. Archicad reports a 'libraryPartId' it does not find, or a library part that keeps its own size, only after the item's other changes were made, so that item's error says which changes stayed. The size of the connections is set with ModifyMEPPorts. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "The MEP elements to modify, each with the fields to change. Only the given fields are changed.",
+      "items": {
+       "$ref": "#/MEPElementModificationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyMEPElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/ModifyMEPElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/ModifyMEPElements.py",
+    "description": "Requires Archicad 27 or newer. On Archicad 27 this example reads the tool defaults and works on the selected MEP elements (select a flexible segment and a terminal first), because Archicad 27 has no commands to place them. From Archicad 28 it places its own elements and deletes them at the end.",
+    "code": "\"\"\"Requires Archicad 27 or newer. On Archicad 27 this example reads the tool defaults and works on the selected\nMEP elements (select a flexible segment and a terminal first), because Archicad 27 has no commands\nto place them. From Archicad 28 it places its own elements and deletes them at the end.\n\"\"\"\nimport sys\nimport aclib\n\n# GetMEPToolDefaults: the rigid segment and branch defaults of the routing tool, and from Archicad 30\n# the Electrical Panel tool with its number of circuit defaults.\ndefaults = aclib.RunTapirCommand ('GetMEPToolDefaults', {'domains': ['Ventilation', 'Piping']})\nif defaults is None or 'error' in defaults:\n    print ('Could not read the MEP tool defaults, this example needs Archicad 27 or newer.')\n    sys.exit ()\nfor domainDefaults in defaults['toolDefaults']:\n    print (f\"{domainDefaults['domain']}: rigid segment {domainDefaults.get ('rigidSegment')}, \"\n           f\"branch with {len (domainDefaults.get ('branch', {}).get ('ports', []))} port(s)\")\n    terminal = domainDefaults.get ('terminal')\n    if terminal is not None:\n        print (f\"  Terminal port shapes: {[port.get ('shape') for port in terminal['ports']]}\")\nif 'electricalPanel' in defaults:\n    print (f\"Electrical panel: {defaults['electricalPanel']['circuitDefaultCount']} circuit default(s)\")\n\ndef ModifyAndReport (title, items):\n    result = aclib.RunTapirCommand ('ModifyMEPElements', {'elements': items})\n    if result is None or 'error' in result:\n        print (f\"{title}: {result['error']['message'] if result else 'failed'}\")\n        return\n    for executionResult in result['executionResults']:\n        print (f\"{title}: {'succeeded' if executionResult['success'] else executionResult['error']['message']}\")\n\nplacedIds = []\nterminal = aclib.RunTapirCommand ('CreateMEPElements', {\n        'elementsData': [\n            {'type': 'Terminal', 'domain': 'Ventilation', 'position': {'x': 0.0, 'y': -40.0, 'z': 2.5}}\n        ]\n    })\n\nif terminal is None or 'error' in terminal:\n    # Archicad 27: the selected elements.\n    selected = aclib.RunTapirCommand ('GetSelectedElements', {})\n    selectedIds = [{'elementId': e['elementId']} for e in (selected or {}).get ('elements', [])]\n    ports = aclib.RunTapirCommand ('GetMEPPorts', {'elements': selectedIds})\n    for elementPorts in (ports or {}).get ('elementPorts', []):\n        if 'error' in elementPorts:\n            print (f\"Ports: {elementPorts['error']['message']}\")\n            continue\n        print (f\"Ports: {[(port['domain'], port['shape'], port.get ('isConnected')) for port in elementPorts['ports']]}\")\n    # Each item fails on the elements its fields do not belong to.\n    ModifyAndReport ('Flexible segment width 0.3', [dict (item, width = 0.3) for item in selectedIds])\n    sys.exit ()\n\n# Archicad 28 or newer: move the terminal and read its ports.\nterminalId = terminal['elements'][0].get ('elementId')\nif terminalId is not None:\n    placedIds.append (terminalId)\n    ModifyAndReport ('Move the terminal', [{'elementId': terminalId, 'anchorPoint': {'x': 1.0, 'y': -40.0, 'z': 2.8}}])\n    # The library part's size needs Archicad 30; its connection size is set with ModifyMEPPorts.\n    ModifyAndReport ('Resize the terminal', [{'elementId': terminalId, 'xSize': 0.5, 'ySize': 0.5}])\n    ports = aclib.RunTapirCommand ('GetMEPPorts', {'elements': [{'elementId': terminalId}]})\n    for port in ports['elementPorts'][0].get ('ports', []):\n        print (f\"Terminal port {port['portId']}: {port['shape']} at {port['position']}\")\n\n# A ventilation flexible segment through control points, then new control points and a new width.\nflexible = aclib.RunTapirCommand ('CreateMEPFlexibleSegments', {\n        'flexibleSegmentsData': [\n            {\n                'domain': 'Ventilation',\n                'controlPoints': [\n                    {'x': 0.0, 'y': -42.0, 'z': 2.5},\n                    {'x': 1.5, 'y': -42.5, 'z': 2.5},\n                    {'x': 3.0, 'y': -42.0, 'z': 2.5}\n                ]\n            }\n        ]\n    })['elements'][0]\nif 'elementId' in flexible:\n    placedIds.append (flexible['elementId'])\n    ModifyAndReport ('New control points and width', [{\n            'elementId': flexible['elementId'],\n            'controlPoints': [\n                {'x': 0.0, 'y': -42.0, 'z': 2.5},\n                {'x': 1.5, 'y': -43.0, 'z': 2.5},\n                {'x': 3.0, 'y': -42.0, 'z': 2.5}\n            ],\n            'width': 0.3\n        }])\nelse:\n    print (f\"Flexible segment: {flexible['error']['message']}\")\n\n# A piping flexible segment along a polyline: a line, a spline and a line that connect at their ends.\npolyline = [\n    {'type': 'Line', 'begin': {'x': 0.0, 'y': -45.0, 'z': 1.0}, 'end': {'x': 1.0, 'y': -45.0, 'z': 1.0}},\n    {'type': 'Spline', 'controlPoints': [\n        {'x': 1.0, 'y': -45.0, 'z': 1.0},\n        {'x': 1.5, 'y': -45.5, 'z': 1.0},\n        {'x': 2.0, 'y': -46.0, 'z': 1.0}\n    ]},\n    {'type': 'Line', 'begin': {'x': 2.0, 'y': -46.0, 'z': 1.0}, 'end': {'x': 2.0, 'y': -47.0, 'z': 1.0}}\n]\npipe = aclib.RunTapirCommand ('CreateMEPFlexibleSegments', {\n        'flexibleSegmentsData': [{'domain': 'Piping', 'polyline': polyline}]\n    })['elements'][0]\nif 'elementId' in pipe:\n    placedIds.append (pipe['elementId'])\n    details = aclib.RunTapirCommand ('GetMEPElementDetails', {'elements': [{'elementId': pipe['elementId']}]})\n    print (f\"Polyline parts: {[part['type'] for part in details['elementDetails'][0].get ('polyline', [])]}\")\n    # Move the end of the last line.\n    polyline[2]['end'] = {'x': 2.0, 'y': -48.0, 'z': 1.0}\n    ModifyAndReport ('New polyline', [{'elementId': pipe['elementId'], 'polyline': polyline}])\nelse:\n    print (f\"Polyline flexible segment: {pipe['error']['message']}\")\n\n# Clean up\naclib.RunTapirCommand ('DeleteElements', {'elements': [{'elementId': elementId} for elementId in placedIds]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMEPElements"
+  },
+  {
+   "name": "GetMEPRoutingParameters",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Gets the routing parameters of placed MEP elements: of a routing element its routing node parameters (preferred transition placement, elbow from Archicad 29, transition) and routing segment parameters (cross section, preference table, anchor, reference line offsets, wall thickness, flange size, connection style); of a routing node its elbow (from Archicad 29) and transition parameters; of a routing segment its rigid segment parameters (Archicad 28 only). Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "MEP routing elements, routing nodes or routing segments."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "routingParameters": {
+      "type": "array",
+      "description": "The routing parameters of the given elements, in their order.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/MEPRoutingParameters"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "routingParameters"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMEPRoutingParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/GetMEPRoutingParameters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/GetMEPRoutingParameters.py",
+    "description": "Prints the routing parameters of the first MEP route of the project and of its nodes and segments with GetMEPRoutingParameters. Needs at least one MEP route. Requires Archicad 28 or later.",
+    "code": "\"\"\"Prints the routing parameters of the first MEP route of the project and of its nodes and segments with GetMEPRoutingParameters.\n\nNeeds at least one MEP route. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nroutes = aclib.RunTapirCommand ('GetMEPElements', {'elementTypes': ['RoutingElement']})['elements']\nif not routes:\n    raise SystemExit ('No MEP route in the project.')\nrouteId = routes[0]['elementId']\n\nroute = aclib.RunTapirCommand ('GetMEPRoutingElements', {'elements': [{'elementId': routeId}]})['routingElements'][0]\nids = [routeId] + [node['elementId'] for node in route['nodes']] + [segment['elementId'] for segment in route['segments']]\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMEPRoutingParameters', {\n    'elements': [{'elementId': id} for id in ids]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMEPRoutingParameters"
+  },
+  {
+   "name": "SetMEPRoutingParameters",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Sets the routing parameters of placed MEP elements: the routing segment parameters (cross section and preference table) and, from Archicad 29, the routing node parameters (elbow radius factor and preference table, transition preference table) of routing elements, and the elbow and transition parameters of routing nodes (from Archicad 29). Only the given keys are changed, with one execution result per element. A changed preference table is also set on each of the route's segments and nodes and injected into them, because Archicad 29 can otherwise keep the old one; the item fails if they still report the old table. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "The routing parameters to change. Only the given keys are changed. An item gives either routingNodeParameters and/or routingSegmentParameters for a routing element, or elbowParameters and/or transitionParameters for a routing node.",
+      "items": {
+       "$ref": "#/ElementMEPRoutingParameters"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetMEPRoutingParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/SetMEPRoutingParameters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/SetMEPRoutingParameters.py",
+    "description": "Makes a pipe route circular and changes the elbow radius factor of its nodes with SetMEPRoutingParameters. Creates a temporary pipe route with one corner, changes it, reads the parameters back and deletes it. The elbow parameters can be set from Archicad 29. Requires Archicad 28 or later.",
+    "code": "\"\"\"Makes a pipe route circular and changes the elbow radius factor of its nodes with SetMEPRoutingParameters.\n\nCreates a temporary pipe route with one corner, changes it, reads the parameters back and deletes it.\nThe elbow parameters can be set from Archicad 29. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nrouteId = aclib.RunTapirCommand ('CreateMEPRoutingElements', {\n    'routingElementsData': [{\n        'domain': 'Piping',\n        'nodeCoordinates': [{'x': 0.0, 'y': 0.0, 'z': 3.0}, {'x': 4.0, 'y': 0.0, 'z': 3.0}, {'x': 4.0, 'y': 3.0, 'z': 3.0}]\n    }]\n})['elements'][0]['elementId']\nroute = aclib.RunTapirCommand ('GetMEPRoutingElements', {'elements': [{'elementId': routeId}]})['routingElements'][0]\nnodeIds = [node['elementId'] for node in route['nodes']]\n\naclib.PrintJson (aclib.RunTapirCommand ('SetMEPRoutingParameters', {\n    'elements': [{\n        'elementId': routeId,\n        'routingSegmentParameters': {'crossSectionShape': 'Circular', 'crossSectionWidth': 0.08}\n    }] + [{\n        'elementId': nodeId,\n        'elbowParameters': {'factorRadius': 2.0}\n    } for nodeId in nodeIds]\n}))\n\naclib.RunTapirCommand ('GetMEPRoutingParameters', {'elements': [{'elementId': id} for id in [routeId] + nodeIds]})\naclib.RunTapirCommand ('DeleteElements', {'elements': [{'elementId': routeId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetMEPRoutingParameters"
+  },
+  {
+   "name": "GetElectricalPanels",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the electrical panels (distribution boards) of the project or the given ones: name, circuit naming, circuits, parent circuit, placement and the connected and demand loads in total and per phase. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "Optional list of electrical panels. Every electrical panel of the project is returned when it is not given."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "electricalPanels": {
+      "type": "array",
+      "description": "The electrical panels, in the order of the given elements.",
+      "items": {
+       "$ref": "#/ElectricalPanelDetailsOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "electricalPanels"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElectricalPanelsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/GetElectricalPanels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/GetElectricalPanels.py",
+    "description": "Prints every electrical panel of the project with its circuits and loads using GetElectricalPanels. Pass 'elements' to get only the given panels. Requires Archicad 30 or later.",
+    "code": "\"\"\"Prints every electrical panel of the project with its circuits and loads using GetElectricalPanels.\n\nPass 'elements' to get only the given panels. Requires Archicad 30 or later.\n\"\"\"\nimport aclib\n\nfor panel in aclib.RunTapirCommand ('GetElectricalPanels', {})['electricalPanels']:\n    if 'error' not in panel:\n        print (f\"{panel['panelName']}: {len (panel['circuits'])} circuit(s), connected load {panel['connectedLoad']['total']}\")\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElectricalPanels"
+  },
+  {
+   "name": "GetElectricalCircuits",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the given electrical circuits, the circuits of the given panels, or every circuit of the project: name, description, owner panel, connected devices and panels, voltage, phases, wiring type, loads, voltage drop and estimated cable length. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "Optional list of electrical circuits."
+     },
+     "electricalPanels": {
+      "$ref": "#/Elements",
+      "description": "Optional list of electrical panels whose circuits are returned. When neither elements nor electricalPanels is given, every circuit of every electrical panel of the project is returned."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "electricalCircuits": {
+      "type": "array",
+      "description": "The given circuits first, in their order, then the circuits of the given panels, in the order of the panels.",
+      "items": {
+       "$ref": "#/ElectricalCircuitDetailsOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "electricalCircuits"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElectricalCircuitsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/MEP/GetElectricalCircuits.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/GetElectricalCircuits.py",
+    "description": "Prints the circuits of the first electrical panel of the project with GetElectricalCircuits. Needs at least one electrical panel; leave out 'electricalPanels' to get every circuit of the project. Requires Archicad 30 or later.",
+    "code": "\"\"\"Prints the circuits of the first electrical panel of the project with GetElectricalCircuits.\n\nNeeds at least one electrical panel; leave out 'electricalPanels' to get every circuit of the project.\nRequires Archicad 30 or later.\n\"\"\"\nimport aclib\n\npanels = [p for p in aclib.RunTapirCommand ('GetElectricalPanels', {})['electricalPanels'] if 'error' not in p]\nif not panels:\n    raise SystemExit ('No electrical panel in the project.')\n\ncircuits = aclib.RunTapirCommand ('GetElectricalCircuits', {\n    'electricalPanels': [{'elementId': panels[0]['elementId']}]\n})['electricalCircuits']\nfor circuit in circuits:\n    if 'error' not in circuit:\n        print (f\"{circuit['name']} ({circuit['voltage']} V, {circuit['phases']}): {len (circuit['childDevices'])} device(s)\")\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElectricalCircuits"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "MEPFlexibleSegmentPolyline": {
+   "type": "array",
+   "description": "The geometry of a polyline MEP flexible segment: its line and spline parts in order, which alternate and connect at their ends. Available from Archicad 28.",
+   "items": {
+    "$ref": "#/MEPFlexibleSegmentPolylinePart"
+   },
+   "minItems": 1
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "MEPDomain": {
+   "type": "string",
+   "description": "The MEP domain.",
+   "enum": [
+    "Ventilation",
+    "Piping",
+    "CableCarrier"
+   ]
+  },
+  "MEPCrossSectionShape": {
+   "type": "string",
+   "description": "Shape of an MEP routing segment's cross section or of an MEP port.",
+   "enum": [
+    "Rectangular",
+    "Circular",
+    "Oval",
+    "UShape"
+   ]
+  },
+  "MEPConnectionStyle": {
+   "type": "string",
+   "description": "How the pieces of an MEP routing segment, or an MEP port, are connected. For pipes, the settings dialog of Archicad 29 shows SimpleBody as Welded, and Welded is refused on a pipe route.",
+   "enum": [
+    "SimpleBody",
+    "Flanged",
+    "Welded"
+   ]
+  },
+  "MEPFlowDirection": {
+   "type": "string",
+   "description": "The flow direction of a piping or ventilation port.",
+   "enum": [
+    "FlowNotDefined",
+    "FlowIn",
+    "FlowOut"
+   ]
+  },
+  "MEPPreferredTransitionPlacement": {
+   "type": "string",
+   "description": "Where an MEP routing node places its transitions.",
+   "enum": [
+    "SmallToLarge",
+    "LargeToSmall"
+   ]
+  },
+  "MEPCutPlanePosition": {
+   "type": "string",
+   "description": "Where the floor plan cut plane of an MEP routing element is. Available from Archicad 29.",
+   "enum": [
+    "AtUpperDisplayLimit",
+    "ByViewSettings"
+   ]
+  },
+  "MEPFloorPlanDisplayOption": {
+   "type": "string",
+   "description": "How an MEP routing element is shown on the floor plan. Available from Archicad 29.",
+   "enum": [
+    "Projected",
+    "ProjectedWithOverhead",
+    "Symbolic",
+    "ByMVO"
+   ]
+  },
+  "MEPShowProjection": {
+   "type": "string",
+   "description": "How much of an MEP routing element's projection is shown on the floor plan. Available from Archicad 29.",
+   "enum": [
+    "ToFloorPlanRange",
+    "ToAbsoluteDisplayLimit",
+    "EntireElement"
+   ]
+  },
+  "MEPOnStoryVisibility": {
+   "type": "string",
+   "description": "On which stories an MEP routing element is shown. Available from Archicad 29.",
+   "enum": [
+    "AllRelevantStories",
+    "HomeStoryOnly"
+   ]
+  },
+  "MEPPortDefaultDetails": {
+   "type": "object",
+   "description": "The settings of one port of an MEP tool default. Each field is present only where the port's domain and the Archicad version have it: Archicad 27 gives only the index and the shape.",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The index of the port in the default."
+    },
+    "domain": {
+     "$ref": "#/MEPDomain"
+    },
+    "name": {
+     "type": "string"
+    },
+    "shape": {
+     "$ref": "#/MEPCrossSectionShape"
+    },
+    "width": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number",
+     "description": "The height of a ventilation or cable carrier port."
+    },
+    "diameter": {
+     "type": "number",
+     "description": "The diameter of a piping port."
+    },
+    "wallThickness": {
+     "type": "number",
+     "description": "The wall thickness of a piping or ventilation port."
+    },
+    "flowDirection": {
+     "$ref": "#/MEPFlowDirection",
+     "description": "The flow direction of a piping or ventilation port."
+    },
+    "flangeSize": {
+     "type": "number",
+     "description": "The flange size of a piping or ventilation port, when it has flanges. Available from Archicad 30."
+    },
+    "connectionStyle": {
+     "$ref": "#/MEPConnectionStyle",
+     "description": "Available from Archicad 30."
+    },
+    "mepSystemId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ]
+  },
+  "MEPElementDefaultDetails": {
+   "type": "object",
+   "description": "The settings of a terminal, accessory, fitting, equipment or branch tool default.",
+   "properties": {
+    "libraryPartId": {
+     "$ref": "#/LibPartUnId",
+     "description": "The library part the tool places."
+    },
+    "insulationThickness": {
+     "type": "number",
+     "description": "The insulation thickness, when the default has insulation."
+    },
+    "ports": {
+     "type": "array",
+     "items": {
+      "$ref": "#/MEPPortDefaultDetails"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "libraryPartId",
+    "ports"
+   ]
+  },
+  "MEPDomainToolDefaults": {
+   "type": "object",
+   "description": "The current settings of the MEP tools of one domain. A tool whose default Archicad does not give for the domain is left out; a setting is left out where the Archicad version does not have it.",
+   "properties": {
+    "domain": {
+     "$ref": "#/MEPDomain"
+    },
+    "routingElement": {
+     "type": "object",
+     "description": "The routing tool default.",
+     "properties": {
+      "mepSystemId": {
+       "$ref": "#/AttributeId"
+      },
+      "branchPreferenceTableId": {
+       "$ref": "#/Guid"
+      },
+      "cutPlanePosition": {
+       "$ref": "#/MEPCutPlanePosition"
+      },
+      "floorPlanDisplayOption": {
+       "$ref": "#/MEPFloorPlanDisplayOption"
+      },
+      "showProjection": {
+       "$ref": "#/MEPShowProjection"
+      },
+      "onStoryVisibility": {
+       "$ref": "#/MEPOnStoryVisibility"
+      },
+      "routingSegment": {
+       "type": "object",
+       "description": "The segment default of the routing tool.",
+       "properties": {
+        "crossSectionShape": {
+         "$ref": "#/MEPCrossSectionShape"
+        },
+        "crossSectionWidth": {
+         "type": "number"
+        },
+        "crossSectionHeight": {
+         "type": "number"
+        },
+        "crossSectionReferenceId": {
+         "type": "integer"
+        },
+        "preferenceTableId": {
+         "$ref": "#/Guid"
+        },
+        "anchor": {
+         "type": "string",
+         "description": "The anchor point of the cross section, with the values of GetMEPRoutingElements."
+        },
+        "referenceLineOffsetX": {
+         "type": "number"
+        },
+        "referenceLineOffsetY": {
+         "type": "number"
+        },
+        "wallThickness": {
+         "type": "number"
+        },
+        "flangeSize": {
+         "type": "number"
+        },
+        "connectionStyle": {
+         "$ref": "#/MEPConnectionStyle"
+        }
+       },
+       "additionalProperties": false,
+       "required": []
+      },
+      "routingNode": {
+       "type": "object",
+       "description": "The node default of the routing tool.",
+       "properties": {
+        "preferredTransitionPlacement": {
+         "$ref": "#/MEPPreferredTransitionPlacement"
+        },
+        "elbow": {
+         "type": "object",
+         "description": "The elbow default: Archicad 27 gives its radius factor (it calls elbows bends), Archicad 28 none, Archicad 29 and later both values.",
+         "properties": {
+          "factorRadius": {
+           "type": "number"
+          },
+          "preferenceTableId": {
+           "$ref": "#/Guid"
+          }
+         },
+         "additionalProperties": false,
+         "required": []
+        },
+        "transition": {
+         "type": "object",
+         "description": "The transition default.",
+         "properties": {
+          "angle": {
+           "type": "number"
+          },
+          "offsetY": {
+           "type": "number"
+          },
+          "offsetZ": {
+           "type": "number"
+          },
+          "preferenceTableId": {
+           "$ref": "#/Guid",
+           "description": "Available from Archicad 29."
+          }
+         },
+         "additionalProperties": false,
+         "required": []
+        }
+       },
+       "additionalProperties": false,
+       "required": []
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "mepSystemId",
+      "routingSegment",
+      "routingNode"
+     ]
+    },
+    "rigidSegment": {
+     "type": "object",
+     "description": "The rigid segment default of the routing tool.",
+     "properties": {
+      "shape": {
+       "$ref": "#/MEPCrossSectionShape",
+       "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
+      },
+      "width": {
+       "type": "number",
+       "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
+      },
+      "height": {
+       "type": "number",
+       "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
+      },
+      "insulationThickness": {
+       "type": "number",
+       "description": "The insulation thickness, when the default has insulation."
+      }
+     },
+     "additionalProperties": false,
+     "required": []
+    },
+    "branch": {
+     "$ref": "#/MEPElementDefaultDetails",
+     "description": "The branch default of the routing tool."
+    },
+    "flexibleSegment": {
+     "type": "object",
+     "description": "The flexible segment tool default. Archicad 27 has it in the Ventilation domain only.",
+     "properties": {
+      "shape": {
+       "$ref": "#/MEPCrossSectionShape"
+      },
+      "width": {
+       "type": "number"
+      },
+      "height": {
+       "type": "number"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "shape",
+      "width",
+      "height"
+     ]
+    },
+    "terminal": {
+     "$ref": "#/MEPElementDefaultDetails"
+    },
+    "accessory": {
+     "$ref": "#/MEPElementDefaultDetails"
+    },
+    "fitting": {
+     "$ref": "#/MEPElementDefaultDetails"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "domain"
+   ]
+  },
+  "MEPPreferenceTableDomain": {
+   "type": "string",
+   "enum": [
+    "Piping",
+    "Ventilation",
+    "CableCarrier"
+   ]
+  },
+  "MEPPreferenceRowIndex": {
+   "type": "integer",
+   "description": "The position of the row in its preference table, as ModifyMEPPreferenceTables expects it. Rows that cannot be read are left out of GetMEPPreferenceTables, so this is not always the position in the rows list.",
+   "minimum": 0
+  },
+  "MEPPreferenceTableType": {
+   "type": "string",
+   "description": "The kind of preference table container: the segment tables (circular and rectangular ducts share one container), or the elbow, branch or transition tables. CableCarrier has only segment tables, transition tables are available from Archicad 29.",
+   "enum": [
+    "Segment",
+    "Elbow",
+    "Branch",
+    "Transition"
+   ]
+  },
+  "MEPPreferenceRowChange": {
+   "type": "object",
+   "description": "Changes one row of a preference table, in the shape GetMEPPreferenceTables returns. Only the given values are changed. A value that does not belong to the kind of table is an error; the read-only values (reference ids, branchAxisAngle, isValid, and angle of an elbow table) are ignored.",
+   "properties": {
+    "index": {
+     "$ref": "#/MEPPreferenceRowIndex"
+    },
+    "delete": {
+     "type": "boolean",
+     "description": "Deletes the row. The circular segment tables, and the elbow tables in Archicad 28, have a fixed row for each reference id; there the row is emptied instead. Cannot be combined with new values."
+    },
+    "diameter": {
+     "type": "number",
+     "description": "Circular segment and elbow tables."
+    },
+    "wallThickness": {
+     "type": "number",
+     "description": "Circular segment tables."
+    },
+    "value": {
+     "type": "number",
+     "description": "Rectangular duct and cable carrier segment tables. These tables keep their rows ordered by value, so a changed value can move the row; the indices of the other rows given in the same call are followed."
+    },
+    "radius": {
+     "type": "number",
+     "description": "Elbow tables."
+    },
+    "mainAxisDiameter": {
+     "type": "number",
+     "description": "Branch tables."
+    },
+    "branchAxisDiameter": {
+     "type": "number",
+     "description": "Branch tables."
+    },
+    "length": {
+     "type": "number",
+     "description": "Branch tables and piping transition tables."
+    },
+    "branchOffset": {
+     "type": "number",
+     "description": "Branch tables."
+    },
+    "connectionLength": {
+     "type": "number",
+     "description": "Branch tables."
+    },
+    "beginDiameter": {
+     "type": "number",
+     "description": "Transition tables."
+    },
+    "endDiameter": {
+     "type": "number",
+     "description": "Transition tables."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Ventilation transition tables, in the unit GetMEPPreferenceTables returns it. Read-only (ignored) in elbow tables."
+    },
+    "description": {
+     "type": "string"
+    },
+    "referenceId": {
+     "type": "integer",
+     "description": "Read-only, ignored."
+    },
+    "mainAxisReferenceId": {
+     "type": "integer",
+     "description": "Read-only, ignored."
+    },
+    "branchAxisReferenceId": {
+     "type": "integer",
+     "description": "Read-only, ignored."
+    },
+    "beginReferenceId": {
+     "type": "integer",
+     "description": "Read-only, ignored."
+    },
+    "endReferenceId": {
+     "type": "integer",
+     "description": "Read-only, ignored."
+    },
+    "branchAxisAngle": {
+     "type": "number",
+     "description": "Read-only, ignored."
+    },
+    "isValid": {
+     "type": "boolean",
+     "description": "Read-only, ignored."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ]
+  },
+  "MEPPreferenceTableChange": {
+   "type": "object",
+   "description": "Changes one preference table, in the shape GetMEPPreferenceTables returns. Only the given values and rows are changed.",
+   "properties": {
+    "guid": {
+     "type": "string",
+     "description": "The guid of the table, as returned by GetMEPPreferenceTables."
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the table."
+    },
+    "isEditable": {
+     "type": "boolean",
+     "description": "Read-only, ignored."
+    },
+    "useIndividualSegmentLengths": {
+     "type": "boolean",
+     "description": "Segment tables only. Available from Archicad 29."
+    },
+    "minimumSegmentationLength": {
+     "type": "number",
+     "description": "Segment tables only; the maximum is kept when not given. Available from Archicad 29."
+    },
+    "maximumSegmentationLength": {
+     "type": "number",
+     "description": "Segment tables only; the minimum is kept when not given. Available from Archicad 29."
+    },
+    "rows": {
+     "type": "array",
+     "description": "The rows to change or delete, each at most once. All indices refer to the table before this call.",
+     "items": {
+      "$ref": "#/MEPPreferenceRowChange"
+     }
+    },
+    "newRows": {
+     "type": "array",
+     "description": "Rows to add to a rectangular duct or cable carrier segment table, after the other changes. Adding rows to the other tables is not supported yet.",
+     "items": {
+      "$ref": "#/MEPNewValuePreferenceRow"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "LibPartUnId": {
+   "type": "object",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "MEPOrientation": {
+   "type": "object",
+   "description": "The orientation of an MEP element, given by a direction and a rotation vector.",
+   "properties": {
+    "direction": {
+     "$ref": "#/Coordinate3D",
+     "description": "The direction vector."
+    },
+    "rotation": {
+     "$ref": "#/Coordinate3D",
+     "description": "The rotation vector."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "direction",
+    "rotation"
+   ]
+  },
+  "ElectricalLoads": {
+   "type": "object",
+   "description": "An electrical load in total and per phase, as Archicad calculates it.",
+   "properties": {
+    "total": {
+     "type": "number"
+    },
+    "phaseA": {
+     "type": "number"
+    },
+    "phaseB": {
+     "type": "number"
+    },
+    "phaseC": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "total",
+    "phaseA",
+    "phaseB",
+    "phaseC"
+   ]
+  },
+  "ElectricalPanelDetails": {
+   "type": "object",
+   "description": "The details of an electrical panel (distribution board).",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "panelName": {
+     "type": "string"
+    },
+    "circuitNamePrefix": {
+     "type": "string",
+     "description": "The prefix of the names of the circuits of the panel."
+    },
+    "circuitIdStyle": {
+     "type": "integer",
+     "description": "The index of the style of the circuit ids."
+    },
+    "circuits": {
+     "$ref": "#/Elements",
+     "description": "The circuits owned by the panel."
+    },
+    "parentCircuitId": {
+     "$ref": "#/ElementId",
+     "description": "The circuit the panel is connected to. Missing when the panel is not connected to a circuit."
+    },
+    "anchorPoint": {
+     "$ref": "#/Coordinate3D",
+     "description": "The anchor point of the element."
+    },
+    "orientation": {
+     "$ref": "#/MEPOrientation"
+    },
+    "rotation": {
+     "type": "number",
+     "description": "The base rotation of the element in radians."
+    },
+    "isReflected": {
+     "type": "boolean",
+     "description": "The element is mirrored."
+    },
+    "libraryPartId": {
+     "$ref": "#/LibPartUnId",
+     "description": "The library part of the element."
+    },
+    "xSize": {
+     "type": "number",
+     "description": "The size of the element along its local x axis."
+    },
+    "ySize": {
+     "type": "number",
+     "description": "The size of the element along its local y axis."
+    },
+    "connectedLoad": {
+     "$ref": "#/ElectricalLoads"
+    },
+    "demandLoad": {
+     "$ref": "#/ElectricalLoads"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "panelName",
+    "circuitNamePrefix",
+    "circuitIdStyle",
+    "circuits",
+    "anchorPoint",
+    "orientation",
+    "rotation",
+    "isReflected",
+    "libraryPartId",
+    "xSize",
+    "ySize",
+    "connectedLoad",
+    "demandLoad"
+   ]
+  },
+  "ElectricalPanelDetailsOrError": {
+   "type": "object",
+   "description": "The details of an electrical panel or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElectricalPanelDetails"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElectricalCircuitDetails": {
+   "type": "object",
+   "description": "The details of an electrical circuit.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the circuit, including the circuit name prefix of its panel."
+    },
+    "description": {
+     "type": "string"
+    },
+    "ownerPanelId": {
+     "$ref": "#/ElementId",
+     "description": "The panel that owns the circuit."
+    },
+    "childDevices": {
+     "$ref": "#/Elements",
+     "description": "The electrical devices connected to the circuit."
+    },
+    "childPanels": {
+     "$ref": "#/Elements",
+     "description": "The electrical panels connected to the circuit."
+    },
+    "voltage": {
+     "type": "number"
+    },
+    "phases": {
+     "type": "string",
+     "description": "The used phases, as Archicad displays them."
+    },
+    "isPhaseAUsed": {
+     "type": "boolean"
+    },
+    "isPhaseBUsed": {
+     "type": "boolean"
+    },
+    "isPhaseCUsed": {
+     "type": "boolean"
+    },
+    "wiringTypeName": {
+     "type": "string",
+     "description": "The name of the wiring type, as defined in the electrical project settings."
+    },
+    "connectedLoad": {
+     "$ref": "#/ElectricalLoads"
+    },
+    "demandLoad": {
+     "$ref": "#/ElectricalLoads"
+    },
+    "voltageDrop": {
+     "type": "number",
+     "description": "The voltage drop as Archicad's API reports it (ElectricalCircuit::GetVoltageDrop), passed on unchanged. Not a voltage drop in volts or percent: in Archicad 30 build 3001 it equals the wiring type's cross-sectional area (mm2) times estimatedCableLength (m), and the load has no effect on it (#3451). To estimate the drop, use the circuit's demandLoad, voltage and estimatedCableLength with the crossSectionalArea of its wiring type from GetElectricalProjectSettings."
+    },
+    "estimatedCableLength": {
+     "type": "number",
+     "description": "The estimated cable length of the circuit, in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "name",
+    "description",
+    "ownerPanelId",
+    "childDevices",
+    "childPanels",
+    "voltage",
+    "phases",
+    "isPhaseAUsed",
+    "isPhaseBUsed",
+    "isPhaseCUsed",
+    "wiringTypeName",
+    "connectedLoad",
+    "demandLoad",
+    "voltageDrop",
+    "estimatedCableLength"
+   ]
+  },
+  "ElectricalCircuitDetailsOrError": {
+   "type": "object",
+   "description": "The details of an electrical circuit or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElectricalCircuitDetails"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "MEPSystemGroupId": {
+   "type": "object",
+   "description": "The identifier of an MEP system group.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "MEPPhysicalSystemId": {
+   "type": "object",
+   "description": "The identifier of an MEP physical system.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "MEPPhysicalSystemDetails": {
+   "type": "object",
+   "properties": {
+    "physicalSystemId": {
+     "$ref": "#/MEPPhysicalSystemId"
+    },
+    "name": {
+     "type": "string"
+    },
+    "isEditable": {
+     "type": "boolean",
+     "description": "Whether the physical system can be modified. Missing when Archicad could not tell."
+    },
+    "rootElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element the system starts from. Missing when not set, or when Archicad cleared it because the element is not part of an MEP network. Archicad keeps a rigid segment of the route given as the root (its type in GetMEPElementDetails), not the route itself."
+    },
+    "rootRoutingElementId": {
+     "$ref": "#/ElementId",
+     "description": "The MEP routing element (route) the root element belongs to, which GetMEPRoutingElements reads. Missing when the root is not part of a route."
+    },
+    "mepSystemId": {
+     "$ref": "#/AttributeId",
+     "description": "The MEP system attribute used as the category of the system. Missing when not set."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "physicalSystemId",
+    "name"
+   ]
+  },
+  "MEPPhysicalSystemDetailsOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/MEPPhysicalSystemDetails"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "MEPSystemGroupDetails": {
+   "type": "object",
+   "properties": {
+    "systemGroupId": {
+     "$ref": "#/MEPSystemGroupId"
+    },
+    "name": {
+     "type": "string"
+    },
+    "isEditable": {
+     "type": "boolean",
+     "description": "Whether the system group can be modified. Missing when Archicad could not tell."
+    },
+    "physicalSystems": {
+     "type": "array",
+     "items": {
+      "$ref": "#/MEPPhysicalSystemDetailsOrError"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "systemGroupId",
+    "name",
+    "physicalSystems"
+   ]
+  },
+  "MEPSystemGroupDetailsOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/MEPSystemGroupDetails"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "MEPSystemGroupIdOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/MEPSystemGroupIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "MEPPhysicalSystemIdOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/MEPPhysicalSystemIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "MEPPreferenceTableAddition": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/MEPPreferenceTableType"
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "name"
+   ]
+  },
+  "MEPSystemGroupData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "MEPPhysicalSystemData": {
+   "type": "object",
+   "properties": {
+    "systemGroupId": {
+     "$ref": "#/MEPSystemGroupId",
+     "description": "The system group the new physical system belongs to."
+    },
+    "name": {
+     "type": "string"
+    },
+    "rootElementId": {
+     "$ref": "#/ElementId",
+     "description": "The MEP element the system starts from. Archicad keeps it only while it is part of an MEP network: the root of a stand-alone element is cleared when the MEP networks are recalculated."
+    },
+    "mepSystemId": {
+     "$ref": "#/AttributeId",
+     "description": "The MEP system attribute used as the category of the physical system."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "systemGroupId",
+    "name"
+   ]
+  },
+  "MEPSystemGroupModificationData": {
+   "type": "object",
+   "properties": {
+    "systemGroupId": {
+     "$ref": "#/MEPSystemGroupId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the system group."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "systemGroupId",
+    "name"
+   ]
+  },
+  "MEPPhysicalSystemModificationData": {
+   "type": "object",
+   "properties": {
+    "physicalSystemId": {
+     "$ref": "#/MEPPhysicalSystemId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the physical system."
+    },
+    "rootElementId": {
+     "$ref": "#/ElementId",
+     "description": "The MEP element the system starts from. Archicad keeps it only while it is part of an MEP network: the root of a stand-alone element is cleared when the MEP networks are recalculated."
+    },
+    "mepSystemId": {
+     "$ref": "#/AttributeId",
+     "description": "The MEP system attribute used as the category of the physical system."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "physicalSystemId"
+   ]
+  },
+  "MEPPhysicalSystemIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "physicalSystemId": {
+     "$ref": "#/MEPPhysicalSystemId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "physicalSystemId"
+   ]
+  },
+  "ElectricalPanelToolDefaults": {
+   "type": "object",
+   "description": "The default of the Electrical Panel tool, which has no domain. Available from Archicad 30.",
+   "properties": {
+    "libraryPartId": {
+     "$ref": "#/LibPartUnId",
+     "description": "The library part the tool places."
+    },
+    "panelName": {
+     "type": "string"
+    },
+    "circuitNamePrefix": {
+     "type": "string"
+    },
+    "circuitIdStyle": {
+     "type": "integer",
+     "description": "The index of the circuit id style."
+    },
+    "circuitDefaultCount": {
+     "type": "integer",
+     "description": "The number of circuit defaults of the panel default."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "libraryPartId",
+    "panelName",
+    "circuitNamePrefix",
+    "circuitIdStyle",
+    "circuitDefaultCount"
+   ]
+  },
+  "MEPPhysicalSystemsOfElement": {
+   "type": "object",
+   "properties": {
+    "physicalSystemIds": {
+     "type": "array",
+     "description": "The physical systems the element is part of. Empty for an element of no physical system.",
+     "items": {
+      "$ref": "#/MEPPhysicalSystemId"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "physicalSystemIds"
+   ]
+  },
+  "MEPFlexibleSegmentCreationData": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "$ref": "#/MEPDomain",
+     "description": "Ventilation or Piping: Archicad has no Flexible Segment tool in the CableCarrier domain, and a segment asked for in it gets an error item."
+    },
+    "controlPoints": {
+     "type": "array",
+     "description": "The control points of the flexible segment, from its beginning to its end. Give either 'controlPoints' or 'polyline'.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     },
+     "minItems": 2
+    },
+    "startOrientation": {
+     "$ref": "#/MEPOrientation",
+     "description": "Optional orientation at the beginning, with 'controlPoints'. Defaults to the direction from the first control point to the second one, with a horizontal rotation vector perpendicular to it."
+    },
+    "endOrientation": {
+     "$ref": "#/MEPOrientation",
+     "description": "Optional orientation at the end, with 'controlPoints'. Defaults to the direction from the last but one control point to the last one, with a horizontal rotation vector perpendicular to it."
+    },
+    "polyline": {
+     "$ref": "#/MEPFlexibleSegmentPolyline",
+     "description": "The flexible segment as alternating line and spline parts that connect at their ends, instead of 'controlPoints'. Archicad places polyline flexible segments in the Piping domain only."
+    },
+    "startDirection": {
+     "$ref": "#/Coordinate3D",
+     "description": "Optional direction vector at the beginning, with 'polyline'. Only when the first part is a spline."
+    },
+    "endDirection": {
+     "$ref": "#/Coordinate3D",
+     "description": "Optional direction vector at the end, with 'polyline'. Only when the last part is a spline."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "domain"
+   ]
+  },
+  "MEPTakeOffCreationData": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "$ref": "#/MEPDomain",
+     "description": "Optional domain of the Take-Off tool whose settings are used. Defaults to the domain of the segment's routing element. Archicad currently only has Ventilation take-offs."
+    },
+    "segmentId": {
+     "$ref": "#/ElementId",
+     "description": "The routing segment to place the take-off on (the elementId of an item of 'segments' returned by GetMEPRoutingElements)."
+    },
+    "distanceFromBeginning": {
+     "type": "number",
+     "description": "The distance of the take-off from the beginning of the segment, in meters. Must not be negative or more than the length of the segment.",
+     "minimum": 0
+    },
+    "rotationAroundMainAxis": {
+     "type": "number",
+     "description": "Optional rotation of the take-off around the axis of the segment, in radians. Archicad places take-offs only at quarter turns, so it must be a multiple of pi/2 (negative values and full turns are allowed). Defaults to 0, which places the take-off facing left relative to the segment's direction; pi/2 faces up, pi faces right, 3*pi/2 (or -pi/2) faces down."
+    },
+    "length": {
+     "type": "number",
+     "description": "Optional length of the take-off in meters, set after placing it; must be positive. The length of the Take-Off tool when not given.",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     }
+    },
+    "defaults": {
+     "type": "object",
+     "description": "Optional changes to the settings of the Take-Off tool before the take-off is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed. The insulation thickness of a take-off cannot be set (Archicad stops with a fatal error).",
+     "properties": {
+      "removeInsulation": {
+       "type": "boolean",
+       "description": "If true, the take-off is placed without insulation."
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "segmentId",
+    "distanceFromBeginning"
+   ]
+  },
+  "MEPElementModificationData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "anchorPoint": {
+     "$ref": "#/Coordinate3D",
+     "description": "The new anchor point of a terminal, accessory, equipment, fitting or flexible segment."
+    },
+    "orientation": {
+     "$ref": "#/MEPOrientation",
+     "description": "The new orientation of a terminal, accessory, equipment, fitting or flexible segment."
+    },
+    "libraryPartId": {
+     "$ref": "#/LibPartUnId",
+     "description": "The library part a terminal, accessory, equipment or fitting uses, as listed by GetAvailableLibraryParts. If it is not found, the element keeps its library part and the item fails."
+    },
+    "controlPoints": {
+     "type": "array",
+     "description": "The new control points of a flexible segment, from its beginning to its end. Not together with 'polyline'.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     },
+     "minItems": 2
+    },
+    "polyline": {
+     "$ref": "#/MEPFlexibleSegmentPolyline",
+     "description": "The new geometry of a Piping flexible segment as alternating line and spline parts that connect at their ends. Not together with 'controlPoints'. Available from Archicad 28."
+    },
+    "width": {
+     "type": "number",
+     "description": "The new width of a flexible segment. It is written before height: on Archicad 29 a Ventilation flexible duct of the template then read the height given in the same item as its width too (probably a round duct, whose width and height are one diameter), so give such a duct one of them."
+    },
+    "height": {
+     "type": "number",
+     "description": "The new height of a flexible segment, written after width."
+    },
+    "xSize": {
+     "type": "number",
+     "description": "The new size of a terminal, accessory, equipment or fitting along its local x axis, in meters. Some library parts calculate their own size and keep it, then the item fails after its other changes were made. The size of its connections is set with ModifyMEPPorts. Available from Archicad 30."
+    },
+    "ySize": {
+     "type": "number",
+     "description": "The new size of a terminal, accessory, equipment or fitting along its local y axis, in meters. Some library parts calculate their own size and keep it, then the item fails after its other changes were made. Available from Archicad 30."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "MEPRoutingSegmentParameters": {
+   "type": "object",
+   "description": "The routing segment default parameters of the routing element (RoutingElement::GetRoutingSegmentDefaultParameters).",
+   "properties": {
+    "crossSectionShape": {
+     "$ref": "#/MEPCrossSectionShape"
+    },
+    "crossSectionWidth": {
+     "type": "number"
+    },
+    "crossSectionHeight": {
+     "type": "number"
+    },
+    "crossSectionReferenceId": {
+     "type": "integer"
+    },
+    "preferenceTableId": {
+     "$ref": "#/Guid"
+    },
+    "anchor": {
+     "type": "string"
+    },
+    "referenceLineOffsetX": {
+     "type": "number"
+    },
+    "referenceLineOffsetY": {
+     "type": "number"
+    },
+    "wallThickness": {
+     "type": "number"
+    },
+    "flangeSize": {
+     "type": "number"
+    },
+    "connectionStyle": {
+     "$ref": "#/MEPConnectionStyle"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "MEPElbowParameters": {
+   "type": "object",
+   "description": "Elbow parameters. Archicad 29 or newer.",
+   "properties": {
+    "factorRadius": {
+     "type": "number"
+    },
+    "preferenceTableId": {
+     "$ref": "#/Guid",
+     "description": "An elbow preference table, as returned by GetMEPPreferenceTables."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "MEPTransitionParameters": {
+   "type": "object",
+   "description": "Transition parameters. preferenceTableId is given from Archicad 29.",
+   "properties": {
+    "angle": {
+     "type": "number"
+    },
+    "offsetY": {
+     "type": "number"
+    },
+    "offsetZ": {
+     "type": "number"
+    },
+    "preferenceTableId": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "MEPRoutingNodeParameters": {
+   "type": "object",
+   "description": "The routing node default parameters of a routing element (RoutingElement::GetRoutingNodeDefaultParameters). The elbow is given from Archicad 29.",
+   "properties": {
+    "preferredTransitionPlacement": {
+     "$ref": "#/MEPPreferredTransitionPlacement"
+    },
+    "elbow": {
+     "$ref": "#/MEPElbowParameters"
+    },
+    "transition": {
+     "$ref": "#/MEPTransitionParameters"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "MEPRigidSegmentParameters": {
+   "type": "object",
+   "description": "The rigid segment default parameters of a routing segment (RoutingSegment::GetRigidSegmentDefaultParameters). Archicad 28 only.",
+   "properties": {
+    "width": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number"
+    },
+    "shape": {
+     "$ref": "#/MEPCrossSectionShape"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "MEPRoutingParameters": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "type": {
+     "$ref": "#/MEPRoutingParameterElementType"
+    },
+    "routingNodeParameters": {
+     "$ref": "#/MEPRoutingNodeParameters"
+    },
+    "routingSegmentParameters": {
+     "$ref": "#/MEPRoutingSegmentParameters"
+    },
+    "elbowParameters": {
+     "$ref": "#/MEPElbowParameters"
+    },
+    "transitionParameters": {
+     "$ref": "#/MEPTransitionParameters"
+    },
+    "rigidSegmentParameters": {
+     "$ref": "#/MEPRigidSegmentParameters"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "type"
+   ]
+  },
+  "MEPTransitionDefaults": {
+   "type": "object",
+   "description": "The transition parameters of a routing node (RoutingNode::Modifier::SetTransitionDefaultParameters). Archicad 29 or newer.",
+   "properties": {
+    "preferenceTableId": {
+     "$ref": "#/Guid",
+     "description": "A transition preference table of the routing domain, as returned by GetMEPPreferenceTables with includeFittingTables."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "MEPRoutingSegmentDefaults": {
+   "type": "object",
+   "description": "The routing segment default parameters of a routing element (RoutingElement::Modifier::SetRoutingSegmentDefaultParameters).",
+   "properties": {
+    "crossSectionShape": {
+     "$ref": "#/MEPCrossSectionShape"
+    },
+    "crossSectionWidth": {
+     "type": "number"
+    },
+    "crossSectionHeight": {
+     "type": "number"
+    },
+    "crossSectionReferenceId": {
+     "type": "integer",
+     "description": "Cross section reference id of the segment preference table. Resolved against preferenceTableId if given, otherwise against the table already set."
+    },
+    "preferenceTableId": {
+     "$ref": "#/Guid",
+     "description": "A segment preference table, as returned by GetMEPPreferenceTables."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "MEPRoutingNodeParametersUpdate": {
+   "type": "object",
+   "description": "The routing node default parameters of a routing element (RoutingElement::Modifier::SetRoutingNodeDefaultParameters). Archicad 29 or newer.",
+   "properties": {
+    "elbow": {
+     "$ref": "#/MEPElbowParameters"
+    },
+    "transition": {
+     "$ref": "#/MEPTransitionDefaults"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ElementMEPRoutingParameters": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "routingNodeParameters": {
+     "$ref": "#/MEPRoutingNodeParametersUpdate"
+    },
+    "routingSegmentParameters": {
+     "$ref": "#/MEPRoutingSegmentDefaults"
+    },
+    "elbowParameters": {
+     "$ref": "#/MEPElbowParameters",
+     "description": "The elbow parameters of a routing node (RoutingNode::Modifier::SetElbowDefaultParameters). Archicad 29 or newer."
+    },
+    "transitionParameters": {
+     "$ref": "#/MEPTransitionDefaults"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "MEPSystemGroupIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "systemGroupId": {
+     "$ref": "#/MEPSystemGroupId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "systemGroupId"
+   ]
+  },
+  "MEPRoutingParameterElementType": {
+   "type": "string",
+   "enum": [
+    "RoutingElement",
+    "RoutingNode",
+    "RoutingSegment"
+   ]
+  },
+  "MEPNewValuePreferenceRow": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "number"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value"
+   ],
+   "description": "A value row to add to an MEP preference table."
+  },
+  "MEPAddedPreferenceTableId": {
+   "type": "object",
+   "properties": {
+    "guid": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "MEPReferenceId": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "MEPFlexibleSegmentPolylinePart": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/MEPFlexibleSegmentPolylinePartType"
+    },
+    "begin": {
+     "$ref": "#/Coordinate3D",
+     "description": "The beginning of a line part."
+    },
+    "end": {
+     "$ref": "#/Coordinate3D",
+     "description": "The end of a line part."
+    },
+    "controlPoints": {
+     "type": "array",
+     "description": "The control points of a spline part.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ]
+  },
+  "MEPFlexibleSegmentPolylinePartType": {
+   "type": "string",
+   "description": "A straight line from 'begin' to 'end', or a spline through 'controlPoints'.",
+   "enum": [
+    "Line",
+    "Spline"
+   ]
+  }
+ }
+}

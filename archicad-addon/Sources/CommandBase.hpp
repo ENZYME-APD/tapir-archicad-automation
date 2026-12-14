@@ -41,6 +41,9 @@ public:
     // one stays empty and the commands override GetRawResponseSchema.
     virtual GS::Optional<GS::UniString> GetResponseSchema () const override final;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const;
+    // Whether the Tapir Palette shows its spinner while the command runs (ArchicadSchemaCommand::Execute). False
+    // for the commands that are the palette's own display (ShowScriptProgress, a script's dialog).
+    virtual bool ShowsSpinner () const { return true; }
 
 private:
     CommonSchema mCommonSchema;

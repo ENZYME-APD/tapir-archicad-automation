@@ -293,6 +293,10 @@
         'Sapere con poca spesa che il modello è stato modificato, senza reagire allo zoom, all’orbita o alla selezione',
     'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
         'Interroga periodicamente <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> con un timbro di <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, oppure fatti inviare con <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>) le modifiche dei soli elementi che ti servono; il suo <code>notifyOnNewElement</code> segnala i nuovi elementi in un modello di qualsiasi dimensione.',
+    'Read or write the text of the Project Notes palette (File &gt; Info &gt; Project Notes)':
+        'Leggere o scrivere il testo della palette Note del progetto (File &gt; Info &gt; Project Notes)',
+    'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
+        'Tieni il testo in File &gt; Info &gt; Project Info, dove anche le persone possono leggerlo e modificarlo: nel suo campo Notes con <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> e <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (al massimo 1023 byte), oppure in un campo personalizzato tutto suo creato con <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, scritto con <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> e letto con <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.',
 
     // Documents and publishing
     'Documents and publishing': 'Documenti e pubblicazione',
@@ -330,6 +334,10 @@
         'Leggere lo stato nel Drawing Manager di un disegno posizionato su un layout master',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Controllalo nel Drawing Manager di Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> legge comunque l’origine e il percorso del disegno, e ne omette lo <code>status</code>.',
+    'Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)':
+        'Far verificare ad Archicad se l’origine di un disegno è cambiata dall’ultimo aggiornamento (Verifica stato del Drawing Manager)',
+    'After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.':
+        'Dopo aver modificato una vista di origine, chiama <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> per i suoi disegni. Lo <code>status</code> letto da <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> è l’ultimo calcolato da Archicad: dopo un aggiornamento resta UpToDate finché qualcuno non preme Verifica stato nel Drawing Manager.',
 
     // Library parts and GDL
     'Library parts and GDL': 'Oggetti di libreria e GDL',

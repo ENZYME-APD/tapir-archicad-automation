@@ -61,19 +61,31 @@ public:
     // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
     static void StartUpdateLookup (bool showResult);
 
-    // CommandProgress (#2193), on the main thread while a command runs. ShowCommandProgress draws the ring over the
-    // Run button (fraction < 0: spinning; stopped: red), the text over the script pop-up and the Stop button over
-    // the star, and repaints them at once; it returns false and shows nothing when the palette is not open.
-    // EndCommandProgress puts the buttons back. GetStopButtonScreenRect: false while the Stop button is not shown.
-    static bool ShowCommandProgress (const GS::UniString& text, double fraction, bool stopped);
+    // The spinner (#2193): shows in the palette whenever Archicad works through Tapir, on the main thread. The text
+    // over the script pop-up says what runs, with a spinning ring at its right end; the Stop button takes the Run
+    // button's place while what runs can be stopped (a command that calls CommandProgress::Step, or a script that
+    // shows its progress), else Run stays, disabled. Nothing moves, and the star is disabled meanwhile.
+    // BeginCommandSpinner and EndCommandSpinner: ArchicadSchemaCommand::Execute, around every outermost command.
+    // After the last command the spinner keeps turning for a moment (a timer animates it), so the many short
+    // commands of an MCP client or a script show one spinner, not a flicker.
+    static void BeginCommandSpinner (const GS::UniString& commandName);
+    static void EndCommandSpinner ();
+    // CommandProgress: the running command can be stopped (Esc, or the Stop button); stopped: it was. Repaints at
+    // once, as the command keeps the main thread. what: the text when no command began the spinner. Returns false
+    // and shows nothing when the palette is not open. EndCommandProgress: the command can no longer be stopped.
+    // WasStopButtonClicked: whether the Stop button of a command was clicked since the last Reset of SystemInput or
+    // call; false while it is not shown.
+    static bool ShowCommandProgress (const GS::UniString& what, bool stopped);
     static void EndCommandProgress ();
-    static bool GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom);
-    // ShowScriptProgress (the command): a script's own progress between its commands, in the same ring. A command's
-    // CommandProgress covers it while that command runs and gives it back. Returns false and shows nothing when the
-    // palette is not open; stopRequested tells whether the Stop button was clicked since the progress began.
-    // EndScriptProgress puts the buttons back (also when the palette's own script that showed it ends).
-    static bool ShowScriptProgress (const GS::UniString& text, double fraction, bool& stopRequested);
+    static bool WasStopButtonClicked ();
+    // ShowScriptProgress (the command): a script's progress between its commands, with its text and its Stop button,
+    // until EndScriptProgress (also called when the palette's own script that showed it ends). Returns false and
+    // shows nothing when the palette is not open; stopRequested tells whether the Stop button was clicked since the
+    // progress began.
+    static bool ShowScriptProgress (const GS::UniString& text, bool& stopRequested);
     static void EndScriptProgress ();
+    // The timer's: turns the ring between commands, and ends the spinner a moment after the last.
+    static void TickProgress ();
 
     static constexpr short ScriptShortcutSlotCount = 6;
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
@@ -198,25 +210,41 @@ private:
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
     DG::IconButton editButton;            // opens the selected script in an editor; only for the user's own scripts
-    // CommandProgress (#2193): hidden unless a command shows its progress. The text item covers the script pop-up,
-    // the ring item the Run button (left half, the ring) and the star (right half, the Stop button).
+    // The spinner (#2193): hidden unless Archicad works through Tapir. The text item covers the script pop-up and
+    // draws the ring at its right end; the Stop item covers the Run button.
     DG::UserItem   progressTextItem;
-    DG::UserItem   progressRingItem;
+    DG::UserItem   progressStopItem;
     class ProgressDrawer;
     ProgressDrawer* progressDrawer = nullptr;   // owned; deleted by DetachProgressDrawer, where its type is complete
-    struct CommandProgressState {
-        bool          shown = false;
-        GS::UniString text;
-        double        fraction = 0.0;   // < 0: spinning
-        bool          stopped = false;
-        UInt32        spinStep = 0;     // advances on each repaint of a spinning ring
+    struct ProgressState {
+        bool          commandRunning = false;    // between BeginCommandSpinner and EndCommandSpinner
+        GS::UniString commandText;               // in plain words (CommandPhrase)
+        GS::UniString commandName;               // the command's own name, in the text's tooltip
+        bool          commandStoppable = false;  // a CommandProgress shows
+        bool          commandStopped = false;
+        bool          scriptShown = false;       // between ShowScriptProgress and EndScriptProgress
+        GS::UniString scriptText;
+        bool          scriptStopped = false;     // set by a click on the Stop button
+        std::chrono::steady_clock::time_point scriptStopRequested;   // when Stop or Esc asked the script to stop
+        std::chrono::steady_clock::time_point graceUntil;    // the spinner keeps turning until then
+        bool          displayed = false;         // the text item is shown in place of the pop-up
+        bool          stopDisplayed = false;     // the Stop item shows the Stop button: what runs can be stopped
+        bool          stopItemShown = false;     // the Stop item is shown in place of Run (on the Mac with the text)
+        std::chrono::steady_clock::time_point spinStart;     // the ring's angle comes from the time since then
+        std::chrono::steady_clock::time_point lastPaint;
+        std::chrono::steady_clock::time_point commandProgressEnded;
     };
-    CommandProgressState commandProgress;
-    CommandProgressState scriptProgress;   // ShowScriptProgress; stopped is set by a click on the Stop button
-    std::chrono::steady_clock::time_point scriptProgressUpdated;
-    void ShowProgressItems ();     // the ring and the text in place of the pop-up, Run and the star
-    void RestoreProgressItems ();  // the pop-up, Run and the star back
-    std::chrono::steady_clock::time_point commandProgressEnded;
+    ProgressState progress;
+    const GS::UniString& ProgressText () const;
+    GS::UniString ProgressToolTip () const;
+    bool ProgressStopped () const;
+    // Swaps the items to what progress asks for: covering items are shown before the ones under them are hidden,
+    // so no gap flashes. paintNow: repaints at once (a command keeps the main thread).
+    void UpdateProgressDisplay (bool paintNow);
+    void RequestScriptStop ();   // Stop or Esc for a script: asks it, and ends it a second later (ForceScriptStop)
+    void ForceScriptStop ();
+    void StartProgressTimer ();
+    void StopProgressTimer ();
     bool IsJustAfterCommandProgress () const;   // a click queued while the ring showed may still arrive
 
     // A script started by the palette, until it ended or was stopped. Any number of scripts run at the same time,
@@ -339,6 +367,8 @@ private:
     void RunListedScript (const IO::Location& fileLocation);
     // The Script Manager's Stop: stops the script with the processes it started, as the bar's Run button does while it runs.
     void StopScript (const IO::Location& fileLocation);
+    GS::UniString GetDropdownLabel (const PopUpItemData& popUpData) const;   // the short name in the dropdown
+    GS::UniString ShortcutSuffix (const PopUpItemData& popUpData) const;     // "   [Shortcut N]" or empty
     GS::UniString GetScriptLabel (const PopUpItemData& popUpData) const;   // the label with the "[Shortcut N]" suffix
     bool IsPopUpContainsFile (const IO::Location& fileLocation) const;
     void SaveScriptsToPreferences ();   // also writes the selection to palette.json

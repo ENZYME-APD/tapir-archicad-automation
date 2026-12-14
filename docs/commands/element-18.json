@@ -1,0 +1,2127 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 18,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "ModifyRailings",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Modifies Railing elements in place: the height of all their segments, the bottom offset, the home story, the story visibility (visibility, isAutoOnStoryVisibility; Archicad 29 does not let the automatic story visibility be turned off), the pens of the reference line and the contour, and single segments (height, lateral offset) and nodes (post offset, elevation, whether the pattern continues across the node) by their index in the segments and nodes GetDetailsOfElements returns, and the top rail (visible), rails (visible, relative, horizontal offset, height) and handrails (visible, doubleHandrail, horizontal offset, height) of a segment by their index among that segment's rails and handrails, the pattern of a segment (segments[].pattern: the models of its inner posts, panels and baluster sets, with the panel's library part as a symbolId already used by a railing panel of the project, and its distribution, which the inner posts, panels and baluster sets the railing has then follow) and the post model of a node (nodes[].post: vertical position). Archicad generates posts, inner posts, panels and baluster sets from these models; a change to a single one of them (innerPosts, panels, balusterSets, posts, by index) is tried, and on Archicad 29 it is refused with a message that names the model to change instead. On Archicad 29 every segment of a new railing follows the pattern of segment 0. The reference line, the other segments, nodes and components and the railing's GUID stay as they are. Each railing is read back once the change is done, and a value Archicad did not apply gets a failed execution result.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "railingsWithDetails": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "The new height of the railing segments (the height GetDetailsOfElements returns), applied to every segment of the railing."
+        },
+        "bottomOffset": {
+         "type": "number",
+         "description": "The new base height of the railing relative to its home story."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "The new home story index (as returned by GetStories). The bottom offset is kept, or set from bottomOffset when that is given too, so the railing moves with the story."
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility",
+         "description": "The stories the railing is shown on (API_RailingType::visibility), as GetDetailsOfElements returns it. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also asks for that to be turned off. Confirmed on Archicad 29: Archicad keeps isAutoOnStoryVisibility true when the API turns it off (also through ACAPI_Element_ChangeParameters and with the railing's memo), so on a railing whose automatic visibility is on, as it is on a new one, the visibility is not changed and the item is reported as a failure. The fields not given are false or 0. A combination Archicad does not take is reported as a failure."
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean",
+         "description": "When true, Archicad recomputes 'visibility' automatically from the actual elevation of the railing (API_RailingType::isAutoOnStoryVisibility) and ignores a visibility given together with it. Turning it on works; Archicad 29 does not take false and the item is reported as a failure (see visibility)."
+        },
+        "referenceLinePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "The new pen index of the railing's reference line (API_RailingType::referenceLinePen)."
+        },
+        "contourPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "The new pen index of the railing's contour line (API_RailingType::contourPen)."
+        },
+        "defaultNode": {
+         "$ref": "#/RailingDefaultNodeChange"
+        },
+        "defaultSegment": {
+         "$ref": "#/RailingDefaultSegmentChange"
+        },
+        "segments": {
+         "type": "array",
+         "description": "Changes to single segments of the railing and to the top rail, rails, handrails, inner posts, panels and baluster sets of a segment, applied after height. Only the given fields of the given segments and components change; the other segments, the nodes and the railing's GUID stay as they are.",
+         "items": {
+          "$ref": "#/RailingSegmentUpdate"
+         }
+        },
+        "nodes": {
+         "type": "array",
+         "description": "Changes to single nodes of the railing and to the posts of a node, applied after the segments. Only the given fields of the given nodes and posts change.",
+         "items": {
+          "$ref": "#/RailingNodeUpdate"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "railingsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "RailingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyRailings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyRailings.py",
+    "description": "Creates a railing, makes it 1.2 m high and raises it by 0.15 m, then changes its second segment, the node between the two segments, the rail end model of its last node and its default node (the node model with its rail end, rail connection, top rail end, handrail connection and handrail end models), hides the top rail and moves the first rail of the first segment, and changes the first baluster set and panel of the first segment and the post of the first node, with ModifyRailings. Only the given fields change; the reference line, the other components, the first segment and the railing's GUID stay as they are. A segment or node is given by its index in the segments and nodes lists GetDetailsOfElements returns; a rail, handrail, inner post, panel or baluster set by its index among the components of that kind GetSubelementsOfHierarchicalElements lists for that segment, and a post by its index among the posts of that node (their ownerElementId; inner posts and baluster sets may belong to the segment's railingPattern). A lateral offset only takes effect on a segment left or right of the reference line. GetDetailsOfElements reads the new values back.",
+    "code": "\"\"\"Creates a railing, makes it 1.2 m high and raises it by 0.15 m, then changes its second segment, the node between the two segments, the rail end model of its last node and its default node (the node model with its rail end, rail connection, top rail end, handrail connection and handrail end models), hides the top rail and moves the first rail of the first segment, and changes the first baluster set and panel of the first segment and the post of the first node, with ModifyRailings.\n\nOnly the given fields change; the reference line, the other components, the first segment and the\nrailing's GUID stay as they are. A segment or node is given by its index in the segments and nodes\nlists GetDetailsOfElements returns; a rail, handrail, inner post, panel or baluster set by its index\namong the components of that kind GetSubelementsOfHierarchicalElements lists for that segment, and a\npost by its index among the posts of that node (their ownerElementId; inner posts and baluster sets\nmay belong to the segment's railingPattern). A lateral offset only takes effect on a segment left or\nright of the reference line. GetDetailsOfElements reads the new values back.\n\"\"\"\nimport aclib\n\nrailing = aclib.RunTapirCommand ('CreateRailings', {'railingsData': [{\n    'coordinates': [\n        {'x': 0.0, 'y': 0.0},\n        {'x': 0.0, 'y': 2.0},\n        {'x': 5.0, 'y': 2.0}\n    ],\n    'floorIndex': 0,\n    'height': 1.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{\n    'elementId': railing['elementId'],\n    'height': 1.2,\n    'bottomOffset': 0.15\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{\n    'elementId': railing['elementId'],\n    'segments': [{'index': 1, 'height': 0.9, 'referenceLineLocation': 'Left', 'lateralOffset': 0.05}],\n    'nodes': [{'index': 1, 'postOffset': 0.1, 'unifyPatterns': False},\n              {'index': 2, 'railEnd': {'endType': 'FullReturn'}}]\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{\n    'elementId': railing['elementId'],\n    'defaultNode': {'unifyPatterns': False, 'railEnd': {'endType': 'Curve', 'arcRadius': 0.05},\n                    'railConnection': {'connectionType': 'GooseneckRailConnection'},\n                    'toprailEnd': {'endType': 'FullReturn'},\n                    'handrailConnections': [{'index': 0, 'settings': {'connectionType': 'DirectRailConnection'}}],\n                    'handrailEnds': [{'index': 0, 'settings': {'endType': 'FullReturn'}}]}\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{\n    'elementId': railing['elementId'],\n    'segments': [{'index': 0, 'toprail': {'visible': False}, 'rails': [{'index': 0, 'height': 0.3, 'horizontalOffset': 0.02}]}]\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{\n    'elementId': railing['elementId'],\n    'segments': [{'index': 0,\n                  'balusterSets': [{'index': 0, 'distribution': {'type': 'PatternLength', 'length': 0.12}}],\n                  'panels': [{'index': 0, 'visible': True, 'frame': {'topOffset': 0.1}}]}],\n    'nodes': [{'index': 0, 'posts': [{'index': 0, 'verticalPosition': {'bottomRailIndex': 0}}]}]\n}]}))\n\ncomponents = aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': [railing]})['subelements'][0]\nfor name in ('railingToprails', 'railingRails', 'railingHandrails', 'railingPosts', 'railingPanels', 'railingBalusterSets'):\n    componentDetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': components.get (name, [])})['detailsOfElements']\n    aclib.PrintJson ({name: [{k: v for k, v in c['details'].items () if k not in ('elementId', 'ownerElementId')} for c in componentDetails]})\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [railing], 'fields': ['floorIndex', 'details']})['detailsOfElements'][0]\naclib.PrintJson ({\n    'floorIndex': details['floorIndex'],\n    'height': details['details']['height'],\n    'bottomOffset': details['details']['bottomOffset'],\n    'segmentHeights': details['details']['segmentHeights'],\n    'segments': [{k: v for k, v in segment.items () if k != 'elementId'} for segment in details['details']['segments']],\n    'nodes': [{k: v for k, v in node.items () if k != 'elementId'} for node in details['details']['nodes']],\n    'defaultNode': details['details']['defaultNode']\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyRailings"
+  },
+  {
+   "name": "ModifyObjects",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Modifies Object elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "objectsWithDetails": {
+      "type": "array",
+      "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "coordinates": {
+         "$ref": "#/Coordinate3D",
+         "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
+        },
+        "origin": {
+         "$ref": "#/Coordinate3D",
+         "description": "The new placement as GetDetailsOfElements reads it (origin, z absolute), the same as coordinates, so an element read can be sent back. Ignored when coordinates is given."
+        },
+        "dimensions": {
+         "$ref": "#/Dimensions3D"
+        },
+        "angle": {
+         "type": "number"
+        },
+        "pen": {
+         "type": "integer"
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId"
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "Material/Surface override (API_ObjectType.mat)."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId"
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the section fill."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer"
+        },
+        "sectionContourPen": {
+         "type": "integer"
+        },
+        "useObjectPens": {
+         "type": "boolean"
+        },
+        "useObjectLineTypes": {
+         "type": "boolean"
+        },
+        "useObjectMaterials": {
+         "type": "boolean"
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean"
+        },
+        "reflected": {
+         "type": "boolean"
+        },
+        "useFixSize": {
+         "type": "boolean"
+        },
+        "fixPoint": {
+         "type": "integer",
+         "description": "0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based)."
+        },
+        "offset": {
+         "$ref": "#/Coordinate2D",
+         "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType."
+        },
+        "useFixedAngle": {
+         "type": "boolean",
+         "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify."
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean"
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility"
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "objectsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyObjectsComponent",
+    "ObjectsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyObjects.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyObjects.py",
+    "description": "Places an object, then moves it, turns it by 90 degrees and mirrors it with ModifyObjects. The object is the first Object library part of the loaded libraries. Angles are in radians.",
+    "code": "\"\"\"Places an object, then moves it, turns it by 90 degrees and mirrors it with ModifyObjects.\n\nThe object is the first Object library part of the loaded libraries. Angles are in radians.\n\"\"\"\nimport aclib\nimport math\n\nlibraryParts = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Object'})['libraryParts']\nif not libraryParts:\n    raise SystemExit ('No Object library part in the loaded libraries.')\n\nobj = aclib.RunTapirCommand ('CreateObjects', {'objectsData': [{\n    'libraryPartName': libraryParts[0]['documentName'],\n    'coordinates': {'x': 0.0, 'y': 0.0, 'z': 0.0}\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyObjects', {'objectsWithDetails': [{\n    'elementId': obj['elementId'],\n    'coordinates': {'x': 2.0, 'y': 1.0, 'z': 0.0},\n    'angle': math.pi / 2,\n    'reflected': True\n}]}))\naclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [obj], 'fields': ['details']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyObjects"
+  },
+  {
+   "name": "ModifyLamps",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Modifies Lamp elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lampsWithDetails": {
+      "type": "array",
+      "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "coordinates": {
+         "$ref": "#/Coordinate3D",
+         "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
+        },
+        "origin": {
+         "$ref": "#/Coordinate3D",
+         "description": "The new placement as GetDetailsOfElements reads it (origin, z absolute), the same as coordinates, so an element read can be sent back. Ignored when coordinates is given."
+        },
+        "dimensions": {
+         "$ref": "#/Dimensions3D"
+        },
+        "angle": {
+         "type": "number"
+        },
+        "pen": {
+         "type": "integer"
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId"
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "Material/Surface override (API_ObjectType.mat)."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId"
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the section fill."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer"
+        },
+        "sectionContourPen": {
+         "type": "integer"
+        },
+        "useObjectPens": {
+         "type": "boolean"
+        },
+        "useObjectLineTypes": {
+         "type": "boolean"
+        },
+        "useObjectMaterials": {
+         "type": "boolean"
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean"
+        },
+        "reflected": {
+         "type": "boolean"
+        },
+        "useFixSize": {
+         "type": "boolean"
+        },
+        "fixPoint": {
+         "type": "integer",
+         "description": "0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based)."
+        },
+        "offset": {
+         "$ref": "#/Coordinate2D",
+         "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType."
+        },
+        "useFixedAngle": {
+         "type": "boolean",
+         "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify."
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean"
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility"
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings"
+        },
+        "lightColor": {
+         "$ref": "#/ColorRGB",
+         "description": "Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default light color). lightIsOn (the on/off state, as opposed to the color) does not have this problem."
+        },
+        "lightIsOn": {
+         "type": "boolean"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "lampsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "LampsComponent",
+    "ModifyLampsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyLamps.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyLamps.py",
+    "description": "Places a lamp, then raises it, switches it off and makes its light blue with ModifyLamps. The lamp is the first Lamp library part of the loaded libraries. Colors are RGB values between 0 and 1.",
+    "code": "\"\"\"Places a lamp, then raises it, switches it off and makes its light blue with ModifyLamps.\n\nThe lamp is the first Lamp library part of the loaded libraries. Colors are RGB values between 0 and 1.\n\"\"\"\nimport aclib\n\nlibraryParts = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Lamp'})['libraryParts']\nif not libraryParts:\n    raise SystemExit ('No Lamp library part in the loaded libraries.')\n\nlamp = aclib.RunTapirCommand ('CreateLamps', {'lampsData': [{\n    'libraryPartName': libraryParts[0]['documentName'],\n    'coordinates': {'x': 0.0, 'y': 0.0, 'z': 2.0}\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyLamps', {'lampsWithDetails': [{\n    'elementId': lamp['elementId'],\n    'coordinates': {'x': 0.0, 'y': 0.0, 'z': 2.5},\n    'lightIsOn': False,\n    'lightColor': {'red': 0.6, 'green': 0.8, 'blue': 1.0}\n}]}))\naclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [lamp], 'fields': ['details']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyLamps"
+  },
+  {
+   "name": "ModifyTexts",
+   "group": "Element Commands",
+   "version": "1.5.9",
+   "description": "Modifies standalone Text elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "textsWithDetails": {
+      "type": "array",
+      "description": "Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, a run-level style field (pen, font, faces, height, effects), or the justification or spacing, which Archicad reads from the paragraphs, rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run and paragraph; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is. A style field Archicad does not apply (it reads back unchanged, e.g. a text frame field) fails the item, naming the field; a spacing outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "coordinate": {
+         "$ref": "#/Coordinate3D",
+         "description": "The new placement position. As in CreateTexts, the z value selects the floor when floorIndex is omitted."
+        },
+        "position": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new placement position as GetDetailsOfElements reads it (position), so a text read can be sent back: the same as coordinate without z, so the text stays on its floor (floorIndex still moves it). Ignored when coordinate is given."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional. Moves the text to this floor; when omitted and a coordinate is given, the floor is derived from its z value."
+        },
+        "text": {
+         "type": "string",
+         "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF."
+        },
+        "runs": {
+         "type": "array",
+         "items": {
+          "$ref": "#/TextRunDetails"
+         },
+         "minItems": 1
+        },
+        "style": {
+         "$ref": "#/TextStyleSettableDetails"
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0.0,
+         "description": "Optional box width in mm (paper size, like height). Greater than 0 turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). 0 turns word wrap off: the text is auto-width and grows with its content; on a wrapped text this rebuilds the content, so like a pen change it is refused for content with an autotext run. Given alone it leaves the content and its runs (and any autotext in them) as they are. When the content is rebuilt in the same item, the width is applied after the rebuild. When omitted, the current wrap setting is kept, also through a rebuild of the content. Read back by GetDetailsOfElements with the same key (width, 0 when word wrap is off), and as style.boxWidth with style.nonBreaking false."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "textsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyTextsComponent",
+    "TextsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyTexts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyTexts.py",
+    "description": "Creates a text, then replaces its content, makes it bold and 5 mm high, and moves it with ModifyTexts. Then it gives the text a fixed width of 20 mm, so it wraps, without changing its content. Only the given fields change; text replaces the whole content (see ChangeTextContent to change a part). A text that wraps keeps its wrap width when its content or style is rebuilt; width 0 turns word wrap off.",
+    "code": "\"\"\"Creates a text, then replaces its content, makes it bold and 5 mm high, and moves it with ModifyTexts.\nThen it gives the text a fixed width of 20 mm, so it wraps, without changing its content.\n\nOnly the given fields change; text replaces the whole content (see ChangeTextContent to change a part).\nA text that wraps keeps its wrap width when its content or style is rebuilt; width 0 turns word wrap off.\n\"\"\"\nimport aclib\n\ntext = aclib.RunTapirCommand ('CreateTexts', {'textsData': [{\n    'coordinate': {'x': 0.0, 'y': 0.0, 'z': 0.0},\n    'text': 'Draft'\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyTexts', {'textsWithDetails': [{\n    'elementId': text['elementId'],\n    'coordinate': {'x': 2.0, 'y': 1.0, 'z': 0.0},\n    'text': 'Final',\n    'style': {'bold': True, 'height': 5.0}\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyTexts', {'textsWithDetails': [{\n    'elementId': text['elementId'],\n    'width': 20.0\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyTexts"
+  },
+  {
+   "name": "ModifyPictures",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Modifies Picture elements: moves them to a new position, resizes them to a width and height in model units (one of them keeps the picture's proportions), changes the anchor point, the angle, mirrored, transparent and the name. Only the given settings are changed and the image stays as it is. Archicad cannot change a picture in place, so a changed picture is replaced by a new one with the same image, layer, story and ID, and the new elementId is returned; labels, dimensions, properties and classifications of the original are not carried over. With databaseId the pictures are looked for in that database, e.g. a worksheet, a detail or a layout. GetDetailsOfElements reads the settings back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "picturesWithDetails": {
+      "type": "array",
+      "description": "Array of Picture elements to modify, with the settings to change. Only the given settings are changed; the others are left as they are. The image itself is not changed. Archicad cannot change a picture in place, so a picture with a change is replaced by a new picture with the same image, layer, story and ID, and the original is deleted: the new picture has a new elementId (returned in elements), and labels, dimensions, properties and classifications of the original are not carried over.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "position": {
+         "$ref": "#/Coordinate2D",
+         "description": "Where the anchor point of the picture is moved to, in model units (on a layout in layout units). When omitted, the anchor point stays where it is. GetDetailsOfElements reads it back with the same key, so the position read can be sent back."
+        },
+        "anchorPoint": {
+         "$ref": "#/PictureAnchorPoint",
+         "description": "The new anchor point: the point of the picture's box that is placed at position, that stays in place when the size changes, and that the picture is rotated around. When given without position, the picture's box stays where it is and only the anchor point changes; on a rotated picture the rotation is then around the new anchor point, which can move the picture. When omitted, the anchor point is kept."
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "The new width of the picture in model units. When only width is given, the height changes in proportion, so the picture keeps its current proportions."
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "The new height of the picture in model units. When only height is given, the width changes in proportion, so the picture keeps its current proportions."
+        },
+        "angle": {
+         "type": "number",
+         "description": "The new rotation angle of the picture in radians, around its anchor point."
+        },
+        "mirrored": {
+         "type": "boolean",
+         "description": "Mirror the picture to its local vertical axis. The picture's box stays where it is drawn."
+        },
+        "transparent": {
+         "type": "boolean",
+         "description": "Draw the white pixels of the picture transparent."
+        },
+        "name": {
+         "type": "string",
+         "description": "The new name of the picture."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database the pictures are in, e.g. a worksheet, a detail or a layout (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "picturesWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "One result per item of picturesWithDetails, in the same order. On success elementId is the picture's identifier after the change: a new one when a setting was changed (the picture is replaced), the given one when nothing was to change.",
+      "items": {
+       "$ref": "#/ElementIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyPicturesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyPictures.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyPictures.py",
+    "description": "Places a picture with CreatePictures, then with ModifyPictures scales it to 6 m wide around its center (the height keeps the proportions), rotates it by 90 degrees and makes its white pixels transparent, and reads its settings back with GetDetailsOfElements. Archicad cannot change a picture in place, so ModifyPictures replaces it and returns the new elementId.",
+    "code": "\"\"\"Places a picture with CreatePictures, then with ModifyPictures scales it to 6 m wide around its center (the height keeps the proportions), rotates it by 90 degrees and makes its white pixels transparent, and reads its settings back with GetDetailsOfElements. Archicad cannot change a picture in place, so ModifyPictures replaces it and returns the new elementId.\n\"\"\"\nimport math\nimport aclib\n\n# A 4x2 pixel BMP image as base64 text, so the example runs without an image file.\nimage = 'Qk1OAAAAAAAAADYAAAAoAAAABAAAAAIAAAABABgAAAAAABgAAAATCwAAEwsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'\n\ncreated = aclib.RunTapirCommand ('CreatePictures', {'picturesData': [\n    {'imageData': image, 'name': 'Site plan', 'position': {'x': 0.0, 'y': 0.0}, 'anchorPoint': 'Center', 'width': 4.0}\n]})\npictures = [{'elementId': element['elementId']} for element in created['elements'] if 'elementId' in element]\n\nmodified = aclib.RunTapirCommand ('ModifyPictures', {'picturesWithDetails': [\n    dict (picture, width=6.0, angle=math.pi / 2, transparent=True) for picture in pictures\n]})\naclib.PrintJson (modified)\n\n# The pictures after the change have new elementIds.\npictures = [{'elementId': element['elementId']} for element in modified['elements'] if 'elementId' in element]\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': pictures}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyPictures"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "TextFrameShape": {
+   "type": "string",
+   "enum": [
+    "Rectangle",
+    "Circle",
+    "RoundedRectangle",
+    "Pill"
+   ],
+   "description": "Text frame shape. Standalone Text elements only support Rectangle. Available from Archicad 28; earlier versions ignore it and read it back as Rectangle."
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Dimensions3D": {
+   "type": "object",
+   "description": "Dimensions in 3D.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X dimension."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y dimension."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z dimension."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "TextBoxAnchor": {
+   "type": "string",
+   "enum": [
+    "LeftTop",
+    "MiddleTop",
+    "RightTop",
+    "LeftMiddle",
+    "MiddleMiddle",
+    "RightMiddle",
+    "LeftBottom",
+    "MiddleBottom",
+    "RightBottom"
+   ],
+   "description": "Anchor point of the text box."
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "RailingDefaultNodeChange": {
+   "type": "object",
+   "description": "Changes to the default node of the railing (API_RailingType::defNode), the node model Archicad makes the nodes of the railing from, with the fields GetDetailsOfElements returns in defaultNode. Only the given fields change. The nodes the railing already has keep their own settings: change those with nodes.",
+   "properties": {
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the nodes made from the model are shown (API_RailingNodeType::visible)."
+    },
+    "unifyPatterns": {
+     "type": "boolean",
+     "description": "True continues the pattern of the segments across the nodes made from the model, false crops the segments at them (API_RailingNodeType::unifyPatterns)."
+    },
+    "isStatic": {
+     "type": "boolean",
+     "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic). Archicad keeps it true on a railing that is not placed on an element; asking for false there returns an error."
+    },
+    "post": {
+     "type": "object",
+     "description": "Changes to the post model of the default node (API_RailingNodeType::defPost).",
+     "properties": {
+      "verticalPosition": {
+       "$ref": "#/RailingVerticalPositionChange"
+      },
+      "symbolId": {
+       "$ref": "#/RailingPostSymbolChange"
+      }
+     },
+     "additionalProperties": false,
+     "minProperties": 1
+    },
+    "railEnd": {
+     "$ref": "#/RailingRailEndChange",
+     "description": "Changes to the model of the rail ends of the default node (API_RailingNodeType::defRailEnd)."
+    },
+    "railConnection": {
+     "$ref": "#/RailingRailConnectionChange",
+     "description": "Changes to the model of the rail connections of the default node (API_RailingNodeType::defRailConnection)."
+    },
+    "toprailEnd": {
+     "$ref": "#/RailingRailEndChange",
+     "description": "Changes to the model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd)."
+    },
+    "handrailConnections": {
+     "$ref": "#/RailingHandrailConnectionsChange"
+    },
+    "handrailEnds": {
+     "$ref": "#/RailingHandrailEndsChange"
+    },
+    "toprailConnection": {
+     "$ref": "#/RailingRailConnectionChange",
+     "description": "Changes to the model of the top rail connections of the default node (API_RailingNodeType::defToprailConnection)."
+    },
+    "postOffset": {
+     "type": "number",
+     "description": "The offset of the posts from the nodes made from the model (API_RailingNodeType::postOffset)."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "The vertical offset of the nodes made from the model (API_RailingNodeType::elevation)."
+    },
+    "tiltedPost": {
+     "type": "boolean",
+     "description": "Whether the posts of the nodes made from the model are tilted (API_RailingNodeType::tiltedPost)."
+    },
+    "autoConnectionOffset": {
+     "type": "boolean",
+     "description": "Whether the rail connections of the nodes made from the model are offset automatically (API_RailingNodeType::autoConnectionOffset)."
+    },
+    "connectionOffset": {
+     "type": "number",
+     "description": "The offset of the rail connections when it is not automatic (API_RailingNodeType::connectionOffset)."
+    },
+    "endingOffset": {
+     "type": "number",
+     "description": "The ending offset of the rails at the nodes made from the model (API_RailingNodeType::endingOffset)."
+    },
+    "visiblePostNum": {
+     "$ref": "#/RailingVisiblePostNum"
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingVisiblePostNum": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 32767,
+   "description": "The number of visible posts of a railing node (API_RailingNodeType::visiblePostNum), as GetDetailsOfElements returns it."
+  },
+  "RailingHandrailEndsChange": {
+   "type": "array",
+   "description": "Changes to the two models of the handrail ends of a railing node (API_RailingNodeType::defHandrailEnd). Only the given models and fields change; each model may be given once.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "index": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Which of the two handrail end models to change: its index in handrailEnds of the node GetDetailsOfElements returns."
+     },
+     "settings": {
+      "$ref": "#/RailingRailEndChange",
+      "description": "The changes to the settings of this handrail end model."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "index",
+     "settings"
+    ]
+   },
+   "minItems": 1,
+   "maxItems": 2
+  },
+  "RailingHandrailConnectionsChange": {
+   "type": "array",
+   "description": "Changes to the two models of the handrail connections of a railing node (API_RailingNodeType::defHandrailConnection). Only the given models and fields change; each model may be given once.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "index": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Which of the two handrail connection models to change: its index in handrailConnections of the node GetDetailsOfElements returns."
+     },
+     "settings": {
+      "$ref": "#/RailingRailConnectionChange",
+      "description": "The changes to the settings of this handrail connection model."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "index",
+     "settings"
+    ]
+   },
+   "minItems": 1,
+   "maxItems": 2
+  },
+  "RailingRailEndChange": {
+   "type": "object",
+   "description": "Changes to the settings of a rail end model (API_RailingRailEndType), with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
+   "properties": {
+    "finishSymbolId": {
+     "type": "string",
+     "description": "The library part of the finish of the rail end (API_RailingRailEndType::finishDef.symbID): the main GUID of a loaded library part derived from the Railing End Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back, and the item fails and is put back when Archicad does not keep it."
+    },
+    "symbolId": {
+     "type": "string",
+     "description": "The library part of the rail end (API_RailingRailEndType::symbID), as the symbolId GetDetailsOfElements returns for a rail end model or a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd: a symbol a rail end of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back."
+    },
+    "endType": {
+     "type": "string",
+     "description": "The shape of the end (API_RailingRailEndType::type).",
+     "enum": [
+      "Extension",
+      "Curve",
+      "FullReturn",
+      "ConnectWithDuplicate"
+     ]
+    },
+    "baseConnection": {
+     "type": "string",
+     "description": "How the end connects to the rail (API_RailingRailEndType::baseConnection).",
+     "enum": [
+      "Horizontal",
+      "Tangential"
+     ]
+    },
+    "firstExtrusionOffset": {
+     "type": "number",
+     "description": "The offset of the first extrusion of the end (API_RailingRailEndType::firstExtrusionOffset)."
+    },
+    "firstExtrusionLength": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The length of the first extrusion of the end (API_RailingRailEndType::firstExtrusionLength)."
+    },
+    "filletRadius": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The radius of the fillet of the end (API_RailingRailEndType::filletRadius)."
+    },
+    "fixtureConnection": {
+     "type": "string",
+     "description": "The direction a curved end curves in: in the plane of the segment, or horizontally to the right or left (API_RailingRailEndType::fixtureConnection).",
+     "enum": [
+      "SegmentPlane",
+      "HorizontalRight",
+      "HorizontalLeft"
+     ]
+    },
+    "arcAngleMode": {
+     "type": "string",
+     "description": "Whether the arc of the end is set to vertical or has the custom arcAngle, relative to the first extrusion (API_RailingRailEndType::arcAngleMode).",
+     "enum": [
+      "SetToVertical",
+      "CustomAngle"
+     ]
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "The angle of the arc of the end, in radians, used with arcAngleMode CustomAngle (API_RailingRailEndType::arcAngle)."
+    },
+    "arcRadius": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The radius of the arc of the end (API_RailingRailEndType::arcRadius)."
+    },
+    "secondExtrusionLength": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The length of the second extrusion of the end, used with secondExtrusionMode CustomLength (API_RailingRailEndType::secondExtrusionLength)."
+    },
+    "thirdExtrusionLength": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The length of the third extrusion of the end (API_RailingRailEndType::thirdExtrusionLength)."
+    },
+    "secondExtrusionMode": {
+     "type": "string",
+     "description": "How the length of the second extrusion is set: secondExtrusionLength, to the reference line, or to the other handrail (API_RailingRailEndType::secondExtrusionMode). Archicad sets ToHandrailSibling on both handrail ends when it is set on one.",
+     "enum": [
+      "CustomLength",
+      "ToReferenceLine",
+      "ToHandrailSibling"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingRailConnectionChange": {
+   "type": "object",
+   "description": "Changes to the settings of a rail connection model (API_RailingRailConnectionType): how two rails meet at a node, with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
+   "properties": {
+    "symbolId": {
+     "type": "string",
+     "description": "The library part of the rail connection (API_RailingRailConnectionType::symbID), as the symbolId GetDetailsOfElements returns for a rail connection model or a RailingRailConnection, RailingToprailConnection or RailingHandrailConnection: a symbol a rail connection of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back."
+    },
+    "connectionType": {
+     "type": "string",
+     "description": "The kind of connection: none (the rails are disconnected), a gooseneck or a direct connection (API_RailingRailConnectionType::type).",
+     "enum": [
+      "NoRailConnection",
+      "GooseneckRailConnection",
+      "DirectRailConnection"
+     ]
+    },
+    "baseConnection": {
+     "type": "string",
+     "description": "How the connection meets the rails: horizontally or tangentially (API_RailingRailConnectionType::baseConnection).",
+     "enum": [
+      "Horizontal",
+      "Tangential"
+     ]
+    },
+    "railEndOffset": {
+     "type": "number",
+     "description": "The offset of the connection from the end of the rail (API_RailingRailConnectionType::railEndOffset)."
+    },
+    "railEndFillet": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The radius of the fillet at the end of the rail (API_RailingRailConnectionType::railEndFillet)."
+    },
+    "firstExtrusionLength": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The length of the first extrusion of the connection (API_RailingRailConnectionType::firstExtrusionLength)."
+    },
+    "secondExtrusionLength": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The length of the second extrusion of the connection (API_RailingRailConnectionType::secondExtrusionLength)."
+    },
+    "horizontalFillet": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The radius of the horizontal fillet of the connection (API_RailingRailConnectionType::horizontalFillet)."
+    },
+    "gooseneckFillet": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The radius of the fillet of a gooseneck connection (API_RailingRailConnectionType::gooseneckFillet)."
+    },
+    "gooseneckOffset": {
+     "type": "number",
+     "description": "The offset of a gooseneck connection (API_RailingRailConnectionType::gooseneckOffset)."
+    },
+    "verticalBottomFillet": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The radius of the vertical fillet at the bottom of the connection (API_RailingRailConnectionType::verticalBottomFillet)."
+    },
+    "directFillet": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The radius of the fillet of a direct connection (API_RailingRailConnectionType::directFillet)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingDefaultSegmentChange": {
+   "type": "object",
+   "description": "Changes to the default segment of the railing (API_RailingType::defSegment), the segment model Archicad makes the segments of the railing from, with the fields GetDetailsOfElements returns in defaultSegment. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Its height is the railing's height. Archicad 30 INT keeps no change to the handrail models of the default segment, nor to the added rails model (railsModel): such a change fails the item, which is put back.",
+   "properties": {
+    "lateralOffset": {
+     "type": "number",
+     "description": "The sideways offset from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right, which fails the item."
+    },
+    "referenceLineLocation": {
+     "$ref": "#/RailingReferenceLineLocation"
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the segments made from the model are shown (API_RailingSegmentType::visible)."
+    },
+    "verticalOffset": {
+     "type": "number",
+     "description": "The vertical offset (API_RailingSegmentType::zOffset)."
+    },
+    "slantAngle": {
+     "type": "number",
+     "description": "The slant angle, in radians (API_RailingSegmentType::slantAngle)."
+    },
+    "skewAngle": {
+     "type": "number",
+     "description": "The skew angle, in radians (API_RailingSegmentType::skewAngle)."
+    },
+    "relativeSkewingAngle": {
+     "type": "boolean",
+     "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+    },
+    "toprailModel": {
+     "$ref": "#/RailingToprailModelChange"
+    },
+    "handrailModel": {
+     "$ref": "#/RailingHandrailModelChange"
+    },
+    "handrailsModel": {
+     "$ref": "#/RailingHandrailModelChange"
+    },
+    "railModel": {
+     "$ref": "#/RailingRailModelChange"
+    },
+    "railsModel": {
+     "$ref": "#/RailingRailModelChange"
+    },
+    "pattern": {
+     "$ref": "#/RailingPatternChange",
+     "description": "Changes to the railing pattern of the default segment (API_RailingSegmentType::defPattern), the pattern the segments made from the model get."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingRailSymbolChange": {
+   "type": "string",
+   "description": "The library part a top rail, handrail or rail model is drawn with (symbID): the main GUID of a loaded library part derived from the Railing Rail Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back; Archicad 30 INT keeps it on toprailModel, handrailModel and railModel; handrailsModel and railsModel follow the symbol of handrailModel and railModel, so a symbol given to them alone is not kept, and the item fails and is put back."
+  },
+  "RailingPostSymbolChange": {
+   "type": "string",
+   "description": "The library part the posts of a node model are drawn with (API_RailingPostType::symbID): the main GUID of a loaded library part derived from the Railing Post Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back after the command."
+  },
+  "RailingToprailModelChange": {
+   "type": "object",
+   "description": "Changes to the top rail model of a railing segment (API_RailingSegmentType::defToprail), read back after the command.",
+   "properties": {
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the top rail made from the model is shown (API_RailingToprailType::visible)."
+    },
+    "symbolId": {
+     "$ref": "#/RailingRailSymbolChange"
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1
+  },
+  "RailingHandrailModelChange": {
+   "type": "object",
+   "description": "Changes to a handrail model of a railing segment (API_RailingHandrailType): handrailModel (defDefaultHandrail) or handrailsModel (defHandrails), with the fields GetDetailsOfElements returns for it. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
+   "properties": {
+    "symbolId": {
+     "$ref": "#/RailingRailSymbolChange"
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the handrails made from the model are shown (API_RailingHandrailType::visible). Read back: Archicad 30 INT kept visible false after a write of true, so such a write fails the item, which is put back."
+    },
+    "doubleHandrail": {
+     "type": "boolean",
+     "description": "API_RailingHandrailType::doubleHandrail."
+    },
+    "horizontalOffset": {
+     "type": "number",
+     "description": "The horizontal offset of the handrail from the segment (API_RailingHandrailType::horizontalOffset)."
+    },
+    "height": {
+     "type": "number",
+     "description": "The height of the handrail (API_RailingHandrailType::height)."
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1
+  },
+  "RailingRailModelChange": {
+   "type": "object",
+   "description": "Changes to a rail model of a railing segment (API_RailingRailType): railModel (defDefaultRail) or railsModel (defRails), with the fields GetDetailsOfElements returns for it. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
+   "properties": {
+    "symbolId": {
+     "$ref": "#/RailingRailSymbolChange"
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the rails made from the model are shown (API_RailingRailType::visible). Read back: Archicad 30 INT kept visible false after a write of true, so such a write fails the item, which is put back."
+    },
+    "relative": {
+     "type": "boolean",
+     "description": "Whether the height of the rail is relative (API_RailingRailType::relative)."
+    },
+    "horizontalOffset": {
+     "type": "number",
+     "description": "The horizontal offset of the rail from the segment (API_RailingRailType::horizontalOffset)."
+    },
+    "height": {
+     "type": "number",
+     "description": "The height of the rail (API_RailingRailType::height)."
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1
+  },
+  "RailingReferenceLineLocation": {
+   "type": "string",
+   "description": "Where the segment lies relative to the reference line of the railing (API_RailingSegmentType::refLineLocation): Center on the line, Left or Right of it. A lateralOffset only takes effect with Left or Right. Switching between Left and Right turns the sign of lateralOffset (Archicad 29), so the segment moves to the other side of the line by the same distance.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right"
+   ]
+  },
+  "RailingSegmentUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the segment in the segments list GetDetailsOfElements returns (0 is the segment from the first to the second node)."
+    },
+    "height": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "The new height of this segment."
+    },
+    "lateralOffset": {
+     "type": "number",
+     "description": "The new sideways offset of this segment from the reference line (API_RailingSegmentType::yOffset). Archicad only applies it while the segment's referenceLineLocation is Left or Right (confirmed on Archicad 29); with Center the offset stays 0 and the item is reported as a failure, so give referenceLineLocation with it."
+    },
+    "referenceLineLocation": {
+     "$ref": "#/RailingReferenceLineLocation",
+     "description": "The new location of this segment relative to the reference line. Applied before lateralOffset."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether this segment is shown (API_RailingSegmentType::visible), as GetDetailsOfElements reads it."
+    },
+    "verticalOffset": {
+     "type": "number",
+     "description": "The new vertical offset of this segment (API_RailingSegmentType::zOffset), as GetDetailsOfElements reads it."
+    },
+    "toprail": {
+     "$ref": "#/RailingToprailUpdate",
+     "description": "Changes to the top rail of this segment (API_RailingToprailType), applied after the fields of the segment."
+    },
+    "toprailModel": {
+     "$ref": "#/RailingToprailModelChange"
+    },
+    "handrailModel": {
+     "$ref": "#/RailingHandrailModelChange"
+    },
+    "handrailsModel": {
+     "$ref": "#/RailingHandrailModelChange"
+    },
+    "railModel": {
+     "$ref": "#/RailingRailModelChange"
+    },
+    "railsModel": {
+     "$ref": "#/RailingRailModelChange"
+    },
+    "rails": {
+     "type": "array",
+     "description": "Changes to single rails of this segment (API_RailingRailType), applied after the top rail. Only the given fields of the given rails change.",
+     "items": {
+      "$ref": "#/RailingRailUpdate"
+     }
+    },
+    "handrails": {
+     "type": "array",
+     "description": "Changes to single handrails of this segment (API_RailingHandrailType), applied after the rails. Only the given fields of the given handrails change.",
+     "items": {
+      "$ref": "#/RailingHandrailUpdate"
+     }
+    },
+    "innerPosts": {
+     "type": "array",
+     "description": "Changes to single inner posts of this segment (API_RailingInnerPostType), applied after the handrails. Only the given fields of the given inner posts change.",
+     "items": {
+      "$ref": "#/RailingInnerPostUpdate"
+     }
+    },
+    "panels": {
+     "type": "array",
+     "description": "Changes to single panels of this segment (API_RailingPanelType), applied after the inner posts. Only the given fields of the given panels change.",
+     "items": {
+      "$ref": "#/RailingPanelUpdate"
+     }
+    },
+    "balusterSets": {
+     "type": "array",
+     "description": "Changes to single baluster sets of this segment (API_RailingBalusterSetType), applied after the panels. Only the given fields of the given baluster sets change.",
+     "items": {
+      "$ref": "#/RailingBalusterSetUpdate"
+     }
+    },
+    "pattern": {
+     "$ref": "#/RailingPatternChange",
+     "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101). In Archicad 30 INT an inner post keeps horizontalPosition.isStretchable true after a model change to false: the item fails, names it and puts the segment back."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ],
+   "description": "Partial changes to one railing segment."
+  },
+  "RailingToprailUpdate": {
+   "type": "object",
+   "properties": {
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the top rail of this segment is shown (API_RailingToprailType::visible)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "visible"
+   ],
+   "description": "Changes to the top rail of a segment (API_RailingToprailType)."
+  },
+  "RailingRailUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the rail among the rails of this segment: the railingRails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the rail is shown (API_RailingRailType::visible)."
+    },
+    "relative": {
+     "type": "boolean",
+     "description": "Whether the rail is relative (API_RailingRailType::relative)."
+    },
+    "horizontalOffset": {
+     "type": "number",
+     "description": "The horizontal offset of the rail from the segment (API_RailingRailType::horizontalOffset)."
+    },
+    "height": {
+     "type": "number",
+     "description": "The height of the rail (API_RailingRailType::height), as GetDetailsOfElements returns it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ],
+   "description": "Partial changes to a rail in a railing segment."
+  },
+  "RailingHandrailUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the handrail among the handrails of this segment: the railingHandrails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the handrail is shown (API_RailingHandrailType::visible)."
+    },
+    "doubleHandrail": {
+     "type": "boolean",
+     "description": "API_RailingHandrailType::doubleHandrail, as GetDetailsOfElements returns it."
+    },
+    "horizontalOffset": {
+     "type": "number",
+     "description": "The horizontal offset of the handrail from the segment (API_RailingHandrailType::horizontalOffset)."
+    },
+    "height": {
+     "type": "number",
+     "description": "The height of the handrail (API_RailingHandrailType::height), as GetDetailsOfElements returns it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ],
+   "description": "Partial changes to a handrail in a railing segment."
+  },
+  "RailingInnerPostUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the inner post among the inner posts of this segment: the railingInnerPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
+    },
+    "doublePostOffset": {
+     "type": "number",
+     "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+    },
+    "postCount": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2,
+     "description": "The number of posts in this inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+    },
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPositionChange"
+    },
+    "horizontalPosition": {
+     "$ref": "#/RailingHorizontalPositionChange"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ],
+   "description": "Partial changes to an inner post in a railing segment."
+  },
+  "RailingPanelUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the panel among the panels of this segment: the railingPanels GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the panel is shown (API_RailingPanelType::visible)."
+    },
+    "frame": {
+     "$ref": "#/RailingFrameChange"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ],
+   "description": "Partial changes to a panel in a railing segment."
+  },
+  "RailingBalusterSetUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the baluster set among the baluster sets of this segment: the railingBalusterSets GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
+    },
+    "frame": {
+     "$ref": "#/RailingFrameChange"
+    },
+    "distribution": {
+     "$ref": "#/RailingDistributionChange"
+    },
+    "baluster": {
+     "$ref": "#/RailingBalusterChange"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ],
+   "description": "Partial changes to a baluster set in a railing segment."
+  },
+  "RailingNodeUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the node in the nodes list GetDetailsOfElements returns (one node per vertex of the reference line)."
+    },
+    "postOffset": {
+     "type": "number",
+     "description": "The new offset of the node's post from the node (API_RailingNodeType::postOffset)."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "The new vertical offset of the node (API_RailingNodeType::elevation)."
+    },
+    "unifyPatterns": {
+     "type": "boolean",
+     "description": "True continues the pattern of the segments across the node, false crops the segments at it (API_RailingNodeType::unifyPatterns)."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether this node is shown (API_RailingNodeType::visible), as GetDetailsOfElements reads it."
+    },
+    "tiltedPost": {
+     "type": "boolean",
+     "description": "Whether the node's post follows the slope of the segments (API_RailingNodeType::tiltedPost)."
+    },
+    "autoConnectionOffset": {
+     "type": "boolean",
+     "description": "Whether Archicad sets the connection offset of the rails at the node (API_RailingNodeType::autoConnectionOffset). Give false with connectionOffset to set it yourself."
+    },
+    "connectionOffset": {
+     "type": "number",
+     "description": "The new connection offset of the rails at the node (API_RailingNodeType::connectionOffset)."
+    },
+    "endingOffset": {
+     "type": "number",
+     "description": "The new ending offset of the rails at the node (API_RailingNodeType::endingOffset)."
+    },
+    "posts": {
+     "type": "array",
+     "description": "Changes to the posts of this node (API_RailingPostType), applied after the fields of the node. Only the given fields of the given posts change.",
+     "items": {
+      "$ref": "#/RailingPostUpdate"
+     }
+    },
+    "post": {
+     "$ref": "#/RailingNodePostUpdate",
+     "description": "Changes to the post model of this node (API_RailingNodeType::defPost), applied after posts. Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model (confirmed on Archicad 29 build 5101)."
+    },
+    "railEnd": {
+     "$ref": "#/RailingRailEndChange",
+     "description": "Changes to the rail end model of this node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, applied with the fields of the node. Only the given fields change; each is read back, and one Archicad did not keep fails the item."
+    },
+    "handrailEnds": {
+     "$ref": "#/RailingHandrailEndsChange"
+    },
+    "toprailEnd": {
+     "$ref": "#/RailingRailEndChange",
+     "description": "Changes to the top rail end model of this node (API_RailingNodeType::defToprailEnd), applied with the fields of the node."
+    },
+    "railConnection": {
+     "$ref": "#/RailingRailConnectionChange",
+     "description": "Changes to the rail connection model of this node (API_RailingNodeType::defRailConnection), applied with the fields of the node."
+    },
+    "handrailConnections": {
+     "$ref": "#/RailingHandrailConnectionsChange"
+    },
+    "toprailConnection": {
+     "$ref": "#/RailingRailConnectionChange",
+     "description": "Changes to the top rail connection model of this node (API_RailingNodeType::defToprailConnection), applied with the fields of the node."
+    },
+    "visiblePostNum": {
+     "$ref": "#/RailingVisiblePostNum"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ],
+   "description": "Partial changes to one railing node."
+  },
+  "RailingPostUpdate": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the post among the posts of this node: the railingPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this node, in the order they are listed. A node usually has one post, index 0."
+    },
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPositionChange"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "verticalPosition"
+   ],
+   "description": "Partial changes to a post in a railing node."
+  },
+  "RailingNodePostUpdate": {
+   "type": "object",
+   "properties": {
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPositionChange"
+    },
+    "symbolId": {
+     "$ref": "#/RailingPostSymbolChange"
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1,
+   "description": "The post model of a node (API_RailingNodeType::defPost). Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model (confirmed on Archicad 29 build 5101)."
+  },
+  "RailingDistributionType": {
+   "type": "string",
+   "description": "The distribution method (API_DistribTypeID): a number of Divisions, a fixed PatternLength, or the BestDivisionByLength (equal divisions no longer than length).",
+   "enum": [
+    "Divisions",
+    "PatternLength",
+    "BestDivisionByLength"
+   ]
+  },
+  "RailingDistributionAlignment": {
+   "type": "string",
+   "description": "How the repetitions are aligned (API_PatternAlignID).",
+   "enum": [
+    "StartWithPattern",
+    "StartFromCenter",
+    "CenterAligned",
+    "EndWithPattern"
+   ]
+  },
+  "RailingVerticalPositionChange": {
+   "type": "object",
+   "description": "Changes to the rails a railing component stands between (API_RailingVerticalPosData), with the fields GetDetailsOfElements returns in verticalPosition. Only the given fields change.",
+   "properties": {
+    "bottomRailIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the rail at the bottom of the component (API_RailingVerticalPosData::bottomRailIndex)."
+    },
+    "topRailIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the rail at the top of the component (API_RailingVerticalPosData::topRailIndex)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingHorizontalPositionChange": {
+   "type": "object",
+   "description": "Changes to where along its pattern a railing component stands (API_RailingHorizontalPosData), with the fields GetDetailsOfElements returns in horizontalPosition. Only the given fields change.",
+   "properties": {
+    "position": {
+     "type": "number",
+     "description": "The position of the component along the pattern (API_RailingHorizontalPosData::position)."
+    },
+    "isStretchable": {
+     "type": "boolean",
+     "description": "True when the position stretches with the length of the pattern (API_RailingHorizontalPosData::isStretchable)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingFrameChange": {
+   "type": "object",
+   "description": "Changes to the boundaries of a railing panel or baluster set within its pattern (API_RailingFrameData), with the fields GetDetailsOfElements returns in frame. Only the given fields change; placeIndex cannot be changed.",
+   "properties": {
+    "lateralOffset": {
+     "type": "number",
+     "description": "The sideways offset of the frame from the segment (API_RailingFrameData::yOffset)."
+    },
+    "topOffset": {
+     "type": "number",
+     "description": "The offset of the top of the frame (API_RailingFrameData::zTopOffset)."
+    },
+    "bottomOffset": {
+     "type": "number",
+     "description": "The offset of the bottom of the frame (API_RailingFrameData::zBottomOffset)."
+    },
+    "beginOffset": {
+     "type": "number",
+     "description": "The offset of the beginning of the frame (API_RailingFrameData::xBeginOffset)."
+    },
+    "endOffset": {
+     "type": "number",
+     "description": "The offset of the end of the frame (API_RailingFrameData::xEndOffset)."
+    },
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPositionChange"
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingDistributionChange": {
+   "type": "object",
+   "description": "Changes to how a baluster set is repeated (API_RailingDistributionData), with the fields GetDetailsOfElements returns in distribution. Only the given fields change.",
+   "properties": {
+    "type": {
+     "$ref": "#/RailingDistributionType"
+    },
+    "alignment": {
+     "$ref": "#/RailingDistributionAlignment"
+    },
+    "length": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "The length of one repetition (API_RailingDistributionData::length)."
+    },
+    "patternAmount": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "The number of repetitions (API_RailingDistributionData::patternAmount)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingPatternPanelChange": {
+   "type": "object",
+   "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
+   "properties": {
+    "symbolId": {
+     "type": "string",
+     "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Archicad 30 INT keeps the symbol of a library part in the subtype of the panel the railing uses."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the panels are shown (API_RailingPanelType::visible)."
+    },
+    "frame": {
+     "$ref": "#/RailingFrameChange"
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingPatternBalusterSetChange": {
+   "type": "object",
+   "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
+   "properties": {
+    "frame": {
+     "$ref": "#/RailingFrameChange"
+    },
+    "distribution": {
+     "$ref": "#/RailingDistributionChange"
+    },
+    "baluster": {
+     "$ref": "#/RailingBalusterChange"
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingPatternInnerPostChange": {
+   "type": "object",
+   "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
+   "properties": {
+    "symbolId": {
+     "type": "string",
+     "description": "The library part the inner posts are made of (API_RailingInnerPostType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.innerPost or GetDetailsOfElements for a RailingInnerPost. Only the symbol of a railing inner post already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken."
+    },
+    "doublePostOffset": {
+     "type": "number",
+     "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+    },
+    "postCount": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2,
+     "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+    },
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPositionChange"
+    },
+    "horizontalPosition": {
+     "$ref": "#/RailingHorizontalPositionChange"
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingPatternChange": {
+   "type": "object",
+   "properties": {
+    "distribution": {
+     "$ref": "#/RailingDistributionChange",
+     "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
+    },
+    "innerPost": {
+     "$ref": "#/RailingPatternInnerPostChange"
+    },
+    "panel": {
+     "$ref": "#/RailingPatternPanelChange"
+    },
+    "balusterSet": {
+     "$ref": "#/RailingPatternBalusterSetChange"
+    }
+   },
+   "additionalProperties": false,
+   "description": "Changes to the railing pattern of a segment (API_RailingSegmentType::defPattern): the models of its inner posts, panels and baluster sets, the baluster of its baluster sets, and its distribution, with the fields GetDetailsOfElements returns in pattern. Only the given fields change; each is written through the segment's change mask and read back, and one Archicad did not keep fails the item. A symbolId is the main GUID of a library part (libPart.ownUnID in GetDetailsOfElements); it is only taken when a railing component of the same kind in the project already uses it, or when it is a loaded library part in the subtype of one of those (a subtype of its libPart.parentUnID); any other GUID is refused before anything is changed. Archicad 30 INT keeps neither the topOffset and bottomOffset of the panel and baluster set frames nor the baluster (symbolId, horizontalPosition), nor, on the default segment, the inner post model, which follows the inner post model of segment 0: a change to them fails the item and leaves them as they were."
+  },
+  "RailingBalusterChange": {
+   "type": "object",
+   "description": "Changes to the baluster of a baluster set (API_RailingBalusterSetType::defBaluster), the model of the balusters Archicad makes in the set, with the fields GetDetailsOfElements returns in baluster. Only the given fields change.",
+   "properties": {
+    "symbolId": {
+     "type": "string",
+     "description": "The library part the balusters are made of (API_RailingBalusterType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.baluster or GetDetailsOfElements for a RailingBaluster or a RailingBalusterSet. Only the symbol of a railing baluster already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken; any other GUID is refused before anything is changed. Archicad 30 INT keeps no change to the baluster of a baluster set or of a pattern (its symbolId stays empty): it fails the item and leaves the baluster as it was."
+    },
+    "horizontalPosition": {
+     "$ref": "#/RailingHorizontalPositionChange"
+    }
+   },
+   "additionalProperties": false
+  },
+  "StoryVisibility": {
+   "type": "object",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
+   "properties": {
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
+    },
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
+    },
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "PictureAnchorPoint": {
+   "type": "string",
+   "description": "The anchor point of the picture on a 3x3 grid of its box (API_PictureType::anchorPoint).",
+   "enum": [
+    "TopLeft",
+    "TopCenter",
+    "TopRight",
+    "MiddleLeft",
+    "Center",
+    "MiddleRight",
+    "BottomLeft",
+    "BottomCenter",
+    "BottomRight"
+   ]
+  },
+  "TextRunDetails": {
+   "type": "object",
+   "description": "One monostyle run of text (API_RunType). Concatenating 'text' across all runs in order gives the full content; a newline character starts a new line.",
+   "properties": {
+    "text": {
+     "type": "string",
+     "description": "The run's text content. Windows-style CRLF (and bare CR) line endings are normalized to LF."
+    },
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index. Optional; defaults to the style's penIndex."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index. Optional; defaults to the style's fontIndex."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font for this run only, resolved like the style's fontName (and taking precedence over the run's fontIndex). Optional; defaults to the style's font. Read back as the name of the font the run's fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's bold."
+    },
+    "italic": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's italic."
+    },
+    "underline": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's underline."
+    },
+    "heightOverride": {
+     "type": "number",
+     "description": "Character height in mm for this run only. Optional; defaults to the style's height."
+    },
+    "effectStrikeout": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectStrikeout."
+    },
+    "effectSuperscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSuperscript."
+    },
+    "effectSubscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSubscript."
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectProtected."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ]
+  },
+  "TextStyleSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable style setting of a Text or a text-class Label (API_TextType). Shared by CreateTexts/CreateLabels ('style'), ModifyTexts/ModifyLabels ('style'), and the Get response.",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it and GetDetailsOfElements reports it in fontName, e.g. 'Arial'. Resolved to the font's index (exact match first, then case-insensitive); the command fails when no loaded font has the name. Takes precedence over fontIndex if both are given."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "justification": {
+     "$ref": "#/Justification"
+    },
+    "height": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "spacing": {
+     "type": "number",
+     "description": "Line spacing factor, between -10.0 and -1.0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation angle in radians."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Protected text (autotext reference)."
+    },
+    "widthFactor": {
+     "type": "number",
+     "description": "Width scale of the text, between 0.75 and 10.0."
+    },
+    "charSpaceFactor": {
+     "type": "number",
+     "description": "Character spacing scale, between 0.75 and 10.0."
+    },
+    "fixedSize": {
+     "type": "boolean",
+     "description": "Size does not depend on output scale."
+    },
+    "usedContour": {
+     "type": "boolean",
+     "description": "Draw the frame of the text block."
+    },
+    "usedFill": {
+     "type": "boolean",
+     "description": "Draw a solid fill behind the text block."
+    },
+    "contourPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's frame."
+    },
+    "fillPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's background fill."
+    },
+    "anchor": {
+     "$ref": "#/TextBoxAnchor"
+    },
+    "fixedAngle": {
+     "type": "boolean",
+     "description": "The rotation angle does not change when the element is rotated."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Offset of the frame/background fill from the text bounding box, in mm."
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "The text should always be readable (flips when viewed upside down)."
+    },
+    "textFrameShape": {
+     "$ref": "#/TextFrameShape"
+    },
+    "textFrameSizeFixed": {
+     "type": "boolean",
+     "description": "Use fixedWidth/fixedHeight instead of fitting the frame to the text box. Available from Archicad 28; earlier versions ignore it and read it back as false."
+    },
+    "textFrameFixedWidth": {
+     "type": "number",
+     "description": "Frame width in mm, when textFrameSizeFixed is true. Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    },
+    "textFrameFixedHeight": {
+     "type": "number",
+     "description": "Frame height in mm, when textFrameSizeFixed is true (ignored for Circle, which uses fixedWidth as diameter). Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}
