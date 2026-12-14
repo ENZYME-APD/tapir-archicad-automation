@@ -1,0 +1,117 @@
+{
+  "title": "ModifyRailings takes back the default node's post rail indices (-1 included) and a negative top rail connection firstExtrusionLength as GetDetailsOfElements returns them (#4126)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 640.0, "y": 540.0 }, { "x": 644.0, "y": 540.0 }, { "x": 644.0, "y": 543.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "read the default node as Archicad made it",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": {
+        "postPosition": "detailsOfElements[0].details.defaultNode.post.verticalPosition",
+        "postBottom": "detailsOfElements[0].details.defaultNode.post.verticalPosition.bottomRailIndex",
+        "postTop": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex",
+        "toprailFirst": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "exists": true, "name": "post model topRailIndex is read" },
+        { "path": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength", "exists": true, "name": "top rail connection firstExtrusionLength is read" }
+      ]
+    },
+    {
+      "id": "case 1: non-negative values, which were taken before",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "post": { "verticalPosition": { "bottomRailIndex": 0, "topRailIndex": 1 } },
+              "toprailConnection": { "firstExtrusionLength": 0.05 }
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "non-negative values accepted and read back by the command" } ]
+    },
+    {
+      "id": "read case 1 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.bottomRailIndex", "eq": 0, "name": "case 1 post bottomRailIndex 0" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": 1, "name": "case 1 post topRailIndex 1" },
+        { "path": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength", "approx": 0.05, "name": "case 1 top rail connection firstExtrusionLength 0.05" }
+      ]
+    },
+    {
+      "id": "case 2 (reported): topRailIndex -1 and firstExtrusionLength -0.05",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "post": { "verticalPosition": { "topRailIndex": -1 } },
+              "toprailConnection": { "firstExtrusionLength": -0.05 }
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "topRailIndex -1 and a negative firstExtrusionLength accepted and read back by the command" } ]
+    },
+    {
+      "id": "read case 2 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": -1, "name": "case 2 post topRailIndex -1" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.bottomRailIndex", "eq": 0, "name": "case 2 post bottomRailIndex kept, as it was not given" },
+        { "path": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength", "approx": -0.05, "name": "case 2 top rail connection firstExtrusionLength -0.05" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): write back the values read from the new railing unchanged",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "post": { "verticalPosition": "${postPosition}" },
+              "toprailConnection": { "firstExtrusionLength": "${toprailFirst}" }
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "the values GetDetailsOfElements returned are accepted and read back by the command" } ]
+    },
+    {
+      "id": "read case 3 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.bottomRailIndex", "eq": "${postBottom}", "name": "case 3 post bottomRailIndex as first read" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": "${postTop}", "name": "case 3 post topRailIndex as first read" },
+        { "path": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength", "approx": "${toprailFirst}", "name": "case 3 top rail connection firstExtrusionLength as first read" }
+      ]
+    }
+  ]
+}
