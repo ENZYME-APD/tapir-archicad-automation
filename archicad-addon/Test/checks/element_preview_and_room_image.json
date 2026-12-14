@@ -78,7 +78,7 @@
       "id": "room image of the zone, PNG, 128 x 128",
       "command": "GetRoomImage",
       "creates": false,
-      "params": { "zoneId": { "guid": "${zone}" }, "format": "png", "width": 128, "height": 128, "offset": 1.0 },
+      "params": { "zoneId": { "guid": "${zone}" }, "format": "png", "width": 128, "height": 128 },
       "save": { "roomPng": "roomImage" },
       "expect": [
         { "path": "roomImage", "contains": "iVBORw0KGgo", "name": "base64 of the PNG signature" }
@@ -97,7 +97,7 @@
       "id": "room image with a red background",
       "command": "GetRoomImage",
       "creates": false,
-      "params": { "zoneId": { "guid": "${zone}" }, "format": "png", "width": 128, "height": 128, "offset": 1.0, "backgroundColor": { "red": 1.0, "green": 0.0, "blue": 0.0 } },
+      "params": { "zoneId": { "guid": "${zone}" }, "format": "png", "width": 128, "height": 128, "backgroundColor": { "red": 1.0, "green": 0.0, "blue": 0.0 } },
       "expect": [
         { "path": "roomImage", "contains": "iVBORw0KGgo", "name": "a PNG" },
         { "path": "roomImage", "ne": "${roomPng}", "name": "another background is another picture" }
