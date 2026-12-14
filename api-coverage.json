@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-13 22:13 UTC",
+ "generatedAt": "2026-12-14 14:52 UTC",
  "versions": [
   25,
   26,
@@ -10,10 +10,9 @@
  ],
  "counts": {
   "not applicable": 563,
-  "done": 2281,
+  "done": 2283,
   "skipped": 30,
-  "open": 3,
-  "merged": 2
+  "open": 3
  },
  "items": [
   {
@@ -6721,12 +6720,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4053,
-     "title": "SplitElements: split walls with doors and windows, each staying on its part"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3567,
@@ -7007,12 +7001,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4069,
-     "title": "[3/4] CreateSkylights: put each skylight on the multi-plane roof plane under its anchor"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7033,12 +7022,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4053,
-     "title": "SplitElements: split walls with doors and windows, each staying on its part"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7236,16 +7220,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4069,
-     "title": "[3/4] CreateSkylights: put each skylight on the multi-plane roof plane under its anchor"
-    },
-    {
      "number": 4062,
      "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
-    },
-    {
-     "number": 4053,
-     "title": "SplitElements: split walls with doors and windows, each staying on its part"
     },
     {
      "number": 2797,
@@ -7741,10 +7717,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4053,
-     "title": "SplitElements: split walls with doors and windows, each staying on its part"
-    },
     {
      "number": 3862,
      "title": "GetMEPPorts: say \"The element is not an MEP element.\" for an Object, a wall and so on"
@@ -9687,7 +9659,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4102,
+     "title": "macOS: show the progress ring's Stop button and count a click on it"
+    }
+   ],
    "issues": []
   },
   {
@@ -10415,12 +10392,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4053,
-     "title": "SplitElements: split walls with doors and windows, each staying on its part"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11748,12 +11720,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4050,
-     "title": "ChangeLibraryPartOfElements: keepParameters keeps Angle parameters in radians"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -18961,12 +18928,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4068,
-     "title": "[2/4] Check which step of Set3DFilterAndCutSettings hides the MEP routes in 3D"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -19689,12 +19651,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4068,
-     "title": "[2/4] Check which step of Set3DFilterAndCutSettings hides the MEP routes in 3D"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20089,10 +20046,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4068,
-     "title": "[2/4] Check which step of Set3DFilterAndCutSettings hides the MEP routes in 3D"
-    },
     {
      "number": 4039,
      "title": "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back"
@@ -27035,7 +26988,7 @@
     30
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -27375,7 +27328,7 @@
     30
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
