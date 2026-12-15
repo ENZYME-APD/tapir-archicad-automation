@@ -1,0 +1,18 @@
+{
+    "slug": "curtain-wall-panel-numbering",
+    "name": "Curtain Wall Panel Numbering",
+    "summary": "Numbers curtain wall panels by row and column on the facade, writes the IDs, labels the panels and lists them with size, area and class.",
+    "category": "element-data-properties",
+    "tags": ["curtain-walls", "panels", "numbering", "facade", "schedule", "labels", "excel", "csv"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "CurtainWallPanelNumbering.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version."
+        }
+    ]
+}
