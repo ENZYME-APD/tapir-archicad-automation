@@ -14,6 +14,7 @@ Run it again on the same walls and it replaces what it placed there before.
    will delete, before it changes anything.
 5. *Remove placed* deletes what the script placed on the selected walls, or on every wall when
    no wall is selected.
+6. *Help* opens a short guide to the fields in a window of its own.
 
 The outer face is found like this: when the selected walls of a story form a closed loop, it is
 the face outside the loop. Otherwise it is the face farther from the centre of the selected
@@ -38,6 +39,52 @@ Corners and openings depend on the parameters the object has:
 | Mitre parameters (see *Settings*) | Mitred at the corner angle | — |
 | Opening parameters `op1On`…`op4On` with `op<n>X`, `op<n>Sill`, `op<n>W`, `op<n>H` | — | Openings in the object; a piece with more than 4 is split between them |
 | Neither | Butt-jointed: at an outer corner the first piece runs on by the thickness and covers the end of the next one; at an inner corner it stops short by the thickness | The cladding is split into pieces beside, below and above each window and door |
+
+## Examples
+
+All three were tried on a closed rectangle of four walls, 6 × 4 m, 3 m high and 200 mm thick,
+with a 1.2 × 1.2 m window at a sill of 0.9 m, and on one curved wall of the same height.
+
+**A plain board, butt-jointed.** A box object (`A` × 30 mm × `ZZYZX`) with no mitre or opening
+parameters, *Thickness* empty:
+
+- the thickness is measured as 30 mm;
+- each corner is closed: at an outer corner the first board runs on by 30 mm and covers the end
+  of the next;
+- the wall with the window gets four boards: left of the window, below it (0.9 m high), above it
+  (from 2.1 m to the top) and right of it;
+- the curved wall gets straight boards of at most 1 m, touching the curve from outside.
+
+**A cladding panel with mitre and opening parameters.** The panel the script was written for
+(235 mm deep, measured):
+
+- one panel per wall, mitred at ±90° at the corners;
+- the window becomes an opening in its panel instead of a split.
+
+**Walls on an upper story.** The same rectangle on a story at +3 m, with a bottom offset of
+0.2 m: the cladding starts at the wall's bottom (3.2 m), and the window's split follows the
+window's own height.
+
+## Questions
+
+**The cladding came out on the inside of the walls.** Tick *Clad the other side of the selected
+walls* and press *Place* again: it replaces what it placed. Selecting the whole loop of walls
+usually avoids this.
+
+**The corners overlap or leave a gap.** Butt joints use *Thickness*. When the object's 3D box is
+deeper than its real depth (a fixing that sticks out, for example), type the depth yourself.
+
+**Can I clad only part of a wall, or a different height?** Not in the window. Place it, then
+change the objects like any other: the script only remembers which objects it placed, so you can
+edit them, and *Place* on the same wall replaces them again.
+
+**I deleted some pieces by hand.** That is fine: the script skips objects that no longer exist.
+
+**Does it work with walls of different stories at once?** Yes. Each story's walls are handled on
+their own, and each piece goes to its wall's story and layer.
+
+**Where do I change which parameters mean "mitre"?** At the top of the script, in `MITRE`,
+`MITRE_ON` and `MITRE_OFF` (see *Settings*).
 
 ## Settings
 
@@ -78,7 +125,7 @@ At the top of the script:
 - Walls meet when their reference line ends are within 20 mm of each other.
 - A wall's height and bottom are used as they are. Slanted walls and walls with a varying top are
   clad as if vertical and flat-topped.
-- Tried in Archicad 30 with Tapir 2.0.0. It needs `GetGDLParametersOfLibraryParts`, which came in
+- Tried in Archicad 30 (Korean) with Tapir 2.0.0. It needs `GetGDLParametersOfLibraryParts`, which came in
   Tapir 2.0.0.
 - It needs the `utilities/` and `aclib/` folders of
   [`builtin-scripts/`](../../builtin-scripts/) (see
