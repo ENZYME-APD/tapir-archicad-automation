@@ -1455,6 +1455,18 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            30
+          ],
+          "minTapirVersion": "2.0.0",
+          "changelog": "A Help button that explains the fields, corners, openings and how to place again or remove.",
+          "commit": "6382fe46c0027c8eb8c5a33f75af546b51d4fe76",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@6382fe46c0027c8eb8c5a33f75af546b51d4fe76/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py",
+          "sha256": "7be542941a4e5afdb0c4a2625070c5493ce9e76d543a627cad419266b33f129f",
+          "date": "2026-12-15"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             30
