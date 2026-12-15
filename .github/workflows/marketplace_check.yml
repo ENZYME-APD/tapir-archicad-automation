@@ -1,0 +1,102 @@
+name: Marketplace Check
+
+# Checks the marketplace folders of a pull request against
+# marketplace/README.md, without waiting for anyone.
+#
+# tools/check_marketplace.py runs in the add-on build check, a pull_request
+# workflow, and GitHub starts those for a fork's pull request by a first-time
+# contributor only after a maintainer clicks "Approve and run". Most shared
+# scripts come that way. #4162 was reviewed and merged with its build checks
+# still waiting for that click: they never ran a job, the merge ended them as
+# failed, and the review, which may not run Python, had left the listing's
+# format "to the build check". So nothing had checked the listing.
+#
+# This runs on pull_request_target, which needs no approval, for a pull
+# request that changes marketplace/: main's copy of tools/check_marketplace.py
+# over the marketplace/ folder of the pull request's head. Its check, `listing`,
+# is on the pull request within a minute, red with the lines to fix in the
+# job's summary when a listing, a header or a folder is wrong. A pull request
+# opened or pushed with GITHUB_TOKEN (the issue bot's) starts no run of it;
+# the steward's dispatched build check runs the same script for those.
+#
+# Security: pull_request_target runs in the base repository, so this job gets
+# a read-only token and no secret, and never runs the pull request's code. It
+# checks out main's script, and of the pull request only the marketplace/
+# folder, as data, without credentials: the script reads those files (JSON,
+# the script's header, file names and sizes) and imports nothing from them
+# (python3 -I). A symbolic link there is refused before anything is read, and
+# what the script prints, which names the pull request's folders and files,
+# is shown with its `::` and backticks taken out, so it is neither a workflow
+# command nor Markdown.
+# The repository variable MARKETPLACE_CHECK set to `false` turns this off.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'marketplace/**'
+
+permissions: {}
+
+concurrency:
+  group: marketplace-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  listing:
+    if: vars.MARKETPLACE_CHECK != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout main's checker
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          path: main
+          sparse-checkout: tools/check_marketplace.py
+          sparse-checkout-cone-mode: false
+
+      - name: Checkout the pull request's marketplace folder (data only)
+        uses: actions/checkout@v6
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          persist-credentials: false
+          path: pr
+          sparse-checkout: /marketplace/
+          sparse-checkout-cone-mode: false
+
+      - name: Check the folders against marketplace/README.md
+        run: |
+          set -euo pipefail
+          mkdir -p pr/marketplace
+          links=$(find pr/marketplace -type l | wc -l)
+          if [ "$links" -gt 0 ]; then
+            echo "::error::A marketplace folder holds only files: this pull request has $links symbolic link(s) under marketplace/."
+            exit 1
+          fi
+          status=0
+          python3 -I main/tools/check_marketplace.py --root pr > "$RUNNER_TEMP/out.txt" 2>&1 || status=$?
+          # The lines name the pull request's folders and files: shown as text only.
+          tr -d '`' < "$RUNNER_TEMP/out.txt" | sed 's/::/: :/g' | cut -c1-400 | head -200 > "$RUNNER_TEMP/shown.txt"
+          cat "$RUNNER_TEMP/shown.txt"
+          {
+            if [ "$status" -eq 0 ]; then
+              echo "### The marketplace folders follow marketplace/README.md"
+            else
+              echo "### A marketplace folder does not follow marketplace/README.md"
+              echo
+              echo "Each line names the folder and file and says what to change; the format is in"
+              echo "[marketplace/README.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/marketplace/README.md)."
+            fi
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/shown.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::$(tail -n 1 "$RUNNER_TEMP/shown.txt") See this job's summary for the lines to fix."
+          fi
+          exit "$status"

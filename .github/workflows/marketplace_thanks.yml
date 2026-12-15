@@ -1,0 +1,107 @@
+name: Marketplace Thanks
+
+# Thanks the author of a marketplace script once it is merged and listed, and
+# says where it landed. Until now a merged script got no word: the pull
+# request closed, and its author had to find out alone whether and where the
+# script was published (#4162).
+#
+# tools/marketplace_thanks.py takes the commits of main itself (the merge
+# commits, so their date is the merge's) of the last DAYS days that added a
+# marketplace/<slug>/listing.json, and for each whose script catalogue.json on
+# the site-data branch lists, so the links work, posts one comment with the
+# script's page on the website, where it is in Archicad and its folder:
+#   - on the pull request, to the listing's author and the person who opened
+#     it, when a person opened it;
+#   - on the issue, to the listing's author and the person who opened the
+#     issue, when the issue bot opened the pull request for an issue (a script
+#     shared from the palette or Discord, labelled script-share, or one asked
+#     for): that is where its author looks, not the bot's pull request.
+# Once per pull request, marked `<!-- marketplace-thanks -->`; at most 5
+# comments a run. A script the catalogue does not list yet waits for the next
+# run.
+#
+# Triggers. workflow_run of Site Data, which writes the catalogue on a push
+# to main that changes marketplace/ and every hour, so the comment follows
+# the listing by a minute; and by hand, with a dry run that only prints the
+# comments, and the number of days to look back.
+#
+# Security: one job, no model, no secret but GITHUB_TOKEN. It checks out
+# main's history without file contents, and of the files only the script, and
+# runs only that: never code of a pull request. The catalogue, logins, names
+# and labels read are data: a login is mentioned only when it has the form of
+# a GitHub login, a script's name is stripped of Markdown and mentions, and
+# nothing read is evaluated. The token's only write is the comment
+# (issues: write). A failed GitHub call skips only that pull request; the run
+# then ends as failed, and the next run tries it again.
+# The repository variable MARKETPLACE_THANKS set to `false` turns this off.
+
+on:
+  workflow_run:
+    workflows: ["Site Data"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only print the comments, post nothing'
+        type: boolean
+        default: false
+      days:
+        description: 'How many days of merges to look at'
+        type: string
+        default: '7'
+
+permissions: {}
+
+concurrency:
+  group: marketplace-thanks
+  cancel-in-progress: false
+
+jobs:
+  thanks:
+    if: >
+      vars.MARKETPLACE_THANKS != 'false' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read         # main's history and catalogue.json of site-data
+      issues: write          # the comment
+      pull-requests: read
+    steps:
+      - name: Checkout the script and main's history
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: tools/marketplace_thanks.py
+          sparse-checkout-cone-mode: false
+
+      - name: Thank the authors of the scripts listed since
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DAYS: ${{ inputs.days || '7' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          case "$DAYS" in ''|*[!0-9]*|0) DAYS=7 ;; esac
+          [ "$DAYS" -le 90 ] || DAYS=90
+
+          # The commits of main itself that added a listing: a merge commit shows what its pull
+          # request brought, at the time of the merge, however old the commits in it are.
+          git log --first-parent --diff-filter=A --since="$DAYS days ago" --format='commit %H' --name-only \
+            -- 'marketplace/*/listing.json' > "$RUNNER_TEMP/added.txt"
+          if ! grep -q '^marketplace/' "$RUNNER_TEMP/added.txt"; then
+            echo "No marketplace script was added in the last $DAYS days."
+            exit 0
+          fi
+
+          gh api "repos/$REPO/contents/catalogue.json?ref=site-data" \
+            -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/catalogue.json"
+
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 -I tools/marketplace_thanks.py --repo "$REPO" --added "$RUNNER_TEMP/added.txt" \
+            --catalogue "$RUNNER_TEMP/catalogue.json" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

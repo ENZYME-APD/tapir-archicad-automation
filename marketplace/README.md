@@ -275,7 +275,14 @@ published under its licence (MIT unless you chose another).
 
 `python tools/check_marketplace.py` checks every folder against this page: the
 listing, the two headers, the README and that the folder holds nothing else.
-The add-on build check runs it on every pull request. Once a folder is on
+The add-on build check runs it on every pull request, and the `listing` check
+(`.github/workflows/marketplace_check.yml`) runs it on a pull request that
+changes `marketplace/` within a minute, also on a first pull request from a
+fork, whose build checks wait for a maintainer's approval. Once a folder is on
 `main` and passes, `tools/generate_catalogue.py` adds it to the list the
 website's Scripts page shows (`catalogue.json` on the `site-data` branch,
 written by `.github/workflows/site_data.yml` within minutes of the merge).
+When the script is listed, a comment on your pull request (or on the issue you
+shared it in) says so, with the link to its page,
+`https://archicad-api.com/scripts/?s=<slug>`
+(`.github/workflows/marketplace_thanks.yml`).

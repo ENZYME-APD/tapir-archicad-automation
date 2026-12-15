@@ -136,6 +136,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the repository's GitHub traffic kept beyond its 14 days (generate_traffic_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
+                         the thanks, with where it landed, for a merged marketplace script
+                         (marketplace_thanks.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
                          jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
@@ -604,7 +606,9 @@ the whole script, as every issue is, because it is tested in Archicad as a whole
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
 `python tools/check_marketplace.py` checks every folder against marketplace/README.md (the add-on
-build check runs it on every pull request); `tools/generate_catalogue.py` lists the folders on
+build check runs it on every pull request, and `marketplace_check.yml` runs `main`'s copy on a pull
+request that changes `marketplace/` without the approval a first-time contributor's fork needs for the
+build checks, see CI); `tools/generate_catalogue.py` lists the folders on
 `main` that pass in `catalogue.json` (`site_data.yml`, `site-data` branch), which the website's
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
 A version's `url` in the catalogue is its entry file on jsDelivr's CDN at its commit
@@ -615,6 +619,9 @@ catalogue, and the Scripts page opens most downloaded first. Keep the address on
 publishes counts, and the README's "Privacy" section naming every host the add-on contacts.
 The page also holds a plain index of the same scripts for search engines, which the weekly release
 writes again with `tools/generate_script_list.py`; a script pull request need not touch it.
+Once a merged script is in the catalogue, `marketplace_thanks.yml` (see CI) thanks its author in a
+comment with the script's page (`https://archicad-api.com/scripts/?s=<slug>`), where it is in Archicad
+and its folder, so nobody writes that by hand.
 
 ## Versioning
 
@@ -1133,6 +1140,32 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   a new try, as auto-merge counts a try only for the head. Tests need none: an automatic pass of the
   runner tests every new head labelled `needs-test`. No checkout, no model;
   `TRY_AGAIN_NOTICE=false` turns it off.
+- `marketplace_check.yml` — the `listing` check: on a pull request that changes `marketplace/`
+  (`pull_request_target`, so it needs no "Approve and run"), runs `main`'s copy of
+  `tools/check_marketplace.py` over the `marketplace/` folder of the pull request's head, checked out as
+  data (no code of the pull request runs, a read-only token, no secret, symbolic links refused), and
+  puts the lines to fix in the job's summary. GitHub starts the build checks of a first-time
+  contributor's fork only after a maintainer approves them, which is how most shared scripts arrive:
+  #4162 was reviewed and merged while they waited, so no job ever ran, the merge ended them as failed,
+  and nothing had checked its listing. The review reads this check's result (it cannot run Python) and
+  says when a pull request's build checks still wait for approval. A pull request the issue bot pushes
+  with `GITHUB_TOKEN` starts no run of it; its dispatched build check runs the same script. No model;
+  `MARKETPLACE_CHECK=false` turns it off.
+- `marketplace_thanks.yml` — thanks the author of a marketplace script once it is merged and listed
+  (#4162 got no word). After every Site Data run (`workflow_run`; it writes the catalogue on a merge that
+  changes `marketplace/` and every hour) and by hand (with `dry_run` and the `days` to look back, default
+  7), `tools/marketplace_thanks.py` takes the commits of `main` itself that added a
+  `marketplace/<slug>/listing.json` (`git log --first-parent`, so the date is the merge's) and, for each
+  whose script `catalogue.json` on `site-data` lists, posts one comment, marked
+  `<!-- marketplace-thanks -->`, with the script's page on the website, where it is in Archicad
+  (*Tapir > Script Manager...*, *Get scripts*) and its folder: on the pull request, to the listing's
+  author (`github` of `listing.json`) and whoever opened it, when a person opened it; on the issue, to
+  the listing's author and whoever opened the issue, when the issue bot opened the pull request for it
+  (thanks for sharing when the issue is labelled `script-share`, else that the script it asked for is
+  ready). Once per pull request, at most 5 comments a run; a script not listed yet waits for the next
+  run. A script shared from Discord has no GitHub login to mention, so its comment only records the links
+  on the issue. No model; it checks out `main`'s history without file contents and only the script;
+  `MARKETPLACE_THANKS=false` turns it off.
 - `schema_refinement.yml` — manually validate a reviewed draft against current main,
   then mark ready and merge: `gh workflow run schema_refinement.yml --ref main -f pr=123 -f merge=true`.
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
