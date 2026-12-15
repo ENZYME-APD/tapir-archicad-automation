@@ -3,12 +3,20 @@
   "minTapir": "3.0.1",
   "steps": [
     {
-      "id": "two surfaces of the project",
+      "id": "a surface to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Surface" },
-      "save": { "sfA": "attributes[2].attributeId.guid", "sfB": "attributes[3].attributeId.guid" },
-      "expect": [{"path": "attributes[3].attributeId.guid", "exists": true, "name": "the project has four surfaces"}]
+      "save": { "firstSurface": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a surface"}]
+    },
+    {
+      "id": "two surfaces of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck CW parts surface A"}, {"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck CW parts surface B"}] },
+      "save": { "sfA": "attributeIds[0].attributeId.guid", "sfB": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "surface A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "surface B made"}]
     },
     {
       "id": "create a two-segment curtain wall",
@@ -1099,6 +1107,12 @@
         { "path": "detailsOfElements[0].details.category", "eq": "System", "name": "the segment category is System" },
         { "path": "detailsOfElements[0].details.gridAngle", "eq": 0.0, "name": "the segment gridAngle is 0.0" }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [{"attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sfA}"}}}, {"attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sfB}"}}}] }
     }
   ]
 }

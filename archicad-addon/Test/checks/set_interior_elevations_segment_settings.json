@@ -5,22 +5,40 @@
   "steps": [
     { "id": "floor plan, story 0", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },
     {
-      "id": "two line types",
+      "id": "a line type to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Line" },
-      "save": { "lt1": "attributes[0].attributeId.guid", "lt2": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two line types"}],
-      "stopOnFail": true
+      "save": { "firstLine": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a line type"}]
     },
     {
-      "id": "two fills",
+      "id": "two line types of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck IE segment line type A"}, {"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck IE segment line type B"}] },
+      "save": { "lt1": "attributeIds[0].attributeId.guid", "lt2": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "line type A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "line type B made" }
+      ]
+    },
+    {
+      "id": "a fill to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Fill" },
-      "save": { "fi1": "attributes[0].attributeId.guid", "fi2": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two fills"}],
-      "stopOnFail": true
+      "save": { "firstFill": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a fill"}]
+    },
+    {
+      "id": "two fills of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck IE segment fill A"}, {"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck IE segment fill B"}] },
+      "save": { "fi1": "attributeIds[0].attributeId.guid", "fi2": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "fill B made"}]
     },
     {
       "id": "two fonts",
@@ -521,6 +539,19 @@
         { "path": "detailsOfElements[0].details.segments[0].idStr", "eq": "${uId}", "name": "unnamed: segment 0's ID as before" },
         { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtEnd", "eq": true, "name": "unnamed: end piece shown as before" }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${lt1}"}} },
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${lt2}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fi1}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fi2}"}} }
+        ]
+      }
     }
   ]
 }

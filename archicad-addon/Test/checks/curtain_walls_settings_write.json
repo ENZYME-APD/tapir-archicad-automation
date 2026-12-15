@@ -3,28 +3,65 @@
   "minTapir": "3.0.1",
   "steps": [
     {
-      "id": "two line types of the project",
+      "id": "a line type to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Line" },
-      "save": { "ltA": "attributes[1].attributeId.guid", "ltB": "attributes[2].attributeId.guid" },
-      "expect": [{"path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three line types"}]
+      "save": { "firstLine": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a line type"}]
     },
     {
-      "id": "two building materials of the project",
+      "id": "two line types of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck CW settings line type A"}, {"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck CW settings line type B"}] },
+      "save": { "ltA": "attributeIds[0].attributeId.guid", "ltB": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "line type A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "line type B made" }
+      ]
+    },
+    {
+      "id": "a building material to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "BuildingMaterial" },
-      "save": { "bmA": "attributes[1].attributeId.guid", "bmB": "attributes[2].attributeId.guid" },
-      "expect": [{"path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three building materials"}]
+      "save": { "firstBuildingMaterial": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a building material"}]
     },
     {
-      "id": "two surfaces of the project",
+      "id": "two building materials of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": {"guid": "${firstBuildingMaterial}"}, "newName": "TapirCheck CW settings building material A" },
+          { "attributeId": {"guid": "${firstBuildingMaterial}"}, "newName": "TapirCheck CW settings building material B" }
+        ]
+      },
+      "save": { "bmA": "attributeIds[0].attributeId.guid", "bmB": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "building material A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "building material B made" }
+      ]
+    },
+    {
+      "id": "a surface to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Surface" },
-      "save": { "sfA": "attributes[1].attributeId.guid", "sfB": "attributes[2].attributeId.guid" },
-      "expect": [{"path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three surfaces"}]
+      "save": { "firstSurface": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a surface"}]
+    },
+    {
+      "id": "two surfaces of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck CW settings surface A"}, {"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck CW settings surface B"}] },
+      "save": { "sfA": "attributeIds[0].attributeId.guid", "sfB": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "surface A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "surface B made"}]
     },
     {
       "id": "create a two-segment curtain wall",
@@ -571,6 +608,21 @@
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
       "expect": [{"path": "detailsOfElements[0].details.settings.connectionPriority", "eq": 14, "name": "frame connectionPriority is 14"}]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${ltA}"}} },
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${ltB}"}} },
+          { "attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bmA}"}} },
+          { "attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bmB}"}} },
+          { "attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sfA}"}} },
+          { "attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sfB}"}} }
+        ]
+      }
     }
   ]
 }

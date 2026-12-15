@@ -3,36 +3,81 @@
   "minTapir": "3.0.1",
   "steps": [
     {
-      "id": "two Line of the project",
+      "id": "a line type to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Line" },
-      "save": { "line0": "attributes[0].attributeId.guid", "line1": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two of them"}]
+      "save": { "firstLine": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a line type"}]
     },
     {
-      "id": "two Fill of the project",
+      "id": "two line types of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck stair monolith line type A"}, {"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck stair monolith line type B"}] },
+      "save": { "line0": "attributeIds[0].attributeId.guid", "line1": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "line type A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "line type B made" }
+      ]
+    },
+    {
+      "id": "a fill to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Fill" },
-      "save": { "fill0": "attributes[0].attributeId.guid", "fill1": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two of them"}]
+      "save": { "firstFill": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a fill"}]
     },
     {
-      "id": "two Surface of the project",
+      "id": "two fills of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck stair monolith fill A"}, {"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck stair monolith fill B"}] },
+      "save": { "fill0": "attributeIds[0].attributeId.guid", "fill1": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "fill B made"}]
+    },
+    {
+      "id": "a surface to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Surface" },
-      "save": { "surf0": "attributes[0].attributeId.guid", "surf1": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two of them"}]
+      "save": { "firstSurface": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a surface"}]
     },
     {
-      "id": "two BuildingMaterial of the project",
+      "id": "two surfaces of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck stair monolith surface A"}, {"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck stair monolith surface B"}] },
+      "save": { "surf0": "attributeIds[0].attributeId.guid", "surf1": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "surface A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "surface B made"}]
+    },
+    {
+      "id": "a building material to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "BuildingMaterial" },
-      "save": { "bm0": "attributes[0].attributeId.guid", "bm1": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two of them"}]
+      "save": { "firstBuildingMaterial": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a building material"}]
+    },
+    {
+      "id": "two building materials of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": {"guid": "${firstBuildingMaterial}"}, "newName": "TapirCheck stair monolith building material A" },
+          { "attributeId": {"guid": "${firstBuildingMaterial}"}, "newName": "TapirCheck stair monolith building material B" }
+        ]
+      },
+      "save": { "bm0": "attributeIds[0].attributeId.guid", "bm1": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "building material A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "building material B made" }
+      ]
     },
     {
       "id": "create a straight stair with the settings",
@@ -439,6 +484,23 @@
         { "path": "elements[0].error.message", "contains": "structures[Run UnderSide].monolith.bottomOversize is 0", "name": "CreateStairs: the error names bottomOversize" },
         { "path": "elements[0].elementId", "exists": false, "name": "CreateStairs: no stair made" }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${line0}"}} },
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${line1}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill0}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill1}"}} },
+          { "attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${surf0}"}} },
+          { "attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${surf1}"}} },
+          { "attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bm0}"}} },
+          { "attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bm1}"}} }
+        ]
+      }
     }
   ]
 }

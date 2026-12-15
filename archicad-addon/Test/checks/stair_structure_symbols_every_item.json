@@ -3,20 +3,40 @@
   "minTapir": "3.0.1",
   "steps": [
     {
-      "id": "two Line of the project",
+      "id": "a line type to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Line" },
-      "save": { "line0": "attributes[0].attributeId.guid", "line1": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two of them"}]
+      "save": { "firstLine": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a line type"}]
     },
     {
-      "id": "two Fill of the project",
+      "id": "two line types of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck stair symbols line type A"}, {"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck stair symbols line type B"}] },
+      "save": { "line0": "attributeIds[0].attributeId.guid", "line1": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "line type A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "line type B made" }
+      ]
+    },
+    {
+      "id": "a fill to copy",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Fill" },
-      "save": { "fill0": "attributes[0].attributeId.guid", "fill1": "attributes[1].attributeId.guid" },
-      "expect": [{"path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two of them"}]
+      "save": { "firstFill": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a fill"}]
+    },
+    {
+      "id": "two fills of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck stair symbols fill A"}, {"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck stair symbols fill B"}] },
+      "save": { "fill0": "attributeIds[0].attributeId.guid", "fill1": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "fill B made"}]
     },
     {
       "id": "create a straight stair with the settings",
@@ -560,6 +580,19 @@
         { "path": "elements[0].error.message", "contains": "monolithStructureSymbols (FloorPlan, Visible).connectionLinePen is 8", "name": "CreateStairs: the error names connectionLinePen" },
         { "path": "elements[0].elementId", "exists": false, "name": "CreateStairs: no stair made" }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${line0}"}} },
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${line1}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill0}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill1}"}} }
+        ]
+      }
     }
   ]
 }
