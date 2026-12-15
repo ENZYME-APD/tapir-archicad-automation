@@ -23,8 +23,13 @@
   },
   {
    "key": "scripts",
-   "lines": [],
-   "count": 1
+   "lines": [
+    {
+     "text": "The new marketplace script Cut and Fill measures the excavation and fill volumes between the existing terrain and the proposed surface, per zone or area, and shows them on the floor plan in colours by depth.",
+     "highlight": false
+    }
+   ],
+   "count": 2
   },
   {
    "key": "commands",
@@ -39,6 +44,14 @@
     },
     {
      "text": "SetLibraries accepts the library list GetLibraries returns as it is, so a script sets the project's libraries back to what they were with one call.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyAssociativeDimensions can give a single dimension text its own leader line (useLeaderLine and leaderLine in witnessPointTexts), as dragging the text away by hand does, and GetDetailsOfElements and GetDimensionData read it back.",
+     "highlight": false
+    },
+    {
+     "text": "GetSectionsAndElevationsDetails returns the databaseId of each Section and Elevation, so a script opens or draws in the section it just made without searching the list of GetDatabases.",
      "highlight": false
     }
    ],
@@ -75,6 +88,7 @@
   "CreateOpenings on Archicad 30 makes a rectangular opening whose width and height GetOpeningDetails reads and SetOpeningDetails changes, instead of a polygonal one without them."
  ],
  "newScripts": [
+  "Cut and Fill",
   "Wall Cladding Auto-Place"
  ],
  "newCommands": []

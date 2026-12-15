@@ -284,6 +284,49 @@
       "downloads": 48
     },
     {
+      "slug": "cut-and-fill",
+      "name": "Cut and Fill",
+      "summary": "Cut, fill and net volumes between the existing terrain and the proposed surface, per zone or area, drawn on the plan and saved to Excel or CSV.",
+      "category": "quantities-scheduling",
+      "tags": [
+        "terrain",
+        "mesh",
+        "cut-and-fill",
+        "excavation",
+        "volumes",
+        "site",
+        "excel",
+        "csv"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "CutAndFill.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.7.2",
+          "changelog": "First version.",
+          "commit": "dff70e1115990a8dd658957730027c408795c158",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@dff70e1115990a8dd658957730027c408795c158/marketplace/cut-and-fill/CutAndFill.py",
+          "sha256": "f79b7c3b88d5dfc34797d9ab39bc85246b06753866a64d8f8f416246e48a7fa1",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "distribution-board-schedule",
       "name": "Distribution Board Schedule",
       "summary": "Lists the circuits of every distribution board with their loads and phase balance, flags overloads, and saves the schedule as CSV or Excel.",
