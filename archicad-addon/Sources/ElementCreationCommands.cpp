@@ -7533,7 +7533,7 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             } else if (err == APIERR_PAROVERFLOW) {
                 executionResults (CreateFailedExecutionResult (err, "from is past the end of the content."));
             } else {
-                executionResults (CreateFailedExecutionResult (err, "Failed to change the content."));
+                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to change the content.", err, element.header)));
             }
         }
         return NoError;
