@@ -53,5 +53,4 @@ Nothing else of a drawing changes. Reading changes nothing.
 
 ## Credits
 
-Requested by parikshit wadhwa on the Tapir Discord (#share-a-script) and filed as #4167, written
-with the Tapir issue bot.
+Requested by @parikshit99 in #4167, written with the Tapir issue bot.
