@@ -24097,19 +24097,21 @@ GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState
     double length = 0.0;
     const GS::ObjectState* hole = settings.Get ("panelConnectionHole");
     if (hole != nullptr) {
-        if (hole->Get ("d", length)) { frame.d = length; setMask (maskFrame.d); }
-        if (hole->Get ("w", length)) { frame.w = length; setMask (maskFrame.w); }
-        if (frame.d < 0.0 || frame.w < 0.0) {
+        bool negative = false;   // only a given value: the template's own frames may store one (b1 -0.01)
+        if (hole->Get ("d", length)) { frame.d = length; setMask (maskFrame.d); negative |= length < 0.0; }
+        if (hole->Get ("w", length)) { frame.w = length; setMask (maskFrame.w); negative |= length < 0.0; }
+        if (negative) {
             return GS::UniString::Printf ("'%s.panelConnectionHole' d and w must not be negative.", key);
         }
     }
     const GS::ObjectState* contour = settings.Get ("frameContour");
     if (contour != nullptr) {
-        if (contour->Get ("a1", length)) { frame.a1 = length; setMask (maskFrame.a1); }
-        if (contour->Get ("a2", length)) { frame.a2 = length; setMask (maskFrame.a2); }
-        if (contour->Get ("b1", length)) { frame.b1 = length; setMask (maskFrame.b1); }
-        if (contour->Get ("b2", length)) { frame.b2 = length; setMask (maskFrame.b2); }
-        if (frame.a1 < 0.0 || frame.a2 < 0.0 || frame.b1 < 0.0 || frame.b2 < 0.0) {
+        bool negative = false;
+        if (contour->Get ("a1", length)) { frame.a1 = length; setMask (maskFrame.a1); negative |= length < 0.0; }
+        if (contour->Get ("a2", length)) { frame.a2 = length; setMask (maskFrame.a2); negative |= length < 0.0; }
+        if (contour->Get ("b1", length)) { frame.b1 = length; setMask (maskFrame.b1); negative |= length < 0.0; }
+        if (contour->Get ("b2", length)) { frame.b2 = length; setMask (maskFrame.b2); negative |= length < 0.0; }
+        if (negative) {
             return GS::UniString::Printf ("'%s.frameContour' a1, a2, b1 and b2 must not be negative.", key);
         }
     }
