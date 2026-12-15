@@ -55,7 +55,14 @@
   "SearchLibraryParts finds library parts saved in the same session, such as ones just made with CreateLibraryParts, instead of returning none.",
   "GetLastValidEmbeddedLibraryPartName answers an empty name with its own error instead of refusing the request.",
   "GetLastValidEmbeddedLibraryPartName finds a library part saved in the embedded library in the same session, also one in a folder of it, instead of answering that there is none.",
-  "ModifyShells takes back the trimming body GetDetailsOfElements reads, Editable included, instead of refusing the whole call."
+  "ModifyShells takes back the trimming body GetDetailsOfElements reads, Editable included, instead of refusing the whole call.",
+  "ModifyRailings no longer moves a railing sideways when the lateralOffset of its default segment that GetDetailsOfElements returned is written back on a segment placed Right of the reference line, and a refused change puts that offset back as it was.",
+  "ModifyRailings puts a railing back as it was after a refused change in Archicad 25 to 28, also the values Archicad changed along with it, instead of saying it was not put back.",
+  "ModifyCurtainWalls keeps the panel connection hole depth of a curtain wall's corner and boundary frames when it is written without the frame contour, instead of refusing it and leaving the depth at 0.",
+  "CreateHatches, CreateLineElements, CreateLabels and the other Create commands with a favoriteName whose layer was deleted now create the element on the given layerIndex, or say that the favorite's layer is missing, instead of claiming no favorite with that name exists.",
+  "CreateWalls puts a polygonal wall's reference line on the edge from begCoordinate to endCoordinate, so its endCoordinate reads back right and ModifyWalls takes a new outline without them.",
+  "DeleteElements says an element on a hidden layer was not deleted because its layer is hidden, instead of calling the element itself locked.",
+  "ChangeTextContent says that the text's layer is hidden or locked (or the text is locked) when it cannot change the content, instead of only \"Failed to change the content.\""
  ],
  "newScripts": [],
  "newCommands": []
