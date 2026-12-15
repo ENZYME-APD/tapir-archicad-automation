@@ -1437,6 +1437,45 @@
       "downloads": 46
     },
     {
+      "slug": "template-alignment",
+      "name": "Template Alignment",
+      "summary": "Compares an upgraded project's attributes with a new template, then imports, replaces, deletes or renames them as you decide, in one go, with a report.",
+      "category": "classification-attributes",
+      "tags": [
+        "attributes",
+        "template",
+        "upgrade",
+        "properties",
+        "classifications",
+        "cleanup"
+      ],
+      "author": {
+        "name": "willi weltmaister",
+        "github": "weltmaister"
+      },
+      "license": "MIT",
+      "entry": "TemplateAlignment.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.2.0",
+          "changelog": "First version.",
+          "commit": "d05b67c828df393eddf74f786d4693b78251c1bd",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@d05b67c828df393eddf74f786d4693b78251c1bd/marketplace/template-alignment/TemplateAlignment.py",
+          "sha256": "b43c40ef72b3dbe2619d551783451a580c53aceb8c638c19970453f15d3fbbe8",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "text-find-replace",
       "name": "Find and Replace in Texts",
       "summary": "Finds a word in the Texts and text Labels and replaces it in the matches you check, keeping the styles and autotexts of the rest of the text.",

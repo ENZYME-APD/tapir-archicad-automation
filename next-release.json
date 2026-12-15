@@ -27,9 +27,13 @@
     {
      "text": "The new marketplace script Cut and Fill measures the excavation and fill volumes between the existing terrain and the proposed surface, per zone or area, and shows them on the floor plan in colours by depth.",
      "highlight": false
+    },
+    {
+     "text": "The Template Alignment script in the Scripts marketplace compares an upgraded project's attributes with the new version's template and imports, replaces, deletes or renames them as you decide, in one go, and also moves property values and classifications to their new versions.",
+     "highlight": false
     }
    ],
-   "count": 2
+   "count": 3
   },
   {
    "key": "commands",
@@ -89,6 +93,7 @@
  ],
  "newScripts": [
   "Cut and Fill",
+  "Template Alignment",
   "Wall Cladding Auto-Place"
  ],
  "newCommands": []
