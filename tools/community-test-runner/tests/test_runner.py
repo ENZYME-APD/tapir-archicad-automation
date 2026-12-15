@@ -182,6 +182,21 @@ class EngineTest(unittest.TestCase):
         self.assertFalse(r.compare(12, {"contains": 1})[0])
         self.assertFalse(r.compare("12", {"contains": 1})[0])
 
+    def test_count_of_a_saved_list(self):
+        self.assertEqual(r.evaluate("count(${a}) + 1", {"a": ["x", "y"]}), 3.0)
+        for hostile in ("count(${n})", "count(1)", "len(${a})", "count(${a}, ${a})"):
+            with self.assertRaises((ValueError, TypeError)):
+                r.evaluate(hostile, {"a": ["x"], "n": 2})
+
+    def test_len_from_an_expression(self):
+        run = r.CheckRun(lambda *a, **k: {}, {"steps": []})
+        run.variables["before"] = ["a", "b"]
+        answer = {"list": [1, 2, 3]}
+        self.assertTrue(run._judge({"path": "list", "len": "count(${before}) + 1"}, answer)[0])
+        self.assertFalse(run._judge({"path": "list", "len": "count(${before})"}, answer)[0])
+        self.assertFalse(run._judge({"path": "list", "len": "count(${missing}) + 1"}, answer)[0])
+        self.assertTrue(run._judge({"path": "list", "len": 3}, answer)[0])
+
     def test_expressions_allow_arithmetic_only(self):
         self.assertAlmostEqual(r.evaluate("(${a} - ${b}) * 2", {"a": 5, "b": 1.5}), 7.0)
         for hostile in ("__import__('os')", "${a}.real", "open('x')", "[1][0]"):

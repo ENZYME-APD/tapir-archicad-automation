@@ -401,7 +401,9 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
 - `expect`: `path` (or `expr`, arithmetic over saved values) with one of `eq`, `ne`,
   `approx` (+ `tol`), `lt`, `gt`, `len`, `contains` (a text in a string, or a value among the
   items a `[*]` path gives), `exists`; `name` labels the row. The
-  expected value may use `${name}` too (`"eq": "${surface}"`).
+  expected value may use `${name}` too (`"eq": "${surface}"`). `len` may be an expression, where
+  `count(${name})` is the number of items of a list saved with a `[*]` path: `"len": "count(${before}) + 1"`
+  asserts exactly one item more than before.
 - `expectAny`: a list of `{"name": ..., "cases": [[rules], [rules]]}`, each one row that passes when every
   rule of any one case passes, for a value that may be found in more than one place of an answer
   (`walls_slabs_zones_modify.json`: each corner of a zone at any of the outline's first four points, as the
