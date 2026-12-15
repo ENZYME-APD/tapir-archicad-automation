@@ -1,0 +1,18 @@
+{
+    "slug": "template-alignment",
+    "name": "Template Alignment",
+    "summary": "Compares an upgraded project's attributes with a new template, then imports, replaces, deletes or renames them as you decide, in one go, with a report.",
+    "category": "classification-attributes",
+    "tags": ["attributes", "template", "upgrade", "properties", "classifications", "cleanup"],
+    "author": { "name": "willi weltmaister", "github": "weltmaister" },
+    "license": "MIT",
+    "entry": "TemplateAlignment.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "First version."
+        }
+    ]
+}
