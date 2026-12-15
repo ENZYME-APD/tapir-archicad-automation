@@ -8286,7 +8286,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"));
             API_ElementMemo originalMemo = {};
             const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
-            if ((isZone || lineArrowsGiven) && ((hasId && GetElementId (elem.header.guid, originalId) != NoError) ||
+            if ((isZone || lineArrowsGiven || requestedSubelementVisible.HasValue ()) && ((hasId && GetElementId (elem.header.guid, originalId) != NoError) ||
                            (hasMemoChanges && ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoMask) != NoError))) {
                 ACAPI_DisposeElemMemoHdls (&clipMemo);
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, isZone ? "The Element ID or the polygon of the zone could not be read, so nothing was changed" : "The Element ID or the polygon of the element could not be read, so nothing was changed"));
@@ -8397,6 +8397,31 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
             }
 
+            // The visible of a placed tread, riser or structure, read back: when Archicad did not keep it,
+            // what the item wrote is put back.
+            if (requestedSubelementVisible.HasValue ()) {
+                API_Element changedElem = {};
+                changedElem.header.guid = elem.header.guid;
+                err = ACAPI_Element_Get (&changedElem);
+                const API_ElemTypeID subelementType = GetElemTypeId (elem.header);
+                const bool keptVisible = subelementType == API_TreadID ? changedElem.stairTread.visible :
+                                         subelementType == API_RiserID ? changedElem.stairRiser.visible : changedElem.stairStructure.visible;
+                if (err != NoError || keptVisible != *requestedSubelementVisible) {
+                    GS::UniString notPutBack = PutElementBack (originalElem, mask, nullptr, 0,
+                        [&mask] (const API_Element& before, const API_Element& after) { return CompareGivenFields (before, after, mask); });
+                    GS::UniString idBack;
+                    if (hasId && (ChangeElementId (elem.header.guid, originalId) != NoError || GetElementId (elem.header.guid, idBack) != NoError || idBack != originalId) && notPutBack.IsEmpty ()) {
+                        notPutBack = "its Element ID could not be put back";
+                    }
+                    const GS::UniString message = err != NoError
+                        ? GS::UniString::Printf ("The element could not be read back after visible was changed (error %d).", static_cast<int> (err))
+                        : GS::UniString ("Archicad did not apply visible: it reads ") + (keptVisible ? "true" : "false") + ".";
+                    executionResults (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, message +
+                        (notPutBack.IsEmpty () ? GS::UniString (" The element was put back as it was.") : " The element was not put back as it was: " + notPutBack + ".")));
+                    continue;
+                }
+            }
+
             if (drwIndexTarget >= 0) {
                 if (IsOpeningType (elem.header) && drwIndexTarget > 7) {
                     // Openings (Door/Window/Skylight) can only reach levels above 7 by
@@ -8445,21 +8470,6 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf (
                         "Archicad did not apply drawingScale: it stayed %g instead of %g. The other details given were applied.",
                         changedElem.drawing.drawingScale, *requestedDrawingScale)));
-                    continue;
-                }
-            }
-            if (requestedSubelementVisible.HasValue ()) {
-                API_Element changedElem = {};
-                changedElem.header.guid = elem.header.guid;
-                bool keptVisible = !*requestedSubelementVisible;
-                if (ACAPI_Element_Get (&changedElem) == NoError) {
-                    const API_ElemTypeID subelementType = GetElemTypeId (changedElem.header);
-                    keptVisible = subelementType == API_TreadID ? changedElem.stairTread.visible :
-                                  subelementType == API_RiserID ? changedElem.stairRiser.visible : changedElem.stairStructure.visible;
-                }
-                if (keptVisible != *requestedSubelementVisible) {
-                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply visible: it reads ") +
-                        (keptVisible ? "true" : "false") + ". The other details given were applied."));
                     continue;
                 }
             }

@@ -1143,6 +1143,23 @@
       "expect": [{"path": "detailsOfElements[0].details.boundaryMethod", "eq": "InnerEdge", "name": "automatic zone boundaryMethod InnerEdge read back"}]
     },
     {
+      "id": "automatic zone boundaryMethod with a refused setting",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": { "zonesWithDetails": [{"elementId": {"guid": "${autoZone}"}, "boundaryMethod": "ReferenceLine", "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "automatic zone: boundaryMethod with a refused setting fails" },
+        { "path": "executionResults[0].error.message", "contains": "The zone was put back as it was.", "name": "automatic zone: the error says it was put back" }
+      ]
+    },
+    {
+      "id": "read the automatic zone after the refused setting",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${autoZone}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryMethod", "eq": "InnerEdge", "name": "automatic zone: boundaryMethod is as before"}]
+    },
+    {
       "id": "a spline closed True",
       "command": "CreateSplines",
       "params": { "splinesData": [{"coordinates": [{"x": 3100.0, "y": 3190.0}, {"x": 3103.0, "y": 3192.0}, {"x": 3106.0, "y": 3190.0}], "closed": true, "floorInd": 0}] },

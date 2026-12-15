@@ -138,7 +138,7 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
 // in details, and linkToSettings.homeStoryDifference (#3773), that Archicad did not keep:
 // ACAPI_Element_Change returns NoError while it leaves them as they were (#3409), so ModifyZones
 // and SetDetailsOfElements fail the item instead of a success.
-GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details);
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details, bool withBoundaryMethod = true);
 
 // The element type of an element read with ACAPI_Element_Get. Archicad can read a circle back as an Arc
 // (API_ArcID) whose whole flag is set, list it among the arcs too and make an Arc favorite of it (seen

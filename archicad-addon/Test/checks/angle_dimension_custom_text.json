@@ -80,6 +80,38 @@
         { "path": "detailsOfElements[0].details.textContent", "eq": "Measured", "name": "still the measured angle: textContent Measured" },
         { "path": "detailsOfElements[0].details.customText", "exists": false, "name": "still the measured angle: no customText" }
       ]
+    },
+    {
+      "id": "a layer for the text",
+      "command": "CreateLayers",
+      "params": { "layerDataArray": [{"name": "Tapir check angle text layer", "isHidden": false, "isLocked": false}], "overwriteExisting": false },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created"}]
+    },
+    {
+      "id": "a custom text again",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": { "angleDimensionsWithDetails": [{"elementId": {"guid": "${a}"}, "customText": "TAPIR ANGLE C"}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "custom text written again"}]
+    },
+    {
+      "id": "the measured value with a refused setting",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": { "angleDimensionsWithDetails": [{"elementId": {"guid": "${a}"}, "textContent": "Measured", "textBox": {"layerId": {"guid": "${layer}"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Measured with a refused text layer fails" },
+        { "path": "executionResults[0].error.message", "contains": "The angle dimension was put back as it was.", "name": "the error says the dimension was put back" }
+      ]
+    },
+    {
+      "id": "the custom text is as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.textContent", "eq": "Custom", "name": "still a custom text"}, {"path": "detailsOfElements[0].details.customText", "eq": "TAPIR ANGLE C", "name": "the custom text is kept"}]
     }
-  ]
+  ],
+  "teardown": [{"command": "DeleteAttributes", "params": {"attributesToDelete": [{"attributeType": "Layer", "attributeId": {"attributeId": {"guid": "${layer}"}}}]}}]
 }
