@@ -1,0 +1,18 @@
+{
+    "slug": "cut-and-fill",
+    "name": "Cut and Fill",
+    "summary": "Cut, fill and net volumes between the existing terrain and the proposed surface, per zone or area, drawn on the plan and saved to Excel or CSV.",
+    "category": "quantities-scheduling",
+    "tags": ["terrain", "mesh", "cut-and-fill", "excavation", "volumes", "site", "excel", "csv"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "CutAndFill.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.7.2",
+            "changelog": "First version."
+        }
+    ]
+}
