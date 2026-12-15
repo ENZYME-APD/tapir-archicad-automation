@@ -27,6 +27,10 @@
     {
      "text": "SplitElements splits walls that have doors and windows, each staying on the part of the wall it lies in, and refuses a split line that crosses one, naming it.",
      "highlight": false
+    },
+    {
+     "text": "SetLibraries accepts the library list GetLibraries returns as it is, so a script sets the project's libraries back to what they were with one call.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -38,7 +42,20 @@
   "ModifyMeshes now says why a mesh could not be changed, for example \"because its layer is hidden\", like the other Modify commands.",
   "ChangeLibraryPartOfElements with keepParameters keeps the values of Angle parameters instead of dividing them by 57.3 on each swap.",
   "On macOS, pressing Esc or clicking in another application no longer stops a running Tapir command; only Esc or the Stop button in Archicad does.",
-  "On macOS the Tapir palette's Stop button shows while a command with the progress ring runs, and a click on it stops the command, also with the palette on a display placed above the main one."
+  "On macOS the Tapir palette's Stop button shows while a command with the progress ring runs, and a click on it stops the command, also with the palette on a display placed above the main one.",
+  "RunParameterScriptOfElements no longer reports success for a wall, slab or other element that has no parameter script, but returns an error for it.",
+  "GetGeoLocation reports an error when Archicad cannot read the project location, instead of answering zeros.",
+  "ModifyTexts keeps an auto-width text on one line when the width GetDetailsOfElements read for it is written back.",
+  "GetDetailsOfElements no longer returns an arrowhead size or pen of 0 for lines, polylines, arcs and splines without arrowheads, nor a frame, leader or arrow pen of 0 for dimension texts, so ModifyPolylines, ModifyLevelDimensions and the other commands take back the settings it read.",
+  "ModifyHatches accepts the empty building material that GetDetailsOfElements reports for a hatch without one, so a script can write a hatch's settings back after changing one of them.",
+  "ModifyLevelDimensions no longer fixes a level dimension's text in place when its text box (such as the text angle) is written.",
+  "ModifyMorphs no longer moves a morph's texture projection to the morph's position when its body is written back.",
+  "ModifyWalls, ModifySlabs and ModifyMeshes no longer replace a surface override with attribute index 0 when attributeId is left out; the item fails and names attributeId instead.",
+  "ModifyRoofs no longer turns on a multi-plane roof's top and bottom surface overrides when it writes the roof's segmentation or pivot edges.",
+  "SearchLibraryParts finds library parts saved in the same session, such as ones just made with CreateLibraryParts, instead of returning none.",
+  "GetLastValidEmbeddedLibraryPartName answers an empty name with its own error instead of refusing the request.",
+  "GetLastValidEmbeddedLibraryPartName finds a library part saved in the embedded library in the same session, also one in a folder of it, instead of answering that there is none.",
+  "ModifyShells takes back the trimming body GetDetailsOfElements reads, Editable included, instead of refusing the whole call."
  ],
  "newScripts": [],
  "newCommands": []
