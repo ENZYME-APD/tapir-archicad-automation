@@ -6078,8 +6078,10 @@ GS::ObjectState SearchLibraryPartsCommand::Execute (const GS::ObjectState& param
     // Archicad's pattern search does not know the library parts saved in this session (#4066: in Archicad 30 it
     // found neither a new part below the Model Element nor its new child), while the loaded libraries do. So the
     // loaded parts derived from the ancestor whose name matches the pattern are added, up to the same limit.
+    // Only when Archicad's own search found nothing: reading every loaded part is slow with a large library,
+    // and a search that answered knows the ancestor.
     Int32 partCount = 0;
-    if (foundIndices.GetSize () < static_cast<USize> (maxResults) && ACAPI_LibraryPart_GetNum (&partCount) == NoError) {
+    if (numFound == 0 && ACAPI_LibraryPart_GetNum (&partCount) == NoError) {
         bool ancestorKnown = (err == NoError);
         for (Int32 i = 1; i <= partCount && foundIndices.GetSize () < static_cast<USize> (maxResults); ++i) {
             API_LibPart libPart = {};
