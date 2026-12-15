@@ -2,8 +2,8 @@
  "version": 1,
  "since": "3.0.0",
  "next": {
-  "version": "3.0.1",
-  "kind": "patch"
+  "version": "3.1.0",
+  "kind": "minor"
  },
  "date": "2026-12-21",
  "groups": [
@@ -13,9 +13,18 @@
     {
      "text": "The GetProjectNotes and SetProjectNotes descriptions now say they work on File Info Project Info (the Project Notes palette cannot be reached by the Archicad API) and how long each field can be.",
      "highlight": false
+    },
+    {
+     "text": "The Script Manager's My scripts tab filters by category again, and Get scripts lists the 20 scripts that were built-in until Tapir 2.1 under Built-in before Tapir 2.2, so you can install the ones you used.",
+     "highlight": false
     }
    ],
    "count": 0
+  },
+  {
+   "key": "scripts",
+   "lines": [],
+   "count": 1
   },
   {
    "key": "commands",
@@ -62,8 +71,11 @@
   "CreateHatches, CreateLineElements, CreateLabels and the other Create commands with a favoriteName whose layer was deleted now create the element on the given layerIndex, or say that the favorite's layer is missing, instead of claiming no favorite with that name exists.",
   "CreateWalls puts a polygonal wall's reference line on the edge from begCoordinate to endCoordinate, so its endCoordinate reads back right and ModifyWalls takes a new outline without them.",
   "DeleteElements says an element on a hidden layer was not deleted because its layer is hidden, instead of calling the element itself locked.",
-  "ChangeTextContent says that the text's layer is hidden or locked (or the text is locked) when it cannot change the content, instead of only \"Failed to change the content.\""
+  "ChangeTextContent says that the text's layer is hidden or locked (or the text is locked) when it cannot change the content, instead of only \"Failed to change the content.\"",
+  "CreateOpenings on Archicad 30 makes a rectangular opening whose width and height GetOpeningDetails reads and SetOpeningDetails changes, instead of a polygonal one without them."
  ],
- "newScripts": [],
+ "newScripts": [
+  "Wall Cladding Auto-Place"
+ ],
  "newCommands": []
 }

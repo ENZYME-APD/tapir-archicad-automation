@@ -1433,6 +1433,43 @@
       "downloads": 57
     },
     {
+      "slug": "wall-cladding-auto-place",
+      "name": "Wall Cladding Auto-Place",
+      "summary": "Places a cladding object along the outer face of the selected walls, with mitred or butt-jointed corners and the cladding opened around windows and doors.",
+      "category": "modeling-geometry",
+      "tags": [
+        "walls",
+        "cladding",
+        "facade",
+        "objects",
+        "curved-walls",
+        "openings"
+      ],
+      "author": {
+        "name": "AhnHG",
+        "github": "Archi-AHG",
+        "discord": "godfather03905"
+      },
+      "license": "MIT",
+      "entry": "WallCladdingAutoPlace.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            30
+          ],
+          "minTapirVersion": "2.0.0",
+          "changelog": "First version.",
+          "commit": "a1fbc31879c808f418afd1f948ea0594ece82492",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a1fbc31879c808f418afd1f948ea0594ece82492/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py",
+          "sha256": "8b3627d5ee0e5a3feaabf9ce92cfe8d1c75a22c5a866bd4a8fed5777280dea08",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "wall-clearance",
       "name": "Wall Clearance",
       "summary": "Finds doors, windows and objects too close to a wall, column or curtain wall and moves them just enough to keep the margin.",
