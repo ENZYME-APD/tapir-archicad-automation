@@ -37158,6 +37158,12 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
             skipNode (railing.defNode);
             skipSegment (railing.defSegment);
             skipMember (railing.visibility.filler_1);
+            // With the automatic story visibility on, Archicad computes the visibility itself, so it is no setting a
+            // put-back restores (as in CompareRailingSettings): in Archicad 26 and 28 GER a railing put back read back
+            // with every value as before but visibility.showOnHome, byte 5232 of the struct (#4117).
+            if (railing.isAutoOnStoryVisibility && after.railing.isAutoOnStoryVisibility) {
+                skipMember (railing.visibility);
+            }
             skipMember (railing.filler_1);
             skipMember (railing.nVertices);
             skipMember (railing.nNodes);
@@ -37214,9 +37220,15 @@ GS::UniString CompareRailingSettings (const API_Element& before, const API_Eleme
     if (table == nullptr) {
         return CompareRailingSettingBytes (before, after);
     }
+    // With the automatic story visibility on in both, Archicad computes the railing's visibility itself (see
+    // CompareRailingSettingBytes), so it is left out like the fields Archicad computes.
+    const bool autoVisibility = typeId == API_RailingID && before.railing.isAutoOnStoryVisibility && after.railing.isAutoOnStoryVisibility;
     GS::UniString differs;
     for (UInt32 i = 0; i < table->count; ++i) {
         const ElementFields::FieldInfo& field = table->fields[i];
+        if (autoVisibility && GS::UniString (field.path).BeginsWith ("visibility.")) {
+            continue;
+        }
         if (IsRailingSettingField (field, typeId) &&
             std::memcmp (reinterpret_cast<const char*> (&before) + field.offset, reinterpret_cast<const char*> (&after) + field.offset, field.size) != 0) {
             differs += (differs.IsEmpty () ? "" : ", ") + GS::UniString (field.path);
