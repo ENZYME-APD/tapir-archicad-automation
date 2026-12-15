@@ -152,12 +152,12 @@
         'Vuelva a crearlo con <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, con su <code>angle</code> y la nueva <code>height</code>.',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         'Cambiar la superficie de los montantes de esquina de un muro cortina, o invertir su junta y su accesorio por defecto',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        'La superficie se conserva cuando el objeto de biblioteca de los montantes de esquina tiene una propia: déles primero un objeto así (<code>cornerFrameClass.libraryPart</code> de <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>) y después <code>cornerFrame.surfaceId</code>. Invierta la junta y el accesorio en la configuración del muro cortina en Archicad.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed':
+        'Cambiar dónde se sitúan los montantes de borde de un muro cortina o cómo se colocan sus juntas',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Cámbielos en la configuración del muro cortina en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
-    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
-        'Cambiar dónde se sitúan los montantes de borde de un muro cortina o cómo se colocan sus juntas, o la profundidad del hueco de conexión de panel de un montante colocado',
-    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'Cámbielos en la configuración del muro cortina o del montante en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
     'Move the lines or the arc of an angle dimension': 'Mover las líneas o el arco de una cota angular',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Bórrela y vuelva a crearla con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
@@ -257,8 +257,8 @@
         'Ocultar el relleno de cubierta o el contorno de un morph en su planta de origen',
     'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
         'Muestre el morph en otras plantas con el resto de <code>showFill</code> y <code>showContour</code> en <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> hace fallar un elemento que da <code>showOnHome</code> false, lo nombra y deja el morph como estaba.',
-    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
-        'Mover o cambiar la forma de los montantes, paneles o segmentos de un muro cortina uno a uno, renombrar sus clases, cambiar sus indicadores o su objeto de biblioteca, o convertir un segmento en arco',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        'Mover o cambiar la forma de los montantes, paneles o segmentos de un muro cortina uno a uno, renombrar sus clases, cambiar sus indicadores, o convertir un segmento en arco',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Cambie la línea de referencia, los esquemas y las clases del muro cortina (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) o edítelos en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
 

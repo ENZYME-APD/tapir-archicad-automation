@@ -152,12 +152,12 @@
         'Créez-le à nouveau avec <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, avec son <code>angle</code> et la nouvelle <code>height</code>.',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         'Changer la surface des cadres d’angle d’un mur-rideau, ou retourner sa jonction et son accessoire par défaut',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        'La surface est conservée quand l’élément de bibliothèque des cadres d’angle en a une propre : donnez-leur d’abord un tel élément (<code>cornerFrameClass.libraryPart</code> de <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), puis <code>cornerFrame.surfaceId</code>. Retournez la jonction et l’accessoire dans les paramètres du mur-rideau dans Archicad.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed':
+        'Changer la position des cadres de bordure d’un mur-rideau ou le placement de ses jonctions',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Changez-les dans les paramètres du mur-rideau dans Archicad ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> les lit.',
-    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
-        'Changer la position des cadres de bordure d’un mur-rideau ou le placement de ses jonctions, ou la profondeur de la feuillure de panneau d’un cadre placé',
-    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'Changez-les dans les paramètres du mur-rideau ou du cadre dans Archicad ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> les lit.',
     'Move the lines or the arc of an angle dimension': 'Déplacer les lignes ou l’arc d’une cote angulaire',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Supprimez-la et créez-la à nouveau avec <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
@@ -257,8 +257,8 @@
         'Masquer le hachurage de recouvrement ou le contour d\'un morph sur son étage d\'origine',
     'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
         'Affichez le morph sur d\'autres étages avec le reste de <code>showFill</code> et <code>showContour</code> dans <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fait échouer un élément qui donne <code>showOnHome</code> false, le nomme et remet le morph comme il était.',
-    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
-        'Déplacer ou remodeler un à un les cadres, panneaux ou segments d’un mur-rideau, renommer leurs classes, changer leurs indicateurs ou leur élément de bibliothèque, ou faire d’un segment un arc',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        'Déplacer ou remodeler un à un les cadres, panneaux ou segments d’un mur-rideau, renommer leurs classes, changer leurs indicateurs, ou faire d’un segment un arc',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Changez la ligne de référence, les trames et les classes du mur-rideau (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) ou modifiez-les dans Archicad ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> les lit.',
 

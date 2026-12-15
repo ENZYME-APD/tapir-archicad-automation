@@ -141,12 +141,11 @@
         '用 <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> 重新创建，给出其 <code>angle</code> 和新的 <code>height</code>。',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         '修改幕墙转角框架的表面，或翻转其默认连接件和附件',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        '当转角框架的库部件带有自己的表面时，表面会被保留：请先为其指定这样的框架部件（<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a> 的 <code>cornerFrameClass.libraryPart</code>），再设置 <code>cornerFrame.surfaceId</code>。连接件和附件请在 Archicad 的幕墙设置中翻转。',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed': '修改幕墙边界框架的位置或其连接件的放置方式',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        '请在 Archicad 的幕墙设置中修改；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可以读取它们。',
-    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
-        '修改幕墙边界框架的位置或其连接件的放置方式，或已放置框架的面板连接孔深度',
-    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        '请在 Archicad 的幕墙或框架设置中修改；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可读取它们。',
+        '请在 Archicad 的幕墙设置中修改；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可读取它们。',
     'Move the lines or the arc of an angle dimension': '移动角度标注的线或弧',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '删除它，然后用 <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> 重新创建。',
@@ -235,8 +234,8 @@
     'Hide the cover fill or the contour of a morph on its home story': '在主楼层上隐藏变形体的覆盖填充或轮廓',
     'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
         '请用 <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> 中 <code>showFill</code> 和 <code>showContour</code> 的其余项在其他楼层显示变形体。<a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> 会使给出 <code>showOnHome</code> 为 false 的项失败并指出它，并将变形体恢复原样。',
-    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
-        '逐个移动或改变幕墙框架、面板或分段的形状，重命名其类别，修改其标志或库部件，或将分段改为弧形',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        '逐个移动或改变幕墙框架、面板或分段的形状，重命名其类别，修改其标志，或将分段改为弧形',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         '请修改幕墙的参考线、图案和类别（<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>、<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>），或在 Archicad 中编辑；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可读取它们。',
 

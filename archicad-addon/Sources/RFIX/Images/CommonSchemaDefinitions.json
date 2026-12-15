@@ -8342,7 +8342,7 @@
     },
     "CurtainWallLibraryPart": {
         "type": "object",
-        "description": "The library part of a curtain wall frame (API_CWFrameType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep.",
+        "description": "The library part of a curtain wall frame, junction or accessory (API_CWFrameType, API_CWJunctionType or API_CWAccessoryType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo, junctionInfo, accessoryInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep.",
         "properties": {
             "hasLibraryPart": { "type": "boolean", "description": "True when it is a GDL object (hasSymbol)." },
             "libraryPartGuid": { "$ref": "#/Guid", "description": "The object identifier of the library part (symbolID)." },
@@ -8363,9 +8363,10 @@
     },
     "CurtainWallMemberType": {
         "type": "object",
-        "description": "The category of a curtain wall's default junction or accessory (API_CWJunctionType or API_CWAccessoryType). When written, it is read back, and the item fails naming it when Archicad does not keep it, putting the curtain wall back. Their library part is not written (see the limits page).",
+        "description": "The category and library part of a curtain wall's default junction or accessory (API_CWJunctionType or API_CWAccessoryType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the curtain wall back. Archicad keeps the libraryPartIndex of the junction, none of the other keys (see the limits page).",
         "properties": {
-            "category": { "type": "string", "enum": ["System", "Custom"], "description": "System or custom (category), as junctionInfo and accessoryInfo read it." }
+            "category": { "type": "string", "enum": ["System", "Custom"], "description": "System or custom (category), as junctionInfo and accessoryInfo read it." },
+            "libraryPart": { "$ref": "#/CurtainWallLibraryPart" }
         },
         "additionalProperties": false
     },
@@ -23419,7 +23420,7 @@
             },
             "surfaceId": {
                 "$ref": "#/AttributeId",
-                "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface written to the boundary frames but not one written to the corner frames: ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back (the corner frames kept none on Archicad 26, 28 and 30; see the limits page)."
+                "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface only on frames whose library part has a surface of its own. The corner frames of the template may have a part without one (Regular Double Frame with Cap): ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back; give them another frame part first with cornerFrameClass.libraryPart.libraryPartIndex (see the limits page)."
             },
             "panelConnectionHole": {
                 "$ref": "#/CurtainWallFramePanelConnectionHoleUpdate"

@@ -168,19 +168,6 @@
         {
             "struct": "API_CurtainWallType",
             "paths": [
-                "cornerFrameData.material"
-            ],
-            "reason": "Archicad keeps no surface written to the corner frames: ModifyCurtainWalls fails the item naming cornerFrame.surfaceId and puts the curtain wall back",
-            "limits": "Change the surface of a curtain wall",
-            "check": {
-                "file": "curtain_wall_frame_surface.json",
-                "row": "the corner frame surface is refused"
-            },
-            "note": "docs/limits #3772: ACAPI_Element_Change with the mask or every mask bit and ACAPI_Element_ChangeParameters left it (Archicad 26, 28, 30)"
-        },
-        {
-            "struct": "API_CurtainWallType",
-            "paths": [
                 "junctionData.flipped"
             ],
             "reason": "Archicad keeps no flip of the default junction",
@@ -229,19 +216,6 @@
                 "row": "junctionPlacement is still as created"
             },
             "note": "ACAPI_Element_Change with the mask and ACAPI_Element_ChangeParameters left it AllGridPoints on Archicad 30 (Manual written), and the tool defaults kept no new value"
-        },
-        {
-            "struct": "API_CWFrameType",
-            "paths": [
-                "d"
-            ],
-            "reason": "Archicad sets the panel connection hole depth of a placed frame to 0 whatever depth is written and does not take the old one back: ModifyCurtainWallFrames refuses settings.panelConnectionHole.d before writing",
-            "limits": "Change where a curtain wall",
-            "check": {
-                "file": "curtain_walls_settings_write.json",
-                "row": "the hole depth of a placed frame is refused"
-            },
-            "note": "Archicad 30: ACAPI_Element_Change of cwFrame.d (0.021, 0.04) on boundary and custom class frames, also after making them customized, read back 0, and writing 0.03 back read 0; the corner and boundary frames of API_CurtainWallType keep it (curtain_walls_corner_frame.json, curtain_walls_boundary_frame.json)"
         },
         {
             "struct": "API_CurtainWallType",
@@ -514,7 +488,7 @@
                 "file": "curtain_walls_parts_fields_write.json",
                 "row": "the frame's classFields.className is refused"
             },
-            "note": "ACAPI_Element_Change refused the change itself (error) on Archicad 30; the item fails naming it, nothing changed"
+            "note": "every write path of ChangeFieldsAndReadBack refused the change itself (error) on Archicad 30; the item fails naming it and the element reads back as before"
         },
         {
             "struct": "API_CWFrameType",
@@ -547,13 +521,13 @@
             "paths": [
                 "hasSymbol"
             ],
-            "reason": "Archicad keeps no classFields.libraryPart.hasLibraryPart written to a placed frame",
+            "reason": "Archicad sets it from the frame's type and library part index: one written alone is not kept",
             "limits": "Move or reshape a curtain wall",
             "check": {
                 "file": "curtain_walls_parts_fields_write.json",
                 "row": "the frame's classFields.libraryPart.hasLibraryPart is refused"
             },
-            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back"
+            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back; also written with a customized class in the same change. A frame made Invisible reads false, made GDL with a library part index true."
         },
         {
             "struct": "API_CWFrameType",
@@ -565,19 +539,6 @@
             "check": {
                 "file": "curtain_walls_parts_fields_write.json",
                 "row": "the frame's classFields.libraryPart.libraryPartGuid is refused"
-            },
-            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back"
-        },
-        {
-            "struct": "API_CWFrameType",
-            "paths": [
-                "libInd"
-            ],
-            "reason": "Archicad keeps no classFields.libraryPart.libraryPartIndex written to a placed frame",
-            "limits": "Move or reshape a curtain wall",
-            "check": {
-                "file": "curtain_walls_parts_fields_write.json",
-                "row": "the frame's classFields.libraryPart.libraryPartIndex is refused"
             },
             "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back"
         },
@@ -618,7 +579,7 @@
                 "file": "curtain_walls_parts_fields_write.json",
                 "row": "the panel's className is refused"
             },
-            "note": "ACAPI_Element_Change refused the change itself (error) on Archicad 30; the item fails naming it, nothing changed"
+            "note": "every write path of ChangeFieldsAndReadBack refused the change itself (error) on Archicad 30; the item fails naming it and the element reads back as before"
         },
         {
             "struct": "API_CWSegmentType",
@@ -710,6 +671,71 @@
                 "row": "the segment's settings.segmentType is refused"
             },
             "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back"
+        },
+        {
+            "struct": "API_CurtainWallType",
+            "paths": [
+                "junctionData.hasSymbol"
+            ],
+            "reason": "Archicad keeps no new hasLibraryPart of the default junction",
+            "limits": "Move or reshape a curtain wall",
+            "check": {
+                "file": "curtain_walls_parts_fields_write.json",
+                "row": "junctionType.libraryPart.hasLibraryPart is refused"
+            },
+            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back; also refused with hasSymbol, symbolID, libInd, category and flipped written together"
+        },
+        {
+            "struct": "API_CurtainWallType",
+            "paths": [
+                "junctionData.symbolID"
+            ],
+            "reason": "Archicad keeps no new libraryPartGuid of the default junction",
+            "limits": "Move or reshape a curtain wall",
+            "check": {
+                "file": "curtain_walls_parts_fields_write.json",
+                "row": "junctionType.libraryPart.libraryPartGuid is refused"
+            },
+            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back; also refused with hasSymbol, symbolID, libInd, category and flipped written together"
+        },
+        {
+            "struct": "API_CurtainWallType",
+            "paths": [
+                "accessoryData.hasSymbol"
+            ],
+            "reason": "Archicad keeps no new hasLibraryPart of the default accessory",
+            "limits": "Move or reshape a curtain wall",
+            "check": {
+                "file": "curtain_walls_parts_fields_write.json",
+                "row": "accessoryType.libraryPart.hasLibraryPart is refused"
+            },
+            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back; also refused with hasSymbol, symbolID, libInd, category and flipped written together"
+        },
+        {
+            "struct": "API_CurtainWallType",
+            "paths": [
+                "accessoryData.symbolID"
+            ],
+            "reason": "Archicad keeps no new libraryPartGuid of the default accessory",
+            "limits": "Move or reshape a curtain wall",
+            "check": {
+                "file": "curtain_walls_parts_fields_write.json",
+                "row": "accessoryType.libraryPart.libraryPartGuid is refused"
+            },
+            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back; also refused with hasSymbol, symbolID, libInd, category and flipped written together"
+        },
+        {
+            "struct": "API_CurtainWallType",
+            "paths": [
+                "accessoryData.libInd"
+            ],
+            "reason": "Archicad keeps no new libraryPartIndex of the default accessory",
+            "limits": "Move or reshape a curtain wall",
+            "check": {
+                "file": "curtain_walls_parts_fields_write.json",
+                "row": "accessoryType.libraryPart.libraryPartIndex is refused"
+            },
+            "note": "ChangeFieldsAndReadBack (ACAPI_Element_Change, ACAPI_Element_ChangeParameters, the whole element with every mask bit) on Archicad 30, read back; the item fails naming it and the element is put back; also refused with hasSymbol, symbolID, libInd, category and flipped written together"
         }
     ]
 }

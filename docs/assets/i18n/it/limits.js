@@ -151,12 +151,12 @@
         'Createla di nuovo con <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, con il suo <code>angle</code> e la nuova <code>height</code>.',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         'Cambiare la superficie dei telai d’angolo di una facciata continua, o ribaltarne il giunto e l’accessorio predefiniti',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        'La superficie resta quando l’oggetto di libreria dei telai d’angolo ne ha una propria: date loro prima un tale oggetto (<code>cornerFrameClass.libraryPart</code> di <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), poi <code>cornerFrame.surfaceId</code>. Ribaltate il giunto e l’accessorio nelle impostazioni della facciata continua in Archicad.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed':
+        'Cambiare dove stanno i telai di bordo di una facciata continua o come sono posati i suoi giunti',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Cambiateli nelle impostazioni della facciata continua in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge.',
-    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
-        'Cambiare dove stanno i telai di bordo di una facciata continua o come sono posati i suoi giunti, o la profondità della sede del pannello di un telaio posato',
-    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'Cambiateli nelle impostazioni della facciata continua o del telaio in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge.',
     'Move the lines or the arc of an angle dimension': 'Spostare le linee o l’arco di una quota angolare',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Eliminatela e createla di nuovo con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
@@ -256,8 +256,8 @@
         'Nascondere il retino di copertura o il contorno di un morph sul suo piano di origine',
     'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
         'Mostrate il morph su altri piani con il resto di <code>showFill</code> e <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fa fallire un elemento che dà <code>showOnHome</code> false, lo nomina e rimette il morph com\'era.',
-    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
-        'Spostare o rimodellare uno per uno i telai, i pannelli o i segmenti di una facciata continua, rinominarne le classi, cambiarne i flag o l’oggetto di libreria, o rendere un segmento un arco',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        'Spostare o rimodellare uno per uno i telai, i pannelli o i segmenti di una facciata continua, rinominarne le classi, cambiarne i flag, o rendere un segmento un arco',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Cambiate la linea di riferimento, gli schemi e le classi della facciata continua (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) o modificateli in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> li legge.',
 

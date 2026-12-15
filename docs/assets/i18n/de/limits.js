@@ -153,12 +153,12 @@
         'Erstellen Sie sie mit <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> neu, mit ihrem <code>angle</code> und der neuen <code>height</code>.',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         'Die Oberfläche der Eckrahmen einer Vorhangfassade ändern oder ihr Standard-Verbindungselement und -Zubehör spiegeln',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        'Die Oberfläche bleibt erhalten, wenn das Bibliothekselement der Eckrahmen eine eigene hat: Geben Sie ihnen zuerst ein solches Rahmenelement (<code>cornerFrameClass.libraryPart</code> von <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), dann <code>cornerFrame.surfaceId</code>. Verbindungselement und Zubehör spiegeln Sie in den Einstellungen der Vorhangfassade in Archicad.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed':
+        'Die Lage der Randrahmen einer Vorhangfassade oder die Platzierung ihrer Verbindungselemente ändern',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Ändern Sie sie in den Einstellungen der Vorhangfassade in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
-    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
-        'Die Lage der Randrahmen einer Vorhangfassade oder die Platzierung ihrer Verbindungselemente ändern, oder die Tiefe der Paneelaufnahme eines platzierten Rahmens',
-    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'Ändern Sie sie in den Einstellungen der Vorhangfassade oder des Rahmens in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',
@@ -258,8 +258,8 @@
         'Die Deckschraffur oder die Kontur eines Morphs auf seinem Heimatgeschoss ausblenden',
     'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
         'Zeigen Sie den Morph auf anderen Geschossen mit dem Rest von <code>showFill</code> und <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> lässt ein Element mit <code>showOnHome</code> false scheitern, nennt es und setzt den Morph zurück.',
-    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
-        'Rahmen, Paneele oder Segmente einer Vorhangfassade einzeln verschieben oder umformen, ihre Klassen umbenennen, ihre Kennzeichen oder ihr Bibliothekselement ändern oder ein Segment zum Bogen machen',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        'Rahmen, Paneele oder Segmente einer Vorhangfassade einzeln verschieben oder umformen, ihre Klassen umbenennen, ihre Kennzeichen ändern oder ein Segment zum Bogen machen',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Ändern Sie Referenzlinie, Schemata und Klassen der Vorhangfassade (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) oder bearbeiten Sie sie in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
 

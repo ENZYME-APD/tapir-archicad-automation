@@ -1,5 +1,5 @@
 {
-  "title": "Curtain walls: ModifyCurtainWalls writes the cut fill pens and the default frames' cut line type, and refuses a boundary frame position or junction placement Archicad does not keep (putting the curtain wall back); ModifyCurtainWallFrames writes a frame's settings and refuses its panel connection hole depth; each read back by GetDetailsOfElements",
+  "title": "Curtain walls: ModifyCurtainWalls writes the cut fill pens and the default frames' cut line type, and refuses a boundary frame position or junction placement Archicad does not keep (putting the curtain wall back); ModifyCurtainWallFrames writes a frame's settings, its panel connection hole depth included; each read back by GetDetailsOfElements",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -287,7 +287,7 @@
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
       "expect": [{"path": "detailsOfElements[0].details.settings.cutLinePen", "exists": true, "name": "details report the frame settings"}],
-      "save": { "holeD": "detailsOfElements[0].details.settings.panelConnectionHole.d" }
+      "save": { "frameA1": "detailsOfElements[0].details.settings.frameContour.a1", "frameB2": "detailsOfElements[0].details.settings.frameContour.b2" }
     },
     {
       "id": "frame hole width 1",
@@ -318,24 +318,62 @@
       "expect": [{"path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.022, "name": "frame hole width is 0.022"}]
     },
     {
-      "id": "frame hole depth",
+      "id": "frame hole depth 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
       "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"panelConnectionHole": {"d": 0.021}}}] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "the hole depth of a placed frame is refused" },
-        { "path": "executionResults[0].error.message", "contains": "settings.panelConnectionHole.d is refused", "name": "naming settings.panelConnectionHole.d" },
-        { "path": "executionResults[0].error.message", "contains": "Nothing was changed.", "name": "before anything is written" }
-      ]
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame hole depth 0.021 applied"}]
     },
     {
-      "id": "read frame hole depth",
+      "id": "read frame hole depth 1",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.d", "eq": "${holeD}", "name": "the hole depth is as before" },
-        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.022, "name": "the hole width is as written last" }
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.d", "eq": 0.021, "name": "frame hole depth is 0.021" },
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.022, "name": "the hole width is as written last" },
+        { "path": "detailsOfElements[0].details.settings.frameContour.a1", "eq": "${frameA1}", "name": "the contour width is as created" },
+        { "path": "detailsOfElements[0].details.settings.frameContour.b2", "eq": "${frameB2}", "name": "the contour depth is as created" }
+      ]
+    },
+    {
+      "id": "frame hole depth 2",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"panelConnectionHole": {"d": 0.023}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame hole depth 0.023 applied"}]
+    },
+    {
+      "id": "read frame hole depth 2",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.d", "eq": 0.023, "name": "frame hole depth is 0.023" },
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.022, "name": "the hole width is as written last" },
+        { "path": "detailsOfElements[0].details.settings.frameContour.a1", "eq": "${frameA1}", "name": "the contour width is as created" },
+        { "path": "detailsOfElements[0].details.settings.frameContour.b2", "eq": "${frameB2}", "name": "the contour depth is as created" }
+      ]
+    },
+    {
+      "id": "frame hole depth deeper than the frame",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"panelConnectionHole": {"d": 5.0}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a hole depth of 5 m is refused" },
+        { "path": "executionResults[0].error.message", "contains": "settings.panelConnectionHole.d", "name": "naming settings.panelConnectionHole.d" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "a hole depth of 5 m: put back" }
+      ]
+    },
+    {
+      "id": "read the frame after the refused depth",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.d", "eq": 0.023, "name": "the hole depth is as written last" },
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.022, "name": "the hole width is as before" }
       ]
     },
     {

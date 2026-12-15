@@ -149,12 +149,12 @@
         '<a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> से उसे उसके <code>angle</code> और नई <code>height</code> के साथ फिर से बनाएँ।',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         'किसी curtain wall के corner frames का surface बदलना, या उसके default junction और accessory को flip करना',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        'Corner frames के library part का अपना surface होने पर surface बना रहता है: पहले उन्हें ऐसा frame part दें (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a> का <code>cornerFrameClass.libraryPart</code>), फिर <code>cornerFrame.surfaceId</code>। Junction और accessory को Archicad में curtain wall की settings में flip करें।',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed':
+        'किसी curtain wall के boundary frames की जगह या उसके junctions की placement बदलना',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'इन्हें Archicad में curtain wall की settings में बदलें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
-    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
-        'किसी curtain wall के boundary frames की जगह या उसके junctions की placement बदलना, या किसी placed frame के panel connection hole की depth बदलना',
-    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'इन्हें Archicad में curtain wall या frame की settings में बदलें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',
@@ -254,8 +254,8 @@
         'मॉर्फ़ की कवर फ़िल या आउटलाइन को उसकी होम स्टोरी पर छिपाना',
     'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
         '<a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> में <code>showFill</code> और <code>showContour</code> के बाकी हिस्से से मॉर्फ़ को दूसरी स्टोरी पर दिखाएँ। <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> <code>showOnHome</code> false देने वाले आइटम को विफल करता है, उसका नाम बताता है और मॉर्फ़ को पहले जैसा कर देता है।',
-    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
-        'किसी curtain wall के frames, panels या segments को एक-एक करके हिलाना या उनका आकार बदलना, उनकी classes का नाम बदलना, उनके flags या library part बदलना, या किसी segment को arc बनाना',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        'किसी curtain wall के frames, panels या segments को एक-एक करके हिलाना या उनका आकार बदलना, उनकी classes का नाम बदलना, उनके flags बदलना, या किसी segment को arc बनाना',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'curtain wall की reference line, patterns और classes बदलें (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>) या उन्हें Archicad में edit करें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
 

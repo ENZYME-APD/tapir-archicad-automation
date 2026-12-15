@@ -1,7 +1,15 @@
 {
-  "title": "Curtain walls: the fields of a curtain wall and its frames, panels and segments that ModifyCurtainWalls, ModifyCurtainWallFrames and ModifyCurtainWallPanels write in a change of their own: home story difference, default segment pen and grid angle, default frames' library part index, a panel's hidden flag and a segment's pen, category and grid angle are kept; the others are refused, named, and the element is put back, read back as before",
+  "title": "Curtain walls: the fields of a curtain wall and its frames, panels and segments that ModifyCurtainWalls, ModifyCurtainWallFrames and ModifyCurtainWallPanels write in a change of their own: home story difference, default segment pen and grid angle, library part index of the default frames, the default junction and a frame, the corner frames' surface with a library part that has one, a panel's hidden flag and a segment's pen, category and grid angle are kept; the others are refused, named, and the element is put back, read back as before",
   "minTapir": "2.2.1",
   "steps": [
+    {
+      "id": "two surfaces of the project",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Surface" },
+      "save": { "sfA": "attributes[2].attributeId.guid", "sfB": "attributes[3].attributeId.guid" },
+      "expect": [{"path": "attributes[3].attributeId.guid", "exists": true, "name": "the project has four surfaces"}]
+    },
     {
       "id": "create a two-segment curtain wall",
       "command": "CreateCurtainWalls",
@@ -143,7 +151,7 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.className is refused" },
         { "path": "executionResults[0].error.message", "contains": "classFields.className", "name": "naming classFields.className" },
-        { "path": "executionResults[0].error.message", "contains": "Nothing was changed.", "name": "the frame's classFields.className: nothing changed" }
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.className: put back" }
       ]
     },
     {
@@ -226,24 +234,6 @@
       "expect": [{"path": "detailsOfElements[0].details.classFields.libraryPart.libraryPartGuid", "eq": "${fLpGuid}", "name": "the frame's classFields.libraryPart.libraryPartGuid is as before"}]
     },
     {
-      "id": "frame classFields.libraryPart.libraryPartIndex",
-      "command": "ModifyCurtainWallFrames",
-      "creates": false,
-      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"libraryPart": {"libraryPartIndex": 1}}}] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.libraryPart.libraryPartIndex is refused" },
-        { "path": "executionResults[0].error.message", "contains": "classFields.libraryPart.libraryPartIndex", "name": "naming classFields.libraryPart.libraryPartIndex" },
-        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.libraryPart.libraryPartIndex: put back" }
-      ]
-    },
-    {
-      "id": "frame classFields.libraryPart.libraryPartIndex after",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
-      "expect": [{"path": "detailsOfElements[0].details.classFields.libraryPart.libraryPartIndex", "eq": "${fLpIndex}", "name": "the frame's classFields.libraryPart.libraryPartIndex is as before"}]
-    },
-    {
       "id": "the panel as created",
       "command": "GetDetailsOfElements",
       "creates": false,
@@ -323,7 +313,7 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the panel's className is refused" },
         { "path": "executionResults[0].error.message", "contains": "className", "name": "naming className" },
-        { "path": "executionResults[0].error.message", "contains": "Nothing was changed.", "name": "the panel's className: nothing changed" }
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the panel's className: put back" }
       ]
     },
     {
@@ -489,8 +479,166 @@
         "cfHas": "detailsOfElements[0].details.cornerFrameInfo.hasLibraryPart",
         "bfHas": "detailsOfElements[0].details.boundaryFrameInfo.hasLibraryPart",
         "jCat": "detailsOfElements[0].details.junctionInfo.category",
-        "aCat": "detailsOfElements[0].details.accessoryInfo.category"
+        "aCat": "detailsOfElements[0].details.accessoryInfo.category",
+        "jIndex": "detailsOfElements[0].details.junctionInfo.libraryPartIndex",
+        "aIndex": "detailsOfElements[0].details.accessoryInfo.libraryPartIndex",
+        "jHas": "detailsOfElements[0].details.junctionInfo.hasLibraryPart",
+        "aHas": "detailsOfElements[0].details.accessoryInfo.hasLibraryPart",
+        "jGuid": "detailsOfElements[0].details.junctionInfo.libraryPartGuid",
+        "aGuid": "detailsOfElements[0].details.accessoryInfo.libraryPartGuid"
       }
+    },
+    {
+      "id": "frame library part index of the corner frames",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the frame takes the library part index of the corner frames"}]
+    },
+    {
+      "id": "frame library part index of the corner frames read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classFields.libraryPart.libraryPartIndex", "eq": "${cfIndex}", "name": "the frame's library part index is the one of the corner frames" },
+        { "path": "detailsOfElements[0].details.classIndex", "eq": -1, "name": "the frame is a customized one" }
+      ]
+    },
+    {
+      "id": "frame library part index as created",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"libraryPart": {"libraryPartIndex": "${fLpIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the frame takes the library part index as created"}]
+    },
+    {
+      "id": "frame library part index as created read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classFields.libraryPart.libraryPartIndex", "eq": "${fLpIndex}", "name": "the frame's library part index is the one as created" },
+        { "path": "detailsOfElements[0].details.classIndex", "eq": -1, "name": "the frame is a customized one" }
+      ]
+    },
+    {
+      "id": "junction library part index of the corner frames",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the default junction takes the library part index of the corner frames"}]
+    },
+    {
+      "id": "junction library part index of the corner frames read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.libraryPartIndex", "eq": "${cfIndex}", "name": "the junction's library part index is the one of the corner frames"}]
+    },
+    {
+      "id": "junction library part index as created",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"libraryPartIndex": "${jIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the default junction takes the library part index as created"}]
+    },
+    {
+      "id": "junction library part index as created read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.libraryPartIndex", "eq": "${jIndex}", "name": "the junction's library part index is the one as created"}]
+    },
+    {
+      "id": "curtain wall junctionType.libraryPart.hasLibraryPart",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"hasLibraryPart": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "junctionType.libraryPart.hasLibraryPart is refused" },
+        { "path": "executionResults[0].error.message", "contains": "junctionType.libraryPart.hasLibraryPart", "name": "naming junctionType.libraryPart.hasLibraryPart" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "junctionType.libraryPart.hasLibraryPart: put back" }
+      ]
+    },
+    {
+      "id": "junctionType.libraryPart.hasLibraryPart after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.hasLibraryPart", "eq": "${jHas}", "name": "junctionInfo.hasLibraryPart is as before"}]
+    },
+    {
+      "id": "curtain wall junctionType.libraryPart.libraryPartGuid",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"libraryPartGuid": "DB1DAB87-89D0-4F63-8D68-C818B01A4529"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "junctionType.libraryPart.libraryPartGuid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "junctionType.libraryPart.libraryPartGuid", "name": "naming junctionType.libraryPart.libraryPartGuid" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "junctionType.libraryPart.libraryPartGuid: put back" }
+      ]
+    },
+    {
+      "id": "junctionType.libraryPart.libraryPartGuid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.libraryPartGuid", "eq": "${jGuid}", "name": "junctionInfo.libraryPartGuid is as before"}]
+    },
+    {
+      "id": "curtain wall accessoryType.libraryPart.hasLibraryPart",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "accessoryType": {"libraryPart": {"hasLibraryPart": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "accessoryType.libraryPart.hasLibraryPart is refused" },
+        { "path": "executionResults[0].error.message", "contains": "accessoryType.libraryPart.hasLibraryPart", "name": "naming accessoryType.libraryPart.hasLibraryPart" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "accessoryType.libraryPart.hasLibraryPart: put back" }
+      ]
+    },
+    {
+      "id": "accessoryType.libraryPart.hasLibraryPart after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.accessoryInfo.hasLibraryPart", "eq": "${aHas}", "name": "accessoryInfo.hasLibraryPart is as before"}]
+    },
+    {
+      "id": "curtain wall accessoryType.libraryPart.libraryPartGuid",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "accessoryType": {"libraryPart": {"libraryPartGuid": "DB1DAB87-89D0-4F63-8D68-C818B01A4529"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "accessoryType.libraryPart.libraryPartGuid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "accessoryType.libraryPart.libraryPartGuid", "name": "naming accessoryType.libraryPart.libraryPartGuid" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "accessoryType.libraryPart.libraryPartGuid: put back" }
+      ]
+    },
+    {
+      "id": "accessoryType.libraryPart.libraryPartGuid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.accessoryInfo.libraryPartGuid", "eq": "${aGuid}", "name": "accessoryInfo.libraryPartGuid is as before"}]
+    },
+    {
+      "id": "curtain wall accessoryType.libraryPart.libraryPartIndex",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "accessoryType": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "accessoryType.libraryPart.libraryPartIndex is refused" },
+        { "path": "executionResults[0].error.message", "contains": "accessoryType.libraryPart.libraryPartIndex", "name": "naming accessoryType.libraryPart.libraryPartIndex" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "accessoryType.libraryPart.libraryPartIndex: put back" }
+      ]
+    },
+    {
+      "id": "accessoryType.libraryPart.libraryPartIndex after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.accessoryInfo.libraryPartIndex", "eq": "${aIndex}", "name": "accessoryInfo.libraryPartIndex is as before"}]
     },
     {
       "id": "curtain wall linkToSettings.newCreationMode",
@@ -837,6 +985,34 @@
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
       "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.libraryPartIndex", "eq": "${bfIndex}", "name": "cornerFrameInfo.libraryPartIndex is ${bfIndex}"}]
+    },
+    {
+      "id": "corner frame surface A",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrame": {"surfaceId": {"guid": "${sfA}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "with that library part the corner frames take surface A"}]
+    },
+    {
+      "id": "corner frame surface A read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${sfA}", "name": "cornerFrame.surfaceId is surface A"}]
+    },
+    {
+      "id": "corner frame surface B",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrame": {"surfaceId": {"guid": "${sfB}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "with that library part the corner frames take surface B"}]
+    },
+    {
+      "id": "corner frame surface B read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${sfB}", "name": "cornerFrame.surfaceId is surface B"}]
     },
     {
       "id": "corner frame library part index back",

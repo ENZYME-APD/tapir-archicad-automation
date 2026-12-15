@@ -146,12 +146,12 @@
         '<a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> で、<code>angle</code> と新しい <code>height</code> を指定して作成し直してください。',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         'カーテンウォールのコーナーフレームの表面を変更する、または既定のジャンクションとアクセサリを反転する',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        'コーナーフレームのライブラリ部品が独自の表面を持つ場合、表面は保持されます。まずそのようなフレーム部品を指定し（<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a> の <code>cornerFrameClass.libraryPart</code>）、次に <code>cornerFrame.surfaceId</code> を指定してください。ジャンクションとアクセサリの反転は Archicad のカーテンウォール設定で行ってください。',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed':
+        'カーテンウォールの境界フレームの位置やジャンクションの配置方法を変更する',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'Archicad のカーテンウォール設定で変更してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
-    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
-        'カーテンウォールの境界フレームの位置やジャンクションの配置方法、または配置済みフレームのパネル接続穴の深さを変更する',
-    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'Archicad のカーテンウォールまたはフレームの設定で変更してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
+        'Archicad のカーテンウォールの設定で変更してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
     'Move the lines or the arc of an angle dimension': '角度寸法の線または円弧を移動する',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '削除してから、<a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> で作成し直してください。',
@@ -244,8 +244,8 @@
     'Hide the cover fill or the contour of a morph on its home story': 'モーフのカバー塗りつぶしや輪郭をホームストーリーで非表示にする',
     'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
         '<a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> の <code>showFill</code> と <code>showContour</code> の他の項目でモーフを他のストーリーに表示してください。<a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> は <code>showOnHome</code> を false にした項目をその名前を示して失敗させ、モーフを元に戻します。',
-    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags or library part, or make a segment an arc':
-        'カーテンウォールのフレーム、パネル、セグメントを個別に移動・変形する、クラス名を変更する、フラグやライブラリ部品を変更する、またはセグメントを円弧にする',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        'カーテンウォールのフレーム、パネル、セグメントを個別に移動・変形する、クラス名を変更する、フラグを変更する、またはセグメントを円弧にする',
     'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'カーテンウォールの基準線、パターン、クラスを変更する（<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>、<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>）か、Archicad で編集してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
 
