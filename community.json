@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-14T19:06:34Z",
+ "generatedAt": "2026-12-15T22:59:49Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,21 +428,21 @@
   }
  ],
  "totals": {
-  "commits": 1851,
-  "discordMessages": 13261,
-  "discordMembers": 753,
+  "commits": 1856,
+  "discordMessages": 13316,
+  "discordMembers": 758,
   "discordMembersChange": {
-   "diff": 87,
+   "diff": 91,
    "days": 30
   },
-  "participants": 633
+  "participants": 644
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 350,
-   "reports": 207,
+   "commits": 356,
+   "reports": 211,
    "tests": 33,
    "since": "2026-10",
    "releases": 9,
@@ -470,10 +470,13 @@
     "Bulk View Renamer",
     "Classification Overview",
     "Copy Settings to Selection",
+    "Curtain Wall Panel Numbering",
+    "Cut and Fill",
     "Distribution Board Schedule",
     "Door and Window Numbering by Zone",
     "Drawing Status Report",
     "Electrical and Plumbing Check",
+    "Escape Travel Distances",
     "Material Take-Off",
     "Missing Library Parts",
     "Object Counter",
@@ -488,17 +491,18 @@
     "Electrical and Plumbing Symbol Numbering",
     "Find and Replace in Texts",
     "Wall Clearance",
+    "Wheelchair Turning Circle",
     "Zone Area Check"
    ],
    "parts": [
     "automation",
     "tests",
-    "website",
-    "addon"
+    "addon",
+    "website"
    ],
    "assisted": 70,
    "pulls": {
-    "count": 333,
+    "count": 342,
     "largest": [
      {
       "number": 4059,
@@ -520,8 +524,8 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 253,
-   "reports": 303,
+   "commits": 268,
+   "reports": 308,
    "tests": 0,
    "since": "2026-11",
    "releases": 6,
@@ -588,9 +592,9 @@
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 60,
-   "reports": 28,
-   "tests": 290,
+   "commits": 62,
+   "reports": 29,
+   "tests": 315,
    "since": "2026-05",
    "releases": 15,
    "commands": {
@@ -602,6 +606,9 @@
      ]
     }
    },
+   "scripts": [
+    "Template Alignment"
+   ],
    "parts": [
     "addon",
     "tests"
@@ -1484,6 +1491,36 @@
    "role": "contributor"
   },
   {
+   "name": "radry",
+   "login": "radry",
+   "commits": 7,
+   "reports": 2,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 3,
+   "scripts": [
+    "Hatch to 3D",
+    "Label Finder"
+   ],
+   "parts": [
+    "scripts"
+   ],
+   "pulls": {
+    "count": 2,
+    "largest": [
+     {
+      "number": 3314,
+      "title": "Marketplace: Hatch to 3D"
+     },
+     {
+      "number": 3209,
+      "title": "Marketplace: Label Finder"
+     }
+    ]
+   },
+   "role": "contributor"
+  },
+  {
    "name": "cichym",
    "login": "cichym",
    "commits": 1,
@@ -1572,36 +1609,6 @@
      {
       "number": 671,
       "title": "Add SaveProjectAsArchive command"
-     }
-    ]
-   },
-   "role": "contributor"
-  },
-  {
-   "name": "radry",
-   "login": "radry",
-   "commits": 7,
-   "reports": 1,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 3,
-   "scripts": [
-    "Hatch to 3D",
-    "Label Finder"
-   ],
-   "parts": [
-    "scripts"
-   ],
-   "pulls": {
-    "count": 2,
-    "largest": [
-     {
-      "number": 3314,
-      "title": "Marketplace: Hatch to 3D"
-     },
-     {
-      "number": 3209,
-      "title": "Marketplace: Label Finder"
      }
     ]
    },
@@ -1725,34 +1732,12 @@
    "role": "contributor"
   },
   {
-   "name": "Marcel Winklmüller",
-   "login": "Liquidmasl",
-   "commits": 2,
-   "reports": 4,
+   "name": "KaarlePuo",
+   "login": "kaarlepuo",
+   "commits": 3,
+   "reports": 3,
    "tests": 0,
-   "since": "2026-08",
-   "releases": 1,
-   "parts": [
-    "addon"
-   ],
-   "assisted": 60,
-   "pulls": {
-    "count": 3,
-    "largest": [
-     {
-      "number": 581,
-      "title": "ModifyWindows / ModifyDoors: expose reveal and revealDepthOffset"
-     },
-     {
-      "number": 580,
-      "title": "CreateStairs: optional finishVisible for bare (structure-only) stairs"
-     },
-     {
-      "number": 579,
-      "title": "CreateStairs: apply the resolved z offset instead of dropping it"
-     }
-    ]
-   },
+   "since": "2026-12",
    "role": "contributor"
   }
  ],
@@ -1908,6 +1893,10 @@
   {
    "date": "2026-12-14",
    "members": 753
+  },
+  {
+   "date": "2026-12-15",
+   "members": 758
   }
  ]
 }
