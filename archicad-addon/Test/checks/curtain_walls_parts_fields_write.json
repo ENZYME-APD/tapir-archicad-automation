@@ -143,7 +143,7 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.className is refused" },
         { "path": "executionResults[0].error.message", "contains": "classFields.className", "name": "naming classFields.className" },
-        { "path": "executionResults[0].error.message", "contains": "Nothing was changed.", "name": "the frame's classFields.className: nothing changed" }
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.className: put back" }
       ]
     },
     {
@@ -323,7 +323,7 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the panel's className is refused" },
         { "path": "executionResults[0].error.message", "contains": "className", "name": "naming className" },
-        { "path": "executionResults[0].error.message", "contains": "Nothing was changed.", "name": "the panel's className: nothing changed" }
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the panel's className: put back" }
       ]
     },
     {

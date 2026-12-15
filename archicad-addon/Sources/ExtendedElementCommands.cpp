@@ -484,11 +484,6 @@ GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_El
         // Every write path answered an error: the given fields as they differ from the element as it was.
         err = changeErr != NoError ? changeErr : APIERR_REFUSEDPAR;
         differs = notKept (wanted, original) + GS::UniString::Printf (" (every write path refused it, error %d)", static_cast<int> (err));
-        API_Element after = {};
-        after.header.guid = original.header.guid;
-        if (putBack && ACAPI_Element_Get (&after) == NoError && CompareTypeBytes (original, after, sizeof (API_Element)).IsEmpty ()) {
-            return "Archicad did not keep " + differs + ". Nothing was changed.";
-        }
     }
     if (!putBack) {
         return differs + ".";
@@ -583,10 +578,13 @@ void ElementWrites::TakeWrittenFields (API_Element& element) const
         return;
     }
     const char* maskBytes = reinterpret_cast<const char*> (&mask);
+    const char* was = reinterpret_cast<const char*> (&original);
     const char* from = reinterpret_cast<const char*> (&current);
     char* to = reinterpret_cast<char*> (&element);
     for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
-        if (maskBytes[i] != 0) {
+        // Only what the writes changed: the mask also marks the first byte of the structs the fields are
+        // in, which may be a value the rest of the item sets.
+        if (maskBytes[i] != 0 && from[i] != was[i]) {
             to[i] = from[i];
         }
     }
@@ -30032,8 +30030,12 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 results.Push (CreateSuccessfulExecutionResult ());
                 continue;
             }
-            // A refused item puts back everything it wrote (PutBackOnFailedResult).
-            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
+            // A refused item puts back everything it wrote and says so only when the whole skylight
+            // reads back as before (API_SkylightType holds no pointers).
+            const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_SkylightType), nullptr, 0);
+            writes.Clear ();
+            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." +
+                (notPutBack.IsEmpty () ? GS::UniString (" The skylight was put back as it was.") : " The skylight was not put back as it was: " + notPutBack + ".")));
         }
     });
 }
