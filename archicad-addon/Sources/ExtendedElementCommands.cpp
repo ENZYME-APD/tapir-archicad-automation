@@ -5211,7 +5211,9 @@ const char* SlabSurfaceAndFillSchemaProperties = R"(
 namespace {
 
 // Checked before anything is written, so an unknown attribute leaves the element as it was
-// instead of writing an invalid attribute index into it.
+// instead of writing an invalid attribute index into it. An overridden surface without an
+// attributeId is refused too: GetOverriddenMaterialFromObjectState would write attribute
+// index 0 for it, not keep the current surface (#4116).
 GS::Optional<GS::UniString> CheckSurfaceAndFillAttributeIds (
     const GS::ObjectState& details,
     const std::initializer_list<const char*>& materialKeys,
@@ -5220,10 +5222,14 @@ GS::Optional<GS::UniString> CheckSurfaceAndFillAttributeIds (
     for (const char* materialKey : materialKeys) {
         GS::ObjectState materialOs;
         bool overridden = false;
+        if (!details.Get (materialKey, materialOs) || !materialOs.Get ("overridden", overridden) || !overridden) {
+            continue;
+        }
         GS::ObjectState attributeIdOs;
-        if (details.Get (materialKey, materialOs) && materialOs.Get ("overridden", overridden) && overridden &&
-            materialOs.Get ("attributeId", attributeIdOs) &&
-            GetAttributeIndexFromGuid (API_MaterialID, GetGuidFromObjectState (attributeIdOs)) == ACAPI_CreateAttributeIndex (-1)) {
+        if (!materialOs.Get ("attributeId", attributeIdOs)) {
+            return GS::UniString (materialKey) + " is overridden but has no attributeId.";
+        }
+        if (GetAttributeIndexFromGuid (API_MaterialID, GetGuidFromObjectState (attributeIdOs)) == ACAPI_CreateAttributeIndex (-1)) {
             return GS::UniString ("No Surface attribute was found for ") + GS::UniString (materialKey) + ".attributeId.";
         }
     }
@@ -10965,6 +10971,10 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::SetTypeSpecificParameters (API
     const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
         return layerError;
+    }
+    const GS::Optional<GS::UniString> surfaceError = CheckSurfaceAndFillAttributeIds (parameters, { "referenceMaterial", "oppositeMaterial", "sideMaterial" }, "");
+    if (surfaceError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, surfaceError.Get ());
     }
 
     if (parameters.Get ("begCoordinate") == nullptr) {
@@ -21657,6 +21667,11 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             const bool wasPolygonal = previousType == APIWtyp_Poly;
             const API_Coord previousBegC = element.wall.begC;
             const API_Coord previousEndC = element.wall.endC;
+            const GS::Optional<GS::UniString> surfaceError = CheckSurfaceAndFillAttributeIds (item, { "referenceMaterial", "oppositeMaterial", "sideMaterial" }, "");
+            if (surfaceError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, surfaceError.Get ()));
+                continue;
+            }
             bool changed = ApplyWallDetails (element, mask, item);
             auto error = ApplyWallStructure (element, &mask, item, changed);
             if (error.HasValue ()) {
@@ -26071,9 +26086,18 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 if (segmentationGiven) {
                     CopyRoofSegmentationToPivotEdges (element.roof.u.polyRoof, memo);
                 }
+                // Holds the surfaces given in this item too (ApplyRoofSurfaces ran above).
+                const API_ShellBaseType oldShellBase = element.roof.shellBase;
                 err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_AdditionalPolygon, true);
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, hasPivotEdges ? "Failed to modify the roof planes of the edges." : "Failed to modify the segmentation of the roof."));
+                    continue;
+                }
+                // Writing the pivot polygon memo turns the top and bottom surface overrides on, as a
+                // new pivot polygon does (#2374), also when only the segmentation was given (#4118).
+                err = RestoreRoofSurfaces (element.header.guid, oldShellBase);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Modified the roof, but failed to restore the roof's surface overrides."));
                     continue;
                 }
                 auto appliedError = hasPivotEdges ? CheckRoofPivotEdgeAttributesApplied (element.header.guid, pivotEdges) : GS::Optional<GS::UniString> ();
@@ -28316,22 +28340,50 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
             }
 
             // A new body comes back casting a shadow again: a morph set to cast none did after
-            // its body was replaced (#2470). The shadow settings the morph had, or the ones the
-            // item gave, are written again on their own when Archicad did not keep them.
+            // its body was replaced (#2470). Its texture projection is set up again around the
+            // morph's position too, so a body written back as it was read moved the projection's
+            // origin there (#4123). The shadow and texture projection settings the morph had, or
+            // the ones the item gave, are written again on their own when Archicad did not keep them.
             if (replacingBody) {
+                const auto textureProjectionKept = [&element] (const API_Element& morph) {
+                    if (morph.morph.textureProjectionType != element.morph.textureProjectionType) {
+                        return false;
+                    }
+                    for (UIndex i = 0; i < 4; ++i) {
+                        const API_Coord3D& got = morph.morph.textureProjectionCoords[i];
+                        const API_Coord3D& wanted = element.morph.textureProjectionCoords[i];
+                        if (std::abs (got.x - wanted.x) > 1e-6 || std::abs (got.y - wanted.y) > 1e-6 || std::abs (got.z - wanted.z) > 1e-6) {
+                            return false;
+                        }
+                    }
+                    return true;
+                };
                 API_Element changedMorph = {};
                 changedMorph.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&changedMorph) == NoError &&
-                    (changedMorph.morph.castShadow != element.morph.castShadow || changedMorph.morph.receiveShadow != element.morph.receiveShadow)) {
-                    API_Element shadowMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (shadowMask);
+                    (changedMorph.morph.castShadow != element.morph.castShadow || changedMorph.morph.receiveShadow != element.morph.receiveShadow ||
+                     !textureProjectionKept (changedMorph))) {
+                    API_Element keepMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (keepMask);
                     changedMorph.morph.castShadow = element.morph.castShadow;
                     changedMorph.morph.receiveShadow = element.morph.receiveShadow;
-                    ACAPI_ELEMENT_MASK_SET (shadowMask, API_MorphType, castShadow);
-                    ACAPI_ELEMENT_MASK_SET (shadowMask, API_MorphType, receiveShadow);
-                    err = ACAPI_Element_Change (&changedMorph, &shadowMask, nullptr, 0, true);
+                    changedMorph.morph.textureProjectionType = element.morph.textureProjectionType;
+                    for (UIndex i = 0; i < 4; ++i) {
+                        changedMorph.morph.textureProjectionCoords[i] = element.morph.textureProjectionCoords[i];
+                    }
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, castShadow);
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, receiveShadow);
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, textureProjectionType);
+                    ACAPI_ELEMENT_MASK_SET (keepMask, API_MorphType, textureProjectionCoords);
+                    err = ACAPI_Element_Change (&changedMorph, &keepMask, nullptr, 0, true);
                     if (err != NoError) {
-                        results.Push (CreateFailedExecutionResult (err, "Morph modified, but failed to keep its shadow settings with the new body."));
+                        results.Push (CreateFailedExecutionResult (err, "Morph modified, but failed to keep its shadow and texture projection settings with the new body."));
+                        continue;
+                    }
+                    API_Element keptMorph = {};
+                    keptMorph.header.guid = element.header.guid;
+                    if (ACAPI_Element_Get (&keptMorph) == NoError && !textureProjectionKept (keptMorph)) {
+                        results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Morph modified, but Archicad did not keep its texture projection with the new body."));
                         continue;
                     }
                 }

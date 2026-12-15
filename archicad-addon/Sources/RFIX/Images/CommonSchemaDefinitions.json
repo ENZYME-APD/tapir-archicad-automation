@@ -19725,13 +19725,13 @@
             "size": {
                 "type": "number",
                 "minimum": 0, "not": {"enum": [0]},
-                "description": "The arrowhead size in mm."
+                "description": "The arrowhead size in mm. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
             },
             "pen": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 255,
-                "description": "The pen index of the arrowhead."
+                "description": "The pen index of the arrowhead. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
             }
         },
         "additionalProperties": false,
@@ -25197,7 +25197,7 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 255,
-                "description": "The pen of the frame, used while frame is true (API framePen)."
+                "description": "The pen of the frame, used while frame is true (API framePen). GetDetailsOfElements leaves it out when Archicad stores 0 (a frame pen never set, as on a level dimension's second text), so the text box read can be written back as it is."
             },
             "layerId": {
                 "$ref": "#/AttributeId",
@@ -25226,7 +25226,7 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 255,
-                "description": "The pen of the leader line (API leaderPen)."
+                "description": "The pen of the leader line (API leaderPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
             },
             "leaderLineTypeId": {
                 "$ref": "#/AttributeId",
@@ -25247,12 +25247,12 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 255,
-                "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+                "description": "The pen of the arrowhead (API arrowData.arrowPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
             },
             "arrowSize": {
                 "type": "number",
                 "minimum": 0, "not": {"enum": [0]},
-                "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
+                "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
             }
         },
         "additionalProperties": false
@@ -30806,7 +30806,8 @@
                 "description": "True if the material is overridden on the element level."
             },
             "attributeId": {
-                "$ref": "#/AttributeId"
+                "$ref": "#/AttributeId",
+                "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
             }
         },
         "additionalProperties": false,

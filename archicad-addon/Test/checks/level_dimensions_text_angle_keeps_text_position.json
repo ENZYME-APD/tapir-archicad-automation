@@ -1,0 +1,107 @@
+{
+  "title": "ModifyLevelDimensions: a text box written back as read (textBox, secondTextBox textAngle) leaves each text at its automatic position (note1.fixPos, note2.fixPos stay false) (#4122)",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a static level dimension with two texts",
+      "command": "CreateLevelDimensions",
+      "params": {
+        "levelDimensionsData": [
+          { "position": { "x": 880.0, "y": 820.0 }, "level": 0.5, "floorIndex": 0, "dimForm": 8 }
+        ]
+      },
+      "save": { "l": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "level dimension created" }
+      ]
+    },
+    {
+      "id": "read the text angles",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l}" } } ] },
+      "save": { "a1": "detailsOfElements[0].details.textBox.textAngle", "a2": "detailsOfElements[0].details.secondTextBox.textAngle" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.dimForm", "eq": 8, "name": "a marker type with a second text" },
+        { "path": "detailsOfElements[0].details.textBox.textAngle", "exists": true, "name": "main text angle read" },
+        { "path": "detailsOfElements[0].details.secondTextBox.textAngle", "exists": true, "name": "second text angle read" }
+      ]
+    },
+    {
+      "id": "both texts start at their automatic position",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l}" } } ], "fields": [ "note1.fixPos", "note2.fixPos" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.note1.fixPos", "eq": false, "name": "main text not fixed after creation" },
+        { "path": "elementFields[0].fields.note2.fixPos", "eq": false, "name": "second text not fixed after creation" }
+      ]
+    },
+    {
+      "id": "case frame: write the main text's frame",
+      "command": "ModifyLevelDimensions",
+      "creates": false,
+      "params": {
+        "levelDimensionsWithDetails": [ { "elementId": { "guid": "${l}" }, "textBox": { "frame": true } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "frame kept" }
+      ]
+    },
+    {
+      "id": "case frame: the texts are not fixed",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l}" } } ], "fields": [ "note1.fixPos", "note2.fixPos" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.note1.fixPos", "eq": false, "name": "main text still at its automatic position after a frame change" },
+        { "path": "elementFields[0].fields.note2.fixPos", "eq": false, "name": "second text still at its automatic position after a frame change" }
+      ]
+    },
+    {
+      "id": "case textBox angle: write the main text's angle back as read",
+      "command": "ModifyLevelDimensions",
+      "creates": false,
+      "params": {
+        "levelDimensionsWithDetails": [ { "elementId": { "guid": "${l}" }, "textBox": { "textAngle": "${a1}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "unchanged main text angle accepted" }
+      ]
+    },
+    {
+      "id": "case textBox angle: the texts are not fixed",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l}" } } ], "fields": [ "note1.fixPos", "note2.fixPos", "note1.noteAngle" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.note1.fixPos", "eq": false, "name": "main text still at its automatic position after its angle was written back" },
+        { "path": "elementFields[0].fields.note2.fixPos", "eq": false, "name": "second text still at its automatic position" },
+        { "path": "elementFields[0].fields.note1.noteAngle", "approx": "${a1}", "name": "main text angle unchanged" }
+      ]
+    },
+    {
+      "id": "case secondTextBox angle: write the second text's angle back as read",
+      "command": "ModifyLevelDimensions",
+      "creates": false,
+      "params": {
+        "levelDimensionsWithDetails": [ { "elementId": { "guid": "${l}" }, "secondTextBox": { "textAngle": "${a2}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "unchanged second text angle accepted" }
+      ]
+    },
+    {
+      "id": "case secondTextBox angle: the texts are not fixed",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l}" } } ], "fields": [ "note1.fixPos", "note2.fixPos", "note2.noteAngle" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.note1.fixPos", "eq": false, "name": "main text still at its automatic position" },
+        { "path": "elementFields[0].fields.note2.fixPos", "eq": false, "name": "second text still at its automatic position after its angle was written back" },
+        { "path": "elementFields[0].fields.note2.noteAngle", "approx": "${a2}", "name": "second text angle unchanged" }
+      ]
+    }
+  ]
+}
