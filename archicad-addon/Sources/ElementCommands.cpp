@@ -4648,6 +4648,7 @@ static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, con
 static void AddRailingNodeModels (GS::ObjectState& os, const API_RailingNodeType& node);
 namespace {
 GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternType& pattern);
+GS::HashTable<API_Guid, GS::ObjectState> GetRailingSymbolLibParts (const GS::HashSet<API_Guid>& symbols);
 }
 
 // The settings of a railing segment and its top rail, handrail and rail models, of the default segment
@@ -4805,20 +4806,30 @@ static void AddRailingComponentOwnerAndSymbol (GS::ObjectState& typeSpecificDeta
 
     API_Elem_Head elemHead = header;
     char unId[256] = {};
-    if (ACAPI_LibraryPart_GetElemLibPartUnId (&elemHead, unId) != NoError || unId[0] == '\0') {
-        return;
+    if (ACAPI_LibraryPart_GetElemLibPartUnId (&elemHead, unId) == NoError && unId[0] != '\0') {
+        API_LibPart libPart = {};
+        CHTruncate (unId, libPart.ownUnID, sizeof (libPart.ownUnID));
+        const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
+        delete libPart.location;
+        if (err == NoError && libPart.index > 0) {
+            typeSpecificDetails.Add ("libPart", GS::ObjectState (
+                "name", GS::UniString (libPart.docu_UName),
+                "parentUnID", CreateGuidObjectState (GS::UnID (libPart.parentUnID).GetMainGuid ()),
+                "ownUnID", CreateGuidObjectState (GS::UnID (libPart.ownUnID).GetMainGuid ())));
+            return;
+        }
     }
-    API_LibPart libPart = {};
-    CHTruncate (unId, libPart.ownUnID, sizeof (libPart.ownUnID));
-    const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
-    delete libPart.location;
-    if (err != NoError || libPart.index <= 0) {
-        return;
+    // Archicad gives no library part this way for a placed post or top rail (Archicad 30 INT: their details
+    // had a symbolId and no libPart). The symbol is the main GUID of the component's library part, which
+    // ModifyRailings takes as symbolId, so the part is found by it, as for the models of a pattern.
+    if (*symbolId != APINULLGuid) {
+        GS::HashSet<API_Guid> symbols;
+        symbols.Add (*symbolId);
+        const GS::HashTable<API_Guid, GS::ObjectState> libParts = GetRailingSymbolLibParts (symbols);
+        if (libParts.ContainsKey (*symbolId)) {
+            typeSpecificDetails.Add ("libPart", libParts[*symbolId]);
+        }
     }
-    typeSpecificDetails.Add ("libPart", GS::ObjectState (
-        "name", GS::UniString (libPart.docu_UName),
-        "parentUnID", CreateGuidObjectState (GS::UnID (libPart.parentUnID).GetMainGuid ()),
-        "ownUnID", CreateGuidObjectState (GS::UnID (libPart.ownUnID).GetMainGuid ())));
 }
 
 // A pattern of a railing and the segment it belongs to.

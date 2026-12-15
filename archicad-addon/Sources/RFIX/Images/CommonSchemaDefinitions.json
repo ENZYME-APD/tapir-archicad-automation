@@ -21288,7 +21288,7 @@
     },
     "RailingComponentLibPart": {
         "$ref": "#/LibPartDetails",
-        "description": "The library part the component is placed from: its name and unique IDs. Left out when Archicad reports no library part for the component or the library part is not in the loaded libraries."
+        "description": "The library part the component is placed from: its name and unique IDs, found by the unique ID Archicad reports for the component, or else by its symbolId (Archicad reports none for a placed post or top rail). Left out when neither is a loaded library part."
     },
     "RailingVerticalPosition": {
         "type": "object",
