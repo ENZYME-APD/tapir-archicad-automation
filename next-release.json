@@ -37,7 +37,7 @@
      "highlight": false
     }
    ],
-   "count": 4
+   "count": 5
   },
   {
    "key": "commands",
@@ -60,6 +60,10 @@
     },
     {
      "text": "GetSectionsAndElevationsDetails returns the databaseId of each Section and Elevation, so a script opens or draws in the section it just made without searching the list of GetDatabases.",
+     "highlight": false
+    },
+    {
+     "text": "The Wheelchair Turning Circle script checks whether a free 1500 mm (or 60 in) turning circle fits in accessible WCs and bathrooms between the fixtures and door swings, draws the largest one in each room and lists them for Excel.",
      "highlight": false
     }
    ],
@@ -99,7 +103,8 @@
   "Cut and Fill",
   "Escape Travel Distances",
   "Template Alignment",
-  "Wall Cladding Auto-Place"
+  "Wall Cladding Auto-Place",
+  "Wheelchair Turning Circle"
  ],
  "newCommands": []
 }

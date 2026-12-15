@@ -1646,6 +1646,48 @@
       "downloads": 46
     },
     {
+      "slug": "wheelchair-turning-circle",
+      "name": "Wheelchair Turning Circle",
+      "summary": "Checks whether a free wheelchair turning circle fits in accessible WCs and bathrooms, between fixtures and door swings, and draws the largest one.",
+      "category": "quality-assurance",
+      "tags": [
+        "accessibility",
+        "wheelchair",
+        "turning-circle",
+        "zones",
+        "doors",
+        "check",
+        "excel",
+        "csv"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "WheelchairTurningCircle.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "First version.",
+          "commit": "d53fa8df42eea2b869682f995a351e097edf0647",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@d53fa8df42eea2b869682f995a351e097edf0647/marketplace/wheelchair-turning-circle/WheelchairTurningCircle.py",
+          "sha256": "fcad21f57ec98963d08e4de2b9058c126ddbcf2b8f34fbf107e7eb99acd751c1",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "zone-area-check",
       "name": "Zone Area Check",
       "summary": "Compares the area of every zone with a target area property within a tolerance, and highlights the zones over, under and on target.",
