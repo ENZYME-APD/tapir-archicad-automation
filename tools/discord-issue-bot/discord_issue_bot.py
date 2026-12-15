@@ -103,6 +103,9 @@ SEARCH_FAILED = object()  # the duplicate search errored; "unknown", not "no iss
 # The share channel: a script posted there is not classified. It becomes an
 # issue labelled SHARE_LABEL that holds the whole file, which the issue bot
 # turns into a marketplace pull request (see CLAUDE.md, "Script marketplace").
+# A message there without a script is classified like any other channel's, so
+# a request for a new script ("Could the bot make a script that ...") is filed
+# as a feature request, which the issue bot writes into the marketplace too.
 SHARE_LABEL = "script-share"
 DEFAULT_SHARE_CHANNEL_NAME = "share-a-script"
 MAX_SCRIPT_FILES = 4
@@ -129,7 +132,11 @@ Classify as actionable only when the message clearly describes:
 - a defect: something in Tapir misbehaving, crashing, returning wrong
   results, failing to install or load ("bug"), or
 - a concrete request for new or changed functionality in Tapir, such as a
-  new command, parameter or component ("feature").
+  new command, parameter or component ("feature"), or
+- a request for a new script for the Tapir Palette or its script marketplace
+  that describes a concrete task in Archicad it should do, such as "Could the
+  bot make a script that lists every drawing on my layouts and ..."
+  ("feature").
 
 Judge the substance, not the phrasing: a message worded as a question still
 counts when it points at something concrete that Tapir does not support or
@@ -958,12 +965,23 @@ def merge_group(group):
     return merged
 
 
-def build_issue_body(message, channel, classification):
+def discord_author(message):
+    """The author of `message` as the issue names them: their display name in a
+    code span, followed by their Discord user name when it differs, e.g.
+    "`Jane Doe` (Discord user name `jane_doe`)". The issue bot credits that
+    person as the author of a script they asked for or shared (marketplace/README.md).
+    Backticks are stripped so a crafted display or user name cannot break out
+    of the code spans and inject markdown."""
     author = message.get("author", {})
-    # Backticks are stripped so a crafted display or channel name cannot
-    # break out of the code spans below and inject markdown.
-    author_name = neutralize_mentions(
-        (author.get("global_name") or author.get("username", "unknown")).replace("`", "'"))
+    username = str(author.get("username") or "").replace("`", "'")
+    display = str(author.get("global_name") or username or "unknown").replace("`", "'")
+    label = "`{}`".format(display)
+    if username and username != display:
+        label += " (Discord user name `{}`)".format(username)
+    return neutralize_mentions(label)
+
+
+def build_issue_body(message, channel, classification):
     channel_name = channel.get("name", message["channel_id"]) if channel else message["channel_id"]
     channel_name = str(channel_name).replace("`", "'")
     jump_url = message_jump_url(message, channel)
@@ -971,7 +989,7 @@ def build_issue_body(message, channel, classification):
     quoted = "\n".join("> " + line for line in content.splitlines()) or "> (no text)"
     return (
         "{summary}\n\n"
-        "**Original report** by `{author}` in Discord channel `#{channel}` "
+        "**Original report** by {author} in Discord channel `#{channel}` "
         "([jump to message]({url})):\n\n"
         "{quoted}\n\n"
         "---\n"
@@ -982,7 +1000,7 @@ def build_issue_body(message, channel, classification):
         "<!-- {marker} {message_id} -->\n"
     ).format(
         summary=neutralize_mentions(classification.get("summary", "").strip()),
-        author=author_name,
+        author=discord_author(message),
         channel=channel_name,
         url=jump_url,
         quoted=quoted,
@@ -1031,34 +1049,51 @@ def script_from_code_block(content):
 
 class ShareScriptReader:
     """Stands where the classifier does for the share channel: every message
-    with a .py file (or a long fenced code block) is a script to share, and
-    nothing else is. The answer has the classifier's shape, so the scan,
-    its checkpoint and its limits work unchanged."""
+    with a .py file (or a long fenced code block) is a script to share. A
+    message without one goes to `classifier`, as in any other channel, so a
+    request for a new script is filed as a feature request; without a
+    classifier it is chat. The answer has the classifier's shape, so the scan,
+    its checkpoint and its limits work unchanged. `failed_downloads` holds the
+    messages whose script could not be fetched, which the scan retries."""
 
-    def __init__(self, messages_by_id, discord):
+    def __init__(self, messages_by_id, discord, classifier=None):
         self.messages_by_id = messages_by_id
         self.discord = discord
+        self.classifier = classifier
+        self.failed_downloads = set()
         self.failed_batches = 0
         self.completed_batches = 0
 
     def classify_batch(self, chunk):
         result = {}
+        without_script = []
         for candidate in chunk:
             message = self.messages_by_id[candidate["id"]]
             files = self.read_files(message)
             if files is FAILED_DOWNLOAD:
-                continue  # no answer: the scan retries it, as for the classifier
-            self.completed_batches += 1
+                # No answer: the scan retries it, as for the classifier.
+                self.failed_downloads.add(candidate["id"])
+                continue
             if not files:
+                # An attachment without text (a screenshot) has nothing to
+                # classify, as in every other channel.
+                if self.classifier is not None and message.get("content", "").strip():
+                    without_script.append(candidate)
+                    continue
+                self.completed_batches += 1
                 result[candidate["id"]] = {
                     "actionable": False, "confidence": 1.0, "type": None}
                 continue
+            self.completed_batches += 1
             result[candidate["id"]] = {
                 "actionable": True, "confidence": 1.0, "type": "script",
                 # Same cap as a classifier title: GitHub rejects one over 256
                 # characters, and a long file name must not stop the channel.
                 "title": " ".join("Script share: {}".format(files[0][0]).split())[:250],
                 "summary": "", "files": files}
+        if without_script:
+            # The classifier counts its own batches; main() checks its counts.
+            result.update(self.classifier.classify_batch(without_script))
         return result
 
     def read_files(self, message):
@@ -1111,9 +1146,6 @@ FAILED_DOWNLOAD = object()
 
 
 def build_share_issue_body(message, channel, files):
-    author = message.get("author", {})
-    author_name = neutralize_mentions(
-        (author.get("global_name") or author.get("username", "unknown")).replace("`", "'"))
     channel_name = str(channel.get("name", message["channel_id"]) if channel
                        else message["channel_id"]).replace("`", "'")
     description = neutralize_mentions(
@@ -1127,7 +1159,7 @@ def build_share_issue_body(message, channel, files):
         parts.append("`{}` ({} lines), exactly as it was sent:\n\n{}python\n{}\n{}\n".format(
             name, text.count("\n") + 1, fence, text, fence))
     return (
-        "A script shared on Discord by `{author}` in `#{channel}` "
+        "A script shared on Discord by {author} in `#{channel}` "
         "([jump to message]({url})).\n\n"
         "**What the author says it does** (their own words, unreviewed):\n\n"
         "{quoted}\n\n"
@@ -1144,7 +1176,7 @@ def build_share_issue_body(message, channel, files):
         "`{marker} {message_id}`\n"
         "<!-- {marker} {message_id} -->\n"
     ).format(
-        author=author_name,
+        author=discord_author(message),
         channel=channel_name,
         url=message_jump_url(message, channel),
         quoted=quoted,
@@ -1232,11 +1264,12 @@ def process_channel(channel_id, config, discord, github, classifier, state):
     groups_by_id = {}
     merged_by_id = {}
     if share:
-        # Nothing to classify here: a message with a script is shared, any
-        # other message is chat.
+        # A message with a script is shared without the classifier; any other
+        # message is classified as in every channel, so a script request is
+        # filed and chat is not.
         log("Channel #{} is a share channel: scripts are filed with the {} "
-            "label, nothing is classified".format(channel_name, SHARE_LABEL))
-        classifier = ShareScriptReader(merged_by_id, discord)
+            "label, other messages are classified".format(channel_name, SHARE_LABEL))
+        classifier = ShareScriptReader(merged_by_id, discord, classifier)
     groups = group_messages(after_checkpoint)
     now = datetime.datetime.now(datetime.timezone.utc)
     for group in groups:
@@ -1329,7 +1362,7 @@ def process_channel(channel_id, config, discord, github, classifier, state):
             classifications.update(classifier.classify_batch(chunk))
             classified_until = index + len(chunk)
         classification = classifications.get(candidate["id"])
-        if classification is None and share:
+        if classification is None and share and candidate["id"] in classifier.failed_downloads:
             # A script that could not be downloaded is not a message the
             # classifier cannot handle: it is retried, never skipped. The scan
             # of the channel stops here and the checkpoint stays before it, so
@@ -1484,8 +1517,8 @@ def process_picked_message(config, discord, github, classifier, state):
     classifier only writes the title, summary and type. Only a message of a
     person is filed, only in a channel the scan watches or a public thread of
     one (its text goes into a public issue, so a staff-only channel or a
-    private thread is refused), and in a share channel only one with a
-    script. The 👀
+    private thread is refused); in a share channel one with a script is filed
+    as a script share, any other as in every channel. The 👀
     checkpoint is left alone: the scheduled scan skips the message by its
     check mark. Returns False when the run should fail (the message could not
     be read, classified or filed), True otherwise."""
@@ -1532,18 +1565,13 @@ def process_picked_message(config, discord, github, classifier, state):
                  "author": author.get("global_name") or author.get("username", "unknown"),
                  "content": message.get("content", "")}
     if share:
-        classifier = ShareScriptReader({message["id"]: message}, discord)
+        classifier = ShareScriptReader({message["id"]: message}, discord, classifier)
     classification = classifier.classify_batch([candidate]).get(message["id"])
     if classification is None:
         log("ERROR: the picked message {} could not be {}".format(
-            message_id, "read (its script did not download)" if share else "classified"))
+            message_id, "read (its script did not download)"
+            if share and message["id"] in classifier.failed_downloads else "classified"))
         return False
-    if share and not classification.get("actionable"):
-        log("  message {}: not filed, it shares no script (a .py file or a long code "
-            "block)".format(message_id))
-        append_summary("- The message picked by {} was not filed: it shares no script.".format(
-            picked_by))
-        return True
     if not classification.get("actionable") or float(
             classification.get("confidence", 0.0)) < config.min_confidence:
         log("  message {}: the classifier would not have filed it (actionable {}, "

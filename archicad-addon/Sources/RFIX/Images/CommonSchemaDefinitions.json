@@ -9573,8 +9573,36 @@
             "textPosition": {
                 "$ref": "#/Coordinate2D",
                 "description": "Where the text is (API note pos, its left bottom as Archicad keeps it), in the coordinates of the witness points; ModifyAssociativeDimensions' witnessPointTexts[].textPosition takes the same coordinates. Compare them across dimensions to find texts that overlap."
+            },
+            "useLeaderLine": {
+                "type": "boolean",
+                "description": "Whether this witness point's text has a leader line of its own (API note useLeaderLine), as a text dragged away by hand gets. ModifyAssociativeDimensions' witnessPointTexts[].useLeaderLine sets it."
+            },
+            "leaderLine": {
+                "$ref": "#/DimensionTextLeaderLine",
+                "description": "The points of the text's leader line; only for a text with a leader line (useLeaderLine)."
             }
         }
+    },
+    "DimensionTextLeaderLine": {
+        "type": "object",
+        "description": "The leader line of one dimension text, in the coordinates GetDimensionData returns the witness points in (API note begC, midC, endC). The text is placed at its end.",
+        "properties": {
+            "begin": {
+                "$ref": "#/Coordinate2D",
+                "description": "Where the leader line starts (API note begC)."
+            },
+            "middle": {
+                "$ref": "#/Coordinate2D",
+                "description": "The leader line's middle point (API note midC), where it bends. When written, optional: halfway between begin and end, a straight leader line."
+            },
+            "end": {
+                "$ref": "#/Coordinate2D",
+                "description": "Where the leader line ends, at the text (API note endC)."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["begin", "end"]
     },
     "FavoriteRename": {
         "type": "object",
@@ -24915,7 +24943,7 @@
     },
     "DimensionWitnessPointText": {
         "type": "object",
-        "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, customText for a custom text and textPosition for a text moved by hand).",
+        "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one).",
         "properties": {
             "index": {
                 "type": "integer",
@@ -24939,7 +24967,15 @@
             },
             "textPosition": {
                 "$ref": "#/Coordinate2D",
-                "description": "Optional: moves the text there and fixes it, as dragging it by hand does (API note pos, fixPos true). In the coordinates GetDimensionData returns the witness points and the textPosition of each text in, so a text can be moved relative to where it is. GetDetailsOfElements reads it only for a text that was moved by hand (fixed), so the texts read can be sent back without fixing the automatic ones."
+                "description": "Optional: moves the text there and fixes it, as dragging it by hand does (API note pos, fixPos true). In the coordinates GetDimensionData returns the witness points and the textPosition of each text in, so a text can be moved relative to where it is. For a text with a leader line it moves the leader's end (API note endC), where the text is placed, and a leader line turned on by useLeaderLine runs from where the text was to there. Cannot be given with leaderLine. GetDetailsOfElements reads it only for a text that was moved by hand (fixed) and has no leader line, so the texts read can be sent back without fixing the automatic ones."
+            },
+            "useLeaderLine": {
+                "type": "boolean",
+                "description": "Optional: whether this witness point's text has a leader line of its own (API note useLeaderLine), as Archicad gives a text dragged away by hand; the text is fixed (API note fixPos). Turning it on needs textPosition (the leader runs from where the text was to there) or leaderLine. A dimension's textBox.useLeaderLine is the default of every text instead. GetDetailsOfElements reads it for every witness point."
+            },
+            "leaderLine": {
+                "$ref": "#/DimensionTextLeaderLine",
+                "description": "Optional: the points of this text's leader line (API note begC, midC, endC); the text is placed at its end. Only for a text with a leader line: give useLeaderLine true with it unless the text has one. GetDetailsOfElements reads it for a text with a leader line."
             }
         },
         "additionalProperties": false,
@@ -44876,6 +44912,10 @@
             "isInDrawingMode": {
                 "type": "boolean",
                 "description": "Whether the section is in drawing mode. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep."
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Read-only: the database of the viewpoint this Section, Elevation or Interior Elevation segment made, under the same id GetDatabases returns. Pass it to ChangeWindow, GetSectionElements or the databaseId of a creation command to work in its window. Left out when Archicad keeps no database for the segment."
             },
             "beginMarkerElementId": {
                 "$ref": "#/ElementIdArrayItem",

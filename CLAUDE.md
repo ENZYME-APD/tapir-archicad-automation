@@ -598,8 +598,9 @@ Scripts shared by users live in [marketplace/](marketplace/), one `<slug>/` fold
 the script does, listing every change in plain words and asking the author to confirm it.
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
-login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue a bot
-opened keeps `author` `Tapir` and the README names the Discord user), in one pull request with
+login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue the Discord
+issue bot opened credits the Discord user it names: `author` `name` their display name and `discord`
+their user name, README "Requested by <name> on Discord in #<n>, ..."), in one pull request with
 the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.

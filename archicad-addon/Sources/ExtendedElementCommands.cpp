@@ -2184,11 +2184,26 @@ struct WitnessPointText {
     GS::Optional<bool> superscript;
     bool resetTextPosition = false;
     GS::Optional<API_Coord> textPosition;      // the note's pos, fixed there as a drag by hand does (#2792)
+    GS::Optional<bool> useLeaderLine;          // the note's own leader line, as a text dragged by hand gets (#4170)
+    bool hasLeaderLine = false;                // whether leaderBegin, leaderMiddle and leaderEnd were given
+    API_Coord leaderBegin = {};                // the note's begC
+    API_Coord leaderMiddle = {};               // the note's midC
+    API_Coord leaderEnd = {};                  // the note's endC
 };
 
+// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
+static GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note)
+{
+    return GS::ObjectState (
+        "begin", Create2DCoordinateObjectState (note.begC),
+        "middle", Create2DCoordinateObjectState (note.midC),
+        "end", Create2DCoordinateObjectState (note.endC));
+}
+
 // Reads ModifyAssociativeDimensions' witnessPointTexts. A customText without content makes the
-// witness point show the custom text. Returns the error response of an invalid value.
-static GS::Optional<GS::ObjectState> ParseWitnessPointTexts (const GS::ObjectState& data, Int32 witnessPointCount, GS::Array<WitnessPointText>& result)
+// witness point show the custom text. memo holds the witness points as read, to know which texts
+// have a leader line already. Returns the error response of an invalid value.
+static GS::Optional<GS::ObjectState> ParseWitnessPointTexts (const GS::ObjectState& data, Int32 witnessPointCount, const API_ElementMemo& memo, GS::Array<WitnessPointText>& result)
 {
     if (!data.Contains ("witnessPointTexts")) {
         return {};
@@ -2254,7 +2269,47 @@ static GS::Optional<GS::ObjectState> ParseWitnessPointTexts (const GS::ObjectSta
             text.textPosition = Get2DCoordinateFromObjectState (*textPosition);
         }
 
-        if (!text.contentType.HasValue () && !text.customText.HasValue () && !text.superscript.HasValue () && !text.resetTextPosition && !text.textPosition.HasValue ()) {
+        bool useLeaderLine = false;
+        if (item.Get ("useLeaderLine", useLeaderLine)) {
+            text.useLeaderLine = useLeaderLine;
+        }
+        const GS::ObjectState* leaderLine = item.Get ("leaderLine");
+        if (leaderLine != nullptr) {
+            const GS::ObjectState* begin = leaderLine->Get ("begin");
+            const GS::ObjectState* middle = leaderLine->Get ("middle");
+            const GS::ObjectState* end = leaderLine->Get ("end");
+            if (begin == nullptr || end == nullptr || !begin->Contains ("x") || !begin->Contains ("y") || !end->Contains ("x") || !end->Contains ("y") ||
+                (middle != nullptr && (!middle->Contains ("x") || !middle->Contains ("y")))) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The 'leaderLine' of the item of 'witnessPointTexts' with index %d needs a 'begin' and an 'end' with 'x' and 'y' (and 'middle' with 'x' and 'y' when given).", text.index));
+            }
+            text.hasLeaderLine = true;
+            text.leaderBegin = Get2DCoordinateFromObjectState (*begin);
+            text.leaderEnd = Get2DCoordinateFromObjectState (*end);
+            if (middle != nullptr) {
+                text.leaderMiddle = Get2DCoordinateFromObjectState (*middle);
+            } else {
+                text.leaderMiddle.x = (text.leaderBegin.x + text.leaderEnd.x) / 2.0;
+                text.leaderMiddle.y = (text.leaderBegin.y + text.leaderEnd.y) / 2.0;
+            }
+        }
+
+        const bool hadLeaderLine = memo.dimElems != nullptr && *memo.dimElems != nullptr && (*memo.dimElems)[text.index].note.useLeaderLine;
+        const bool willHaveLeaderLine = text.useLeaderLine.HasValue () ? text.useLeaderLine.Get () : hadLeaderLine;
+        if (text.hasLeaderLine && !willHaveLeaderLine) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The item of 'witnessPointTexts' with index %d gives a 'leaderLine' for a text without a leader line: give 'useLeaderLine' true too.", text.index));
+        }
+        if (text.hasLeaderLine && text.textPosition.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The item of 'witnessPointTexts' with index %d gives both 'leaderLine' and 'textPosition': a text with a leader line is placed at the leader's end, so give 'leaderLine.end' only.", text.index));
+        }
+        if (willHaveLeaderLine && text.resetTextPosition) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The item of 'witnessPointTexts' with index %d gives 'resetTextPosition' for a text with a leader line, which stays where its leader ends: give 'useLeaderLine' false too.", text.index));
+        }
+        if (text.useLeaderLine.HasValue () && text.useLeaderLine.Get () && !hadLeaderLine && !text.hasLeaderLine && !text.textPosition.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The item of 'witnessPointTexts' with index %d turns on a leader line without saying where the text goes: give 'textPosition' (the leader runs from where the text is to there) or 'leaderLine'.", text.index));
+        }
+
+        if (!text.contentType.HasValue () && !text.customText.HasValue () && !text.superscript.HasValue () && !text.resetTextPosition && !text.textPosition.HasValue () &&
+            !text.useLeaderLine.HasValue () && !text.hasLeaderLine) {
             return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The item of 'witnessPointTexts' with index %d changes nothing.", text.index));
         }
         result.Push (text);
@@ -2291,12 +2346,36 @@ static bool ApplyWitnessPointTexts (const GS::Array<WitnessPointText>& texts, co
                 note.effectBits = static_cast<unsigned short> (note.effectBits & ~APIEffect_SuperScript);
             }
         }
+        // A leader line is turned on as a drag by hand does: it runs from where the text was to where
+        // it goes, and the text is fixed, as the DevKit asks of a note with a leader line (#4170).
+        const bool hadLeaderLine = note.useLeaderLine;
+        const API_Coord oldPosition = note.pos;
         if (text.resetTextPosition) {
             note.fixPos = false;
         }
         if (text.textPosition.HasValue ()) {
             note.pos = text.textPosition.Get ();
             note.fixPos = true;
+        }
+        if (text.useLeaderLine.HasValue ()) {
+            note.useLeaderLine = text.useLeaderLine.Get ();
+        }
+        if (!note.useLeaderLine) {
+            continue;
+        }
+        note.fixPos = true;
+        if (text.hasLeaderLine) {
+            note.begC = text.leaderBegin;
+            note.midC = text.leaderMiddle;
+            note.endC = text.leaderEnd;
+        } else if (text.textPosition.HasValue ()) {
+            // A text with a leader line is placed at the leader's end.
+            if (!hadLeaderLine) {
+                note.begC = oldPosition;
+            }
+            note.endC = text.textPosition.Get ();
+            note.midC.x = (note.begC.x + note.endC.x) / 2.0;
+            note.midC.y = (note.begC.y + note.endC.y) / 2.0;
         }
     }
     return true;
@@ -2378,10 +2457,22 @@ static void CheckWitnessPointTexts (const GS::Array<WitnessPointText>& texts, co
         if (text.resetTextPosition && note.fixPos) {
             notApplied += prefix + "resetTextPosition";
         }
+        const double tolerance = 1e-6;
+        const auto differs = [tolerance] (const API_Coord& got, const API_Coord& wanted) {
+            return std::abs (got.x - wanted.x) > tolerance || std::abs (got.y - wanted.y) > tolerance;
+        };
+        if (text.useLeaderLine.HasValue () && note.useLeaderLine != text.useLeaderLine.Get ()) {
+            notApplied += prefix + "useLeaderLine";
+        }
+        if (text.hasLeaderLine && (!note.useLeaderLine || differs (note.begC, text.leaderBegin) || differs (note.midC, text.leaderMiddle) || differs (note.endC, text.leaderEnd))) {
+            notApplied += prefix + "leaderLine";
+        }
         if (text.textPosition.HasValue ()) {
-            const double tolerance = 1e-6;
             const API_Coord& wanted = text.textPosition.Get ();
-            if (!note.fixPos || std::abs (note.pos.x - wanted.x) > tolerance || std::abs (note.pos.y - wanted.y) > tolerance) {
+            // A text with a leader line is placed at the leader's end, which textPosition wrote.
+            const bool wantsLeaderLine = text.useLeaderLine.HasValue () ? text.useLeaderLine.Get () : note.useLeaderLine;
+            const API_Coord& got = wantsLeaderLine ? note.endC : note.pos;
+            if (!note.fixPos || differs (got, wanted)) {
                 notApplied += prefix + "textPosition";
             }
         }
@@ -2558,7 +2649,12 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
                     witnessPointText.Add ("customText", GetDimensionNoteTextWithPlaceholder (note, measuredValueKeyword));
                 }
                 witnessPointText.Add ("superscript", (note.effectBits & APIEffect_SuperScript) != 0);
-                if (note.fixPos) {
+                // A text with a leader line is placed at the leader's end, so it is read as the
+                // leader line, not as a textPosition, which would move the leader's end (#4170).
+                witnessPointText.Add ("useLeaderLine", note.useLeaderLine);
+                if (note.useLeaderLine) {
+                    witnessPointText.Add ("leaderLine", CreateDimensionTextLeaderLineObjectState (note));
+                } else if (note.fixPos) {
                     witnessPointText.Add ("textPosition", Create2DCoordinateObjectState (note.pos));
                 }
                 witnessPointTexts (witnessPointText);
@@ -22013,7 +22109,7 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 witnessPointsChanged = ApplyDimensionSettingsToWitnessPoints (item, element, memo);
             }
             GS::Array<WitnessPointText> witnessPointTexts;
-            auto textsError = ParseWitnessPointTexts (item, element.header.hasMemo ? element.dimension.nDimElem : 0, witnessPointTexts);
+            auto textsError = ParseWitnessPointTexts (item, element.header.hasMemo ? element.dimension.nDimElem : 0, memo, witnessPointTexts);
             if (textsError.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (textsError.Get ()));
                 continue;
@@ -29263,6 +29359,10 @@ GS::ObjectState GetDimensionDataCommand::Execute (const GS::ObjectState& paramet
                 witnessPoint.Add ("superscript", (dimElem.note.effectBits & APIEffect_SuperScript) != 0);
                 witnessPoint.Add ("textPositionFixed", dimElem.note.fixPos);
                 witnessPoint.Add ("textPosition", Create2DCoordinateObjectState (dimElem.note.pos));
+                witnessPoint.Add ("useLeaderLine", dimElem.note.useLeaderLine);
+                if (dimElem.note.useLeaderLine) {
+                    witnessPoint.Add ("leaderLine", CreateDimensionTextLeaderLineObjectState (dimElem.note));
+                }
 
                 // The witness parameters, as CreateAssociativeDimensions takes them, so a dimension
                 // placed by hand can be read back to learn what an element type needs (#633).
@@ -31166,6 +31266,14 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("isActive", seg.active);
         os.Add ("isSourceMarker", seg.sourceMarker);
         os.Add ("isInDrawingMode", seg.drawingModeON);
+        // The database of the segment's own viewpoint (the DevKit: "Database ID to switch to"), under
+        // the id GetDatabases gives it, so a script goes from the element to its window without
+        // guessing which of the project's Section databases it is.
+        if (seg.databaseID.elemSetId != APINULLGuid) {
+            API_DatabaseInfo segmentDatabase = {};
+            segmentDatabase.databaseUnId = seg.databaseID;
+            os.Add ("databaseId", CreateGuidObjectState (DatabaseIdResolver::Instance ().GetIdOfDatabase (segmentDatabase)));
+        }
         os.Add ("beginMarkerElementId", CreateElementIdObjectState (seg.begMarkerId));
         os.Add ("middleMarkerElementId", CreateElementIdObjectState (seg.midMarkerId));
         os.Add ("endMarkerElementId", CreateElementIdObjectState (seg.endMarkerId));
