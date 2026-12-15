@@ -35,6 +35,7 @@
 #include <map>
 #include <vector>
 #include <optional>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -36938,6 +36939,15 @@ GS::Optional<GS::UniString> ReadRailingDefaultSegmentChange (const GS::ObjectSta
     return GS::NoValue;
 }
 
+// The yOffset to write into a railing's default segment so that it reads back as offset (#4117). Archicad answers
+// the yOffset of a default segment whose refLineLocation is Right with the opposite sign of the one written (Archicad
+// 29: -0.05 read, -0.05 written, +0.05 read back; Archicad 30 INT: 0.08 written, -0.08 read back), so the value
+// GetDetailsOfElements returns is written with its sign turned. segment holds the refLineLocation it is written with.
+static double ToWrittenRailingDefaultSegmentOffset (const API_RailingSegmentType& segment, double offset)
+{
+    return segment.refLineLocation == APIRLL_Right ? -offset : offset;
+}
+
 // Writes a default segment change into the railing and sets the changed fields in its mask.
 void ApplyRailingDefaultSegmentChange (API_Element& element, API_Element& mask, const RailingDefaultSegmentChange& change)
 {
@@ -36954,7 +36964,7 @@ void ApplyRailingDefaultSegmentChange (API_Element& element, API_Element& mask, 
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.refLineLocation);
     }
     if (change.lateralOffset.HasValue ()) {
-        element.railing.defSegment.yOffset = change.lateralOffset.Get ();
+        element.railing.defSegment.yOffset = ToWrittenRailingDefaultSegmentOffset (element.railing.defSegment, change.lateralOffset.Get ());
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.yOffset);
     }
     if (change.verticalOffset.HasValue ()) {
@@ -37000,8 +37010,6 @@ void AppendRailingDefaultSegmentNotApplied (GS::UniString& notApplied, const Rai
     if (change.lateralOffset.HasValue () && std::abs (segment.yOffset - change.lateralOffset.Get ()) > tolerance) {
         if (segment.refLineLocation == APIRLL_Center) {
             notApplied += " Archicad only offsets a default segment whose referenceLineLocation is Left or Right.";
-        } else if (segment.refLineLocation == APIRLL_Right && std::abs (segment.yOffset + change.lateralOffset.Get ()) <= tolerance) {
-            notApplied += " Archicad stores the lateral offset of a default segment whose referenceLineLocation is Right with the opposite sign.";
         }
     }
     checkValue ("verticalOffset", change.verticalOffset, segment.zOffset);
@@ -37053,51 +37061,187 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
         const size_t offset = static_cast<size_t> (reinterpret_cast<const char*> (member) - base);
         skipped.Push (std::make_pair (offset, offset + size));
     };
+    // Like the element field table (IsRailingSettingField), the owners, the counts Archicad computes, the filler
+    // members and the compiler's padding are no setting and are left out: in Archicad 26 GER a railing put back read
+    // back with every value as before, yet the byte comparison called it different (#4117).
+    const auto skipMember = [&] (const auto& member) { skip (&member, sizeof (member)); };
+    // The parts of the struct, to name the one a differing byte is in (the innermost), with the byte's place in it:
+    // the reason reaches the tester's report, and the DevKit header of that version gives the member (#4117).
+    GS::Array<std::tuple<const char*, size_t, size_t>> parts;
+    const auto part = [&] (const char* name, const auto& member) {
+        const size_t offset = static_cast<size_t> (reinterpret_cast<const char*> (&member) - base);
+        parts.Push (std::make_tuple (name, offset, offset + sizeof (member)));
+    };
+    const auto nodeParts = [&] (const API_RailingNodeType& node, bool inRailing) {
+        part (inRailing ? "defNode" : "node", node);
+        part (inRailing ? "defNode.defPost" : "defPost", node.defPost);
+        part (inRailing ? "defNode.defRailEnd" : "defRailEnd", node.defRailEnd);
+        part (inRailing ? "defNode.defHandrailEnd[0]" : "defHandrailEnd[0]", node.defHandrailEnd[0]);
+        part (inRailing ? "defNode.defHandrailEnd[1]" : "defHandrailEnd[1]", node.defHandrailEnd[1]);
+        part (inRailing ? "defNode.defToprailEnd" : "defToprailEnd", node.defToprailEnd);
+        part (inRailing ? "defNode.defRailConnection" : "defRailConnection", node.defRailConnection);
+        part (inRailing ? "defNode.defHandrailConnection[0]" : "defHandrailConnection[0]", node.defHandrailConnection[0]);
+        part (inRailing ? "defNode.defHandrailConnection[1]" : "defHandrailConnection[1]", node.defHandrailConnection[1]);
+        part (inRailing ? "defNode.defToprailConnection" : "defToprailConnection", node.defToprailConnection);
+    };
+    const auto segmentParts = [&] (const API_RailingSegmentType& segment, bool inRailing) {
+        part (inRailing ? "defSegment" : "segment", segment);
+        part (inRailing ? "defSegment.defPattern" : "defPattern", segment.defPattern);
+        part (inRailing ? "defSegment.defPattern.defPanel" : "defPattern.defPanel", segment.defPattern.defPanel);
+        part (inRailing ? "defSegment.defPattern.defBalusterSet" : "defPattern.defBalusterSet", segment.defPattern.defBalusterSet);
+        part (inRailing ? "defSegment.defPattern.defInnerPost" : "defPattern.defInnerPost", segment.defPattern.defInnerPost);
+        part (inRailing ? "defSegment.defDefaultHandrail" : "defDefaultHandrail", segment.defDefaultHandrail);
+        part (inRailing ? "defSegment.defHandrails" : "defHandrails", segment.defHandrails);
+        part (inRailing ? "defSegment.defToprail" : "defToprail", segment.defToprail);
+        part (inRailing ? "defSegment.defDefaultRail" : "defDefaultRail", segment.defDefaultRail);
+        part (inRailing ? "defSegment.defRails" : "defRails", segment.defRails);
+    };
     const auto skipHead = [&] (const API_Elem_Head& head) { skip (&head, sizeof (API_Elem_Head)); };
-    const auto skipEnd = [&] (const API_RailingRailEndType& railEnd) { skipHead (railEnd.head); skipHead (railEnd.finishDef.head); };
+    const auto skipFrame = [&] (const API_RailingFrameData& frame) { skipMember (frame.filler_1); };
+    const auto skipDistribution = [&] (const API_RailingDistributionData& distribution) { skipMember (distribution.filler_1); };
+    const auto skipPost = [&] (const API_RailingPostType& post) { skipHead (post.head); skipMember (post.owner); };
+    const auto skipBalusterSet = [&] (const API_RailingBalusterSetType& set) {
+        skipHead (set.head);
+        skipMember (set.owner);
+        skipMember (set.filler_1);
+        skipFrame (set.frame);
+        skipDistribution (set.distribution);
+        skipHead (set.defBaluster.head);
+        skipMember (set.defBaluster.owner);
+        skipMember (set.defBaluster.horizontalPosition.filler_1);
+        skipMember (set.nBalusters);
+        skipMember (set.filler_2);
+    };
+    const auto skipEnd = [&] (const API_RailingRailEndType& railEnd) {
+        skipHead (railEnd.head);
+        skipMember (railEnd.owner);
+        skipMember (railEnd.filler_1);
+        skipHead (railEnd.finishDef.head);
+        skipMember (railEnd.finishDef.owner);
+    };
+    const auto skipConnection = [&] (const API_RailingRailConnectionType& connection) {
+        skipHead (connection.head);
+        skipMember (connection.owner);
+        skipMember (connection.filler_1);
+    };
+    const auto skipToprail = [&] (const API_RailingToprailType& toprail) { skipHead (toprail.head); skipMember (toprail.owner); skipMember (toprail.filler_1); };
+    const auto skipHandrail = [&] (const API_RailingHandrailType& handrail) { skipHead (handrail.head); skipMember (handrail.owner); skipMember (handrail.filler_1); };
+    const auto skipRail = [&] (const API_RailingRailType& rail) { skipHead (rail.head); skipMember (rail.owner); skipMember (rail.filler_1); };
+    const auto skipInnerPost = [&] (const API_RailingInnerPostType& innerPost) {
+        skipHead (innerPost.head);
+        skipMember (innerPost.owner);
+        skipMember (innerPost.horizontalPosition.filler_1);
+        skipMember (innerPost.filler_1);
+    };
+    const auto skipPanel = [&] (const API_RailingPanelType& panel) {
+        skipHead (panel.head);
+        skipMember (panel.owner);
+        skipMember (panel.filler_1);
+        skipFrame (panel.frame);
+    };
     const auto skipNode = [&] (const API_RailingNodeType& node) {
         skipHead (node.head);
-        skipHead (node.defPost.head);
+        skipMember (node.owner);
+        skipMember (node.filler_1);
+        skipPost (node.defPost);
         skipEnd (node.defRailEnd);
         skipEnd (node.defHandrailEnd[0]);
         skipEnd (node.defHandrailEnd[1]);
         skipEnd (node.defToprailEnd);
         for (const API_RailingRailConnectionType* connection : { &node.defRailConnection, &node.defHandrailConnection[0], &node.defHandrailConnection[1], &node.defToprailConnection }) {
-            skipHead (connection->head);
+            skipConnection (*connection);
         }
+        skipMember (node.filler_2);
+        skipMember (node.nRailConnections);
+        skipMember (node.nRailEnds);
+        skipMember (node.filler_3);
     };
     const auto skipSegment = [&] (const API_RailingSegmentType& segment) {
-        for (const API_Elem_Head* head : { &segment.head, &segment.defPattern.head, &segment.defPattern.defPanel.head, &segment.defPattern.defBalusterSet.head,
-                &segment.defPattern.defBalusterSet.defBaluster.head, &segment.defPattern.defInnerPost.head, &segment.defDefaultHandrail.head,
-                &segment.defHandrails.head, &segment.defToprail.head, &segment.defDefaultRail.head, &segment.defRails.head }) {
-            skipHead (*head);
-        }
+        skipHead (segment.head);
+        skipMember (segment.owner);
+        skipMember (segment.filler_1);
+        const API_RailingPatternType& pattern = segment.defPattern;
+        skipHead (pattern.head);
+        skipMember (pattern.owner);
+        skipDistribution (pattern.distribution);
+        skipPanel (pattern.defPanel);
+        skipBalusterSet (pattern.defBalusterSet);
+        skipInnerPost (pattern.defInnerPost);
+        skipMember (pattern.nPanels);
+        skipMember (pattern.nBalusterSets);
+        skipMember (pattern.nInnerPosts);
+        skipMember (pattern.filler_1);
+        skipHandrail (segment.defDefaultHandrail);
+        skipHandrail (segment.defHandrails);
+        skipToprail (segment.defToprail);
+        skipRail (segment.defDefaultRail);
+        skipRail (segment.defRails);
     };
     size_t typeSize = sizeof (API_RailingType);
     switch (GetElemTypeId (before.header)) {
-        case API_RailingToprailID:      typeSize = sizeof (API_RailingToprailType);     break;
-        case API_RailingRailID:         typeSize = sizeof (API_RailingRailType);        break;
-        case API_RailingHandrailID:     typeSize = sizeof (API_RailingHandrailType);    break;
-        case API_RailingPostID:         typeSize = sizeof (API_RailingPostType);        break;
-        case API_RailingInnerPostID:    typeSize = sizeof (API_RailingInnerPostType);   break;
-        case API_RailingPanelID:        typeSize = sizeof (API_RailingPanelType);       break;
+        case API_RailingToprailID:
+            typeSize = sizeof (API_RailingToprailType);
+            skipToprail (before.railingToprail);
+            break;
+        case API_RailingRailID:
+            typeSize = sizeof (API_RailingRailType);
+            skipRail (before.railingRail);
+            break;
+        case API_RailingHandrailID:
+            typeSize = sizeof (API_RailingHandrailType);
+            skipHandrail (before.railingHandrail);
+            break;
+        case API_RailingPostID:
+            typeSize = sizeof (API_RailingPostType);
+            skipPost (before.railingPost);
+            break;
+        case API_RailingInnerPostID:
+            typeSize = sizeof (API_RailingInnerPostType);
+            skipInnerPost (before.railingInnerPost);
+            break;
+        case API_RailingPanelID:
+            typeSize = sizeof (API_RailingPanelType);
+            skipPanel (before.railingPanel);
+            break;
         case API_RailingBalusterSetID:
             typeSize = sizeof (API_RailingBalusterSetType);
-            skipHead (before.railingBalusterSet.defBaluster.head);
+            skipBalusterSet (before.railingBalusterSet);
             break;
         case API_RailingNodeID:
             typeSize = sizeof (API_RailingNodeType);
             skipNode (before.railingNode);
+            nodeParts (before.railingNode, false);
             break;
         case API_RailingSegmentID:
             typeSize = sizeof (API_RailingSegmentType);
             skipSegment (before.railingSegment);
+            segmentParts (before.railingSegment, false);
             break;
-        default:
-            skipNode (before.railing.defNode);
-            skipSegment (before.railing.defSegment);
-            skip (&before.railing.bottomOffset, sizeof (double));
+        default: {
+            const API_RailingType& railing = before.railing;
+            nodeParts (railing.defNode, true);
+            segmentParts (railing.defSegment, true);
+            skipMember (railing.linkToSettings.filler_1);
+            // The bytes the compiler puts between linkToSettings and defNode, which no member holds.
+            const char* linkEnd = reinterpret_cast<const char*> (&railing.linkToSettings) + sizeof (railing.linkToSettings);
+            skip (linkEnd, static_cast<size_t> (reinterpret_cast<const char*> (&railing.defNode) - linkEnd));
+            skipNode (railing.defNode);
+            skipSegment (railing.defSegment);
+            skipMember (railing.visibility.filler_1);
+            // With the automatic story visibility on, Archicad computes the visibility itself, so it is no setting a
+            // put-back restores (as in CompareRailingSettings): in Archicad 26 and 28 GER a railing put back read back
+            // with every value as before but visibility.showOnHome, byte 5232 of the struct (#4117).
+            if (railing.isAutoOnStoryVisibility && after.railing.isAutoOnStoryVisibility) {
+                skipMember (railing.visibility);
+            }
+            skipMember (railing.filler_1);
+            skipMember (railing.nVertices);
+            skipMember (railing.nNodes);
+            skipMember (railing.nSegments);
+            skipMember (railing.filler_2);
+            skip (&railing.bottomOffset, sizeof (double));
             break;
+        }
     }
     const char* got = reinterpret_cast<const char*> (&after);
     for (size_t i = sizeof (API_Elem_Head); i < typeSize; ++i) {
@@ -37106,7 +37250,21 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
             isSkipped = isSkipped || (i >= range.first && i < range.second);
         }
         if (!isSkipped && base[i] != got[i]) {
-            return GS::UniString::Printf ("its settings (byte %u of the struct)", static_cast<unsigned> (i));
+            const char* name = nullptr;
+            size_t start = 0;
+            size_t size = 0;
+            for (const auto& p : parts) {
+                const size_t partSize = std::get<2> (p) - std::get<1> (p);
+                if (i >= std::get<1> (p) && i < std::get<2> (p) && (name == nullptr || partSize < size)) {
+                    name = std::get<0> (p);
+                    start = std::get<1> (p);
+                    size = partSize;
+                }
+            }
+            if (name == nullptr) {
+                return GS::UniString::Printf ("its settings (byte %u of the struct)", static_cast<unsigned> (i));
+            }
+            return GS::UniString::Printf ("its settings (byte %u of %s, byte %u of the struct)", static_cast<unsigned> (i - start), name, static_cast<unsigned> (i));
         }
     }
     return {};
@@ -37132,9 +37290,15 @@ GS::UniString CompareRailingSettings (const API_Element& before, const API_Eleme
     if (table == nullptr) {
         return CompareRailingSettingBytes (before, after);
     }
+    // With the automatic story visibility on in both, Archicad computes the railing's visibility itself (see
+    // CompareRailingSettingBytes), so it is left out like the fields Archicad computes.
+    const bool autoVisibility = typeId == API_RailingID && before.railing.isAutoOnStoryVisibility && after.railing.isAutoOnStoryVisibility;
     GS::UniString differs;
     for (UInt32 i = 0; i < table->count; ++i) {
         const ElementFields::FieldInfo& field = table->fields[i];
+        if (autoVisibility && GS::UniString (field.path).BeginsWith ("visibility.")) {
+            continue;
+        }
         if (IsRailingSettingField (field, typeId) &&
             std::memcmp (reinterpret_cast<const char*> (&before) + field.offset, reinterpret_cast<const char*> (&after) + field.offset, field.size) != 0) {
             differs += (differs.IsEmpty () ? "" : ", ") + GS::UniString (field.path);
@@ -37145,12 +37309,18 @@ GS::UniString CompareRailingSettings (const API_Element& before, const API_Eleme
 
 // Adds to the mask of a put-back every setting of the element that differs between the element as it was and as
 // it is now, with the first byte of each member it is in (Archicad checks a mask there): a write Archicad does not
-// keep can change other fields too, which the mask of the change alone would leave as they are.
+// keep can change other fields too, which the mask of the change alone would leave as they are. Where the element
+// field table is not available (before Archicad 29), any setting that differs (CompareRailingSettingBytes) puts the
+// whole element back with a full mask: in Archicad 26 GER a refused rails model of the default segment was put back
+// with the mask of the change alone, and the railing read back different (#4117).
 static void AddChangedRailingSettingsToMask (const API_Element& original, const API_Element& current, API_Element& mask)
 {
     const API_ElemTypeID typeId = GetElemTypeId (original.header);
     const ElementFields::FieldTable* table = ElementFields::GetFieldTable (typeId);
     if (table == nullptr) {
+        if (!CompareRailingSettingBytes (original, current).IsEmpty ()) {
+            ACAPI_ELEMENT_MASK_SETFULL (mask);
+        }
         return;
     }
     char* maskBytes = reinterpret_cast<char*> (&mask);
@@ -37837,6 +38007,12 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                 // Puts back what this item wrote to the railing, its segments and its nodes, the last write first,
                 // and reads each back: the item fails with the values Archicad did not keep and the railing as it was.
                 GS::UniString notPutBack;
+                // What read back different after the put-back, in short, put first in the message: reports cut a long
+                // message off before the reason (#4117).
+                GS::UniString notPutBackFields;
+                const auto addNotPutBackField = [&notPutBackFields] (const GS::UniString& field) {
+                    notPutBackFields += (notPutBackFields.IsEmpty () ? "" : "; ") + field;
+                };
                 ACAPI_CallUndoableCommand ("Put Railing Back", [&] () -> GSErrCode {
                     for (Int32 i = static_cast<Int32> (check.writes.GetSize ()) - 1; i >= 0; --i) {
                         const RailingWrite& write = check.writes[i];
@@ -37847,9 +38023,22 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         if (ACAPI_Element_Get (&current) == NoError) {
                             AddChangedRailingSettingsToMask (write.original, current, mask);
                         }
-                        const GS::UniString why = PutElementBack (write.original, mask, nullptr, 0, CompareRailingSettings);
+                        // The lateral offset of a Right default segment is written with its sign turned, so it reads
+                        // back as it was (ToWrittenRailingDefaultSegmentOffset, #4117); the read-back is compared with
+                        // the railing as it was read.
+                        API_Element toWrite = write.original;
+                        if (typeId == API_RailingID && ACAPI_ELEMENT_MASK_CHECK (mask, API_RailingType, defSegment.yOffset)) {
+                            toWrite.railing.defSegment.yOffset = ToWrittenRailingDefaultSegmentOffset (toWrite.railing.defSegment, write.original.railing.defSegment.yOffset);
+                        }
+                        GS::UniString fieldsDiffer;
+                        const GS::UniString why = PutElementBack (toWrite, mask, nullptr, 0, [&] (const API_Element&, const API_Element& readBack) {
+                            fieldsDiffer = CompareRailingSettings (write.original, readBack);
+                            return fieldsDiffer;
+                        });
                         if (!why.IsEmpty ()) {
-                            notPutBack += GS::UniString (" The ") + (typeId == API_RailingSegmentID ? GS::UniString ("segment") : (typeId == API_RailingNodeID ? GS::UniString ("node") : (typeId == API_RailingID ? GS::UniString ("railing") : GS::UniString ("component ") + APIGuidToString (write.original.header.guid)))) + " was not put back: " + why + ".";
+                            const GS::UniString what = typeId == API_RailingSegmentID ? GS::UniString ("segment") : (typeId == API_RailingNodeID ? GS::UniString ("node") : (typeId == API_RailingID ? GS::UniString ("railing") : GS::UniString ("component ") + APIGuidToString (write.original.header.guid)));
+                            notPutBack += " The " + what + " was not put back: " + why + ".";
+                            addNotPutBackField (what + ": " + (fieldsDiffer.IsEmpty () ? why : fieldsDiffer));
                         }
                     }
                     return NoError;
@@ -37865,6 +38054,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         notPutBack += " The railing could not be read back after it was put back.";
                     } else if (std::abs (railingBack.railing.bottomOffset - write.original.railing.bottomOffset) > tolerance) {
                         notPutBack += GS::UniString::Printf (" The railing was not put back: its bottomOffset is %.4f instead of %.4f.", railingBack.railing.bottomOffset, write.original.railing.bottomOffset);
+                        addNotPutBackField ("railing: bottomOffset");
                     }
                 }
                 GS::UniString message ("Archicad did not apply every value:");
@@ -37872,6 +38062,8 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     message = "Archicad did not apply every value; the railing was changed as follows:";
                 } else if (notPutBack.IsEmpty ()) {
                     message = "Archicad did not apply every value, so everything this item wrote to the railing, its segments, nodes and components was put back as it was and read back:";
+                } else if (!notPutBackFields.IsEmpty ()) {
+                    message = "Not put back (" + notPutBackFields + "). Archicad did not apply every value:";
                 }
                 results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, message + notApplied + notPutBack);
             }
