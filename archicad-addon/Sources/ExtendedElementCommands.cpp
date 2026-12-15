@@ -357,6 +357,80 @@ GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo
 
 // The write-and-read-back helpers (#3693), declared in ExtendedElementCommands.hpp for the create
 // and modify commands of both files, so outside the anonymous namespace.
+// The mask of the same given fields with every byte of each marked: ACAPI_ELEMENT_MASK_SET marks only
+// the first byte of a field, and Archicad keeps some fields only when the whole field is marked. A
+// given field is one marked in fieldMask, or one wanted holds another value of than original. The
+// field sizes come from ElementFieldTable (Archicad 29 and later); without it the 8 bytes around each
+// marked or differing byte are marked (the fields next to it hold their stored value in wanted).
+static API_Element MaskEveryByteOfGivenFields (const API_Element& original, const API_Element& wanted, const API_Element& fieldMask)
+{
+    API_Element whole = fieldMask;
+    char* wholeBytes = reinterpret_cast<char*> (&whole);
+    const char* maskBytes = reinterpret_cast<const char*> (&fieldMask);
+    const char* originalBytes = reinterpret_cast<const char*> (&original);
+    const char* wantedBytes = reinterpret_cast<const char*> (&wanted);
+    const ElementFields::FieldTable* table = ElementFields::GetFieldTable (GetElemTypeId (original.header));
+    if (table != nullptr) {
+        for (UInt32 i = 0; i < table->count; ++i) {
+            const ElementFields::FieldInfo& field = table->fields[i];
+            if (maskBytes[field.offset] != 0 || std::memcmp (originalBytes + field.offset, wantedBytes + field.offset, field.size) != 0) {
+                std::memset (wholeBytes + field.offset, 0xFF, field.size);
+                for (UInt32 j = 0; j < field.ancestorCount; ++j) {
+                    wholeBytes[field.ancestors[j]] = static_cast<char> (0xFF);
+                }
+            }
+        }
+        return whole;
+    }
+    const size_t wordSize = sizeof (double);
+    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+        if (maskBytes[i] != 0 || originalBytes[i] != wantedBytes[i]) {
+            const size_t start = std::max (i - i % wordSize, sizeof (API_Elem_Head));
+            const size_t end = std::min (i - i % wordSize + wordSize, sizeof (API_Element));
+            std::memset (wholeBytes + start, 0xFF, end - start);
+        }
+    }
+    return whole;
+}
+
+GS::UniString CompareGivenFields (const API_Element& before, const API_Element& after, const API_Element& mask)
+{
+    const char* maskBytes = reinterpret_cast<const char*> (&mask);
+    const char* a = reinterpret_cast<const char*> (&before);
+    const char* b = reinterpret_cast<const char*> (&after);
+    const ElementFields::FieldTable* table = ElementFields::GetFieldTable (GetElemTypeId (before.header));
+    if (table == nullptr) {
+        // No field sizes before Archicad 29: the 8 bytes around each marked byte.
+        const API_Element whole = MaskEveryByteOfGivenFields (before, before, mask);
+        const char* wholeBytes = reinterpret_cast<const char*> (&whole);
+        for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+            if (wholeBytes[i] != 0 && a[i] != b[i]) {
+                return "the fields written";
+            }
+        }
+        return {};
+    }
+    GS::UniString differs;
+    for (UInt32 i = 0; i < table->count; ++i) {
+        const ElementFields::FieldInfo& field = table->fields[i];
+        if (maskBytes[field.offset] == 0 || field.kind == ElementFields::FieldKind::UniStringPointer ||
+            std::memcmp (a + field.offset, b + field.offset, field.size) == 0) {
+            continue;
+        }
+        if (field.kind == ElementFields::FieldKind::Real && field.size == sizeof (double)) {
+            double was = 0.0;
+            double is = 0.0;
+            std::memcpy (&was, a + field.offset, sizeof (double));
+            std::memcpy (&is, b + field.offset, sizeof (double));
+            if (std::abs (was - is) <= 1e-9) {
+                continue;
+            }
+        }
+        differs += (differs.IsEmpty () ? "" : ", ") + GS::UniString (field.path);
+    }
+    return differs;
+}
+
 GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_Element& wanted, const API_Element& fieldMask,
                                        const ElementCompare& notKept, GSErrCode& err, bool putBack)
 {
@@ -383,11 +457,21 @@ GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_El
             return {};
         }
     }
-    // Written once more through the other write path of the API.
-    toWrite = wanted;
-    mask = fieldMask;
-    const GSErrCode paramsErr = ACAPI_Element_ChangeParameters ({ wanted.header.guid }, &toWrite, nullptr, &mask);
-    if (paramsErr == NoError) {
+    // The other write paths, until one keeps every field: the same fields with every byte of each
+    // marked, ACAPI_Element_ChangeParameters, and every mask bit set. wanted is the element as it was
+    // with the given fields, so each writes whole values.
+    const API_Element wholeFieldMask = MaskEveryByteOfGivenFields (original, wanted, fieldMask);
+    API_Element fullMask = {};
+    ACAPI_ELEMENT_MASK_SETFULL (fullMask);
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        toWrite = wanted;
+        mask = attempt == 0 ? wholeFieldMask : attempt == 1 ? fieldMask : fullMask;
+        const GSErrCode attemptErr = attempt == 1
+            ? ACAPI_Element_ChangeParameters ({ wanted.header.guid }, &toWrite, nullptr, &mask)
+            : ACAPI_Element_Change (&toWrite, &mask, nullptr, 0, true);
+        if (attemptErr != NoError) {
+            continue;
+        }
         if (!readBack (differs)) {
             return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
         }
@@ -395,45 +479,35 @@ GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_El
             return {};
         }
     }
-    // And once more with every mask bit set: the whole element as it is stored, with the given fields.
-    API_Element stored = {};
-    stored.header.guid = wanted.header.guid;
-    if (ACAPI_Element_Get (&stored) == NoError) {
-        const char* maskBytes = reinterpret_cast<const char*> (&fieldMask);
-        const char* wantedBytes = reinterpret_cast<const char*> (&wanted);
-        char* storedBytes = reinterpret_cast<char*> (&stored);
-        for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
-            if (maskBytes[i] != 0) {
-                storedBytes[i] = wantedBytes[i];
-            }
-        }
-        API_Element fullMask = {};
-        ACAPI_ELEMENT_MASK_SETFULL (fullMask);
-        if (ACAPI_Element_Change (&stored, &fullMask, nullptr, 0, true) == NoError) {
-            if (!readBack (differs)) {
-                return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
-            }
-            if (differs.IsEmpty ()) {
-                return {};
-            }
-        }
-    }
     err = APIERR_REFUSEDPAR;
     if (differs.IsEmpty ()) {
         // Every write path answered an error: the given fields as they differ from the element as it was.
         err = changeErr != NoError ? changeErr : APIERR_REFUSEDPAR;
         differs = notKept (wanted, original) + GS::UniString::Printf (" (every write path refused it, error %d)", static_cast<int> (err));
+        API_Element after = {};
+        after.header.guid = original.header.guid;
+        if (putBack && ACAPI_Element_Get (&after) == NoError && CompareTypeBytes (original, after, sizeof (API_Element)).IsEmpty ()) {
+            return "Archicad did not keep " + differs + ". Nothing was changed.";
+        }
     }
     if (!putBack) {
         return differs + ".";
     }
-    const GS::UniString notPutBack = PutElementBack (original, fieldMask, nullptr, 0, notKept);
+    // The attempt with every mask bit set may have changed other fields too: the whole element is put
+    // back when putting the given fields back does not leave it as it was.
+    GS::UniString notPutBack = PutElementBack (original, wholeFieldMask, nullptr, 0, notKept);
+    API_Element after = {};
+    after.header.guid = original.header.guid;
+    if (!notPutBack.IsEmpty () || ACAPI_Element_Get (&after) != NoError || !CompareTypeBytes (original, after, sizeof (API_Element)).IsEmpty ()) {
+        notPutBack = PutElementBack (original, fullMask, nullptr, 0, notKept);
+    }
     return "Archicad did not keep " + differs + "." +
         (notPutBack.IsEmpty () ? GS::UniString (" It was put back as it was.") : " It was not put back as it was: " + notPutBack + ".");
 }
 
-GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Guid& newElementGuid, const API_Element& fieldMask,
-                                      const ElementCompare& notKept)
+GS::UniString KeepFieldsOfNewElement (const API_Guid& newElementGuid,
+                                      const std::function<void (API_Element& wanted, API_Element& mask)>& apply,
+                                      const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept)
 {
     API_Element created = {};
     created.header.guid = newElementGuid;
@@ -441,27 +515,22 @@ GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Gu
     if (err != NoError) {
         return GS::UniString::Printf (" The new element could not be read back (error %d).", static_cast<int> (err));
     }
-    if (notKept (requested, created).IsEmpty ()) {
+    API_Element wanted = created;
+    API_Element fieldMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+    apply (wanted, fieldMask);
+    if (notKept (wanted, created, fieldMask).IsEmpty ()) {
         return {};
     }
-    // The fields of the mask (the mask bytes that are set) are taken from requested, the rest as created.
-    API_Element wanted = created;
-    const char* maskBytes = reinterpret_cast<const char*> (&fieldMask);
-    const char* requestedBytes = reinterpret_cast<const char*> (&requested);
-    char* wantedBytes = reinterpret_cast<char*> (&wanted);
-    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
-        if (maskBytes[i] != 0) {
-            wantedBytes[i] = requestedBytes[i];
-        }
-    }
-    const GS::UniString text = ChangeFieldsAndReadBack (created, wanted, fieldMask, notKept, err, false);
+    const GS::UniString text = ChangeFieldsAndReadBack (created, wanted, fieldMask,
+        [&notKept, &fieldMask] (const API_Element& w, const API_Element& g) { return notKept (w, g, fieldMask); }, err, false);
     return text.IsEmpty () ? text : " " + text;
 }
 
-GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (API_Element& element, const char* what, std::initializer_list<API_ElemTypeID> types,
+GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (const API_Element& element, const char* what, std::initializer_list<API_ElemTypeID> types,
                                                            const std::function<bool (API_Element& wanted, API_Element& mask)>& apply,
                                                            const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept,
-                                                           bool& written)
+                                                           ElementWrites& writes)
 {
     API_Element wanted = element;
     API_Element fieldMask = {};
@@ -478,12 +547,111 @@ GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (API_Element& element,
     if (!text.IsEmpty ()) {
         return CreateFailedExecutionResult (err, GS::UniString ("The ") + what + " was not changed: " + text);
     }
-    err = ACAPI_Element_Get (&element);
-    if (err != NoError) {
-        return CreateFailedExecutionResult (err, GS::UniString ("The ") + what + " was changed, but it could not be read back.");
+    writes.Add (element, wanted, fieldMask);
+    return {};
+}
+
+ElementWrites::ElementWrites (const API_Element& original, const char* what) :
+    original (original),
+    what (what)
+{
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+}
+
+ElementWrites::~ElementWrites ()
+{
+    ACAPI_DisposeElemMemoHdls (&originalMemo);
+}
+
+void ElementWrites::Add (const API_Element& before, const API_Element& wanted, const API_Element& fieldMask, bool withMemo)
+{
+    const API_Element whole = MaskEveryByteOfGivenFields (before, wanted, fieldMask);
+    char* bytes = reinterpret_cast<char*> (&mask);
+    const char* added = reinterpret_cast<const char*> (&whole);
+    for (size_t i = 0; i < sizeof (API_Element); ++i) {
+        bytes[i] |= added[i];
     }
     written = true;
-    return {};
+    memoWritten = memoWritten || withMemo;
+}
+
+void ElementWrites::TakeWrittenFields (API_Element& element) const
+{
+    API_Element current = {};
+    current.header.guid = original.header.guid;
+    if (!written || ACAPI_Element_Get (&current) != NoError) {
+        return;
+    }
+    const char* maskBytes = reinterpret_cast<const char*> (&mask);
+    const char* from = reinterpret_cast<const char*> (&current);
+    char* to = reinterpret_cast<char*> (&element);
+    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+        if (maskBytes[i] != 0) {
+            to[i] = from[i];
+        }
+    }
+    if (element.header.floorInd == original.header.floorInd) {
+        element.header.floorInd = current.header.floorInd;
+    }
+}
+
+GSErrCode ElementWrites::KeepMemo (UInt64 parts, bool changedOnItsOwn)
+{
+    if (memoMask != 0) {
+        return NoError;
+    }
+    const GSErrCode err = ACAPI_Element_GetMemo (original.header.guid, &originalMemo, parts);
+    if (err == NoError) {
+        // A part the element has not is left out: written as nullptr it would be reset.
+        memoMask = parts;
+        if (originalMemo.edgeTrims == nullptr)      memoMask &= ~APIMemoMask_EdgeTrims;
+        if (originalMemo.sideMaterials == nullptr)  memoMask &= ~APIMemoMask_SideMaterials;
+        if (originalMemo.roofEdgeTypes == nullptr)  memoMask &= ~APIMemoMask_RoofEdgeTypes;
+        memoOnItsOwn = changedOnItsOwn;
+    }
+    return err;
+}
+
+void ElementWrites::Clear ()
+{
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    written = false;
+    otherWritten = false;
+    memoWritten = false;
+}
+
+GS::UniString ElementWrites::PutBack () const
+{
+    return PutGivenFieldsBack (original, mask, memoWritten && memoMask != 0 ? &originalMemo : nullptr, memoMask, memoOnItsOwn);
+}
+
+GS::ObjectState ElementWrites::PutBackIfFailed (const GS::ObjectState& result)
+{
+    bool success = true;
+    if (!written || !result.Get ("success", success) || success) {
+        return result;
+    }
+    const GS::UniString notPutBack = PutBack ();
+    GS::UniString text;
+    if (!notPutBack.IsEmpty ()) {
+        text = GS::UniString (" The ") + what + " was not put back as it was: " + notPutBack + ".";
+    } else if (otherWritten) {
+        text = GS::UniString (" The keys of the ") + what + " that are written first were put back as they were and read back.";
+    } else {
+        text = GS::UniString (" The ") + what + " was not changed by this item: it was put back as it was and read back.";
+    }
+    Clear ();
+    GS::ObjectState error;
+    GSErrCode code = APIERR_GENERAL;
+    GS::UniString message;
+    if (result.Get ("error", error)) {
+        Int32 errorCode = APIERR_GENERAL;
+        if (error.Get ("code", errorCode)) {
+            code = static_cast<GSErrCode> (errorCode);
+        }
+        error.Get ("message", message);
+    }
+    return CreateFailedExecutionResult (code, message + text);
 }
 
 GS::UniString FieldsNotKeptOnElement (const API_Guid& elementGuid,
@@ -6285,11 +6453,11 @@ static GS::UniString CompareShellBase (const API_Element& before, const API_Elem
 // ChangeFieldsAndReadBack tries ACAPI_Element_Change, ACAPI_Element_ChangeParameters and the whole
 // element. Archicad took edgeTrim and linkToSettings only with every byte of the field marked in the
 // mask, as SetElementFields marks a field, so they are marked so. When Archicad did not keep one, the
-// element is put back as original (PutElementBack, read back) and the item fails naming them; then the
-// rest of the item is not written. original is the element as read before the item; extraMask names
-// what the item wrote before (put back too). Answers the failure text, or nothing when all was kept.
+// element is put back as it was before the item, with everything the item wrote before (ElementWrites),
+// and the item fails naming them; then the rest of the item is not written. Answers the failure text, or
+// nothing when all was kept.
 template <typename ElemType>
-GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (const API_Element& original, const API_Element& extraMask, const GS::ObjectState& item, const char* elementName, API_Element& writtenMask)
+GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (ElementWrites& writes, const GS::ObjectState& item, const char* elementName)
 {
     static const char* const keys[] = { "visibility", "fillVisibility", "isAutoOnStoryVisibility", "floorFill", "cutFillPen", "cutFillBackgroundPen",
         "sectionContourPen", "contourPen", "aboveViewLinePen", "sectionContourLineTypeId", "contourLineTypeId", "aboveViewLineTypeId",
@@ -6301,7 +6469,15 @@ GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (const API_Element& orig
     if (!any) {
         return {};
     }
-    API_Element wanted = original;
+    // The element as it is now: the writes before this one stay when every bit is marked.
+    API_Element current = {};
+    current.header.guid = writes.Original ().header.guid;
+    GSErrCode err = ACAPI_Element_Get (&current);
+    if (err != NoError) {
+        return GS::UniString::Printf ("The %s could not be read (error %d).", elementName, static_cast<int> (err));
+    }
+    API_Element wanted = current;
+    API_Element writtenMask = {};
     API_ShellBaseType& base = GetElemTypeId (wanted.header) == API_RoofID ? wanted.roof.shellBase : wanted.shell.shellBase;
     ACAPI_ELEMENT_MASK_CLEAR (writtenMask);
     bool changed = false;
@@ -6324,23 +6500,18 @@ GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (const API_Element& orig
         markWhole (&base.linkToSettings, sizeof (base.linkToSettings));
     }
     markWhole (&base, 1);
-    const API_Guid guid = original.header.guid;
-    GSErrCode err = NoError;
-    const GS::UniString notKept = ChangeFieldsAndReadBack (original, wanted, writtenMask,
+    const API_Guid guid = current.header.guid;
+    const GS::UniString notKept = ChangeFieldsAndReadBack (current, wanted, writtenMask,
         [&] (const API_Element&, const API_Element&) -> GS::UniString {
             const GS::Optional<GS::UniString> unapplied = GetUnappliedShellBaseFloorPlanSettings (guid, item, elementName);
             return unapplied.HasValue () ? unapplied.Get () : GS::UniString ();
         }, err, false);
+    writes.Add (current, wanted, writtenMask);
     if (notKept.IsEmpty ()) {
         return {};
     }
-    API_Element putBackMask = writtenMask;
-    char* putBackBytes = reinterpret_cast<char*> (&putBackMask);
-    const char* extraBytes = reinterpret_cast<const char*> (&extraMask);
-    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
-        putBackBytes[i] |= extraBytes[i];
-    }
-    const GS::UniString notPutBack = PutElementBack (original, putBackMask, nullptr, 0, CompareShellBase);
+    const GS::UniString notPutBack = writes.PutBack ();
+    writes.Clear ();
     GS::UniString text = notKept;
     while (text.EndsWith (".")) {
         text.DeleteLast ();
@@ -11883,20 +12054,15 @@ GSErrCode CreateBeamsCommand::AfterCreate (const API_Element& requestedElement, 
 // The hole defaults given to CreateBeams (#3693): the ones Archicad did not keep at the create are
 // written once more on the new beam (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters), and
 // those it still does not keep fail the item (the new beam is deleted).
-GS::UniString CreateBeamsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+GS::UniString CreateBeamsCommand::GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
     const GS::ObjectState* holeDefaults = parameters.Get ("holeDefaults");
     if (holeDefaults == nullptr) {
         return {};
     }
-    API_Element scratch = requestedElement;
-    API_Element holeMask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (holeMask);
-    if (!ApplyBeamHoleDefaults (*holeDefaults, scratch, holeMask)) {
-        return {};
-    }
-    return KeepFieldsOfNewElement (requestedElement, newElementGuid, holeMask,
-        [&holeMask] (const API_Element& w, const API_Element& g) { return BeamHoleDefaultsNotKept (w, g, holeMask); });
+    return KeepFieldsOfNewElement (newElementGuid,
+        [holeDefaults] (API_Element& wanted, API_Element& mask) { ApplyBeamHoleDefaults (*holeDefaults, wanted, mask); },
+        BeamHoleDefaultsNotKept);
 }
 
 bool CreateBeamsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const
@@ -13574,17 +13740,11 @@ GS::UniString CreateShellsCommand::GetSettingsNotKeptAfterCommand (const API_Gui
 // did not keep at the create are written once more on the new shell (ACAPI_Element_Change, then
 // ACAPI_Element_ChangeParameters), and those it still does not keep fail the item (the new shell is
 // deleted).
-GS::UniString CreateShellsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+GS::UniString CreateShellsCommand::GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    API_Element scratch = requestedElement;
-    API_Element fieldMask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
-    bool given = false;
-    if (ApplyShellSettingsToKeep (parameters, scratch, fieldMask, given).HasValue () || !given) {
-        return {};
-    }
-    return KeepFieldsOfNewElement (requestedElement, newElementGuid, fieldMask,
-        [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellSettingsToKeepNotKept (w, g, fieldMask); });
+    return KeepFieldsOfNewElement (newElementGuid,
+        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyShellSettingsToKeep (parameters, wanted, mask, given); },
+        ShellSettingsToKeepNotKept);
 }
 
 // Finds the plane of a decomposed multi-plane roof whose horizontal polygon holds a point, and
@@ -15388,6 +15548,20 @@ static API_Element GetStairPartLibraryFieldsMask (const API_Element& mask)
     return fields;
 }
 
+// Copies the fields marked in fields (GetStairPartLibraryFieldsMask), whole, from one stair to another.
+static void CopyStairPartLibraryFields (const API_Element& from, const API_Element& fields, API_Element& to)
+{
+    for (Int32 role = 0; role < API_StairPartRoleNum; ++role) {
+        if (ACAPI_ELEMENT_MASK_CHECK (fields, API_StairType, tread[role].isCustom)) to.stair.tread[role].isCustom = from.stair.tread[role].isCustom;
+        if (ACAPI_ELEMENT_MASK_CHECK (fields, API_StairType, tread[role].zOffset))  to.stair.tread[role].zOffset = from.stair.tread[role].zOffset;
+        if (ACAPI_ELEMENT_MASK_CHECK (fields, API_StairType, tread[role].libId))    to.stair.tread[role].libId = from.stair.tread[role].libId;
+        if (ACAPI_ELEMENT_MASK_CHECK (fields, API_StairType, riser[role].libId))    to.stair.riser[role].libId = from.stair.riser[role].libId;
+        for (Int32 side = 0; side < API_StairStructureSideNum; ++side) {
+            if (ACAPI_ELEMENT_MASK_CHECK (fields, API_StairType, structure[role][side].libId)) to.stair.structure[role][side].libId = from.stair.structure[role][side].libId;
+        }
+    }
+}
+
 // Names the fields of GetStairPartLibraryFieldsMask marked in mask that differ between wanted and got.
 static GS::UniString StairPartLibraryFieldsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
 {
@@ -15484,8 +15658,9 @@ GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& reques
     // create did not keep them (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters).
     const API_Element partFields = GetStairPartLibraryFieldsMask (givenMask);
     if (IsAnyStairPartLibraryFieldMasked (partFields)) {
-        notKept += KeepFieldsOfNewElement (requestedElement, newElementGuid, partFields,
-            [&partFields] (const API_Element& w, const API_Element& g) { return StairPartLibraryFieldsNotKept (w, g, partFields); });
+        notKept += KeepFieldsOfNewElement (newElementGuid,
+            [&] (API_Element& wanted, API_Element& mask) { CopyStairPartLibraryFields (requestedElement, partFields, wanted); mask = partFields; },
+            StairPartLibraryFieldsNotKept);
     }
     return notKept;
 }
@@ -16609,7 +16784,10 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
             const API_Element partFields = GetStairPartLibraryFieldsMask (mask);
             if (IsAnyStairPartLibraryFieldMasked (partFields)) {
                 GSErrCode partErr = NoError;
-                const GS::UniString notKept = ChangeFieldsAndReadBack (originalElement, element, partFields,
+                // Only these fields on the stair as it is: the other settings of the item follow later.
+                API_Element wantedParts = originalElement;
+                CopyStairPartLibraryFields (element, partFields, wantedParts);
+                const GS::UniString notKept = ChangeFieldsAndReadBack (originalElement, wantedParts, partFields,
                     [&partFields] (const API_Element& w, const API_Element& g) { return StairPartLibraryFieldsNotKept (w, g, partFields); }, partErr);
                 if (!notKept.IsEmpty ()) {
                     executionResults (CreateFailedExecutionResult (partErr, "The stair was not changed: " + notKept));
@@ -22247,7 +22425,7 @@ static bool ApplyMorphFieldsWrittenFirst (const GS::ObjectState& item, API_Eleme
         if (orientation->Get ("matrix01", value)) { wanted.morph.coverFillOrientation.matrix01 = value; given = true; }
         if (orientation->Get ("matrix11", value)) { wanted.morph.coverFillOrientation.matrix11 = value; given = true; }
         if (orientation->Get ("innerRadius", value)) { wanted.morph.coverFillOrientation.innerRadius = value; given = true; }
-        ACAPI_ELEMENT_MASK_SET (mask, API_MorphType, coverFillOrientation);
+        TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_MorphType, coverFillOrientation);
     }
     return given;
 }
@@ -22333,7 +22511,7 @@ static bool ApplySlabFieldsWrittenFirst (const GS::ObjectState& item, API_Elemen
     wanted.slab.hatchOrientation.matrix01 = given.matrix01;
     wanted.slab.hatchOrientation.matrix11 = given.matrix11;
     wanted.slab.hatchOrientation.innerRadius = given.innerRadius;
-    ACAPI_ELEMENT_MASK_SET (mask, API_SlabType, hatchOrientation);
+    TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_SlabType, hatchOrientation);
     return true;
 }
 
@@ -22525,18 +22703,8 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "wall", { API_WallID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWallFieldsWrittenFirst (item, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WallFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    results.Push (fieldsError.Get ());
-                    continue;
-                }
-            }
+            ElementWrites writes (element, "wall");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             const double previousSlantAlpha = element.wall.slantAlpha;
@@ -22595,11 +22763,25 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, offsetError.Get ()));
                 continue;
             }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "wall", { API_WallID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWallFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WallFieldsWrittenFirstNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (element);
             if (!changed) {
-                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No wall fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No wall fields to modify."));
                 continue;
             }
 
+            writes.AddOther ();
             if (!outlineGiven) {
                 err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
                 results.Push (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify wall.", err, element.header)));
@@ -22774,46 +22956,12 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (err, "Failed to load beam."));
                 continue;
             }
-            // The hole defaults (#3693) are written first, on their own, and read back: a field
-            // Archicad does not keep fails the item, naming it, and the beam is put back as it was
-            // before anything else of the item is written.
-            bool holeDefaultsWritten = false;
+            ElementWrites writes (element, "beam");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
             const GS::ObjectState* holeDefaults = item.Get ("holeDefaults");
-            if (holeDefaults != nullptr) {
-                if (GetElemTypeId (element.header) != API_BeamID) {
-                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'holeDefaults' can only be given for a Beam."));
-                    continue;
-                }
-                API_Element wanted = element;
-                API_Element holeMask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (holeMask);
-                if (ApplyBeamHoleDefaults (*holeDefaults, wanted, holeMask)) {
-                    GSErrCode holeErr = NoError;
-                    const GS::UniString notKept = ChangeFieldsAndReadBack (element, wanted, holeMask,
-                        [&holeMask] (const API_Element& w, const API_Element& g) { return BeamHoleDefaultsNotKept (w, g, holeMask); }, holeErr);
-                    if (!notKept.IsEmpty ()) {
-                        results.Push (CreateFailedExecutionResult (holeErr, "The hole defaults of the beam were not changed: " + notKept));
-                        continue;
-                    }
-                    err = ACAPI_Element_Get (&element);
-                    if (err != NoError) {
-                        results.Push (CreateFailedExecutionResult (err, "Failed to read the beam back after its hole defaults were changed."));
-                        continue;
-                    }
-                    holeDefaultsWritten = true;
-                }
-            }
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "beam", { API_BeamID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyBeamFieldsWrittenFirst (item, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return BeamFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    results.Push (fieldsError.Get ());
-                    continue;
-                }
+            if (holeDefaults != nullptr && GetElemTypeId (element.header) != API_BeamID) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'holeDefaults' can only be given for a Beam."));
+                continue;
             }
             if (item.Contains ("verticalCurveHeight") || item.Contains ("beamShape") || item.Contains ("isWidthAndHeightLinked") || item.Contains ("circleBased")) {
                 // This item's result is the next one pushed; it is checked after the command.
@@ -22875,6 +23023,43 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'begCut' and 'endCut' can only be given for a Beam."));
                 continue;
             }
+            // The hole defaults (#3693) are written first, on their own, and read back: a field
+            // Archicad does not keep fails the item, naming it, and the beam is put back as it was
+            // before anything else of the item is written.
+            API_Element stored = writes.Original ();
+            if (holeDefaults != nullptr) {
+                API_Element wanted = stored;
+                API_Element holeMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (holeMask);
+                if (ApplyBeamHoleDefaults (*holeDefaults, wanted, holeMask)) {
+                    GSErrCode holeErr = NoError;
+                    const GS::UniString notKept = ChangeFieldsAndReadBack (stored, wanted, holeMask,
+                        [&holeMask] (const API_Element& w, const API_Element& g) { return BeamHoleDefaultsNotKept (w, g, holeMask); }, holeErr);
+                    if (!notKept.IsEmpty ()) {
+                        results.Push (CreateFailedExecutionResult (holeErr, "The hole defaults of the beam were not changed: " + notKept));
+                        continue;
+                    }
+                    writes.Add (stored, wanted, holeMask);
+                    err = ACAPI_Element_Get (&stored);
+                    if (err != NoError) {
+                        results.Push (CreateFailedExecutionResult (err, "Failed to read the beam back after its hole defaults were changed."));
+                        continue;
+                    }
+                }
+            }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (stored, "beam", { API_BeamID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyBeamFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return BeamFieldsWrittenFirstNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (element);
             // Applies the cross section fields, reads back whether a custom profile ignored the
             // given size (#2554), then applies the segments and the end cuts; a failed segment or
             // end cut change is reported first, else the ignored size.
@@ -22915,6 +23100,7 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                     continue;
                 }
 
+                writes.AddOther ();
                 err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_BeamHole, true);
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, "Failed to modify beam holes."));
@@ -22925,10 +23111,11 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
             }
 
             if (!changed && !hasSectionFields && !hasSegments && !endCuts.HasAny ()) {
-                results.Push ((holeDefaultsWritten || fieldsWrittenFirst) ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No beam fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No beam fields to modify."));
                 continue;
             }
 
+            writes.AddOther ();
             if (changed) {
                 err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
                 if (err != NoError) {
@@ -23206,18 +23393,22 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "slab", { API_SlabID },
+            ElementWrites writes (element, "slab");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            const auto writeFieldsFirst = [&] () -> bool {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "slab", { API_SlabID },
                     [&] (API_Element& wanted, API_Element& fieldMask) { return ApplySlabFieldsWrittenFirst (item, wanted, fieldMask); },
                     [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return SlabFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
+                    writes);
                 if (fieldsError.HasValue ()) {
                     results.Push (fieldsError.Get ());
-                    continue;
+                    return false;
                 }
-            }
+                writes.TakeWrittenFields (element);
+                return true;
+            };
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = ApplySlabDetails (element, mask, item, stories);
@@ -23284,6 +23475,10 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                         continue;
                     }
                 }
+                if (!writeFieldsFirst ()) {
+                    continue;
+                }
+                writes.AddOther ();
                 if (changed) {
                     err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
                     if (err != NoError) {
@@ -23386,6 +23581,10 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                 // (ApplySlabPolygonChange mutates the memo via Graphisoft's polygon-editing
                 // primitives, not a from-scratch replacement, so element.slab.poly's counts are
                 // deliberately not touched here).
+                if (!writeFieldsFirst ()) {
+                    continue;
+                }
+                writes.AddOther ();
                 if (changed) {
                     err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
                     if (err != NoError) {
@@ -23409,11 +23608,15 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
+            if (!writeFieldsFirst ()) {
+                continue;
+            }
             if (!changed) {
-                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No slab fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No slab fields to modify."));
                 continue;
             }
 
+            writes.AddOther ();
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
                 results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify slab.", err, element.header)));
@@ -24431,31 +24634,11 @@ static void CheckCurtainWallMemberType (const GS::ObjectState& os, const char* k
     if (os.Contains ("category") && wanted.category != got.category) differs += GS::UniString::Printf (" %s.category", key);
 }
 
-// The given keys of os, the members of its objects as key.member, for an error that names them.
-static GS::UniString CurtainWallGivenKeys (const GS::ObjectState& os, const GS::UniString& prefix = GS::UniString ())
-{
-    GS::UniString names;
-    os.EnumerateFields ([&] (const GS::String& name) {
-        const GS::UniString key = prefix + GS::UniString (name.ToCStr ());
-        if (key == "elementId" || key == "frameId" || key == "panelId" || key == "segment.segmentId") {
-            return;
-        }
-        const GS::ObjectState* child = os.Get (name);
-        const GS::UniString childNames = child != nullptr ? CurtainWallGivenKeys (*child, key + ".") : GS::UniString ();
-        names += (names.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + (childNames.IsEmpty () ? key : childNames);
-    });
-    return names;
-}
-
-// The answer of ChangeFieldsAndReadBack for an item: success when its text is empty; else the text,
-// naming the given keys when Archicad refused the change itself (then nothing was changed).
-static GS::ObjectState CurtainWallFieldsResult (const GS::UniString& text, GSErrCode err, const GS::ObjectState& item)
+// The answer of ChangeFieldsAndReadBack for an item: success when its text is empty; else the text.
+static GS::ObjectState CurtainWallFieldsResult (const GS::UniString& text, GSErrCode err)
 {
     if (text.IsEmpty ()) {
         return CreateSuccessfulExecutionResult ();
-    }
-    if (text.BeginsWith ("Archicad refused the change")) {
-        return CreateFailedExecutionResult (err != NoError ? err : APIERR_REFUSEDPAR, "Archicad does not take " + CurtainWallGivenKeys (item) + ": " + text + " Nothing was changed.");
     }
     return CreateFailedExecutionResult (err != NoError ? err : APIERR_REFUSEDPAR, text);
 }
@@ -24533,7 +24716,7 @@ GS::ObjectState ModifyCurtainWallFields (const GS::ObjectState& item, const API_
             return differs;
         };
         const GS::UniString text = ChangeFieldsAndReadBack (segment, wanted, mask, notKept, err);
-        return CurtainWallFieldsResult (text, err, item);
+        return CurtainWallFieldsResult (text, err);
     }
 
     API_Element wanted = curtainWall;
@@ -24586,7 +24769,7 @@ GS::ObjectState ModifyCurtainWallFields (const GS::ObjectState& item, const API_
     };
     GSErrCode err = NoError;
     const GS::UniString text = ChangeFieldsAndReadBack (curtainWall, wanted, mask, notKept, err);
-    return CurtainWallFieldsResult (text, err, item);
+    return CurtainWallFieldsResult (text, err);
 }
 
 // The cut fill pens, the boundary frame position and the junction placement of a curtain wall, under
@@ -25304,7 +25487,7 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
             return differs;
         };
         const GS::UniString text = ChangeFieldsAndReadBack (frameElement, wanted, fieldMask, notKept, err);
-        return CurtainWallFieldsResult (text, err, item);
+        return CurtainWallFieldsResult (text, err);
     }
 
     // Everything is validated before anything is written.
@@ -25402,6 +25585,23 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         return CreateSuccessfulExecutionResult ();
     }
 
+    // Compares everything this change wrote, the frame's class included, field by field, when the frame is put back.
+    const auto compare = [&] (const API_Element& before, const API_Element& after) {
+        GS::UniString differs = hasSettings ? CheckCurtainWallFrameSettings (*settings, "settings", before.cwFrame, after.cwFrame) : GS::UniString ();
+        const auto sameValue = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+        if (hasContour && !(sameValue (before.cwFrame.a1, after.cwFrame.a1) && sameValue (before.cwFrame.a2, after.cwFrame.a2) &&
+                            sameValue (before.cwFrame.b1, after.cwFrame.b1) && sameValue (before.cwFrame.b2, after.cwFrame.b2))) {
+            differs += " frameContour";
+        }
+        if (before.cwFrame.classID != after.cwFrame.classID) {
+            differs += " classIndex";
+        }
+        if (hasType && before.cwFrame.objectType != after.cwFrame.objectType) {
+            differs += " type";
+        }
+        return differs;
+    };
+
     // A frame of a class may take its contour and type from the class, so a frame given its own contour or
     // type without a class is made a customized frame, as the DevKit does for a panel given its own thickness.
     if (!hasClass && (hasContour || hasType || hasSettings)) {
@@ -25409,7 +25609,9 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
         err = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
         if (err != NoError) {
-            return CreateFailedExecutionResult (err, "Failed to change the frame into a customized frame.");
+            const GS::UniString notPutBack = PutElementBack (frameElement, mask, nullptr, 0, compare);
+            return CreateFailedExecutionResult (err, GS::UniString ("Failed to change the frame into a customized frame.") +
+                (notPutBack.IsEmpty () ? GS::UniString (" The frame was put back as it was.") : " The frame was not put back as it was: " + notPutBack + "."));
         }
         if (CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, false, hasType, settings)) {
             return CreateSuccessfulExecutionResult ();
@@ -25424,24 +25626,8 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
     if (!hasSettings) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad accepted the change but did not apply it (or rebuilt the frame).");
     }
-    // A frame setting Archicad did not keep fails the item, and the frame is put back: everything
-    // this change wrote, its class included, compared field by field with what it was.
+    // A frame setting Archicad did not keep fails the item, and the frame is put back.
     const GS::UniString notApplied = CheckCurtainWallFrameSettings (*settings, "settings", changed.cwFrame, check.cwFrame);
-    const auto compare = [&] (const API_Element& before, const API_Element& after) {
-        GS::UniString differs = CheckCurtainWallFrameSettings (*settings, "settings", before.cwFrame, after.cwFrame);
-        const auto sameValue = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
-        if (hasContour && !(sameValue (before.cwFrame.a1, after.cwFrame.a1) && sameValue (before.cwFrame.a2, after.cwFrame.a2) &&
-                            sameValue (before.cwFrame.b1, after.cwFrame.b1) && sameValue (before.cwFrame.b2, after.cwFrame.b2))) {
-            differs += " frameContour";
-        }
-        if (before.cwFrame.classID != after.cwFrame.classID) {
-            differs += " classIndex";
-        }
-        if (hasType && before.cwFrame.objectType != after.cwFrame.objectType) {
-            differs += " type";
-        }
-        return differs;
-    };
     const GS::UniString notPutBack = PutElementBack (frameElement, mask, nullptr, 0, compare);
     return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame setting to the frame:") +
         (notApplied.IsEmpty () ? GS::UniString (" it accepted the change but did not apply it (or rebuilt the frame).") : notApplied) +
@@ -25648,7 +25834,7 @@ GS::ObjectState ModifyCurtainWallPanel (const GS::ObjectState& item)
             return differs;
         };
         const GS::UniString text = ChangeFieldsAndReadBack (panelElement, wanted, fieldMask, notKept, err);
-        return CurtainWallFieldsResult (text, err, item);
+        return CurtainWallFieldsResult (text, err);
     }
 
     Int32 classIndex = 0;
@@ -27438,7 +27624,8 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (err, "Failed to load roof."));
                 continue;
             }
-            const API_Element originalElement = element;
+            ElementWrites writes (element, "roof");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
             const bool isPlaneRoof = element.roof.roofClass == API_PlaneRoofID;
             if (!isPlaneRoof && element.roof.roofClass != API_PolyRoofID) {
                 results.Push (CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "Only single-plane and multi-plane roofs are supported."));
@@ -27542,7 +27729,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 // the cover fill orientation, e.g. its origin (#3233), and the shared settings.
                 const auto visibilityError = GetUnappliedShellBaseFloorPlanSettings (roofGuid, item, "Roof");
                 if (visibilityError.HasValue ()) {
-                    return CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get () + " The other details given were applied.");
+                    return CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ());
                 }
                 if (segmentationGiven) {
                     const auto checkError = CheckRoofSegmentation (roofGuid, item);
@@ -27590,16 +27777,55 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     continue;
                 }
             }
+            // The polygons given are checked before anything is written.
+            {
+                GS::ObjectState givenContour;
+                GS::Array<GS::ObjectState> givenOutline;
+                if (item.Get ("contourPolygon", givenContour)) {
+                    givenContour.Get ("polygonOutline", givenOutline);
+                    if (givenOutline.GetSize () < 3) {
+                        results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'contourPolygon.polygonOutline' must contain at least 3 coordinates."));
+                        continue;
+                    }
+                }
+                if (item.Contains ("pivotEdges") && (item.Contains ("polygonOutline") || item.Contains ("holes"))) {
+                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'pivotEdges' cannot be combined with 'polygonOutline' or 'holes', which make new edges."));
+                    continue;
+                }
+                if (item.Get ("polygonOutline", givenOutline) && givenOutline.GetSize () < 3) {
+                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'polygonOutline' must contain at least 3 coordinates."));
+                    continue;
+                }
+            }
+            // The polygon the item changes, as it was before the first write (edgeTrim writes the trims of its edges).
+            {
+                UInt64 memoParts = 0;
+                if (isPlaneRoof ? (item.Contains ("polygonOutline") || item.Contains ("holes") || item.Contains ("edgeTrims") || item.Contains ("edgeTypes") || item.Contains ("edgeSideMaterials") || item.Contains ("edgeTrim"))
+                                : (item.Contains ("contourPolygon") || item.Contains ("edgeTrims") || item.Contains ("edgeTypes") || item.Contains ("edgeSideMaterials") || item.Contains ("edgeTrim"))) {
+                    memoParts = APIMemoMask_Polygon | APIMemoMask_EdgeTrims | APIMemoMask_SideMaterials | APIMemoMask_RoofEdgeTypes;
+                } else if (!isPlaneRoof && (item.Contains ("polygonOutline") || item.Contains ("holes") || item.Contains ("pivotEdges") || segmentationGiven)) {
+                    memoParts = APIMemoMask_AdditionalPolygon;
+                }
+                if (memoParts != 0) {
+                    err = writes.KeepMemo (memoParts, isPlaneRoof);
+                    if (err != NoError) {
+                        results.Push (CreateFailedExecutionResult (err, "Failed to read the polygon of the roof before the change, so nothing was changed."));
+                        continue;
+                    }
+                }
+            }
             // The shellBase settings Archicad may not keep, written first and read back: one it did
             // not keep fails the item, and the roof is put back as it was (#3091, #3233, #3693).
             {
-                API_Element nothingEarlier = {};
-                ACAPI_ELEMENT_MASK_CLEAR (nothingEarlier);
-                API_Element shellBaseMask = {};
-                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_RoofType> (originalElement, nothingEarlier, item, "Roof", shellBaseMask);
+                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_RoofType> (writes, item, "Roof");
                 if (notKept.HasValue ()) {
                     results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, notKept.Get ()));
                     continue;
+                }
+                writes.TakeWrittenFields (element);
+                if (item.Contains ("edgeTrim")) {
+                    // It wrote the trims of the roof's edges too, which are in the memo.
+                    writes.Add (writes.Original (), writes.Original (), writes.Mask (), true);
                 }
             }
 
@@ -27611,10 +27837,6 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 contourPolygon.Get ("polygonOutline", contourOutline);
                 contourPolygon.Get ("polygonArcs", contourArcs);
                 contourPolygon.Get ("holes", contourHoles);
-                if (contourOutline.GetSize () < 3) {
-                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'contourPolygon.polygonOutline' must contain at least 3 coordinates."));
-                    continue;
-                }
                 API_ElementMemo memo = {};
                 const GS::OnExit cleanup ([&]() {
                     ACAPI_DisposeElemMemoHdls (&memo);
@@ -27666,6 +27888,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     results.Push (CreateFailedExecutionResult (err, "Failed to modify the contour of the roof."));
                     continue;
                 }
+                writes.Add (writes.Original (), element, mask, true);
                 auto checkError = CheckRoofContour (element.header.guid, contourOutline, contourHoles.GetSize ());
                 results.Push (checkSegmentation (checkError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, checkError.Get ()) : CreateSuccessfulExecutionResult ()));
                 continue;
@@ -27677,10 +27900,6 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
             GS::Array<GS::ObjectState> pivotEdges;
             const bool hasPivotEdges = item.Get ("pivotEdges", pivotEdges);
             if (hasPivotEdges || (segmentationGiven && !item.Contains ("polygonOutline") && !item.Contains ("holes"))) {
-                if (item.Contains ("polygonOutline") || item.Contains ("holes")) {
-                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'pivotEdges' cannot be combined with 'polygonOutline' or 'holes', which make new edges."));
-                    continue;
-                }
                 API_ElementMemo memo = {};
                 const GS::OnExit cleanup ([&]() {
                     ACAPI_DisposeElemMemoHdls (&memo);
@@ -27708,6 +27927,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     results.Push (CreateFailedExecutionResult (err, hasPivotEdges ? "Failed to modify the roof planes of the edges." : "Failed to modify the segmentation of the roof."));
                     continue;
                 }
+                writes.Add (writes.Original (), element, mask, true);
                 // Writing the pivot polygon memo turns the top and bottom surface overrides on, as a
                 // new pivot polygon does (#2374), also when only the segmentation was given (#4118).
                 err = RestoreRoofSurfaces (element.header.guid, oldShellBase);
@@ -27793,6 +28013,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                         results.Push (CreateFailedExecutionResult (err, hasEdgeTrims ? "Failed to modify the edge trims of the roof." : hasEdgeTypes ? "Failed to modify the edge types of the roof." : "Failed to modify the edge surfaces of the roof."));
                         continue;
                     }
+                    writes.Add (writes.Original (), element, mask, true);
                     // Archicad makes the contour of a multi-plane roof again from its pivot polygon,
                     // so the edge types are read back rather than trusted (#2454).
                     if (hasEdgeTypes) {
@@ -27818,6 +28039,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                         results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify roof.", err, element.header)));
                         continue;
                     }
+                    writes.Add (writes.Original (), element, mask);
                 }
                 // Passed as the polygon edit below passes it: only the polygon handles and the edge
                 // data, unchanged but for the given trims, edge types and side surfaces, so the rest
@@ -27848,6 +28070,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     results.Push (CreateFailedExecutionResult (err, hasEdgeTrims ? "Failed to modify the edge trims of the roof." : hasEdgeTypes ? "Failed to modify the edge types of the roof." : "Failed to modify the edge surfaces of the roof."));
                     continue;
                 }
+                writes.Add (writes.Original (), element, mask, true);
                 const bool rewriteSideMaterial = hasEdgeSideMaterials && OverridesWithSurface (element.roof.shellBase.sidMat);
                 if (rewriteSideMaterial) {
                     // Archicad works the roof's side surface out from the edges when their surfaces
@@ -27882,11 +28105,6 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
             if (hasNewOutline || hasHolesField) {
                 // 'holes' can be given on its own, as ModifySlabs takes it (#2398): the roof keeps
                 // its outline (a multi-plane roof its pivot polygon's outline) and gets these holes.
-                if (hasNewOutline && polygonOutline.GetSize () < 3) {
-                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'polygonOutline' must contain at least 3 coordinates."));
-                    continue;
-                }
-
                 API_ElementMemo memo = {};
                 const GS::OnExit cleanup ([&]() {
                     ACAPI_DisposeElemMemoHdls (&memo);
@@ -27928,6 +28146,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                             results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify roof.", err, element.header)));
                             continue;
                         }
+                        writes.Add (writes.Original (), element, mask);
                     }
                     // Passed as the DevKit's Element_Modify_Polygon example passes a roof's edited
                     // polygon: only the polygon handles and the edge data, with the roof's memo
@@ -27944,6 +28163,9 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     polygonMemo.roofEdgeTypes = memo.roofEdgeTypes;
                     polygonMemo.contourIDs = memo.contourIDs;
                     err = ACAPI_Element_ChangeMemo (element.header.guid, APIMemoMask_Polygon | APIMemoMask_EdgeTrims | APIMemoMask_SideMaterials | APIMemoMask_RoofEdgeTypes, &polygonMemo);
+                    if (err == NoError) {
+                        writes.Add (writes.Original (), element, mask, true);
+                    }
                     results.Push (checkSegmentation (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify roof geometry.")));
                     continue;
                 }
@@ -27978,6 +28200,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     results.Push (CreateFailedExecutionResult (err, "Failed to modify roof geometry."));
                     continue;
                 }
+                writes.Add (writes.Original (), element, mask, true);
                 err = RestoreRoofSurfaces (element.header.guid, oldShellBase);
                 results.Push (checkSegmentation (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Modified the roof geometry, but failed to restore the roof's surface overrides.")));
                 continue;
@@ -27989,6 +28212,9 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
             }
 
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+            if (err == NoError) {
+                writes.Add (writes.Original (), element, mask);
+            }
             results.Push (checkSegmentation (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify roof.", err, element.header))));
         }
     });
@@ -28282,6 +28508,156 @@ static GS::Optional<GS::UniString> FlipShellByRecreating (const API_Guid& guid, 
     return {};
 }
 
+// The polygons of a memo that differ: its polygon, the pivot polygon of a roof, the profiles and contours of a shell.
+static GS::UniString CompareWrittenPolygons (const API_Element& original, const API_ElementMemo& before, const API_ElementMemo& after)
+{
+    GS::UniString differs = ComparePolygonMemo (before, after, GetElemTypeId (original.header) == API_MeshID);
+    const auto check = [&differs] (const char* name, API_Coord** coordsB, Int32** pendsB, API_PolyArc** parcsB, API_Coord** coordsA, Int32** pendsA, API_PolyArc** parcsA) {
+        API_ElementMemo b = {};
+        API_ElementMemo a = {};
+        b.coords = coordsB;
+        b.pends = pendsB;
+        b.parcs = parcsB;
+        a.coords = coordsA;
+        a.pends = pendsA;
+        a.parcs = parcsA;
+        if (!ComparePolygonMemo (b, a, false).IsEmpty ()) {
+            differs += (differs.IsEmpty () ? "" : ", ") + GS::UniString (name);
+        }
+    };
+    check ("its pivot polygon", before.additionalPolyCoords, before.additionalPolyPends, before.additionalPolyParcs,
+        after.additionalPolyCoords, after.additionalPolyPends, after.additionalPolyParcs);
+    if (GetElemTypeId (original.header) == API_ShellID) {
+        for (Int32 i = 0; i < 2; ++i) {
+            check ("its profile", before.shellShapes[i].coords, before.shellShapes[i].pends, before.shellShapes[i].parcs,
+                after.shellShapes[i].coords, after.shellShapes[i].pends, after.shellShapes[i].parcs);
+        }
+        const Int32 nContours = static_cast<Int32> (original.shell.numHoles) + (original.shell.hasContour ? 1 : 0);
+        if (before.shellContours != nullptr && after.shellContours != nullptr) {
+            for (Int32 i = 0; i < nContours; ++i) {
+                check ("its contour", before.shellContours[i].coords, before.shellContours[i].pends, before.shellContours[i].parcs,
+                    after.shellContours[i].coords, after.shellContours[i].pends, after.shellContours[i].parcs);
+            }
+        }
+    }
+    return differs;
+}
+
+GS::UniString PutGivenFieldsBack (const API_Element& original, const API_Element& givenMask, const API_ElementMemo* originalMemo,
+                                  UInt64 memoMask, bool memoOnItsOwn)
+{
+    const API_Guid guid = original.header.guid;
+    const API_ElemTypeID typeId = GetElemTypeId (original.header);
+    API_Element current = {};
+    current.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&current);
+    if (err != NoError) {
+        return GS::UniString::Printf ("it could not be read (error %d)", static_cast<int> (err));
+    }
+    if (typeId == API_ShellID && current.shell.isFlipped != original.shell.isFlipped) {
+        const GS::Optional<GS::UniString> flipError = FlipShellByRecreating (guid, original.shell.isFlipped);
+        if (flipError.HasValue ()) {
+            return "isFlipped (" + flipError.Get () + ")";
+        }
+    }
+    API_Element mask = givenMask;
+    if (current.header.floorInd != original.header.floorInd) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
+    }
+    if (!(current.header.layer == original.header.layer)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
+    }
+    const bool withMemo = originalMemo != nullptr && memoMask != 0;
+    if (typeId == API_RoofID && withMemo && original.roof.roofClass == API_PolyRoofID) {
+        // Writing the contour of a multi-plane roof makes its overhang Manual.
+        ACAPI_ELEMENT_MASK_SET (mask, API_RoofType, u.polyRoof.overHangType);
+    }
+    const GS::UniString notPutBack = PutElementBack (original, mask, withMemo && !memoOnItsOwn ? originalMemo : nullptr, memoMask, nullptr);
+    if (!notPutBack.IsEmpty ()) {
+        return notPutBack;
+    }
+    if (withMemo && memoOnItsOwn) {
+        API_ElementMemo memo = *originalMemo;
+        API_Guid changedGuid = guid;
+        err = ACAPI_Element_ChangeMemo (changedGuid, memoMask, &memo);
+        if (err != NoError) {
+            return GS::UniString::Printf ("Archicad refused to put its polygon back (error %d)", static_cast<int> (err));
+        }
+    }
+    if (typeId == API_RoofID && withMemo) {
+        // Writing a roof's polygon turns its surface overrides on (#2374).
+        err = RestoreRoofSurfaces (guid, original.roof.shellBase);
+        if (err != NoError) {
+            return GS::UniString::Printf ("its surfaces could not be put back (error %d)", static_cast<int> (err));
+        }
+    }
+    API_Element readBack = {};
+    readBack.header.guid = guid;
+    err = ACAPI_Element_Get (&readBack);
+    if (err != NoError) {
+        return GS::UniString::Printf ("it could not be read back after it was put back (error %d)", static_cast<int> (err));
+    }
+    GS::UniString differs = CompareGivenFields (original, readBack, mask);
+    if (!differs.IsEmpty ()) {
+        // A field may need another write path than the first one, as it did when it was written
+        // (ChangeFieldsAndReadBack): the fields that differ once more, with each path.
+        API_Element none = {};
+        ACAPI_ELEMENT_MASK_CLEAR (none);
+        API_Element againMask = MaskEveryByteOfGivenFields (readBack, original, none);
+        char* againBytes = reinterpret_cast<char*> (&againMask);
+        const char* maskBytes = reinterpret_cast<const char*> (&mask);
+        for (size_t i = 0; i < sizeof (API_Element); ++i) {
+            againBytes[i] = static_cast<char> (againBytes[i] & maskBytes[i]);
+        }
+        API_Element fullMask = {};
+        ACAPI_ELEMENT_MASK_SETFULL (fullMask);
+        for (int attempt = 0; attempt < 3 && !differs.IsEmpty (); ++attempt) {
+            API_Element again = original;
+            API_Element attemptMask = attempt == 2 ? fullMask : againMask;
+            err = attempt == 1
+                ? ACAPI_Element_ChangeParameters ({ guid }, &again, nullptr, &attemptMask)
+                : ACAPI_Element_Change (&again, &attemptMask, nullptr, 0, true);
+            if (err == NoError && ACAPI_Element_Get (&readBack) == NoError) {
+                differs = CompareGivenFields (original, readBack, mask);
+            }
+        }
+    }
+    if (typeId == API_RoofID || typeId == API_ShellID) {
+        const GS::UniString shellBase = CompareShellBase (original, readBack);
+        if (!shellBase.IsEmpty ()) {
+            differs += (differs.IsEmpty () ? "" : ", ") + shellBase;
+        }
+    }
+    if (withMemo) {
+        API_ElementMemo memoBack = {};
+        const GS::OnExit memoBackGuard ([&memoBack] () { ACAPI_DisposeElemMemoHdls (&memoBack); });
+        err = ACAPI_Element_GetMemo (guid, &memoBack, memoMask);
+        if (err != NoError) {
+            return GS::UniString::Printf ("its polygon could not be read back after it was put back (error %d)", static_cast<int> (err));
+        }
+        const GS::UniString polygons = CompareWrittenPolygons (original, *originalMemo, memoBack);
+        if (!polygons.IsEmpty ()) {
+            differs += (differs.IsEmpty () ? "" : ", ") + polygons;
+        }
+    }
+    return differs.IsEmpty () ? differs : "it read back different from before after it was put back (" + differs + ")";
+}
+
+GS::UniString PutWholeElementBack (const API_Element& original, const API_Element& mask, size_t typeSize, const API_ElementMemo* originalMemo, UInt64 memoMask)
+{
+    const GS::UniString notPutBack = PutGivenFieldsBack (original, mask, originalMemo, memoMask);
+    if (!notPutBack.IsEmpty ()) {
+        return notPutBack;
+    }
+    API_Element readBack = {};
+    readBack.header.guid = original.header.guid;
+    const GSErrCode err = ACAPI_Element_Get (&readBack);
+    if (err != NoError) {
+        return GS::UniString::Printf ("it could not be read back after it was put back (error %d)", static_cast<int> (err));
+    }
+    return CompareTypeBytes (original, readBack, typeSize);
+}
+
 ModifyShellsCommand::ModifyShellsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -28460,75 +28836,17 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The element is not a shell."));
                 continue;
             }
-            // The shell as it was, and what the item wrote before its shellBase settings, for putting
-            // it back when Archicad does not keep one of those (WriteShellBaseSettingsFirst).
-            const API_Element originalElement = element;
-            API_Element earlierMask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (earlierMask);
-            // The default edge type and the profile direction (#3693) are written first, on their
-            // own, and read back: one Archicad does not keep fails the item, naming it, and the shell
-            // is put back as it was before anything else of the item is written.
-            bool edgeTypeOrDirectionWritten = false;
+            // The shell as it was, and what the item writes, put back when the item fails after a write.
+            ElementWrites writes (element, "shell");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
+            // Everything the item gives is checked on a copy of the shell before the first write.
+            bool edgeTypeOrDirectionGiven = false;
             {
-                API_Element wanted = element;
-                API_Element fieldMask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
-                bool given = false;
-                const GS::Optional<GS::UniString> fieldError = ApplyShellEdgeTypeAndShapeDirection (item, wanted, fieldMask, given);
+                API_Element unusedMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (unusedMask);
+                const GS::Optional<GS::UniString> fieldError = ApplyShellEdgeTypeAndShapeDirection (item, element, unusedMask, edgeTypeOrDirectionGiven);
                 if (fieldError.HasValue ()) {
                     results.Push (CreateFailedExecutionResult (APIERR_BADPARS, fieldError.Get ()));
-                    continue;
-                }
-                if (given) {
-                    GSErrCode fieldErr = NoError;
-                    const GS::UniString notKept = ChangeFieldsAndReadBack (element, wanted, fieldMask,
-                        [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellEdgeTypeAndShapeDirectionNotKept (w, g, fieldMask); }, fieldErr);
-                    if (!notKept.IsEmpty ()) {
-                        results.Push (CreateFailedExecutionResult (fieldErr, "The shell was not changed: " + notKept));
-                        continue;
-                    }
-                    err = ACAPI_Element_Get (&element);
-                    if (err != NoError) {
-                        results.Push (CreateFailedExecutionResult (err, "Failed to read the shell back after its defaultEdgeType or shapeDirection was changed."));
-                        continue;
-                    }
-                    edgeTypeOrDirectionWritten = true;
-                    earlierMask = fieldMask;
-                }
-            }
-
-            // isFlipped first, read back (#2432): when Archicad did not keep it, the shell is created
-            // again with it and its GUID before the rest of the item is written.
-            bool flipWanted = false;
-            if (item.Get ("isFlipped", flipWanted) && flipWanted != element.shell.isFlipped) {
-                API_Element flipElement = element;
-                flipElement.shell.isFlipped = flipWanted;
-                API_Element flipMask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (flipMask);
-                ACAPI_ELEMENT_MASK_SET (flipMask, API_ShellType, isFlipped);
-                ACAPI_ELEMENT_MASK_SET (earlierMask, API_ShellType, isFlipped);
-                err = ACAPI_Element_Change (&flipElement, &flipMask, nullptr, 0, true);
-                if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify shell.", err, element.header)));
-                    continue;
-                }
-                API_Element stored = {};
-                stored.header.guid = element.header.guid;
-                err = ACAPI_Element_Get (&stored);
-                if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to read the shell back after writing isFlipped."));
-                    continue;
-                }
-                if (stored.shell.isFlipped != flipWanted) {
-                    const auto flipError = FlipShellByRecreating (element.header.guid, flipWanted);
-                    if (flipError.HasValue ()) {
-                        results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, flipError.Get ()));
-                        continue;
-                    }
-                }
-                err = ACAPI_Element_Get (&element);
-                if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to read the flipped shell."));
                     continue;
                 }
             }
@@ -28631,35 +28949,92 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, error.Get ()));
                 continue;
             }
+            // As the DevKit's Do_Shell_Edit2, which adds a hole: the polygons with their edge data.
+            const UInt64 memoMask = !memoLoaded ? 0 : cutPolygonsChanged ? (APIMemoMask_Polygon | APIMemoMask_EdgeTrims) : APIMemoMask_Polygon;
+            if (memoMask != 0) {
+                err = writes.KeepMemo (memoMask);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to read the polygons of the shell before the change, so nothing was changed."));
+                    continue;
+                }
+            }
+            // The default edge type and the profile direction (#3693) are written first, on their
+            // own, and read back: one Archicad does not keep fails the item, naming it, and the shell
+            // is put back as it was before anything else of the item is written.
+            API_Element stored = writes.Original ();
+            if (edgeTypeOrDirectionGiven) {
+                API_Element wanted = stored;
+                API_Element fieldMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+                bool given = false;
+                ApplyShellEdgeTypeAndShapeDirection (item, wanted, fieldMask, given);
+                GSErrCode fieldErr = NoError;
+                const GS::UniString notKept = ChangeFieldsAndReadBack (stored, wanted, fieldMask,
+                    [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellEdgeTypeAndShapeDirectionNotKept (w, g, fieldMask); }, fieldErr);
+                if (!notKept.IsEmpty ()) {
+                    results.Push (CreateFailedExecutionResult (fieldErr, "The shell was not changed: " + notKept));
+                    continue;
+                }
+                writes.Add (stored, wanted, fieldMask);
+                err = ACAPI_Element_Get (&stored);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to read the shell back after its defaultEdgeType or shapeDirection was changed."));
+                    continue;
+                }
+            }
+
+            // isFlipped next, read back (#2432): when Archicad did not keep it, the shell is created
+            // again with it and its GUID before the rest of the item is written.
+            if (item.Contains ("isFlipped") && isFlipped != stored.shell.isFlipped) {
+                API_Element flipElement = stored;
+                flipElement.shell.isFlipped = isFlipped;
+                API_Element flipMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (flipMask);
+                ACAPI_ELEMENT_MASK_SET (flipMask, API_ShellType, isFlipped);
+                const API_Element beforeFlip = stored;
+                err = ACAPI_Element_Change (&flipElement, &flipMask, nullptr, 0, true);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify shell.", err, element.header)));
+                    continue;
+                }
+                err = ACAPI_Element_Get (&stored);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to read the shell back after writing isFlipped."));
+                    continue;
+                }
+                if (stored.shell.isFlipped != isFlipped) {
+                    const auto flipError = FlipShellByRecreating (element.header.guid, isFlipped);
+                    if (flipError.HasValue ()) {
+                        if (ACAPI_Element_Get (&stored) != NoError || stored.shell.isFlipped == isFlipped) {
+                            // Created again without everything that refers to it: only undoing the command gets the old shell back.
+                            writes.Clear ();
+                        }
+                        results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, flipError.Get ()));
+                        continue;
+                    }
+                }
+                API_Element flippedElement = beforeFlip;
+                flippedElement.shell.isFlipped = isFlipped;
+                writes.Add (beforeFlip, flippedElement, flipMask);
+            }
+
             // The shellBase settings Archicad may not keep, written first and read back: one it did
             // not keep fails the item, and the shell is put back as it was (#3091, #3233, #3693).
-            API_Element shellBaseMask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (shellBaseMask);
             {
-                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_ShellType> (originalElement, earlierMask, item, "Shell", shellBaseMask);
+                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_ShellType> (writes, item, "Shell");
                 if (notKept.HasValue ()) {
                     results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, notKept.Get ()));
                     continue;
                 }
+                writes.TakeWrittenFields (element);
             }
             // The edge surfaces before the rest of the item too: Archicad keeps none of them through
             // any write path (WriteShellEdgeMaterials), and then the shell is put back as it was.
             if (edgeMaterials.any) {
                 err = WriteShellEdgeMaterials (element.header.guid, edgeMaterials);
                 if (err != NoError) {
-                    API_Element putBackMask = shellBaseMask;
-                    char* putBackBytes = reinterpret_cast<char*> (&putBackMask);
-                    const char* earlierBytes = reinterpret_cast<const char*> (&earlierMask);
-                    bool anyWritten = false;
-                    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
-                        putBackBytes[i] |= earlierBytes[i];
-                        anyWritten = anyWritten || putBackBytes[i] != 0;
-                    }
                     GS::UniString message = err == APIERR_REFUSEDPAR ? "Archicad did not keep the shell's edge surfaces (edgeMaterials)." : "Failed to write the shell's edge surfaces (edgeMaterials).";
-                    if (anyWritten) {
-                        const GS::UniString notPutBack = PutElementBack (originalElement, putBackMask, nullptr, 0, CompareShellBase);
-                        message += notPutBack.IsEmpty () ? GS::UniString (" The shell was not changed by this item: it was put back as it was and read back.") : GS::UniString (" The shell was not put back as it was: ") + notPutBack + ".";
-                    } else if (changed) {
+                    if (!writes.Any () && changed) {
                         message += " The shell was not changed by this item: the rest of it was not written, so nothing had to be put back as it was.";
                     }
                     results.Push (CreateFailedExecutionResult (err, message));
@@ -28668,21 +29043,17 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             }
 
             if (!changed && !edgeMaterials.any) {
-                results.Push (edgeTypeOrDirectionWritten || cutBodyKept ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No shell fields to modify."));
+                results.Push (writes.Any () || cutBodyKept ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No shell fields to modify."));
                 continue;
             }
 
             if (changed) {
-                // As the DevKit's Do_Shell_Edit2, which adds a hole: the polygons with their edge data.
-                UInt64 memoMask = 0;
-                if (memoLoaded) {
-                    memoMask = cutPolygonsChanged ? (APIMemoMask_Polygon | APIMemoMask_EdgeTrims) : APIMemoMask_Polygon;
-                }
                 err = ACAPI_Element_Change (&element, &mask, memoLoaded ? &memo : nullptr, memoMask, true);
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify shell.", err, element.header)));
                     continue;
                 }
+                writes.Add (writes.Original (), element, mask, memoLoaded);
             }
             if (edgeMaterials.any) {
                 err = WriteShellEdgeMaterials (element.header.guid, edgeMaterials);
@@ -28698,8 +29069,6 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             // trim (#3693), read back: a value Archicad does not keep is not reported as done.
             GS::Optional<GS::UniString> visibilityError = GetUnappliedShellBaseFloorPlanSettings (element.header.guid, item, "Shell");
             if (!visibilityError.HasValue () && (level.HasValue () || item.Contains ("distortionDirection"))) {
-                API_Element stored = {};
-                stored.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&stored) != NoError) {
                     visibilityError = GS::UniString ("Modified the shell, but failed to read it back to check level and distortionDirection.");
                 } else if (level.HasValue () && std::abs (stored.shell.shellBase.level - level.Get ()) > 1e-9) {
@@ -28712,8 +29081,6 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             }
             // The trimming body, read back (#4127): a value Archicad does not keep is not reported as done.
             if (cutBodyWritten) {
-                API_Element stored = {};
-                stored.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&stored) != NoError || stored.shell.shellBase.cutBodyType != newCutBodyType) {
                     GS::UniString name;
                     item.Get ("cutBodyType", name);
@@ -28721,7 +29088,7 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                     continue;
                 }
             }
-            results.Push (visibilityError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get () + " The other details given were applied.") : CreateSuccessfulExecutionResult ());
+            results.Push (visibilityError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ()) : CreateSuccessfulExecutionResult ());
         }
     });
 }
@@ -29192,18 +29559,8 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
 
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "column", { API_ColumnID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyColumnFieldsWrittenFirst (item, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return ColumnFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    results.Push (fieldsError.Get ());
-                    continue;
-                }
-            }
+            ElementWrites writes (element, "column");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = ApplyColumnDetails (element, mask, item, stories);
@@ -29217,6 +29574,19 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ()));
                 continue;
             }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "column", { API_ColumnID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyColumnFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return ColumnFieldsWrittenFirstNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (element);
             if (HasColumnDisplaySettings (item) || item.Contains ("zoneRel")) {
                 // This item's result is the next one pushed; it is checked after the command.
                 ColumnDisplayCheck check = {};
@@ -29228,10 +29598,11 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
             }
             const bool hasSectionFields = item.Contains ("width") || item.Contains ("depth") || item.Contains ("isWidthAndHeightLinked") || item.Contains ("circleBased") || item.Contains ("buildingMaterialId") || item.Contains ("profileId") || item.Contains ("veneer") || item.Contains ("segments");
             if (!changed && !hasSectionFields && !endCuts.HasAny ()) {
-                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No column fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No column fields to modify."));
                 continue;
             }
 
+            writes.AddOther ();
             if (changed) {
                 err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
                 if (err != NoError) {
@@ -29384,18 +29755,8 @@ GS::ObjectState ModifyWindowsCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
 
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "window or door", { API_WindowID, API_DoorID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWindowOrDoorFieldsWrittenFirst (item, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WindowOrDoorFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    results.Push (fieldsError.Get ());
-                    continue;
-                }
-            }
+            ElementWrites writes (element, "window");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -29405,11 +29766,25 @@ GS::ObjectState ModifyWindowsCommand::Execute (const GS::ObjectState& parameters
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, detailsError.Get ()));
                 continue;
             }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "window or door", { API_WindowID, API_DoorID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWindowOrDoorFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WindowOrDoorFieldsWrittenFirstNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (element);
             if (!changed) {
-                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No window fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No window fields to modify."));
                 continue;
             }
 
+            writes.AddOther ();
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
                 results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify window.", err, element.header)));
@@ -29484,18 +29859,8 @@ GS::ObjectState ModifyDoorsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "window or door", { API_WindowID, API_DoorID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWindowOrDoorFieldsWrittenFirst (item, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WindowOrDoorFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    results.Push (fieldsError.Get ());
-                    continue;
-                }
-            }
+            ElementWrites writes (element, "door");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -29505,11 +29870,25 @@ GS::ObjectState ModifyDoorsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, detailsError.Get ()));
                 continue;
             }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "window or door", { API_WindowID, API_DoorID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyWindowOrDoorFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return WindowOrDoorFieldsWrittenFirstNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (element);
             if (!changed) {
-                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No door fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No door fields to modify."));
                 continue;
             }
 
+            writes.AddOther ();
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
                 results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify door.", err, element.header)));
@@ -29584,19 +29963,8 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 continue;
             }
 
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "skylight", { API_SkylightID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplySkylightFieldsWrittenFirst (item, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return SkylightFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    results.Push (fieldsError.Get ());
-                    continue;
-                }
-            }
-            const API_Element original = element;
+            ElementWrites writes (element, "skylight");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = false;
@@ -29605,8 +29973,21 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, detailsError.Get ()));
                 continue;
             }
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "skylight", { API_SkylightID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplySkylightFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return SkylightFieldsWrittenFirstNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (element);
             if (!changed) {
-                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No skylight fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No skylight fields to modify."));
                 continue;
             }
 
@@ -29628,6 +30009,7 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                     notKept = GetSkylightSettingsNotKept (stored, item);
                 }
             }
+            writes.Add (writes.Original (), element, mask);
             // Archicad (29 and 30 INT, 30 GER) keeps no new azimuthAngle and puts CutOnly for
             // OutLinesOnly and CutAll. The other write paths are tried before the item fails:
             // ACAPI_Element_ChangeParameters with the same mask, then ACAPI_Element_Change with the
@@ -29650,13 +30032,8 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 results.Push (CreateSuccessfulExecutionResult ());
                 continue;
             }
-            // A refused item puts back what it wrote and says so only when the whole skylight
-            // reads back as before (PutElementBack; API_SkylightType holds no pointers).
-            const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
-                [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_SkylightType)); });
-            const GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The skylight was put back as it was.") :
-                " The skylight was not put back as it was: " + notPutBack + ".";
-            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." + putBackText));
+            // A refused item puts back everything it wrote (PutBackOnFailedResult).
+            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
         }
     });
 }
@@ -29963,18 +30340,8 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
                 continue;
             }
 
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false;
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (element, "morph", { API_MorphID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyMorphFieldsWrittenFirst (item, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return MorphFieldsWrittenFirstNotKept (item, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    results.Push (fieldsError.Get ());
-                    continue;
-                }
-            }
+            ElementWrites writes (element, "morph");
+            const PutBackOnFailedResult putBackOnFailedResult (results, writes);
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = false;
@@ -30072,11 +30439,25 @@ GS::ObjectState ModifyMorphsCommand::Execute (const GS::ObjectState& parameters,
                 }
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "morph", { API_MorphID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyMorphFieldsWrittenFirst (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return MorphFieldsWrittenFirstNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    results.Push (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (element);
             if (!changed) {
-                results.Push (fieldsWrittenFirst ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No morph fields to modify."));
+                results.Push (writes.Any () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No morph fields to modify."));
                 continue;
             }
 
+            writes.AddOther ();
             err = replacingBody
                 ? ACAPI_Element_Change (&element, &mask, &bodyMemo, APIMemoMask_All, true)
                 : ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
@@ -32572,15 +32953,7 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
                 memset (&restoreMask.cutPlane.linkData, -1, sizeof (API_MarkerLinkDataType));
             }
             const ElementCompare compareWritten = [&restoreMask] (const API_Element& before, const API_Element& after) {
-                const char* maskBytes = reinterpret_cast<const char*> (&restoreMask.cutPlane);
-                const char* a = reinterpret_cast<const char*> (&before.cutPlane);
-                const char* b = reinterpret_cast<const char*> (&after.cutPlane);
-                for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_CutPlaneType); ++i) {
-                    if (maskBytes[i] != 0 && a[i] != b[i]) {
-                        return GS::UniString ("the fields written");
-                    }
-                }
-                return GS::UniString ();
+                return CompareGivenFields (before, after, restoreMask);
             };
             GS::UniString notPutBack = PutElementBack (original, restoreMask, nullptr, 0, compareWritten);
             if (!notPutBack.IsEmpty ()) {
@@ -33838,25 +34211,13 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Mesh."));
                 continue;
             }
-            // The mesh as it was, to put it back when Archicad does not keep its cover fill origin or angle.
-            const API_Element originalElem = elem;
+            // The mesh as it was before the first write, put back with one mask for every write when the item fails.
+            ElementWrites writes (elem, "mesh");
 
             const GS::ObjectState* meshData = meshEntry.Get ("meshData");
             if (meshData == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "meshData is missing"));
                 continue;
-            }
-            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
-            bool fieldsWrittenFirst = false; // the mesh is changed below in any case
-            {
-                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (elem, "mesh", { API_MeshID },
-                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyMeshFieldsWrittenFirst (*meshData, wanted, fieldMask); },
-                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return MeshFieldsWrittenFirstNotKept (*meshData, wanted, got); },
-                    fieldsWrittenFirst);
-                if (fieldsError.HasValue ()) {
-                    executionResults (fieldsError.Get ());
-                    continue;
-                }
             }
 
             GS::Array<GS::ObjectState> polygonCoordinates;
@@ -34037,9 +34398,22 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
                 continue;
             }
 
+            // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack), after the
+            // item was validated; when the item fails later they are put back (ElementWrites).
+            {
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (writes.Original (), "mesh", { API_MeshID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyMeshFieldsWrittenFirst (*meshData, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return MeshFieldsWrittenFirstNotKept (*meshData, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    executionResults (fieldsError.Get ());
+                    continue;
+                }
+            }
+            writes.TakeWrittenFields (elem);
             err = ACAPI_Element_Change (&elem, &mask, memoChangeMask != 0 ? &memo : nullptr, memoChangeMask, true);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify mesh.", err, elem.header)));
+                executionResults (writes.PutBackIfFailed (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify mesh.", err, elem.header))));
                 continue;
             }
 
@@ -34063,7 +34437,8 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
                 const GS::Optional<GS::UniString> heightError = RestoreRequestedMeshPolyHeights (elem.header.guid, requestedPoints, heightErr);
                 if (heightError.HasValue ()) {
                     changeReporter.MarkChanged (elem.header.guid);
-                    executionResults (CreateFailedExecutionResult (heightErr != NoError ? heightErr : APIERR_GENERAL, heightError.Get ()));
+                    writes.AddOther ();
+                    executionResults (writes.PutBackIfFailed (CreateFailedExecutionResult (heightErr != NoError ? heightErr : APIERR_GENERAL, heightError.Get ())));
                     continue;
                 }
             }
@@ -34071,9 +34446,8 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
             changeReporter.MarkChanged (elem.header.guid);
             const GS::Optional<GS::UniString> unappliedFill = GetUnappliedMeshFillOrientation (elem.header.guid, *meshData);
             if (unappliedFill.HasValue ()) {
-                const GS::UniString notPutBack = PutElementBack (originalElem, mask, memoChangeMask != 0 ? &originalMemo : nullptr, memoChangeMask,
-                    [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_MeshType)); },
-                    [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, true); });
+                writes.Add (writes.Original (), elem, mask);
+                const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_MeshType), memoChangeMask != 0 ? &originalMemo : nullptr, memoChangeMask);
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, unappliedFill.Get () + (notPutBack.IsEmpty () ? GS::UniString (" The mesh was put back as it was.") : " The mesh was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
