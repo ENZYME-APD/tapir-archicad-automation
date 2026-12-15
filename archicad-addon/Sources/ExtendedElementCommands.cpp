@@ -5211,7 +5211,9 @@ const char* SlabSurfaceAndFillSchemaProperties = R"(
 namespace {
 
 // Checked before anything is written, so an unknown attribute leaves the element as it was
-// instead of writing an invalid attribute index into it.
+// instead of writing an invalid attribute index into it. An overridden surface without an
+// attributeId is refused too: GetOverriddenMaterialFromObjectState would write attribute
+// index 0 for it, not keep the current surface (#4116).
 GS::Optional<GS::UniString> CheckSurfaceAndFillAttributeIds (
     const GS::ObjectState& details,
     const std::initializer_list<const char*>& materialKeys,
@@ -5220,10 +5222,14 @@ GS::Optional<GS::UniString> CheckSurfaceAndFillAttributeIds (
     for (const char* materialKey : materialKeys) {
         GS::ObjectState materialOs;
         bool overridden = false;
+        if (!details.Get (materialKey, materialOs) || !materialOs.Get ("overridden", overridden) || !overridden) {
+            continue;
+        }
         GS::ObjectState attributeIdOs;
-        if (details.Get (materialKey, materialOs) && materialOs.Get ("overridden", overridden) && overridden &&
-            materialOs.Get ("attributeId", attributeIdOs) &&
-            GetAttributeIndexFromGuid (API_MaterialID, GetGuidFromObjectState (attributeIdOs)) == ACAPI_CreateAttributeIndex (-1)) {
+        if (!materialOs.Get ("attributeId", attributeIdOs)) {
+            return GS::UniString (materialKey) + " is overridden but has no attributeId.";
+        }
+        if (GetAttributeIndexFromGuid (API_MaterialID, GetGuidFromObjectState (attributeIdOs)) == ACAPI_CreateAttributeIndex (-1)) {
             return GS::UniString ("No Surface attribute was found for ") + GS::UniString (materialKey) + ".attributeId.";
         }
     }
@@ -10965,6 +10971,10 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::SetTypeSpecificParameters (API
     const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
         return layerError;
+    }
+    const GS::Optional<GS::UniString> surfaceError = CheckSurfaceAndFillAttributeIds (parameters, { "referenceMaterial", "oppositeMaterial", "sideMaterial" }, "");
+    if (surfaceError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, surfaceError.Get ());
     }
 
     if (parameters.Get ("begCoordinate") == nullptr) {
@@ -21657,6 +21667,11 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             const bool wasPolygonal = previousType == APIWtyp_Poly;
             const API_Coord previousBegC = element.wall.begC;
             const API_Coord previousEndC = element.wall.endC;
+            const GS::Optional<GS::UniString> surfaceError = CheckSurfaceAndFillAttributeIds (item, { "referenceMaterial", "oppositeMaterial", "sideMaterial" }, "");
+            if (surfaceError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, surfaceError.Get ()));
+                continue;
+            }
             bool changed = ApplyWallDetails (element, mask, item);
             auto error = ApplyWallStructure (element, &mask, item, changed);
             if (error.HasValue ()) {

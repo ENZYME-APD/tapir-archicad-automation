@@ -30806,7 +30806,8 @@
                 "description": "True if the material is overridden on the element level."
             },
             "attributeId": {
-                "$ref": "#/AttributeId"
+                "$ref": "#/AttributeId",
+                "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
             }
         },
         "additionalProperties": false,
