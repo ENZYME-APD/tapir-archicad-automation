@@ -163,9 +163,13 @@ every Tapir user's palette.
   `{ "name": "Parikshit Wadhwa", "github": "parikshit99" }`.
 - Its README credits the request:
   `Requested by @<login> in #<issue number>, written with the Tapir issue bot.`
-- An issue a bot opened (the Discord issue bot files them) has no GitHub
-  author to name: the listing's `author` stays `{ "name": "Tapir" }`, and the
-  README credits the Discord user who asked for it by name.
+- An issue the Discord issue bot opened is credited to the Discord user who
+  asked for it, whom the issue names ("**Original report** by `<display name>`
+  (Discord user name `<user name>`)"): the listing's `author` is
+  `{ "name": "<display name>", "discord": "<user name>" }` (no `discord` when the
+  issue names only one name, which is then both), and its README says
+  `Requested by <display name> on Discord in #<issue number>, written with the Tapir issue bot.`
+  Only when the issue names nobody does `author` stay `{ "name": "Tapir" }`.
 - Everything else (headers, README, the rules below) is as for a shared
   script; there is no author to ask, so the person who asked for it is asked
   to try it.

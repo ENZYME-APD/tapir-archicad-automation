@@ -933,6 +933,32 @@ class ShareChannelTests(CheckpointTests):
         self.assertEqual(github.created, [])
 
 
+class DiscordAuthorTests(unittest.TestCase):
+    """The issue names who asked, so the issue bot can credit them as a script's author."""
+
+    def test_display_name_and_user_name(self):
+        message = {"author": {"username": "jane_doe", "global_name": "Jane Doe"}}
+        self.assertEqual(bot.discord_author(message), "`Jane Doe` (Discord user name `jane_doe`)")
+
+    def test_a_user_name_alone_is_named_once(self):
+        self.assertEqual(bot.discord_author({"author": {"username": "jane_doe"}}), "`jane_doe`")
+        message = {"author": {"username": "jane", "global_name": "jane"}}
+        self.assertEqual(bot.discord_author(message), "`jane`")
+
+    def test_names_cannot_break_out_of_their_code_spans(self):
+        message = {"author": {"username": "x`[y](z)", "global_name": "a`b"}}
+        self.assertNotIn("`[", bot.discord_author(message))
+        self.assertEqual(bot.discord_author(message).count("`"), 4)
+
+    def test_both_issue_bodies_name_the_user_name(self):
+        message = {"id": "1", "channel_id": "c", "type": 0, "content": "Please make a script",
+                   "author": {"username": "jane_doe", "global_name": "Jane Doe"}}
+        report = bot.build_issue_body(message, {"name": "share-a-script"}, {"summary": "s"})
+        self.assertIn("**Original report** by `Jane Doe` (Discord user name `jane_doe`) in", report)
+        share = bot.build_share_issue_body(message, {"name": "share-a-script"}, [("a.py", "x = 1")])
+        self.assertIn("shared on Discord by `Jane Doe` (Discord user name `jane_doe`) in", share)
+
+
 class ShareHelperTests(unittest.TestCase):
     MESSAGE = {"id": "1", "channel_id": "c", "author": {"username": "u"},
                "content": "", "type": 0}

@@ -965,12 +965,23 @@ def merge_group(group):
     return merged
 
 
-def build_issue_body(message, channel, classification):
+def discord_author(message):
+    """The author of `message` as the issue names them: their display name in a
+    code span, followed by their Discord user name when it differs, e.g.
+    "`Jane Doe` (Discord user name `jane_doe`)". The issue bot credits that
+    person as the author of a script they asked for or shared (marketplace/README.md).
+    Backticks are stripped so a crafted display or user name cannot break out
+    of the code spans and inject markdown."""
     author = message.get("author", {})
-    # Backticks are stripped so a crafted display or channel name cannot
-    # break out of the code spans below and inject markdown.
-    author_name = neutralize_mentions(
-        (author.get("global_name") or author.get("username", "unknown")).replace("`", "'"))
+    username = str(author.get("username") or "").replace("`", "'")
+    display = str(author.get("global_name") or username or "unknown").replace("`", "'")
+    label = "`{}`".format(display)
+    if username and username != display:
+        label += " (Discord user name `{}`)".format(username)
+    return neutralize_mentions(label)
+
+
+def build_issue_body(message, channel, classification):
     channel_name = channel.get("name", message["channel_id"]) if channel else message["channel_id"]
     channel_name = str(channel_name).replace("`", "'")
     jump_url = message_jump_url(message, channel)
@@ -978,7 +989,7 @@ def build_issue_body(message, channel, classification):
     quoted = "\n".join("> " + line for line in content.splitlines()) or "> (no text)"
     return (
         "{summary}\n\n"
-        "**Original report** by `{author}` in Discord channel `#{channel}` "
+        "**Original report** by {author} in Discord channel `#{channel}` "
         "([jump to message]({url})):\n\n"
         "{quoted}\n\n"
         "---\n"
@@ -989,7 +1000,7 @@ def build_issue_body(message, channel, classification):
         "<!-- {marker} {message_id} -->\n"
     ).format(
         summary=neutralize_mentions(classification.get("summary", "").strip()),
-        author=author_name,
+        author=discord_author(message),
         channel=channel_name,
         url=jump_url,
         quoted=quoted,
@@ -1135,9 +1146,6 @@ FAILED_DOWNLOAD = object()
 
 
 def build_share_issue_body(message, channel, files):
-    author = message.get("author", {})
-    author_name = neutralize_mentions(
-        (author.get("global_name") or author.get("username", "unknown")).replace("`", "'"))
     channel_name = str(channel.get("name", message["channel_id"]) if channel
                        else message["channel_id"]).replace("`", "'")
     description = neutralize_mentions(
@@ -1151,7 +1159,7 @@ def build_share_issue_body(message, channel, files):
         parts.append("`{}` ({} lines), exactly as it was sent:\n\n{}python\n{}\n{}\n".format(
             name, text.count("\n") + 1, fence, text, fence))
     return (
-        "A script shared on Discord by `{author}` in `#{channel}` "
+        "A script shared on Discord by {author} in `#{channel}` "
         "([jump to message]({url})).\n\n"
         "**What the author says it does** (their own words, unreviewed):\n\n"
         "{quoted}\n\n"
@@ -1168,7 +1176,7 @@ def build_share_issue_body(message, channel, files):
         "`{marker} {message_id}`\n"
         "<!-- {marker} {message_id} -->\n"
     ).format(
-        author=author_name,
+        author=discord_author(message),
         channel=channel_name,
         url=message_jump_url(message, channel),
         quoted=quoted,
