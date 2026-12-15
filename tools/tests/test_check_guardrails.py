@@ -130,6 +130,16 @@ LEANS = {
 class TemplateTest (unittest.TestCase):
     """(f): a check that leans on the international template fails in another language's Archicad (#4003)."""
 
+    def test_a_count_relative_to_a_saved_list_is_not_the_templates (self):
+        def check (length):
+            return {'steps': [{'id': 'before', 'command': 'GetDatabases', 'creates': False, 'params': {'types': ['Section']},
+                               'save': {'before': 'databases[*].databaseId.guid'}},
+                              {'id': 'after', 'command': 'GetDatabases', 'creates': False, 'params': {'types': ['Section']},
+                               'expect': [{'path': 'databases', 'len': length}]}]}
+        self.assertEqual (g.template_findings ('x.json', None, check ('count(${before}) + 1')), [])
+        for fixed in (1, '1 + 0', 'count + 1'):
+            self.assertEqual (len (g.template_findings ('x.json', None, check (fixed))), 1, fixed)
+
     def test_what_leans_on_the_template (self):
         found = g.template_findings ('t.json', None, LEANS)
         self.assertEqual (len (found), 4)
