@@ -1,0 +1,234 @@
+{
+  "title": "ModifyWalls, ModifySlabs and CreateWalls refuse an overridden surface without attributeId and keep the surface the element had, instead of writing attribute index 0 (#4116)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "two surfaces of the check",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          { "name": "Tapir check 4116 surface A", "materialType": "Matte" },
+          { "name": "Tapir check 4116 surface B", "materialType": "Matte" }
+        ],
+        "overwriteExisting": true
+      },
+      "save": {
+        "surfA": "attributeIds[0].attributeId.guid",
+        "surfB": "attributeIds[1].attributeId.guid"
+      },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "surface A created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "surface B created" }
+      ]
+    },
+    {
+      "id": "the two surfaces' indices",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          { "attributeId": { "guid": "${surfA}" } },
+          { "attributeId": { "guid": "${surfB}" } }
+        ]
+      },
+      "save": {
+        "surfAIndex": "surfaces[0].index",
+        "surfBIndex": "surfaces[1].index"
+      },
+      "expect": [
+        { "expr": "${surfBIndex} - ${surfAIndex}", "ne": 0, "name": "two different surfaces" },
+        { "expr": "${surfAIndex}", "ne": 0, "name": "surface A is not attribute index 0" }
+      ]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 941.0, "y": 941.0 },
+            "endCoordinate": { "x": 945.0, "y": 941.0 },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "height": 2.7,
+            "structureType": "Basic",
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "wall: surfaces with attributeId are written",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${w}" },
+            "referenceMaterial": { "overridden": true, "attributeId": { "guid": "${surfA}" } },
+            "oppositeMaterial": { "overridden": true, "attributeId": { "guid": "${surfB}" } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall surfaces written" }
+      ]
+    },
+    {
+      "id": "wall: overridden referenceMaterial without attributeId (the reported case)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${w}" },
+            "referenceMaterial": { "overridden": true }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "overridden referenceMaterial without attributeId refused" },
+        { "path": "executionResults[0].error.message", "contains": "attributeId", "name": "the error names attributeId" }
+      ]
+    },
+    {
+      "id": "wall: read the surfaces back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ] },
+      "save": {
+        "wallRef": "detailsOfElements[0].details.referenceMaterial.attributeId.guid",
+        "wallOpp": "detailsOfElements[0].details.oppositeMaterial.attributeId.guid"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.referenceMaterial.overridden", "eq": true, "name": "reference surface still overridden" },
+        { "path": "detailsOfElements[0].details.oppositeMaterial.overridden", "eq": true, "name": "opposite surface still overridden" }
+      ]
+    },
+    {
+      "id": "wall: the surfaces are still A and B",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          { "attributeId": { "guid": "${wallRef}" } },
+          { "attributeId": { "guid": "${wallOpp}" } }
+        ]
+      },
+      "save": {
+        "wallRefIndex": "surfaces[0].index",
+        "wallOppIndex": "surfaces[1].index"
+      },
+      "expect": [
+        { "expr": "${wallRefIndex} - ${surfAIndex}", "eq": 0, "name": "reference surface kept, not index 0" },
+        { "expr": "${wallOppIndex} - ${surfBIndex}", "eq": 0, "name": "opposite surface kept" }
+      ]
+    },
+    {
+      "id": "a slab",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "structureType": "Basic",
+            "thickness": 0.25,
+            "polygonCoordinates": [
+              { "x": 950.0, "y": 941.0 },
+              { "x": 954.0, "y": 941.0 },
+              { "x": 954.0, "y": 945.0 },
+              { "x": 950.0, "y": 945.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "slab created" }
+      ]
+    },
+    {
+      "id": "slab: top surface with attributeId is written",
+      "command": "ModifySlabs",
+      "creates": false,
+      "params": {
+        "slabsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "topMaterial": { "overridden": true, "attributeId": { "guid": "${surfA}" } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "slab top surface written" }
+      ]
+    },
+    {
+      "id": "slab: overridden topMaterial without attributeId",
+      "command": "ModifySlabs",
+      "creates": false,
+      "params": {
+        "slabsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "topMaterial": { "overridden": true }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "overridden topMaterial without attributeId refused" },
+        { "path": "executionResults[0].error.message", "contains": "attributeId", "name": "the error names attributeId" }
+      ]
+    },
+    {
+      "id": "slab: read the top surface back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "save": { "slabTop": "detailsOfElements[0].details.topMaterial.attributeId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": true, "name": "top surface still overridden" }
+      ]
+    },
+    {
+      "id": "slab: the top surface is still A",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          { "attributeId": { "guid": "${slabTop}" } }
+        ]
+      },
+      "save": { "slabTopIndex": "surfaces[0].index" },
+      "expect": [
+        { "expr": "${slabTopIndex} - ${surfAIndex}", "eq": 0, "name": "top surface kept, not index 0" }
+      ]
+    },
+    {
+      "id": "CreateWalls: overridden referenceMaterial without attributeId",
+      "command": "CreateWalls",
+      "creates": false,
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 941.0, "y": 950.0 },
+            "endCoordinate": { "x": 945.0, "y": 950.0 },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "height": 2.7,
+            "referenceMaterial": { "overridden": true }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "attributeId", "name": "the wall is not created, and the error names attributeId" }
+      ]
+    }
+  ]
+}

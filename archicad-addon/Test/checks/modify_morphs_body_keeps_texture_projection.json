@@ -1,0 +1,88 @@
+{
+  "title": "ModifyMorphs with the body written back as read keeps the morph's texture projection where it was (#4123)",
+  "minTapir": "3.0.1",
+  "requiresEmpty": [ "Morph" ],
+  "steps": [
+    {
+      "id": "a 1 x 1 x 1 box morph on story 0 at z -0.2, away from the origin",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 920.0, "y": 760.0, "z": -0.2 },
+            "size": { "x": 1.0, "y": 1.0, "z": 1.0 }
+          }
+        ]
+      },
+      "save": { "m": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "morph created" }
+      ]
+    },
+    {
+      "id": "read the morph's body and texture projection",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${m}" } } ]
+      },
+      "save": {
+        "body": "detailsOfElements[0].details.body",
+        "projType": "detailsOfElements[0].details.textureProjectionType",
+        "c0x": "detailsOfElements[0].details.textureProjectionCoords[0].x",
+        "c0y": "detailsOfElements[0].details.textureProjectionCoords[0].y",
+        "c0z": "detailsOfElements[0].details.textureProjectionCoords[0].z",
+        "c1x": "detailsOfElements[0].details.textureProjectionCoords[1].x",
+        "c1y": "detailsOfElements[0].details.textureProjectionCoords[1].y",
+        "c1z": "detailsOfElements[0].details.textureProjectionCoords[1].z",
+        "c2x": "detailsOfElements[0].details.textureProjectionCoords[2].x",
+        "c2y": "detailsOfElements[0].details.textureProjectionCoords[2].y",
+        "c2z": "detailsOfElements[0].details.textureProjectionCoords[2].z",
+        "c3x": "detailsOfElements[0].details.textureProjectionCoords[3].x",
+        "c3y": "detailsOfElements[0].details.textureProjectionCoords[3].y",
+        "c3z": "detailsOfElements[0].details.textureProjectionCoords[3].z"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.body", "exists": true, "name": "the morph's body is read" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords", "len": 4, "name": "four texture projection coordinates are read" }
+      ]
+    },
+    {
+      "id": "reported case: ModifyMorphs writes the body back as it was read",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": {
+        "morphsWithDetails": [
+          { "elementId": { "guid": "${m}" }, "body": "${body}" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the body written back as read is accepted" }
+      ]
+    },
+    {
+      "id": "read the texture projection again: it is where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${m}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textureProjectionType", "eq": "${projType}", "name": "texture projection type unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[0].x", "approx": "${c0x}", "name": "projection origin x unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[0].y", "approx": "${c0y}", "name": "projection origin y unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[0].z", "approx": "${c0z}", "name": "projection origin z unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[1].x", "approx": "${c1x}", "name": "projection point 1 x unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[1].y", "approx": "${c1y}", "name": "projection point 1 y unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[1].z", "approx": "${c1z}", "name": "projection point 1 z unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[2].x", "approx": "${c2x}", "name": "projection point 2 x unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[2].y", "approx": "${c2y}", "name": "projection point 2 y unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[2].z", "approx": "${c2z}", "name": "projection point 2 z unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[3].x", "approx": "${c3x}", "name": "projection point 3 x unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[3].y", "approx": "${c3y}", "name": "projection point 3 y unchanged" },
+        { "path": "detailsOfElements[0].details.textureProjectionCoords[3].z", "approx": "${c3z}", "name": "projection point 3 z unchanged" }
+      ]
+    }
+  ]
+}

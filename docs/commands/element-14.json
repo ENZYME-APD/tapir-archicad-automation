@@ -1,0 +1,2358 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 14,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreateObjects",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Creates Object elements based on the given parameters. A library part named in libraryPartName starts from its own default size and GDL parameters, not from those of the part the Object tool holds; the dimensions and the GDL parameters given (by name, in parameters) override them. layerIndex places the element on a layer. With databaseId the objects are placed in that database, e.g. a worksheet, instead of the current one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "objectsData": {
+      "type": "array",
+      "description": "Array of data to create Objects.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Object.",
+       "properties": {
+        "libraryPartName": {
+         "type": "string",
+         "description": "The name of the library part to use."
+        },
+        "coordinates": {
+         "$ref": "#/Coordinate3D",
+         "description": "The placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
+        },
+        "dimensions": {
+         "$ref": "#/Dimensions3D"
+        },
+        "angle": {
+         "type": "number"
+        },
+        "pen": {
+         "type": "integer"
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId"
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "Material/Surface override (API_ObjectType.mat)."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId"
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the section fill."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer"
+        },
+        "sectionContourPen": {
+         "type": "integer"
+        },
+        "useObjectPens": {
+         "type": "boolean"
+        },
+        "useObjectLineTypes": {
+         "type": "boolean"
+        },
+        "useObjectMaterials": {
+         "type": "boolean"
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean"
+        },
+        "reflected": {
+         "type": "boolean"
+        },
+        "useFixSize": {
+         "type": "boolean"
+        },
+        "fixPoint": {
+         "type": "integer",
+         "description": "0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based)."
+        },
+        "offset": {
+         "$ref": "#/Coordinate2D",
+         "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType."
+        },
+        "useFixedAngle": {
+         "type": "boolean",
+         "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify."
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean"
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility"
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings"
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional floor index. If omitted, derived from the coordinate's z value."
+        },
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "parameters": {
+         "type": "array",
+         "description": "Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
+         "items": {
+          "$ref": "#/ElementGDLParameterData"
+         }
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "libraryPartName",
+        "coordinates"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "objectsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateObjectsComponent",
+    "ObjectsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateObjects.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateObjects.py",
+    "description": "Places the first Object library part of the loaded libraries at the origin with CreateObjects, then once more in a new worksheet. Give any loaded library part name in libraryPartName, e.g. one listed by GetAvailableLibraryParts. The object starts from the library part's own default size and parameters; 'dimensions' and the GDL 'parameters' given (by name, e.g. A and B, the size) override them, and 'layerIndex' puts it on a layer (here the first layer of the project). With 'databaseId' (here the one CreateWorksheets returns) the object is placed in that database, e.g. for a legend of symbols in a worksheet, and the front window stays as it is. The example worksheet is deleted again at the end.",
+    "code": "\"\"\"Places the first Object library part of the loaded libraries at the origin with CreateObjects, then once more in a new worksheet.\n\nGive any loaded library part name in libraryPartName, e.g. one listed by GetAvailableLibraryParts.\nThe object starts from the library part's own default size and parameters; 'dimensions' and the\nGDL 'parameters' given (by name, e.g. A and B, the size) override them, and 'layerIndex' puts it\non a layer (here the first layer of the project).\nWith 'databaseId' (here the one CreateWorksheets returns) the object is placed in that database,\ne.g. for a legend of symbols in a worksheet, and the front window stays as it is. The example\nworksheet is deleted again at the end.\n\"\"\"\nimport aclib\n\nlibraryParts = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Object'})['libraryParts']\nif not libraryParts:\n    raise SystemExit ('No Object library part in the loaded libraries.')\nlayers = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Layer'})['attributes']\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateObjects', {'objectsData': [{\n    'libraryPartName': libraryParts[0]['documentName'],\n    'coordinates': {'x': 0.0, 'y': 0.0, 'z': 0.0},\n    'angle': 0.0,\n    'parameters': [{'name': 'A', 'value': 1.2}, {'name': 'B', 'value': 0.8}],\n    'layerIndex': layers[0]['index']\n}]}))\n\nworksheet = aclib.RunTapirCommand ('CreateWorksheets', {\n    'worksheetsData': [{'name': 'Tapir CreateObjects Example', 'referenceId': 'TAPIR-OBJ'}]\n})['databases'][0]\naclib.PrintJson (aclib.RunTapirCommand ('CreateObjects', {\n    'databaseId': worksheet['databaseId'],\n    'objectsData': [{\n        'libraryPartName': libraryParts[0]['documentName'],\n        'coordinates': {'x': 0.0, 'y': 0.0, 'z': 0.0}\n    }]\n}))\n\nif 'navigatorItemId' in worksheet:\n    aclib.RunTapirCommand ('DeleteNavigatorItems', {\n        'navigatorItemIds': [{'navigatorItemId': worksheet['navigatorItemId']}]\n    })\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateObjects"
+  },
+  {
+   "name": "CreateLamps",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Creates Lamp elements based on the given parameters. A library part named in libraryPartName starts from its own default size and GDL parameters, not from those of the part the Lamp tool holds; the dimensions and the GDL parameters given (by name, in parameters) override them. layerIndex places the element on a layer. With databaseId the lamps are placed in that database, e.g. a worksheet, instead of the current one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lampsData": {
+      "type": "array",
+      "description": "Array of data to create Lamps.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Lamp.",
+       "properties": {
+        "libraryPartName": {
+         "type": "string",
+         "description": "The name of the lamp library part to use."
+        },
+        "coordinates": {
+         "$ref": "#/Coordinate3D",
+         "description": "The placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
+        },
+        "dimensions": {
+         "$ref": "#/Dimensions3D"
+        },
+        "angle": {
+         "type": "number"
+        },
+        "pen": {
+         "type": "integer"
+        },
+        "lineTypeId": {
+         "$ref": "#/AttributeId"
+        },
+        "surfaceId": {
+         "$ref": "#/AttributeId",
+         "description": "Material/Surface override (API_ObjectType.mat)."
+        },
+        "sectionFillId": {
+         "$ref": "#/AttributeId"
+        },
+        "sectionFillPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Foreground pen of the section fill."
+        },
+        "sectionFillBackgroundPen": {
+         "type": "integer"
+        },
+        "sectionContourPen": {
+         "type": "integer"
+        },
+        "useObjectPens": {
+         "type": "boolean"
+        },
+        "useObjectLineTypes": {
+         "type": "boolean"
+        },
+        "useObjectMaterials": {
+         "type": "boolean"
+        },
+        "useObjectSectionAttributes": {
+         "type": "boolean"
+        },
+        "reflected": {
+         "type": "boolean"
+        },
+        "useFixSize": {
+         "type": "boolean"
+        },
+        "fixPoint": {
+         "type": "integer",
+         "description": "0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based)."
+        },
+        "offset": {
+         "$ref": "#/Coordinate2D",
+         "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType."
+        },
+        "useFixedAngle": {
+         "type": "boolean",
+         "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify."
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean"
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility"
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings"
+        },
+        "lightColor": {
+         "$ref": "#/ColorRGB",
+         "description": "Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default light color). lightIsOn (the on/off state, as opposed to the color) does not have this problem."
+        },
+        "lightIsOn": {
+         "type": "boolean"
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional floor index. If omitted, derived from the coordinate's z value."
+        },
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "parameters": {
+         "type": "array",
+         "description": "Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
+         "items": {
+          "$ref": "#/ElementGDLParameterData"
+         }
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "libraryPartName",
+        "coordinates"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "lampsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateLampsComponent",
+    "LampsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateLamps.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateLamps.py",
+    "description": "Places the first Lamp library part of the loaded libraries 2.5 m above the floor, switched on, with CreateLamps. Give any loaded lamp library part name in libraryPartName, e.g. one listed by GetAvailableLibraryParts. The lamp starts from the library part's own default size and parameters; GDL 'parameters' given by name override them, and 'layerIndex' puts it on a layer (here the first layer of the project). A top-level 'databaseId' (e.g. the one CreateWorksheets returns) places the lamps in that database instead of the current one, as in the CreateObjects example.",
+    "code": "\"\"\"Places the first Lamp library part of the loaded libraries 2.5 m above the floor, switched on, with CreateLamps.\n\nGive any loaded lamp library part name in libraryPartName, e.g. one listed by GetAvailableLibraryParts.\nThe lamp starts from the library part's own default size and parameters; GDL 'parameters' given by\nname override them, and 'layerIndex' puts it on a layer (here the first layer of the project).\nA top-level 'databaseId' (e.g. the one CreateWorksheets returns) places the lamps in that database\ninstead of the current one, as in the CreateObjects example.\n\"\"\"\nimport aclib\n\nlibraryParts = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Lamp'})['libraryParts']\nif not libraryParts:\n    raise SystemExit ('No Lamp library part in the loaded libraries.')\nlayers = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Layer'})['attributes']\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateLamps', {'lampsData': [{\n    'libraryPartName': libraryParts[0]['documentName'],\n    'coordinates': {'x': 0.0, 'y': 0.0, 'z': 2.5},\n    'lightIsOn': True,\n    'lightColor': {'red': 1.0, 'green': 0.9, 'blue': 0.8},\n    'parameters': [{'name': 'A', 'value': 0.5}],\n    'layerIndex': layers[0]['index']\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLamps"
+  },
+  {
+   "name": "GetGridElementDefaults",
+   "group": "Element Commands",
+   "version": "1.7.2",
+   "description": "Returns the Grid Tool defaults: library part, size and GDL parameters of a new grid element. Needs Archicad 26 or later.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elementId": {
+      "$ref": "#/ElementId",
+      "description": "The grid element. The zero GUID for the tool defaults."
+     },
+     "variation": {
+      "type": "string",
+      "description": "Four-character variation of the object: 'GREL' for a grid element."
+     },
+     "floorIndex": {
+      "type": "integer",
+      "description": "Home story index."
+     },
+     "layerIndex": {
+      "type": "integer",
+      "description": "Layer attribute index."
+     },
+     "pos": {
+      "$ref": "#/Coordinate2D",
+      "description": "Insertion point: the start of the grid line."
+     },
+     "angle": {
+      "type": "number",
+      "description": "Direction of the grid line in radians."
+     },
+     "length": {
+      "type": "number",
+      "description": "Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it."
+     },
+     "xRatio": {
+      "type": "number",
+      "description": "The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A."
+     },
+     "yRatio": {
+      "type": "number",
+      "description": "The object's yRatio as stored, like xRatio for the B size."
+     },
+     "useXYFixSize": {
+      "type": "boolean",
+      "description": "Whether xRatio and yRatio hold the sizes themselves."
+     },
+     "level": {
+      "type": "number",
+      "description": "Elevation of the object from its home story."
+     },
+     "libInd": {
+      "type": "integer",
+      "description": "Library part index."
+     },
+     "libraryPartName": {
+      "type": "string",
+      "description": "Localized name of the library part."
+     },
+     "parameters": {
+      "type": "array",
+      "description": "GDL parameters, separators left out. Only when requested.",
+      "items": {
+       "$ref": "#/GridParameterDetails"
+      }
+     }
+    },
+    "required": [
+     "variation",
+     "floorIndex",
+     "layerIndex",
+     "pos",
+     "angle",
+     "length",
+     "xRatio",
+     "yRatio",
+     "useXYFixSize",
+     "level",
+     "libInd",
+     "libraryPartName",
+     "parameters"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetGridElementDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetGridElementDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetGridElementDefaults.py",
+    "description": "Prints the library part, size and GDL parameters a new grid element gets from the Grid Tool defaults, with GetGridElementDefaults. Requires Archicad 26 or later.",
+    "code": "\"\"\"Prints the library part, size and GDL parameters a new grid element gets from the Grid Tool defaults, with GetGridElementDefaults.\n\nRequires Archicad 26 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGridElementDefaults', {}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGridElementDefaults"
+  },
+  {
+   "name": "GetGridElements",
+   "group": "Element Commands",
+   "version": "1.7.2",
+   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters. Needs Archicad 26 or later.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeParameters": {
+      "type": "boolean",
+      "description": "Also return the GDL parameters of each grid element. Default false."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "gridElements": {
+      "type": "array",
+      "items": {
+       "$ref": "#/GridElementDetails"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "gridElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetGridElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetGridElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetGridElements.py",
+    "description": "Prints the position, direction, length and library part of every grid element with GetGridElements. Set includeParameters to True to get their GDL parameters as well. Requires Archicad 26 or later.",
+    "code": "\"\"\"Prints the position, direction, length and library part of every grid element with GetGridElements.\n\nSet includeParameters to True to get their GDL parameters as well. Requires Archicad 26 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGridElements', {'includeParameters': False}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGridElements"
+  },
+  {
+   "name": "CreateGridElements",
+   "group": "Element Commands",
+   "version": "1.7.2",
+   "description": "Creates grid elements, the elements the Grid Tool places, from begin and end coordinates, with optional story, layer and GDL parameters. Needs Archicad 26 or later.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "gridElements": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "begCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "Start point of the grid line (the object's insertion point)."
+        },
+        "endCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "End point of the grid line. Sets the direction and, unless lengthMode is 'none', the length."
+        },
+        "lengthMode": {
+         "$ref": "#/GridElementLengthMode"
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Home story index. Default: the tool default."
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index. Only a positive index takes effect. Default: the tool default."
+        },
+        "parameters": {
+         "type": "array",
+         "description": "GDL parameters to set by name (read the names with GetGridElementDefaults). The value is a number, a boolean or a string. Unknown names and wrong value types are reported in warnings and skipped. The tool defaults can look different from a grid drawn with the Grid Tool (for example a short line with a leader to the bubble); to get the same look, copy the parameters of such a grid (GetGridElements with includeParameters).",
+         "items": {
+          "$ref": "#/ElementGDLParameterData"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "begCoordinate",
+        "endCoordinate"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "gridElements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Parameters that were not set, prefixed with the index of the grid element."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "warnings"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateGridElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateGridElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateGridElements.py",
+    "description": "Creates two crossing 20 m long grid lines with CreateGridElements. The library part comes from the Grid Tool defaults; parameters sets GDL parameters by name (see GetGridElementDefaults). Requires Archicad 26 or later.",
+    "code": "\"\"\"Creates two crossing 20 m long grid lines with CreateGridElements.\n\nThe library part comes from the Grid Tool defaults; parameters sets GDL parameters by name (see\nGetGridElementDefaults). Requires Archicad 26 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateGridElements', {'gridElements': [\n    {\n        'begCoordinate': {'x': 0.0, 'y': -2.0},\n        'endCoordinate': {'x': 0.0, 'y': 18.0}\n    },\n    {\n        'begCoordinate': {'x': -2.0, 'y': 0.0},\n        'endCoordinate': {'x': 18.0, 'y': 0.0}\n    }\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateGridElements"
+  },
+  {
+   "name": "CreateMeshes",
+   "group": "Element Commands",
+   "version": "1.2.0",
+   "description": "Creates Mesh elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "meshesData": {
+      "type": "array",
+      "description": "Array of data to create Meshes.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Mesh.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+        },
+        "floorIndex": {
+         "type": "integer"
+        },
+        "level": {
+         "type": "number",
+         "description": "The Z reference level of coordinates."
+        },
+        "skirtType": {
+         "$ref": "#/MeshSkirtType"
+        },
+        "skirtLevel": {
+         "type": "number",
+         "description": "The height of the skirt."
+        },
+        "buildingMaterialId": {
+         "$ref": "#/AttributeId",
+         "description": "Optional building material of the mesh. Its top, side and bottom surface overrides are cleared, also one from the Mesh tool defaults, so the mesh shows the building material's own surface; topMaterial, sideMaterial and bottomMaterial given in the same item are applied after that."
+        },
+        "topMaterial": {
+         "$ref": "#/OverriddenMaterial",
+         "description": "Optional override of the surface of the top of the mesh; overridden false clears the override."
+        },
+        "sideMaterial": {
+         "$ref": "#/OverriddenMaterial",
+         "description": "Optional override of the surface of the sides (skirt) of the mesh; overridden false clears the override."
+        },
+        "bottomMaterial": {
+         "$ref": "#/OverriddenMaterial",
+         "description": "Optional override of the surface of the bottom of the mesh; overridden false clears the override."
+        },
+        "materialsChained": {
+         "type": "boolean",
+         "description": "Optional: whether the surface overrides are chained (the chain button of the Model panel)."
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility",
+         "description": "Optional: the stories the contour of the mesh is shown on. Only the given fields change."
+        },
+        "fillVisibility": {
+         "$ref": "#/StoryVisibility",
+         "description": "Optional: the stories the cover fill of the mesh is shown on. Only the given fields change."
+        },
+        "cutFillPen": {
+         "$ref": "#/OverriddenPen",
+         "description": "Optional override of the pen of the cut fill (shown on solid meshes); overridden false clears the override."
+        },
+        "cutFillBackgroundPen": {
+         "$ref": "#/OverriddenPen",
+         "description": "Optional override of the background pen of the cut fill (shown on solid meshes); overridden false clears the override."
+        },
+        "sectionContourPen": {
+         "type": "integer",
+         "description": "Optional pen of the contour of the mesh where it is cut in sections."
+        },
+        "floorFill": {
+         "$ref": "#/MeshFloorFill",
+         "description": "Optional cover fill of the mesh in the floor plan. Only the given fields change."
+        },
+        "ridges": {
+         "$ref": "#/MeshRidges"
+        },
+        "showLines": {
+         "type": "boolean",
+         "description": "Whether to show secondary mesh lines (level lines other than the user-defined ones) on plan."
+        },
+        "contourPen": {
+         "type": "integer",
+         "description": "Optional pen attribute index for the mesh's contour line."
+        },
+        "levelPen": {
+         "type": "integer",
+         "description": "Optional pen attribute index for the mesh's level lines."
+        },
+        "lineTypeIndex": {
+         "type": "integer",
+         "description": "Optional line type attribute index for the mesh's contour."
+        },
+        "polygonCoordinates": {
+         "type": "array",
+         "description": "The 3D coordinates of the outline polygon of the mesh.",
+         "items": {
+          "$ref": "#/Coordinate3D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "description": "Polygon outline arcs of the mesh.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "holes": {
+         "$ref": "#/Holes3D"
+        },
+        "sublines": {
+         "type": "array",
+         "description": "The leveling sublines inside the polygon of the mesh.",
+         "items": {
+          "$ref": "#/MeshSubline"
+         },
+         "minItems": 1
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "polygonCoordinates"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "meshesData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateMeshesComponent",
+    "MeshesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateMeshes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateMeshes.py",
+    "description": "Creates a 10 m x 10 m mesh that rises from 0 to 2 m with CreateMeshes. z of each outline point is its height above level.",
+    "code": "\"\"\"Creates a 10 m x 10 m mesh that rises from 0 to 2 m with CreateMeshes.\n\nz of each outline point is its height above level.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateMeshes', {'meshesData': [{\n    'level': 0.0,\n    'skirtType': 'SolidBodyWithSkirt',\n    'skirtLevel': 1.0,\n    'polygonCoordinates': [\n        {'x': 0.0, 'y': 0.0, 'z': 0.0},\n        {'x': 10.0, 'y': 0.0, 'z': 0.0},\n        {'x': 10.0, 'y': 10.0, 'z': 2.0},\n        {'x': 0.0, 'y': 10.0, 'z': 2.0}\n    ]\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMeshes"
+  },
+  {
+   "name": "CreateLabels",
+   "group": "Element Commands",
+   "version": "1.2.5",
+   "description": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName, or, when those are a Text label, from the Object tool's pens and attributes at the part's own size. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "labelsData": {
+      "type": "array",
+      "description": "Array of data to create Labels.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Label.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+        },
+        "parentElementId": {
+         "$ref": "#/ElementId",
+         "description": "The parent element if the label is an associative label. In a section, elevation, interior elevation or 3D document (the current window, or databaseId) give the model element: the label is attached to the section element that shows it there, which GetDetailsOfElements reports as the model element in ownerElementId. A section element of GetSectionElements is taken as it is. There, the label is placed at its default position unless begCoordinate, midCoordinate and endCoordinate are all given."
+        },
+        "labelClass": {
+         "$ref": "#/LabelClass",
+         "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName; when those are a Text label, it needs libraryPartName, and the symbol then starts from the Object tool's pens and attributes at the part's own size (without libraryPartName the item fails instead of placing a label without content)."
+        },
+        "libraryPartName": {
+         "type": "string",
+         "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label its other settings are kept; when it is a Text label, the label's own settings (leader line, text direction, the font of symbolStyle) are taken from it and the symbol starts from the Object tool's pens and attributes at the part's own size, so a script can place a Symbol label in a project whose Label tool is set to Text labels. To switch the part of an existing label, use ChangeLibraryPartOfElements."
+        },
+        "text": {
+         "type": "string",
+         "description": "The text content if the label is a text label. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given. Without 'text' and 'runs' the label keeps the text content of the favorite given in favoriteName, or else of the Label tool's current settings, autotext included, with the fields of 'style' applied to it, as Document > Label Selected Items does; the item fails when that content is empty."
+        },
+        "runs": {
+         "type": "array",
+         "description": "Multi-style text content for a text label: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given. Like 'text', it replaces the content of the favorite given in favoriteName or of the Label tool's current settings.",
+         "items": {
+          "$ref": "#/TextRunDetails"
+         },
+         "minItems": 1
+        },
+        "style": {
+         "$ref": "#/TextStyleSettableDetails",
+         "description": "Ignored for symbol labels."
+        },
+        "symbolStyle": {
+         "$ref": "#/LabelSymbolStyleSettableDetails",
+         "description": "Ignored for text labels."
+        },
+        "leaderLine": {
+         "$ref": "#/LabelLeaderLineSettableDetails"
+        },
+        "textWay": {
+         "$ref": "#/LabelTextDirection",
+         "description": "Optional text direction, for a Text or a Symbol label; when omitted the Label tool default (or the favorite) is kept. Refused together with symbolStyle.textWay."
+        },
+        "begCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The begin coordinate of leader line. Optional parameter, but either begCoordinate or parentElementId must be provided. Unless midCoordinate and endCoordinate are both given too, the label is created at its default position relative to the parent element (Archicad's 'createAtDefaultPosition'), so the label may not end up at begCoordinate - read it back with GetDetailsOfElements after creation."
+        },
+        "midCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The mid coordinate of leader line. Optional parameter; give it together with endCoordinate to place the label exactly where the coordinates say."
+        },
+        "endCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The end coordinate of leader line. Optional parameter; give it together with midCoordinate to place the label exactly where the coordinates say."
+        },
+        "floorInd": {
+         "type": "number",
+         "description": "The identifier of the floor. Optional parameter, by default the current floor or the floor of the parent element is used."
+        }
+       },
+       "additionalProperties": false,
+       "required": []
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "labelsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "LabelElementsComponent",
+    "LabelsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateLabels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateLabels.py",
+    "description": "Labels the first wall with a text label with CreateLabels. Needs at least one Wall. Without parentElementId the label stands on its own at begCoordinate. textWay sets the text direction: Parallel, Horizontal, Vertical or General (a custom angle).",
+    "code": "\"\"\"Labels the first wall with a text label with CreateLabels.\n\nNeeds at least one Wall. Without parentElementId the label stands on its own at begCoordinate.\ntextWay sets the text direction: Parallel, Horizontal, Vertical or General (a custom angle).\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateLabels', {'labelsData': [{\n    'parentElementId': walls[0]['elementId'],\n    'labelClass': 'Text',\n    'text': 'Exterior wall',\n    'textWay': 'Horizontal'\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLabels"
+  },
+  {
+   "name": "CreateTexts",
+   "group": "Element Commands",
+   "version": "1.5.0",
+   "description": "Creates standalone Text elements based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "textsData": {
+      "type": "array",
+      "description": "Array of data to create Texts.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Text element.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "coordinate": {
+         "$ref": "#/Coordinate3D",
+         "description": "The placement position of the text. The z value is used to determine the floor when floorIndex is omitted."
+        },
+        "text": {
+         "type": "string",
+         "description": "The text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given."
+        },
+        "runs": {
+         "type": "array",
+         "description": "Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.",
+         "items": {
+          "$ref": "#/TextRunDetails"
+         },
+         "minItems": 1
+        },
+        "height": {
+         "type": "number",
+         "description": "The character height in millimeters. Optional; defaults to the Text tool default. Equivalent to style.height."
+        },
+        "pen": {
+         "type": "integer",
+         "description": "Optional pen attribute index. Equivalent to style.penIndex."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Optional rotation angle in radians. Equivalent to style.angle."
+        },
+        "justification": {
+         "$ref": "#/Justification",
+         "description": "Optional; equivalent to style.justification."
+        },
+        "style": {
+         "$ref": "#/TextStyleSettableDetails",
+         "description": "height/pen/angle/justification above take precedence over the same fields here if both are given."
+        },
+        "width": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Optional floor index. If omitted, derived from the coordinate's z value."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "coordinate"
+       ],
+       "anyOf": [
+        {
+         "required": [
+          "text"
+         ]
+        },
+        {
+         "required": [
+          "runs"
+         ]
+        }
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "textsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateTextsComponent",
+    "TextsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateTexts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateTexts.py",
+    "description": "Creates a plain text, a two-line text with a bold first line and a text that wraps within 30 mm with CreateTexts. height is the character height and width the box width of a wrapped text, both in millimeters (paper size). Without a width the text is auto-width: it grows with its content.",
+    "code": "\"\"\"Creates a plain text, a two-line text with a bold first line and a text that wraps within 30 mm with CreateTexts.\n\nheight is the character height and width the box width of a wrapped text, both in millimeters (paper size).\nWithout a width the text is auto-width: it grows with its content.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateTexts', {'textsData': [\n    {\n        'coordinate': {'x': 0.0, 'y': 0.0, 'z': 0.0},\n        'text': 'Created by Tapir',\n        'height': 3.0\n    },\n    {\n        'coordinate': {'x': 0.0, 'y': -2.0, 'z': 0.0},\n        'runs': [\n            {'text': 'Title\\n', 'bold': True},\n            {'text': 'Second line'}\n        ],\n        'style': {'height': 2.5, 'justification': 'Left'}\n    },\n    {\n        'coordinate': {'x': 0.0, 'y': -5.0, 'z': 0.0},\n        'text': 'A longer text that wraps within the 30 mm wide text box',\n        'height': 2.5,\n        'width': 30.0\n    }\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateTexts"
+  },
+  {
+   "name": "CreateLevelDimensions",
+   "group": "Element Commands",
+   "version": "1.7.2",
+   "description": "Creates Level Dimension elements (the Level Dimension tool) based on the given parameters. With a parentElementId the dimension is associative: it shows the height of the parent element (Mesh, Slab, Roof ...) at its position and follows the element when it changes. With databaseId the dimensions are created in that floor plan, worksheet or detail without changing the front window; a section, elevation, 3D Document or layout (given or active) is refused, as Archicad has no Level Dimensions there. The text box of each text (textBox and secondTextBox, DimensionNote: angle, background and frame with their pens) is read back, and a new dimension that did not keep one fails with the settings named and is deleted again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "levelDimensionsData": {
+      "type": "array",
+      "description": "Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Level Dimension.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Level Dimension favorite to base the new element on. Its settings (marker, format, text style, layer, pen) are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "position": {
+         "$ref": "#/Coordinate2D",
+         "description": "The location of the marker on the floor plan. With a parentElementId it must lie on that element, the measured level is the parent's height at this point. Outside the parent's outline Archicad still creates the dimension, but without a height (GetDetailsOfElements reads a level of -110000000)."
+        },
+        "parentElementId": {
+         "$ref": "#/ElementId",
+         "description": "Optional element the level dimension is associated with (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...). The dimension then shows the element's height at the position and follows the element when it changes. Without it the dimension measures the floor level, or the given static level."
+        },
+        "level": {
+         "type": "number",
+         "description": "Optional fixed level value in meters (absolute, from the project zero). Only used without parentElementId; the dimension then shows this value instead of the floor level."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "The index of the floor to place the dimension on. Optional parameter, by default the floor of the parent element, otherwise the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the marker. Optional parameter."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the dimension text, applied to both texts of the marker. Optional parameter."
+        },
+        "dimForm": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 19,
+         "description": "Marker type of the Level Dimension tool, 0-19 as Archicad stores it (read it back with GetDetailsOfElements from an existing level dimension or one placed with a favorite). Optional parameter."
+        },
+        "needPlus": {
+         "type": "boolean",
+         "description": "Show a plus sign for positive values. Optional parameter."
+        },
+        "markerSize": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Size of the marker in millimeters (paper size). Optional parameter."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Rotation angle of the marker in radians. Optional parameter."
+        },
+        "origin": {
+         "$ref": "#/DimensionOrigin",
+         "description": "The origin the level is measured from. Optional parameter."
+        },
+        "fontName": {
+         "type": "string",
+         "description": "Font of the dimension text (Text Style of the Level Dimension settings), applied to both texts of the marker: the name of a Font attribute, as GetDetailsOfElements reports it in fontName, e.g. 'Arial'. The command fails when no loaded font has the name. Takes precedence over fontIndex if both are given. Optional parameter."
+        },
+        "fontIndex": {
+         "type": "integer",
+         "description": "Font of the dimension text given by its Font attribute index, applied to both texts of the marker. Optional parameter."
+        },
+        "bold": {
+         "type": "boolean",
+         "description": "Bold dimension text. Optional parameter, the other styles are kept."
+        },
+        "italic": {
+         "type": "boolean",
+         "description": "Italic dimension text. Optional parameter, the other styles are kept."
+        },
+        "underline": {
+         "type": "boolean",
+         "description": "Underlined dimension text. Optional parameter, the other styles are kept."
+        },
+        "hideWithBaseElem": {
+         "type": "boolean",
+         "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
+        },
+        "textContent": {
+         "$ref": "#/LevelDimensionTextContent",
+         "description": "Optional. Giving customText alone also switches to Custom."
+        },
+        "customText": {
+         "type": "string",
+         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
+        },
+        "secondTextContent": {
+         "$ref": "#/LevelDimensionTextContent",
+         "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
+        },
+        "secondCustomText": {
+         "type": "string",
+         "description": "The custom content of the second text, own text and Autotext keys as for customText. Sets secondTextContent to 'Custom'; fails together with secondTextContent 'Measured'. Optional parameter."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "The text box of the dimension text: its angle, background and frame (textAngle, opaque, frame, backgroundPen, framePen). Only the fields given change. A level dimension text has no leader line and no multiline alignment, so any other DimensionNote field is refused (#3059). The level dimension is read back, and an item fails, naming the field, when Archicad did not keep one. Optional parameter."
+        },
+        "secondTextBox": {
+         "$ref": "#/DimensionNote",
+         "description": "The text box of the second text, shown by the marker types with two texts, with the fields textBox takes. Optional parameter."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "position"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "levelDimensionsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "LevelDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateLevelDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateLevelDimensions.py",
+    "description": "Creates a slab and puts an associative level dimension on it with CreateLevelDimensions, plus one showing a fixed level. The associative one shows the slab's level at its position and follows the slab when it changes; level (in meters, from the project zero) is only used without parentElementId.",
+    "code": "\"\"\"Creates a slab and puts an associative level dimension on it with CreateLevelDimensions, plus one showing a fixed level.\n\nThe associative one shows the slab's level at its position and follows the slab when it changes;\nlevel (in meters, from the project zero) is only used without parentElementId.\n\"\"\"\nimport aclib\n\nslab = aclib.RunTapirCommand ('CreateSlabs', {'slabsData': [{\n    'level': 1.2,\n    'polygonCoordinates': [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}, {'x': 4.0, 'y': 4.0}, {'x': 0.0, 'y': 4.0}]\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateLevelDimensions', {'levelDimensionsData': [\n    {'position': {'x': 2.0, 'y': 2.0}, 'parentElementId': slab['elementId']},\n    {'position': {'x': 6.0, 'y': 2.0}, 'level': 0.5}\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLevelDimensions"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GridElementDetails": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "The grid element. The zero GUID for the tool defaults."
+    },
+    "variation": {
+     "type": "string",
+     "description": "Four-character variation of the object: 'GREL' for a grid element."
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "Home story index."
+    },
+    "layerIndex": {
+     "type": "integer",
+     "description": "Layer attribute index."
+    },
+    "pos": {
+     "$ref": "#/Coordinate2D",
+     "description": "Insertion point: the start of the grid line."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Direction of the grid line in radians."
+    },
+    "length": {
+     "type": "number",
+     "description": "Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it."
+    },
+    "xRatio": {
+     "type": "number",
+     "description": "The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A."
+    },
+    "yRatio": {
+     "type": "number",
+     "description": "The object's yRatio as stored, like xRatio for the B size."
+    },
+    "useXYFixSize": {
+     "type": "boolean",
+     "description": "Whether xRatio and yRatio hold the sizes themselves."
+    },
+    "level": {
+     "type": "number",
+     "description": "Elevation of the object from its home story."
+    },
+    "libInd": {
+     "type": "integer",
+     "description": "Library part index."
+    },
+    "libraryPartName": {
+     "type": "string",
+     "description": "Localized name of the library part."
+    },
+    "parameters": {
+     "type": "array",
+     "description": "GDL parameters, separators left out. Only when requested.",
+     "items": {
+      "$ref": "#/GridParameterDetails"
+     }
+    }
+   },
+   "required": [
+    "elementId",
+    "variation",
+    "floorIndex",
+    "layerIndex",
+    "pos",
+    "angle",
+    "length",
+    "xRatio",
+    "yRatio",
+    "useXYFixSize",
+    "level",
+    "libInd",
+    "libraryPartName"
+   ],
+   "description": "The placement and library part settings returned for a grid element."
+  },
+  "GridParameterDetails": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "description": "Integer, Length, Angle, RealNum, LightSwitch, ColorRGB, Intensity, LineType, Material, FillPattern, PenColor, String, Boolean, Title, BuildingMaterial, Profile, Dictionary or Unknown."
+    },
+    "value": {
+     "description": "Number for numeric and boolean types, string for String and Title. Not given for arrays."
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "First dimension of an array parameter."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "Second dimension of an array parameter."
+    }
+   },
+   "required": [
+    "name",
+    "displayName",
+    "type"
+   ],
+   "description": "The details of a grid library part parameter."
+  },
+  "GridElementLengthMode": {
+   "type": "string",
+   "enum": [
+    "length",
+    "none"
+   ],
+   "description": "How the line length is applied. length (default): to the GDL parameter AC_Length when the library part has it, as the Grid Tool's grid marker does; otherwise to the object's A size, converted to xRatio as CreateObjects does. none: the length is left to 'parameters'."
+  },
+  "TextFrameShape": {
+   "type": "string",
+   "enum": [
+    "Rectangle",
+    "Circle",
+    "RoundedRectangle",
+    "Pill"
+   ],
+   "description": "Text frame shape. Standalone Text elements only support Rectangle. Available from Archicad 28; earlier versions ignore it and read it back as Rectangle."
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "MeshSubline": {
+   "type": "object",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "description": "The 3D coordinates of the leveling subline of the mesh.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates"
+   ]
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Dimensions3D": {
+   "type": "object",
+   "description": "Dimensions in 3D.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X dimension."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y dimension."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z dimension."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "MeshRidges": {
+   "type": "string",
+   "description": "How ridges between mesh facets are displayed in 3D: 'AllSharp' shows all ridges, 'AllSmooth' hides them, 'UserDefined' shows only ridges along user-defined level lines (the drawing-set look for contour-line topography).",
+   "enum": [
+    "AllSharp",
+    "AllSmooth",
+    "UserDefined"
+   ]
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "LabelClass": {
+   "type": "string",
+   "enum": [
+    "Text",
+    "Symbol"
+   ],
+   "description": "Whether this is a textual or a symbol label."
+  },
+  "TextBoxAnchor": {
+   "type": "string",
+   "enum": [
+    "LeftTop",
+    "MiddleTop",
+    "RightTop",
+    "LeftMiddle",
+    "MiddleMiddle",
+    "RightMiddle",
+    "LeftBottom",
+    "MiddleBottom",
+    "RightBottom"
+   ],
+   "description": "Anchor point of the text box."
+  },
+  "LabelLeaderLineAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "Middle",
+    "Top",
+    "Bottom",
+    "Underlined"
+   ],
+   "description": "How the leader line connects to the label text."
+  },
+  "LabelTextDirection": {
+   "type": "string",
+   "enum": [
+    "Parallel",
+    "Horizontal",
+    "Vertical",
+    "General"
+   ],
+   "description": "Direction of a label's text (API_LabelType textWay), the same for Text and Symbol labels: 'Parallel' follows the labelled element, 'Horizontal' and 'Vertical' are fixed, 'General' is a custom angle (for a Text label style.angle, with style.fixedAngle keeping it when the element is rotated). The Archicad API offers no other direction for labels (it documents only these four), so there is no 'Perpendicular'."
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Hole3D": {
+   "type": "object",
+   "description": "A 3D hole in an element defined by closed polylines",
+   "properties": {
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "The 3D coordinates of the polygon of the hole.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygonCoordinates"
+   ]
+  },
+  "Holes3D": {
+   "type": "array",
+   "description": "A list of 3D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole3D"
+   }
+  },
+  "NewElementDrawIndex": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 14,
+   "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
+  },
+  "MeshSkirtType": {
+   "type": "string",
+   "description": "The type of the skirt structure.",
+   "enum": [
+    "SurfaceOnlyWithoutSkirt",
+    "WithSkirt",
+    "SolidBodyWithSkirt"
+   ]
+  },
+  "StoryVisibility": {
+   "type": "object",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
+   "properties": {
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
+    },
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
+    },
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionOrigin": {
+   "type": "string",
+   "description": "The origin a level dimension measures from.",
+   "enum": [
+    "ProjectZero",
+    "ReferenceLevel1",
+    "ReferenceLevel2",
+    "StoredOrigin",
+    "Altitude"
+   ]
+  },
+  "LevelDimensionTextContent": {
+   "type": "string",
+   "enum": [
+    "Measured",
+    "Custom"
+   ],
+   "description": "Content of dimension text: Measured shows the level value; Custom shows customText."
+  },
+  "DimensionNoteAnchorRow": {
+   "type": "string",
+   "enum": [
+    "First",
+    "Last"
+   ],
+   "description": "Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1)."
+  },
+  "DimensionLeaderShape": {
+   "type": "string",
+   "enum": [
+    "Segmented",
+    "Splinear"
+   ],
+   "description": "The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only)."
+  },
+  "DimensionNote": {
+   "type": "object",
+   "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields (layerId too), and GetDetailsOfElements returns only these five for them. Whether the text has a leader line is useLeaderLine; the points of the leader line are not part of it. The DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",
+   "properties": {
+    "textAngle": {
+     "type": "number",
+     "description": "The rotation angle of the text in radians (API noteAngle)."
+    },
+    "opaque": {
+     "type": "boolean",
+     "description": "Whether the text has a background fill (API opaque)."
+    },
+    "frame": {
+     "type": "boolean",
+     "description": "Whether the text has a frame (API frame)."
+    },
+    "backgroundPen": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 255,
+     "description": "The pen of the background fill, used while opaque is true (API backgroundPen)."
+    },
+    "framePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the frame, used while frame is true (API framePen)."
+    },
+    "layerId": {
+     "$ref": "#/AttributeId",
+     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
+    },
+    "justification": {
+     "$ref": "#/Justification",
+     "description": "The alignment of a multiline text (API just)."
+    },
+    "anchorRow": {
+     "$ref": "#/DimensionNoteAnchorRow"
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Where the leader line is attached to the text (API anchorPoint)."
+    },
+    "useLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852)."
+    },
+    "anchorAtTextEnd": {
+     "type": "boolean",
+     "description": "Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd). Archicad keeps it only on a text with a leader line (useLeaderLine)."
+    },
+    "leaderPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the leader line (API leaderPen)."
+    },
+    "leaderLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the leader line (API leaderLineType). On input it must be an existing line type."
+    },
+    "leaderShape": {
+     "$ref": "#/DimensionLeaderShape"
+    },
+    "arrowType": {
+     "$ref": "#/LabelArrowType",
+     "description": "The arrowhead at the beginning of the leader line (API arrowData.arrowType)."
+    },
+    "arrowVisible": {
+     "type": "boolean",
+     "description": "Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line)."
+    },
+    "arrowPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+    },
+    "arrowSize": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "MeshFloorFill": {
+   "type": "object",
+   "description": "Floor plan cover fill settings of a Mesh (API_MeshType). When modifying a mesh, omitted properties keep their current values. ModifyMeshes reads the mesh back: a useLocalOrigin, localOrigin or angle that Archicad did not keep (Archicad keeps the origin and angle an existing mesh has) makes the item fail and is named in it, and the mesh is put back as it was.",
+   "properties": {
+    "use": {
+     "type": "boolean",
+     "description": "Whether the cover fill is shown on the floor plan."
+    },
+    "foregroundPen": {
+     "type": "integer"
+    },
+    "backgroundPen": {
+     "type": "integer"
+    },
+    "fillId": {
+     "$ref": "#/AttributeId"
+    },
+    "useLocalOrigin": {
+     "type": "boolean",
+     "description": "Whether the cover fill is drawn from the mesh's own reference vector (localOrigin and angle) instead of the project origin."
+    },
+    "localOrigin": {
+     "$ref": "#/Coordinate2D",
+     "description": "Base point of the cover fill's reference vector, used when useLocalOrigin is true."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Angle of the cover fill's reference vector in radians, used when useLocalOrigin is true."
+    },
+    "use3DHatching": {
+     "type": "boolean",
+     "description": "Use the fill of the surface material (Vectorial 3D Hatch) as the cover fill (API_MeshType::use3DHatching). Read only: the Archicad API reserves it for internal use, so CreateMeshes and ModifyMeshes refuse an item that gives a value other than the one the mesh (or the tool default) has."
+    }
+   },
+   "additionalProperties": false
+  },
+  "OverriddenMaterial": {
+   "type": "object",
+   "description": "A surface material that may override the one inherited from the element's structure (building material, composite or profile).",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the material is overridden on the element level."
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "OverriddenPen": {
+   "type": "object",
+   "description": "A pen index that may override the one inherited from the element's structure. On Archicad versions where the underlying element does not support this override, 'overridden' is always false.",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the pen is overridden on the element level."
+    },
+    "penIndex": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "TextRunDetails": {
+   "type": "object",
+   "description": "One monostyle run of text (API_RunType). Concatenating 'text' across all runs in order gives the full content; a newline character starts a new line.",
+   "properties": {
+    "text": {
+     "type": "string",
+     "description": "The run's text content. Windows-style CRLF (and bare CR) line endings are normalized to LF."
+    },
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index. Optional; defaults to the style's penIndex."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index. Optional; defaults to the style's fontIndex."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font for this run only, resolved like the style's fontName (and taking precedence over the run's fontIndex). Optional; defaults to the style's font. Read back as the name of the font the run's fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's bold."
+    },
+    "italic": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's italic."
+    },
+    "underline": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's underline."
+    },
+    "heightOverride": {
+     "type": "number",
+     "description": "Character height in mm for this run only. Optional; defaults to the style's height."
+    },
+    "effectStrikeout": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectStrikeout."
+    },
+    "effectSuperscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSuperscript."
+    },
+    "effectSubscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSubscript."
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectProtected."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ]
+  },
+  "TextStyleSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable style setting of a Text or a text-class Label (API_TextType). Shared by CreateTexts/CreateLabels ('style'), ModifyTexts/ModifyLabels ('style'), and the Get response.",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it and GetDetailsOfElements reports it in fontName, e.g. 'Arial'. Resolved to the font's index (exact match first, then case-insensitive); the command fails when no loaded font has the name. Takes precedence over fontIndex if both are given."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "justification": {
+     "$ref": "#/Justification"
+    },
+    "height": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "spacing": {
+     "type": "number",
+     "description": "Line spacing factor, between -10.0 and -1.0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation angle in radians."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Protected text (autotext reference)."
+    },
+    "widthFactor": {
+     "type": "number",
+     "description": "Width scale of the text, between 0.75 and 10.0."
+    },
+    "charSpaceFactor": {
+     "type": "number",
+     "description": "Character spacing scale, between 0.75 and 10.0."
+    },
+    "fixedSize": {
+     "type": "boolean",
+     "description": "Size does not depend on output scale."
+    },
+    "usedContour": {
+     "type": "boolean",
+     "description": "Draw the frame of the text block."
+    },
+    "usedFill": {
+     "type": "boolean",
+     "description": "Draw a solid fill behind the text block."
+    },
+    "contourPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's frame."
+    },
+    "fillPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's background fill."
+    },
+    "anchor": {
+     "$ref": "#/TextBoxAnchor"
+    },
+    "fixedAngle": {
+     "type": "boolean",
+     "description": "The rotation angle does not change when the element is rotated."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Offset of the frame/background fill from the text bounding box, in mm."
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "The text should always be readable (flips when viewed upside down)."
+    },
+    "textFrameShape": {
+     "$ref": "#/TextFrameShape"
+    },
+    "textFrameSizeFixed": {
+     "type": "boolean",
+     "description": "Use fixedWidth/fixedHeight instead of fitting the frame to the text box. Available from Archicad 28; earlier versions ignore it and read it back as false."
+    },
+    "textFrameFixedWidth": {
+     "type": "number",
+     "description": "Frame width in mm, when textFrameSizeFixed is true. Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    },
+    "textFrameFixedHeight": {
+     "type": "number",
+     "description": "Frame height in mm, when textFrameSizeFixed is true (ignored for Circle, which uses fixedWidth as diameter). Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelLeaderLineSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable leader-line/frame/arrow setting of a Label (top-level API_LabelType fields, shared by both Text and Symbol label classes). Shared by CreateLabels ('leaderLine'), ModifyLabels ('leaderLine'), and the Get response.",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index of the leader line."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type attribute of the leader line."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Padding between the Label's frame and its content, in mm."
+    },
+    "framed": {
+     "type": "boolean",
+     "description": "Put a frame around the content."
+    },
+    "hasLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the Label has a leader line (pointer line)."
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Only applies to text-class labels."
+    },
+    "leaderShape": {
+     "type": "string",
+     "enum": [
+      "Segmented",
+      "Splinear",
+      "SquareRoot"
+     ],
+     "description": "Shape of the leader line."
+    },
+    "squareRootAngle": {
+     "type": "number",
+     "description": "Angle in radians, used only when leaderShape is 'SquareRoot'. Valid range 1-179 degrees."
+    },
+    "arrowType": {
+     "$ref": "#/LabelArrowType"
+    },
+    "arrowVisible": {
+     "type": "boolean"
+    },
+    "arrowPenIndex": {
+     "type": "integer"
+    },
+    "arrowSize": {
+     "type": "number",
+     "description": "Arrow size in mm."
+    },
+    "hideWithBaseElem": {
+     "type": "boolean",
+     "description": "Hide the label together with its parent element."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelArrowType": {
+   "type": "string",
+   "description": "Arrow head shape for a Label's leader line.",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  },
+  "LabelSymbolStyleSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens, attributes, placement and size of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; CreateLabels and ModifyLabels read the label back and fail the item, naming the keys, when one of these reads back other than written, and ModifyLabels then puts the label back as it was). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
+   "properties": {
+    "textWay": {
+     "$ref": "#/LabelTextDirection",
+     "description": "The same setting as the label's own textWay, kept here for a Symbol label. Give it in one of the two places only."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it. On input resolved to the font's index like a Text style's fontName, taking precedence over fontIndex, and failing when no loaded font has the name; on read-back the name of the font fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "'Always Readable' toggle."
+    },
+    "nonBreaking": {
+     "type": "boolean",
+     "description": "'Wrap Text' turned off when true."
+    },
+    "textSize": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "useBackgroundFill": {
+     "type": "boolean"
+    },
+    "backgroundFillPenIndex": {
+     "type": "integer",
+     "description": "Effective only if useBackgroundFill is true."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean"
+    },
+    "pen": {
+     "type": "integer",
+     "description": "Pen of the label symbol's drawing (API_LabelType::u.symbol.pen); used unless useObjectPens is true."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the label symbol's lines (API_LabelType::u.symbol.ltypeInd); used unless useObjectLineTypes is true. Absent when the label has none."
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "Surface of the label symbol (API_LabelType::u.symbol.mat); used unless useObjectMaterials is true. Absent when the label has none."
+    },
+    "sectionFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill of the label symbol's cut parts (API_LabelType::u.symbol.sectFill); used unless useObjectSectionAttributes is true. Absent when the label has none."
+    },
+    "sectionFillPen": {
+     "type": "integer",
+     "description": "Pen of that fill (API_LabelType::u.symbol.sectFillPen)."
+    },
+    "sectionFillBackgroundPen": {
+     "type": "integer",
+     "description": "Background pen of that fill (API_LabelType::u.symbol.sectBGPen)."
+    },
+    "sectionContourPen": {
+     "type": "integer",
+     "description": "Contour pen of that fill (API_LabelType::u.symbol.sectContPen)."
+    },
+    "useObjectPens": {
+     "type": "boolean",
+     "description": "Use the pens defined in the label's library part instead of 'pen'."
+    },
+    "useObjectLineTypes": {
+     "type": "boolean",
+     "description": "Use the line types defined in the label's library part instead of 'lineTypeId'."
+    },
+    "useObjectMaterials": {
+     "type": "boolean",
+     "description": "Use the surfaces defined in the label's library part instead of 'surfaceId'."
+    },
+    "useObjectSectionAttributes": {
+     "type": "boolean",
+     "description": "Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'."
+    },
+    "reflected": {
+     "type": "boolean",
+     "description": "The label symbol is mirrored (API_LabelType::u.symbol.reflected)."
+    },
+    "useFixSize": {
+     "type": "boolean",
+     "description": "xRatio and yRatio hold the symbol's size itself, in metres, instead of factors of the library part's own A and B (API_LabelType::u.symbol.useXYFixSize)."
+    },
+    "fixPoint": {
+     "type": "integer",
+     "description": "0-based index of the symbol's hotspot kept fixed when it is resized (raw API_LabelType::u.symbol.fixPoint value, not 1-based). Archicad keeps it as given, and a later change of the label's symbol (its level, for one) may set it back to 0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation of the label symbol, in radians (API_LabelType::u.symbol.angle)."
+    },
+    "level": {
+     "type": "number",
+     "description": "Base height of the label symbol from its story's level, in metres (API_LabelType::u.symbol.level)."
+    },
+    "xRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its X direction (API_LabelType::u.symbol.xRatio): a factor of the library part's own A, or with useFixSize true the width itself, in metres."
+    },
+    "yRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres."
+    },
+    "offset": {
+     "$ref": "#/Coordinate2D",
+     "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has."
+    },
+    "useFixedAngle": {
+     "type": "boolean",
+     "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)."
+    },
+    "visibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values."
+    },
+    "isAutoOnStoryVisibility": {
+     "type": "boolean",
+     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was."
+    },
+    "lightIsOn": {
+     "type": "boolean",
+     "description": "The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ElementGDLParameterData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "value": {
+     "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "value"
+   ],
+   "description": "A GDL parameter of a library part to set by name when an element is created."
+  }
+ }
+}

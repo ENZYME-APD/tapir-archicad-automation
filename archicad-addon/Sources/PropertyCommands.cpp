@@ -1,4 +1,5 @@
 #include "PropertyCommands.hpp"
+#include "CommandCancel.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 #include "HashTable.hpp"
@@ -664,6 +665,9 @@ GS::Optional<GS::UniString> GetPropertyValuesOfElementsCommand::GetRawResponseSc
             "propertyValuesForElements": {
                 "$ref": "#/PropertyValuesOrErrorArray",
                 "description": "The order of the outer list is that of the given elements. The order of the inner lists are that of the given properties."
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -771,7 +775,12 @@ GS::ObjectState GetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
 
     const GS::Array<API_Guid> propertyGuids = GetPropertyGuids (properties);
 
+    CommandProgress progress ("Property values", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             propertyValuesForElements (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -790,6 +799,7 @@ GS::ObjectState GetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
         propertyValuesForElements (CreatePropertyValuesObjectState (properties, fetchedProperties, includeAvailability ? &elemGuid : nullptr, useSIUnits));
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -1658,10 +1668,15 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
 #endif
     }
 
+    CommandProgress progress ("Setting property values", static_cast<UInt32> (propertiesForElements.GetSize ()));
+    UInt32 done = 0;
     // On a dry run the same checks and conversions are made, outside an undo scope, and each value
     // that would be written is reported with the element's value now instead of being written.
     CallUndoableCommandOrDryRun (dryRun, "SetPropertyValuesOfElementsCommand", [&]() -> GSErrCode {
         for (const auto& kv : propertiesForElements) {
+            if (!progress.Step (done++)) {
+                return APIERR_CANCEL;
+            }
 #ifdef ServerMainVers_2800
             const API_Guid& elemGuid = kv.key;
             const GS::Array<API_Guid>& properties = kv.value;
@@ -1769,6 +1784,9 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
 
         return NoError;
     });
+    if (progress.IsCancelled ()) {
+        return CreateCancelledErrorResponse (progress);
+    }
 
     if (!dryRun) {
         changeReporter.Report ();

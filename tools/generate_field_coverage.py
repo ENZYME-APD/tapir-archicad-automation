@@ -94,6 +94,8 @@ import json
 import pathlib
 import re
 
+from generate_api_coverage import SVG_THEMES   # the README images share their colours
+
 FIELD_TABLE = 'ElementFieldTable.cpp'
 # The generic field commands use the table, not the names.
 GENERIC_SOURCES = {'ElementFieldTable.cpp', 'ElementFieldTable.hpp', 'ElementFieldCommands.cpp', 'ElementFieldCommands.hpp'}
@@ -826,6 +828,72 @@ def measured_text (m):
     return '; '.join (parts)
 
 
+
+def write_svg (path, types, total, version, now, theme, measured=None, measured_on=None, rows=6):
+    """The summary as an image for the README, which cannot run scripts or read data, drawn like the API and
+    Grasshopper coverage images: the share of fields a command can set, then the largest element types."""
+    width, pad = 760, 24
+
+    def applicable (c):
+        return sum (c.values ()) - sum (c[s] for s in NOT_APPLICABLE)
+
+    def bar (x, y, bar_width, height, c):
+        whole = max (applicable (c), 1)
+        shapes = [f'<clipPath id="bar{y}"><rect x="{x}" y="{y}" width="{bar_width}" height="{height}" rx="{height / 2}"/></clipPath>',
+                  f'<rect x="{x}" y="{y}" width="{bar_width}" height="{height}" rx="{height / 2}" fill="{theme["track"]}"/>']
+        position = x
+        for status, fill in (('key, written', theme['done']), ('key, read', theme['merged'])):
+            part = bar_width * c[status] / whole
+            if part > 0:
+                shapes.append (f'<rect x="{position:.1f}" y="{y}" width="{part:.1f}" height="{height}" fill="{fill}" clip-path="url(#bar{y})"/>')
+            position += part
+        return shapes
+
+    written, whole = total['key, written'], applicable (total)
+    text = f'font-family="-apple-system, BlinkMacSystemFont, \'Segoe UI\', Helvetica, Arial, sans-serif" fill="{theme["fg"]}"'
+    muted = f'style="fill:{theme["muted"]}"'
+    out = [
+        f'<text x="{pad}" y="34" font-size="15" font-weight="600" {text}>Archicad element fields in Tapir</text>',
+        f'<text x="{pad}" y="84" font-size="44" font-weight="600" {text}>{percent (written, whole)} %</text>',
+        f'<text x="168" y="64" font-size="15" {text}><tspan font-weight="600">{written} of {whole}</tspan> element fields can be set by a command</text>',
+        f'<text x="168" y="85" font-size="13" {text} {muted}>{total["key, read"]} more can be read but not set yet'
+        + (f'; {total["generic only"]} only through SetElementFields' if total['generic only'] else '') + '</text>',
+    ]
+    out += bar (pad, 104, width - 2 * pad, 14, total)
+    legend = [('key, written', 'can be set', theme['done']), ('key, read', 'can be read', theme['merged'])]
+    if total['generic only']:
+        legend.append (('generic only', 'only through SetElementFields', theme['track']))
+    x = pad
+    for status, label, fill in legend:
+        out.append (f'<rect x="{x}" y="134" width="10" height="10" rx="2" fill="{fill}" stroke="{theme["line"]}"/>')
+        out.append (f'<text x="{x + 15}" y="143" font-size="12" {text} {muted}>{html.escape (label)} '
+                    f'<tspan style="fill:{theme["fg"]}">{total[status]}</tspan></text>')
+        x += 15 + 7 * len (f'{label} {total[status]}') + 28
+    y = 176
+    largest = sorted (types, key=lambda t: (-applicable (t['counts']), t['struct']))[:rows]
+    for t in largest:
+        c = t['counts']
+        out.append (f'<text x="{pad}" y="{y + 11}" font-size="13" {text}>{html.escape (t["struct"])}</text>')
+        out += bar (240, y, 340, 12, c)
+        out.append (f'<text x="{width - pad}" y="{y + 11}" font-size="13" text-anchor="end" {text}>'
+                    f'<tspan font-weight="600">{percent (c["key, written"], applicable (c))} %</tspan>'
+                    f'<tspan {muted}> of {applicable (c)}</tspan></text>')
+        y += 28
+    if measured_on and measured and measured.get ('typed'):
+        out.append (f'<text x="{pad}" y="{y + 12}" font-size="12" {text} {muted}>Measured on Archicad {html.escape (str (measured_on))}: '
+                    f'{measured.get ("typedApplied", 0)} of {measured["typed"]} fields written through their own key took effect.</text>')
+        y += 22
+    out.append (f'<text x="{pad}" y="{y + 16}" font-size="12" {text} {muted}>'
+                f'{len (types) - len (largest)} more element types on the website. Archicad {html.escape (str (version))} DevKit, '
+                f'read from the code. Updated {html.escape (now)}.</text>')
+    height = y + 32
+    path.write_text (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
+        f'role="img" aria-label="Archicad element fields in Tapir: {written} of {whole} can be set ({percent (written, whole)} %)">\n'
+        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="8" fill="{theme["bg"]}" stroke="{theme["line"]}"/>\n'
+        + '\n'.join (out) + '\n</svg>\n', encoding='utf-8')
+
+
 def write_outputs (types, version, out_dir, generated_at=None, measured_on=None):
     out_dir.mkdir (parents=True, exist_ok=True)
     now = generated_at or datetime.datetime.now (datetime.timezone.utc).strftime ('%Y-%m-%d %H:%M UTC')
@@ -888,6 +956,9 @@ def write_outputs (types, version, out_dir, generated_at=None, measured_on=None)
         'schemaVersion': 1, 'label': 'Field coverage',
         'message': f'{percent (written (total), applicable (total))} % ({written (total)}/{applicable (total)})', 'color': '1c5cab',
     }), encoding='utf-8')
+    # The summary as an image for the README, like the API and Grasshopper coverage images.
+    for name, theme in (('field-coverage.svg', 'light'), ('field-coverage-dark.svg', 'dark')):
+        write_svg (out_dir / name, types, total, version, now, SVG_THEMES[theme], measured, measured_on)
 
     lines = [
         '# Archicad element field coverage',

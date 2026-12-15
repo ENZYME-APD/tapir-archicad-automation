@@ -1,0 +1,1987 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 4,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetPolygonVertexIdsOfElements",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Gets the polygon vertices of the given elements that have a polygon with vertex IDs (Slabs, Zones, Roofs, Meshes, Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements returns them, its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID of the edge that starts at it. These are the inIndex and nodeId a witness point of CreateAssociativeDimensions needs to attach to a vertex of the polygon, or with line true to the edge that starts at it (both by the vertexId); the IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the points. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "polygonVertexIdsOfElements": {
+      "type": "array",
+      "description": "The polygon vertices of each element, aligned with the input array of elements, or an error for an element without a polygon that has vertex IDs.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementPolygonVertexIds"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "polygonVertexIdsOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPolygonVertexIdsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py",
+    "description": "Reads the polygon vertex IDs of a slab with GetPolygonVertexIdsOfElements and dimensions its first edge. The inIndex and vertexId of each point are what a witness point of CreateAssociativeDimensions needs (as inIndex and nodeId) to attach to a vertex of the slab; a point on the edge that starts at the point (line true) takes the same inIndex and vertexId. Needs at least one Slab.",
+    "code": "\"\"\"Reads the polygon vertex IDs of a slab with GetPolygonVertexIdsOfElements and dimensions its first edge.\n\nThe inIndex and vertexId of each point are what a witness point of CreateAssociativeDimensions needs\n(as inIndex and nodeId) to attach to a vertex of the slab; a point on the edge that starts at the\npoint (line true) takes the same inIndex and vertexId. Needs at least one Slab.\n\"\"\"\nimport aclib\n\nslabs = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Slab'})['elements'][:1]\nif not slabs:\n    raise SystemExit ('No slab in the project.')\n\nresult = aclib.RunTapirCommand ('GetPolygonVertexIdsOfElements', {'elements': slabs})\naclib.PrintJson (result)\n\noutline = result['polygonVertexIdsOfElements'][0]['contours'][0]['points']\nfirst, second = outline[0], outline[1]\ndx = second['coordinate']['x'] - first['coordinate']['x']\ndy = second['coordinate']['y'] - first['coordinate']['y']\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAssociativeDimensions', {\n    'dimensionsData': [{\n        'referencePoint': {'x': first['coordinate']['x'] + dy, 'y': first['coordinate']['y'] - dx},\n        'direction': {'x': dx, 'y': dy},\n        'witnessPoints': [\n            {'elementId': slabs[0]['elementId'], 'inIndex': point['inIndex'], 'nodeId': point['vertexId']}\n            for point in (first, second)\n        ]\n    }, {\n        'referencePoint': {'x': first['coordinate']['x'] + 2 * dy, 'y': first['coordinate']['y'] - 2 * dx},\n        'direction': {'x': -dy, 'y': dx},\n        'witnessPoints': [\n            {'elementId': slabs[0]['elementId'], 'line': True, 'inIndex': first['inIndex'], 'nodeId': first['vertexId'],\n             'coordinate': {'x': first['coordinate']['x'] + dx / 2, 'y': first['coordinate']['y'] + dy / 2}},\n            {'elementId': slabs[0]['elementId'], 'inIndex': outline[2]['inIndex'], 'nodeId': outline[2]['vertexId']}\n        ]\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPolygonVertexIdsOfElements"
+  },
+  {
+   "name": "ConvertRevealOffsets",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Converts the reveal depth offset of windows and doors placed in walls between the two references Archicad uses: measured from the core skin of a composite wall, or from the wall side. Give exactly one of coreOffset or sideOffset per opening; both values are returned. For walls with a basic structure the two values are equal. The output is aligned with the input array of openings. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "openings": {
+      "type": "array",
+      "description": "Windows and doors placed in walls, each with exactly one of coreOffset or sideOffset.",
+      "items": {
+       "$ref": "#/OpeningRevealOffsetData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "openings"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "revealOffsets": {
+      "type": "array",
+      "description": "The reveal depth offset of each opening in both references, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/OpeningRevealOffsets"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "revealOffsets"
+    ]
+   },
+   "grasshopperComponents": [
+    "ConvertRevealOffsetsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ConvertRevealOffsets.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ConvertRevealOffsets.py",
+    "description": "Converts a reveal depth offset of 0 measured from the wall's core skin to the wall side reference with ConvertRevealOffsets. Needs at least one Window or Door placed in a wall. Requires Archicad 27 or later.",
+    "code": "\"\"\"Converts a reveal depth offset of 0 measured from the wall's core skin to the wall side reference with ConvertRevealOffsets.\n\nNeeds at least one Window or Door placed in a wall. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nopenings = []\nfor elementType in ['Window', 'Door']:\n    openings += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\nif not openings:\n    raise SystemExit ('No window or door in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('ConvertRevealOffsets', {\n    'openings': [{'elementId': opening['elementId'], 'coreOffset': 0.0} for opening in openings[:3]]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ConvertRevealOffsets"
+  },
+  {
+   "name": "Get3DGeometryOfElements",
+   "group": "Element Commands",
+   "version": "1.7.2",
+   "description": "Gets the 3D geometry of elements as the solid bodies of their 3D model: a vertex list in world coordinates and the planar faces (with their holes) referencing it, each face with its surface attribute when that is a project attribute. The bodies of the subelements of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, are included. The output is aligned with the input array of elements. The 3D model of the elements is generated as needed, so many elements can take a while.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "geometries3D": {
+      "type": "array",
+      "description": "The 3D geometry of each element, aligned with the input: the solid bodies of its 3D model, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementGeometry3D"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "geometries3D"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DGeometryOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/Get3DGeometryOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/Get3DGeometryOfElements.py",
+    "description": "Reads the 3D geometry (vertices and faces of the solid bodies) of a wall with Get3DGeometryOfElements. Needs at least one Wall.",
+    "code": "\"\"\"Reads the 3D geometry (vertices and faces of the solid bodies) of a wall with Get3DGeometryOfElements.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\ngeometry = aclib.RunTapirCommand ('Get3DGeometryOfElements', {'elements': walls})['geometries3D'][0]\nfor body in geometry.get ('bodies', []):\n    print ('Body with {} vertices and {} faces'.format (len (body['vertices']), len (body['polygons'])))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DGeometryOfElements"
+  },
+  {
+   "name": "GetElementConnections",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the connections among the given elements: each pair of touching elements once, with the polygons of the surface where they touch, in world coordinates. The 3D model of the elements is generated with separate components in a temporary sight, so the 3D window is not changed. Also returns, aligned with the input array of elements, whether each element was found. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to search connections among. Only connections between two of these elements are returned."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "connections": {
+      "type": "array",
+      "description": "The connected pairs of the given elements. Each pair appears once.",
+      "items": {
+       "$ref": "#/ElementConnection"
+      }
+     },
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "Aligned with the input array of elements: whether the element was found and taken into the search."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "connections",
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementConnectionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementConnections.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementConnections.py",
+    "description": "Finds where the walls and slabs of the project touch each other with GetElementConnections. Needs Walls or Slabs. Requires Archicad 28 or later.",
+    "code": "\"\"\"Finds where the walls and slabs of the project touch each other with GetElementConnections.\n\nNeeds Walls or Slabs. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Wall', 'Slab']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\nif not elements:\n    raise SystemExit ('No wall or slab in the project.')\n\nconnections = aclib.RunTapirCommand ('GetElementConnections', {'elements': elements})['connections']\nfor connection in connections:\n    print ('{} touches {}'.format (connection['elementId1']['guid'], connection['elementId2']['guid']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementConnections"
+  },
+  {
+   "name": "GetBodyMaterialsOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the building material of each body of the 3D model of the given elements. The 3D model is generated with separate components in a temporary sight, so a composite structure has one body per skin and the 3D window is not changed. The output is aligned with the input array of elements. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "bodyMaterials": {
+      "type": "array",
+      "description": "The bodies of each element, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementBodyMaterials"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "bodyMaterials"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetBodyMaterialsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetBodyMaterialsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetBodyMaterialsOfElements.py",
+    "description": "Reads the building material of each body of the 3D model of the first walls with GetBodyMaterialsOfElements. A composite wall has one body per skin. Needs at least one Wall. Requires Archicad 28 or later.",
+    "code": "\"\"\"Reads the building material of each body of the 3D model of the first walls with GetBodyMaterialsOfElements.\n\nA composite wall has one body per skin. Needs at least one Wall. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetBodyMaterialsOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetBodyMaterialsOfElements"
+  },
+  {
+   "name": "GetCutPolygonsOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Cuts each body of the 3D model of the given elements with a plane and returns, for each body, its building material, the area of the cut surface and its polygons (outline and holes) in 2D coordinates of the plane. From Archicad 28 the 3D model is generated with separate components in a temporary sight, so a composite structure has one body per skin and the 3D window is not changed. Before Archicad 28 the bodies are those of the element's 3D model (a composite structure is one body) and their building materials are left out. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "cutPlane": {
+      "$ref": "#/ElementCutPlane"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "cutPlane"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "cutPolygons": {
+      "type": "array",
+      "description": "The cut of each body of each element, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementCutPolygons"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "cutPolygons"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCutPolygonsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetCutPolygonsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetCutPolygonsOfElements.py",
+    "description": "Cuts the first walls with a horizontal plane 1 m above project zero with GetCutPolygonsOfElements. Returns the building material, cut area and cut polygons of each body. Needs at least one Wall. On Archicad 25-27 the building materials are left out.",
+    "code": "\"\"\"Cuts the first walls with a horizontal plane 1 m above project zero with GetCutPolygonsOfElements.\n\nReturns the building material, cut area and cut polygons of each body. Needs at least one Wall. On Archicad 25-27\nthe building materials are left out.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCutPolygonsOfElements', {\n    'elements': walls,\n    'cutPlane': {\n        'basePoint': {'x': 0.0, 'y': 0.0, 'z': 1.0},\n        'axisX': {'x': 1.0, 'y': 0.0, 'z': 0.0},\n        'axisY': {'x': 0.0, 'y': 1.0, 'z': 0.0},\n        'axisZ': {'x': 0.0, 'y': 0.0, 'z': 1.0}\n    }\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCutPolygonsOfElements"
+  },
+  {
+   "name": "GetElementAtCoordinate",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Finds the element of the given polygonal type (for example Slab, Roof, Mesh, Zone or Hatch) at a coordinate of the floor plan of the current database, the way a click there would. Use the optional filters parameter (the values of FilterElements) to consider only, for example, the elements visible by layer, and the optional z parameter to give the elevation of the point. Returns found: false when there is no such element. Useful together with GetPointFromUser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "The type of the element to look for. Only polygonal element types can be searched, for example Slab, Roof, Mesh, Zone or Hatch."
+     },
+     "coordinate": {
+      "$ref": "#/Coordinate2D",
+      "description": "The point to search at, in the project's coordinates, on the floor plan of the current database."
+     },
+     "z": {
+      "type": "number",
+      "description": "Optional. The elevation of the search point, handed to Archicad together with the coordinate. Archicad finds the highest element whose top is below z. Default is 0; without z a point 1 mm higher is also tried, so an element whose top is at 0 (for example a slab at the story level) is found, and then the topmost element on the active story, so an element whose top is above the story level is found too, like a click on the floor plan."
+     },
+     "filters": {
+      "type": "array",
+      "description": "Optional. Only an element passing every given filter is found (the same values as FilterElements accepts).",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementType",
+     "coordinate"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "found": {
+      "type": "boolean",
+      "description": "True when an element of the given type was found at the coordinate."
+     },
+     "elementId": {
+      "$ref": "#/ElementId",
+      "description": "The identifier of the found element. Absent when nothing was found."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "found"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementAtCoordinateComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementAtCoordinate.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementAtCoordinate.py",
+    "description": "Finds the Slab at a point of the floor plan, the way a click there would, with GetElementAtCoordinate. The point is the average of the first slab's outline vertices. Needs at least one Slab.",
+    "code": "\"\"\"Finds the Slab at a point of the floor plan, the way a click there would, with GetElementAtCoordinate.\n\nThe point is the average of the first slab's outline vertices. Needs at least one Slab.\n\"\"\"\nimport aclib\n\nslabs = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Slab'})['elements'][:1]\nif not slabs:\n    raise SystemExit ('No slab in the project.')\n\noutline = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': slabs, 'fields': ['details']})['detailsOfElements'][0]['details']['polygonOutline']\npoint = {'x': sum (c['x'] for c in outline) / len (outline), 'y': sum (c['y'] for c in outline) / len (outline)}\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementAtCoordinate', {\n    'elementType': 'Slab',\n    'coordinate': point,\n    'filters': ['IsVisibleByLayer']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementAtCoordinate"
+  },
+  {
+   "name": "GetSkylightHolePolygons",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the polygon of the hole each given Skylight cuts into its host Roof or Shell: the outline and any holes of it as 2D coordinates. The output is aligned with the input array of elements; an element that is not a Skylight gets an error item.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "skylightHolePolygons": {
+      "type": "array",
+      "description": "The hole each Skylight cuts into its host Roof or Shell, aligned with the input: its polygon, or an error (for example for an element that is not a Skylight).",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/SkylightHolePolygon"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "skylightHolePolygons"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSkylightHolePolygonsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSkylightHolePolygons.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSkylightHolePolygons.py",
+    "description": "Reads the hole each Skylight cuts into its host Roof or Shell with GetSkylightHolePolygons. Needs at least one Skylight.",
+    "code": "\"\"\"Reads the hole each Skylight cuts into its host Roof or Shell with GetSkylightHolePolygons.\n\nNeeds at least one Skylight.\n\"\"\"\nimport aclib\n\nskylights = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Skylight'})['elements']\nif not skylights:\n    raise SystemExit ('No skylight in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSkylightHolePolygons', {'elements': skylights}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSkylightHolePolygons"
+  },
+  {
+   "name": "GetVisibleSkinStatus",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Checks whether elements have a visible skin in a given Partial Structure Display mode (EntireStructure, CoreOnly, WithoutFinishes or StructureOnly), e.g. a finish-only slab has none in CoreOnly. The current window is not changed. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "structureDisplay": {
+      "$ref": "#/PartialStructureDisplay",
+      "description": "The Partial Structure Display mode to check the elements in. The current window is not changed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "structureDisplay"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "visibleSkinStatuses": {
+      "type": "array",
+      "description": "Whether each element has a visible skin in the given Partial Structure Display mode, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/VisibleSkinStatus"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "visibleSkinStatuses"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetVisibleSkinStatusComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetVisibleSkinStatus.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetVisibleSkinStatus.py",
+    "description": "Checks which slabs still show a skin in the Core Only Partial Structure Display mode with GetVisibleSkinStatus. The current window is not changed. Needs at least one Slab.",
+    "code": "\"\"\"Checks which slabs still show a skin in the Core Only Partial Structure Display mode with GetVisibleSkinStatus.\n\nThe current window is not changed. Needs at least one Slab.\n\"\"\"\nimport aclib\n\nslabs = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Slab'})['elements']\nif not slabs:\n    raise SystemExit ('No slab in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetVisibleSkinStatus', {\n    'elements': slabs,\n    'structureDisplay': 'CoreOnly'\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetVisibleSkinStatus"
+  },
+  {
+   "name": "GetRoofPlanes",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Gets the single planes of roofs, without changing the roofs. A multi-plane roof is decomposed by Archicad into its planes, each returned with its part identifier and its details as a single-plane roof (slope, pivot line, level, outline with arcs and holes); a single-plane roof is returned as its only plane. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "roofPlanesOfElements": {
+      "type": "array",
+      "description": "The planes of each roof, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "planes": {
+           "type": "array",
+           "description": "The single planes of the roof: the planes Archicad decomposes a multi-plane roof into, or the roof itself for a single-plane roof.",
+           "items": {
+            "type": "object",
+            "properties": {
+             "partId": {
+              "type": "object",
+              "description": "Archicad's identifier of the plane within the multi-plane roof (API_ElemPartId). Missing for a single-plane roof.",
+              "properties": {
+               "main": {
+                "type": "number",
+                "description": "The main part of Archicad's identifier of the plane (API_ElemPartId main)."
+               },
+               "sub": {
+                "type": "number",
+                "description": "The sub part of Archicad's identifier of the plane (API_ElemPartId sub)."
+               }
+              },
+              "additionalProperties": false,
+              "required": [
+               "main",
+               "sub"
+              ]
+             },
+             "details": {
+              "$ref": "#/RoofDetails",
+              "description": "The plane as a single-plane roof: slope, pivot line, level and outline."
+             }
+            },
+            "additionalProperties": false,
+            "required": [
+             "details"
+            ]
+           }
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "planes"
+         ]
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "roofPlanesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetRoofPlanesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetRoofPlanes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRoofPlanes.py",
+    "description": "Reads the single planes of the first roofs with GetRoofPlanes; a multi-plane roof comes back plane by plane. Needs at least one Roof.",
+    "code": "\"\"\"Reads the single planes of the first roofs with GetRoofPlanes; a multi-plane roof comes back plane by plane.\n\nNeeds at least one Roof.\n\"\"\"\nimport aclib\n\nroofs = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Roof'})['elements'][:3]\nif not roofs:\n    raise SystemExit ('No roof in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetRoofPlanes', {'elements': roofs}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRoofPlanes"
+  },
+  {
+   "name": "GetCurtainWallAbsoluteBottoms",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the absolute bottom level of curtain walls or their subelements (segments, frames, panels, junctions, accessories). The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "absoluteBottoms": {
+      "type": "array",
+      "description": "The absolute bottom of each element, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/CurtainWallAbsoluteBottom"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "absoluteBottoms"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCurtainWallAbsoluteBottomsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetCurtainWallAbsoluteBottoms.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetCurtainWallAbsoluteBottoms.py",
+    "description": "Reads the absolute bottom level of the curtain walls of the project with GetCurtainWallAbsoluteBottoms. Needs at least one Curtain Wall. Its subelements (panels, frames ...) are accepted too.",
+    "code": "\"\"\"Reads the absolute bottom level of the curtain walls of the project with GetCurtainWallAbsoluteBottoms.\n\nNeeds at least one Curtain Wall. Its subelements (panels, frames ...) are accepted too.\n\"\"\"\nimport aclib\n\ncurtainWalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'CurtainWall'})['elements']\nif not curtainWalls:\n    raise SystemExit ('No curtain wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCurtainWallAbsoluteBottoms', {'elements': curtainWalls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCurtainWallAbsoluteBottoms"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "RoofEdgeTrim": {
+   "type": "object",
+   "description": "How an edge of a roof's polygon (a single-plane roof's outline or a multi-plane roof's contour) is cut (the edge's cut in the roof's Custom Edge Settings).",
+   "properties": {
+    "trimType": {
+     "$ref": "#/RoofEdgeTrimType"
+    },
+    "angle": {
+     "type": "number",
+     "description": "The angle of the edge cut in radians, as Archicad stores it. Only CustomAngle uses it."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RoofEdgeType": {
+   "type": "string",
+   "description": "The Edge Type of an edge of a single-plane roof (its Custom Edge Settings), used only for listing: Undefined (not set, the default), Ridge, Valley, Gable, Hip, Eaves, Peak, SideWall, EndWall, RoofTransitionDome or RoofTransitionHollow.",
+   "enum": [
+    "Undefined",
+    "Ridge",
+    "Valley",
+    "Gable",
+    "Hip",
+    "Eaves",
+    "Peak",
+    "SideWall",
+    "EndWall",
+    "RoofTransitionDome",
+    "RoofTransitionHollow"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "ElementFilter": {
+   "type": "string",
+   "description": "A filter type for an element. Note: elements hidden by the design option combination of the current view (Archicad 29 or newer) fail IsVisibleByRenovation and pass IsOverriddenByRenovation even when the project has no renovation filter; use GetDesignOptionForElements and GetDesignOptionCombinationOfViews to tell them apart.",
+   "enum": [
+    "IsEditable",
+    "IsVisibleByLayer",
+    "IsVisibleByRenovation",
+    "IsVisibleByStructureDisplay",
+    "IsVisibleIn3D",
+    "OnActualFloor",
+    "OnActualLayout",
+    "InMyWorkspace",
+    "IsIndependent",
+    "InCroppedView",
+    "HasAccessRight",
+    "IsOverriddenByRenovation",
+    "IncludeSubElemObjects"
+   ]
+  },
+  "RoofStructureType": {
+   "type": "string",
+   "enum": [
+    "Basic",
+    "Composite"
+   ]
+  },
+  "DisplayOption": {
+   "type": "string",
+   "description": "Floor plan display option.",
+   "enum": [
+    "Standard",
+    "StandardWithAbstract",
+    "CutOnly",
+    "OutLinesOnly",
+    "AbstractAll",
+    "CutAll"
+   ]
+  },
+  "ViewDepthLimitation": {
+   "type": "string",
+   "description": "Floor plan view depth limitation.",
+   "enum": [
+    "ToFloorPlanRange",
+    "ToAbsoluteLimit",
+    "EntireElement"
+   ]
+  },
+  "Body3DPolygon": {
+   "type": "object",
+   "properties": {
+    "vertexIds": {
+     "type": "array",
+     "description": "The outer contour of the face: 0-based indices into vertices.",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 3
+    },
+    "holes": {
+     "type": "array",
+     "description": "The holes in the face, each a closed loop of 0-based indices into vertices.",
+     "items": {
+      "$ref": "#/Body3DPolygonHole"
+     }
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface attribute of the face. Left out when the face's material is not a project attribute (for example one defined by a GDL script)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertexIds"
+   ],
+   "description": "A polygon of a three-dimensional body."
+  },
+  "Body3DPolygonHole": {
+   "type": "object",
+   "properties": {
+    "vertexIds": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 3
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertexIds"
+   ],
+   "description": "A hole contour within a body polygon."
+  },
+  "ElementBodyMaterials": {
+   "type": "object",
+   "properties": {
+    "bodies": {
+     "type": "array",
+     "description": "The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
+     "items": {
+      "$ref": "#/BodyMaterialDetails"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bodies"
+   ],
+   "description": "The body materials returned for one element."
+  },
+  "BodyMaterialDetails": {
+   "type": "object",
+   "properties": {
+    "bodyIndex": {
+     "type": "integer",
+     "description": "The index of the body in the element, starting from 0."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The building material of the body. Left out when it cannot be found among the attributes of the project."
+    },
+    "buildingMaterialName": {
+     "type": "string",
+     "description": "The name of the building material. Left out together with buildingMaterialId."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bodyIndex"
+   ],
+   "description": "The materials of one body of an element."
+  },
+  "ElementCutPlane": {
+   "type": "object",
+   "description": "The cutting plane. axisX, axisY and axisZ should be unit vectors perpendicular to each other; axisZ is the normal of the plane.",
+   "properties": {
+    "basePoint": {
+     "$ref": "#/Coordinate3D",
+     "description": "A point of the plane, the origin of the returned 2D coordinates."
+    },
+    "axisX": {
+     "$ref": "#/Coordinate3D",
+     "description": "The direction of the x axis of the returned 2D coordinates."
+    },
+    "axisY": {
+     "$ref": "#/Coordinate3D",
+     "description": "The direction of the y axis of the returned 2D coordinates."
+    },
+    "axisZ": {
+     "$ref": "#/Coordinate3D",
+     "description": "The normal of the plane."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "basePoint",
+    "axisX",
+    "axisY",
+    "axisZ"
+   ]
+  },
+  "ElementCutPolygons": {
+   "type": "object",
+   "properties": {
+    "bodies": {
+     "type": "array",
+     "description": "The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
+     "items": {
+      "$ref": "#/BodyCutPolygons"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bodies"
+   ],
+   "description": "The cutting-plane intersections returned for one element."
+  },
+  "BodyCutPolygons": {
+   "type": "object",
+   "properties": {
+    "bodyIndex": {
+     "type": "integer",
+     "description": "The index of the body in the element, starting from 0."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The building material of the body. Left out when it cannot be found among the attributes of the project."
+    },
+    "buildingMaterialName": {
+     "type": "string",
+     "description": "The name of the building material. Left out together with buildingMaterialId."
+    },
+    "area": {
+     "type": "number",
+     "description": "The area of the cut surface of the body. 0 when the plane does not cut the body."
+    },
+    "polygons": {
+     "type": "array",
+     "description": "The polygons of the cut surface of the body, in 2D coordinates of the plane (basePoint, axisX, axisY). Curved edges are given by their end points. Empty when the plane does not cut the body.",
+     "items": {
+      "$ref": "#/CutPolygon"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bodyIndex",
+    "area",
+    "polygons"
+   ],
+   "description": "The cutting-plane intersection polygons of one body."
+  },
+  "CutPolygon": {
+   "type": "object",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygonOutline",
+    "holes"
+   ],
+   "description": "A polygon produced by intersecting a body with a cutting plane."
+  },
+  "ElementConnection": {
+   "type": "object",
+   "properties": {
+    "elementId1": {
+     "$ref": "#/ElementId"
+    },
+    "elementId2": {
+     "$ref": "#/ElementId"
+    },
+    "polygons": {
+     "type": "array",
+     "description": "The polygons of the surface where the two elements touch, in world coordinates. The last point of a polygon repeats its first.",
+     "items": {
+      "$ref": "#/ElementConnectionPolygon"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId1",
+    "elementId2",
+    "polygons"
+   ],
+   "description": "The connection between a pair of elements."
+  },
+  "ElementConnectionPolygon": {
+   "type": "object",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates"
+   ],
+   "description": "A polygon of an element connection."
+  },
+  "Body3D": {
+   "type": "object",
+   "description": "One solid body of an element's 3D model: a flat vertex list in world coordinates and the planar faces referencing it. The faces are not triangulated: a face is a closed loop of vertex indices (counterclockwise seen from outside the body) plus the loops of its holes.",
+   "properties": {
+    "vertices": {
+     "type": "array",
+     "description": "The vertices of the body in world coordinates (meters, absolute Z).",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     }
+    },
+    "polygons": {
+     "type": "array",
+     "description": "The faces of the body.",
+     "items": {
+      "$ref": "#/Body3DPolygon"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertices",
+    "polygons"
+   ]
+  },
+  "Hole2D": {
+   "type": "object",
+   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the hole.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "Legacy alias of polygonOutline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "polygonOutline"
+     ]
+    },
+    {
+     "required": [
+      "polygonCoordinates"
+     ]
+    }
+   ]
+  },
+  "Holes2D": {
+   "type": "array",
+   "description": "A list of 2D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole2D"
+   }
+  },
+  "RoofPivotEdge": {
+   "type": "object",
+   "properties": {
+    "levels": {
+     "type": "array",
+     "description": "The roof plane of the edge on each level, from the pivot polygon upwards.",
+     "items": {
+      "$ref": "#/RoofPivotEdgeLevel"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "levels"
+   ]
+  },
+  "RoofPivotEdgeLevel": {
+   "type": "object",
+   "properties": {
+    "angle": {
+     "type": "number",
+     "description": "Angle of the plane to the XY plane."
+    },
+    "eavesOverhang": {
+     "type": "number",
+     "description": "Extension of the eaves outside the pivot polygon."
+    },
+    "angleType": {
+     "$ref": "#/RoofPivotEdgeAngleType"
+    },
+    "topMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The plane's own top surface (Custom Plane Settings). Omitted when it names no surface."
+    },
+    "bottomMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The plane's own bottom surface (Custom Plane Settings). Omitted when it names no surface."
+    },
+    "coverFillId": {
+     "$ref": "#/AttributeId",
+     "description": "The plane's own cover fill (Custom Plane Settings). Omitted when it names no fill."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "angle",
+    "eavesOverhang",
+    "angleType"
+   ]
+  },
+  "RoofPivotEdgeAngleType": {
+   "type": "string",
+   "enum": [
+    "Sloped",
+    "Gable"
+   ],
+   "description": "Gable for a vertical gable plane, Sloped otherwise."
+  },
+  "ShellBaseCutBodyType": {
+   "type": "string",
+   "enum": [
+    "Editable",
+    "ContoursDown",
+    "PivotLinesDown",
+    "UpwardsExtrusion",
+    "DownwardsExtrusion"
+   ],
+   "description": "How a roof or shell body is extended for connections with other elements (API_ShellBaseType::cutBodyType, the Trimming Body on the Model panel)."
+  },
+  "RoofEdgeTrimType": {
+   "type": "string",
+   "enum": [
+    "Vertical",
+    "Perpendicular",
+    "Horizontal",
+    "CustomAngle",
+    "AlignWithCut"
+   ],
+   "description": "Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle). AlignWithCut is only reported, for shell edges; it cannot be written to a roof."
+  },
+  "RoofOverhangType": {
+   "type": "string",
+   "enum": [
+    "Offset",
+    "Manual"
+   ],
+   "description": "Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour."
+  },
+  "RoofSegmentType": {
+   "type": "string",
+   "enum": [
+    "SegmentsByCircle",
+    "SegmentsByArc"
+   ],
+   "description": "Multi-plane roofs only: how the curved edges of the pivot polygon (polygonArcs) are resolved into planes, as GetDetailsOfElements reports it. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments. Written to the roof and to every edge of its pivot polygon; the roof is read back and the item fails when Archicad did not apply it. Cannot be combined with contourPolygon, as none of segmentsByArc and segmentsByCircle can."
+  },
+  "RoofDetails": {
+   "type": "object",
+   "properties": {
+    "roofClass": {
+     "type": "string",
+     "enum": [
+      "SinglePlane",
+      "MultiPlane"
+     ]
+    },
+    "structureType": {
+     "$ref": "#/RoofStructureType"
+    },
+    "thickness": {
+     "type": "number"
+    },
+    "level": {
+     "type": "number",
+     "description": "Height of the pivot line (single-plane) or the pivot polygon (multi-plane) above the level of the roof's home story (story-relative). The pivot line lies on the roof's underside: a single-plane roof's top surface is thickness / cos(angle) higher at the pivot line. ModifyRoofs and CreateRoofs take the absolute zCoordinate as their 'level' instead."
+    },
+    "zCoordinate": {
+     "type": "number",
+     "description": "Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. For a single-plane roof it is the elevation of the roof's underside at the pivot line, not of its top. This is the value ModifyRoofs and CreateRoofs take as 'level'."
+    },
+    "junctionOrder": {
+     "type": "integer",
+     "description": "The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. Read only: Archicad does not keep a written value as given (it stores a multiple of it), so CreateRoofs and ModifyRoofs do not take it."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the roof to its home story. Read only: the home story is set with floorIndex or level."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId"
+    },
+    "compositeId": {
+     "$ref": "#/AttributeId"
+    },
+    "topMaterial": {
+     "$ref": "#/OverriddenMaterial"
+    },
+    "sideMaterial": {
+     "$ref": "#/OverriddenMaterial"
+    },
+    "bottomMaterial": {
+     "$ref": "#/OverriddenMaterial"
+    },
+    "materialsChained": {
+     "type": "boolean",
+     "description": "Whether the surface materials are chained."
+    },
+    "displayOption": {
+     "$ref": "#/DisplayOption"
+    },
+    "viewDepthLimitation": {
+     "$ref": "#/ViewDepthLimitation"
+    },
+    "isAutoOnStoryVisibility": {
+     "type": "boolean",
+     "description": "When true, Archicad recomputes 'visibility' and 'fillVisibility' automatically from the roof's vertical extent."
+    },
+    "visibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the roof's contour is shown on (API_ShellBaseType::visibilityCont)."
+    },
+    "fillVisibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the roof's cover fill is shown on (API_ShellBaseType::visibilityFill)."
+    },
+    "cutBodyType": {
+     "$ref": "#/ShellBaseCutBodyType",
+     "description": "A roof uses ContoursDown or PivotLinesDown; ModifyRoofs sets these values."
+    },
+    "cutFillPen": {
+     "$ref": "#/OverriddenPen"
+    },
+    "cutFillBackgroundPen": {
+     "$ref": "#/OverriddenPen"
+    },
+    "sectionContourPen": {
+     "type": "integer",
+     "description": "Pen of the roof's contour where it is cut (API_ShellBaseType::sectContPen)."
+    },
+    "sectionContourLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the roof's contour where it is cut (API_ShellBaseType::sectContLtype) - pairs with sectionContourPen."
+    },
+    "contourPen": {
+     "type": "integer",
+     "description": "Pen of the roof's contour (API_ShellBaseType::pen)."
+    },
+    "contourLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the roof's contour (API_ShellBaseType::ltypeInd) - pairs with contourPen."
+    },
+    "aboveViewLinePen": {
+     "type": "integer",
+     "description": "Pen used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup."
+    },
+    "aboveViewLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup - pairs with aboveViewLinePen."
+    },
+    "floorFill": {
+     "$ref": "#/ShellBaseFloorFill"
+    },
+    "angle": {
+     "type": "number",
+     "description": "Single-plane: the slope in radians."
+    },
+    "pivotLine": {
+     "$ref": "#/RoofDetailsPivotLine",
+     "description": "For single-plane roofs."
+    },
+    "eavesOverhang": {
+     "type": "number",
+     "description": "Multi-plane: the eaves overhang beyond the pivot polygon."
+    },
+    "overhangType": {
+     "$ref": "#/RoofOverhangType"
+    },
+    "levels": {
+     "type": "array",
+     "description": "Multi-plane: the roof levels, each with its height above the previous and its slope in radians.",
+     "items": {
+      "$ref": "#/RoofDetailsLevel"
+     }
+    },
+    "pivotPolygonOutline": {
+     "type": "array",
+     "description": "Multi-plane: the pivot polygon the planes rise from. This is the polygon ModifyRoofs' polygonOutline writes for a multi-plane roof. Its curved edges are in pivotPolygonArcs.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "pivotPolygonArcs": {
+     "type": "array",
+     "description": "Multi-plane: the arcs of pivotPolygonOutline, indexed into it from 0 as polygonArcs are; missing when every pivot edge is straight. This is the list ModifyRoofs' polygonArcs writes with the pivot polygon of a multi-plane roof.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "segmentType": {
+     "$ref": "#/RoofSegmentType",
+     "description": "Multi-plane: how the curved edges of the pivot polygon are resolved into planes. SegmentsByCircle cuts a whole circle into segmentsByCircle segments and uses as many as the arc covers; SegmentsByArc cuts each arc into segmentsByArc segments."
+    },
+    "segmentsByArc": {
+     "type": "integer",
+     "description": "Multi-plane: the number of segments of each arc when segmentType is SegmentsByArc."
+    },
+    "segmentsByCircle": {
+     "type": "integer",
+     "description": "Multi-plane: the number of segments of a whole circle when segmentType is SegmentsByCircle."
+    },
+    "fitSkylightToCurve": {
+     "type": "boolean",
+     "description": "Multi-plane: whether skylights are placed tangentially to the curved surfaces of the roof rather than parallel to its individual segments (fitSkylightToCurve of API_PolyRoofData). ModifyRoofs and CreateRoofs write it."
+    },
+    "polygonOutline": {
+     "type": "array",
+     "description": "The roof's polygon: the plane roof's outline, the multi-plane roof's contour (the finished outline, outside the pivot polygon by the eaves overhangs). ModifyRoofs' polygonOutline writes the outline of a single-plane roof but the pivot polygon (pivotPolygonOutline) of a multi-plane roof, so a multi-plane roof's contour read here cannot be sent back as polygonOutline unchanged; ModifyRoofs takes it, with polygonArcs and holes, as contourPolygon.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "polygonArcs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    },
+    "edgeSideMaterials": {
+     "type": "array",
+     "description": "The custom side surface of each edge of the roof's polygon: the edges of polygonOutline first, then those of each hole in order, the item i of a polygon belonging to its edge from vertex i to vertex i + 1. For a multi-plane roof these are the edges of its contour (polygonOutline), not of the pivot polygon. ModifyRoofs takes the same list for single-plane and multi-plane roofs.",
+     "items": {
+      "$ref": "#/OverriddenMaterial"
+     }
+    },
+    "edgeTrims": {
+     "type": "array",
+     "description": "The cut of each edge of the roof's polygon (polygonOutline: a single-plane roof's outline, a multi-plane roof's contour), in the order of edgeSideMaterials: item i is the edge from vertex i to vertex i + 1 of polygonOutline, then the edges of each hole in the same way, hole by hole. ModifyRoofs takes the same list.",
+     "items": {
+      "$ref": "#/RoofEdgeTrim"
+     }
+    },
+    "edgeTypes": {
+     "type": "array",
+     "description": "The Edge Type of each edge of the roof's polygon (Custom Edge Settings), which schedules use, e.g. to list the length of the Eaves or Gable edges. On a multi-plane roof these are the edges of its contour (polygonOutline, which Archicad makes from the pivot polygon and the eaves overhang), which do not map one to one onto pivotEdges. In the order of edgeSideMaterials and edgeTrims: the edges of polygonOutline first, then those of each hole in order, the item i of a polygon belonging to its edge from vertex i to vertex i + 1. It does not change the geometry of the roof. ModifyRoofs takes the same list.",
+     "items": {
+      "$ref": "#/RoofEdgeType"
+     }
+    },
+    "pivotEdges": {
+     "type": "array",
+     "description": "Multi-plane roofs only: the roof planes of each edge of the pivot polygon. Item i belongs to the edge from vertex i to vertex i + 1 of pivotPolygonOutline; for a pivot polygon with holes, the edges of each hole follow, contour by contour.",
+     "items": {
+      "$ref": "#/RoofPivotEdge"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "roofClass",
+    "structureType",
+    "thickness",
+    "level",
+    "zCoordinate",
+    "polygonOutline"
+   ]
+  },
+  "StoryVisibility": {
+   "type": "object",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
+   "properties": {
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
+    },
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
+    },
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RoofDetailsLevel": {
+   "type": "object",
+   "properties": {
+    "height": {
+     "type": "number"
+    },
+    "angle": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "height",
+    "angle"
+   ]
+  },
+  "RoofDetailsPivotLine": {
+   "type": "object",
+   "description": "The pivot line about which a roof plane rotates.",
+   "properties": {
+    "begin": {
+     "$ref": "#/Coordinate2D"
+    },
+    "end": {
+     "$ref": "#/Coordinate2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begin",
+    "end"
+   ]
+  },
+  "ShellBaseFloorFill": {
+   "type": "object",
+   "description": "Floor plan cover fill settings of a Roof or Shell (API_ShellBaseType).",
+   "properties": {
+    "use": {
+     "type": "boolean",
+     "description": "Whether the cover fill is shown on the floor plan."
+    },
+    "foregroundPen": {
+     "type": "integer"
+    },
+    "backgroundPen": {
+     "type": "integer"
+    },
+    "fillId": {
+     "$ref": "#/AttributeId"
+    },
+    "use3DHatching": {
+     "type": "boolean",
+     "description": "Use the fill of the surface material (Vectorial 3D Hatch) as the cover fill."
+    },
+    "useFillLocBaseLine": {
+     "type": "boolean",
+     "description": "Align the cover fill with the pivot line instead of the fill handle."
+    },
+    "useSlantedFill": {
+     "type": "boolean",
+     "description": "Distort the cover fill to show the slope as seen from above."
+    },
+    "orientation": {
+     "$ref": "#/HatchOrientation"
+    }
+   },
+   "additionalProperties": false
+  },
+  "HatchOrientationType": {
+   "type": "string",
+   "enum": [
+    "Global",
+    "Rotated",
+    "Distorted",
+    "Centered"
+   ]
+  },
+  "HatchOrientation": {
+   "type": "object",
+   "description": "Orientation and distortion parameters of a fill. When modifying an element, omitted properties keep their current values.",
+   "properties": {
+    "type": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "origin": {
+     "$ref": "#/Coordinate2D",
+     "description": "The origin of the fill relative to the project origin."
+    },
+    "matrix00": {
+     "type": "number",
+     "description": "X component of the primary distortion (direction) vector."
+    },
+    "matrix10": {
+     "type": "number",
+     "description": "Y component of the primary distortion (direction) vector."
+    },
+    "matrix01": {
+     "type": "number",
+     "description": "X component of the secondary distortion vector."
+    },
+    "matrix11": {
+     "type": "number",
+     "description": "Y component of the secondary distortion vector."
+    },
+    "innerRadius": {
+     "type": "number",
+     "description": "Radius for circular fill distortion, used when type is Centered."
+    }
+   },
+   "additionalProperties": false
+  },
+  "OverriddenMaterial": {
+   "type": "object",
+   "description": "A surface material that may override the one inherited from the element's structure (building material, composite or profile).",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the material is overridden on the element level."
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "OverriddenPen": {
+   "type": "object",
+   "description": "A pen index that may override the one inherited from the element's structure. On Archicad versions where the underlying element does not support this override, 'overridden' is always false.",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the pen is overridden on the element level."
+    },
+    "penIndex": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "PartialStructureDisplay": {
+   "type": "string",
+   "description": "The Partial Structure Display mode of the current window.",
+   "enum": [
+    "EntireStructure",
+    "CoreOnly",
+    "WithoutFinishes",
+    "StructureOnly"
+   ]
+  },
+  "OpeningRevealOffsetData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "A window or door placed in a wall."
+    },
+    "coreOffset": {
+     "type": "number",
+     "description": "Reveal depth offset measured from the core skin of the owner wall, to convert to the wall side reference."
+    },
+    "sideOffset": {
+     "type": "number",
+     "description": "Reveal depth offset measured from the side of the owner wall, to convert to the core skin reference."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "OpeningRevealOffsets": {
+   "type": "object",
+   "properties": {
+    "coreOffset": {
+     "type": "number",
+     "description": "Reveal depth offset measured from the core skin of the owner wall."
+    },
+    "sideOffset": {
+     "type": "number",
+     "description": "Reveal depth offset measured from the side of the owner wall."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coreOffset",
+    "sideOffset"
+   ]
+  },
+  "ElementPolygonVertexIds": {
+   "type": "object",
+   "properties": {
+    "contours": {
+     "type": "array",
+     "description": "The contours of the element's polygon in the order of its memo: the first is the outline (polygonOutline of GetDetailsOfElements), the others are the holes in the order of holes.",
+     "items": {
+      "$ref": "#/PolygonVertexIdContour"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "contours"
+   ]
+  },
+  "PolygonVertexIdContour": {
+   "type": "object",
+   "properties": {
+    "points": {
+     "type": "array",
+     "description": "The points of the contour in the order of its polygonOutline in GetDetailsOfElements, the closing point included: the last point repeats the first one's position and vertexId.",
+     "items": {
+      "$ref": "#/PolygonVertexId"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "points"
+   ]
+  },
+  "PolygonVertexId": {
+   "type": "object",
+   "properties": {
+    "coordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "inIndex": {
+     "type": "integer",
+     "description": "The 1-based index of the point among all the coordinates of the element's memo, across every contour. Give it as the inIndex of a witness point of CreateAssociativeDimensions, together with vertexId as its nodeId, for a point on this vertex; with line true and a coordinate on the edge from this point to the next, for a point on that edge."
+    },
+    "vertexId": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex, or with line true on the edge from this point to the next one."
+    },
+    "edgeId": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. It is not the nodeId of a witness point of CreateAssociativeDimensions on this edge: that is the vertexId of this point, with line true and the inIndex of this point (#633). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinate",
+    "inIndex",
+    "vertexId"
+   ]
+  },
+  "ElementGeometry3D": {
+   "type": "object",
+   "properties": {
+    "bodies": {
+     "type": "array",
+     "description": "The solid bodies of the element's 3D model, including those of its subelements for a Stair, Railing or Curtain Wall, and of its segments for a Column or Beam. Empty when the element has no solid 3D model (for example a 2D element, or one filtered out of the 3D view).",
+     "items": {
+      "$ref": "#/Body3D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bodies"
+   ]
+  },
+  "SkylightHolePolygon": {
+   "type": "object",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the outline of the hole, as Archicad returns them. The outline is closed implicitly (the first vertex is not repeated at the end); a curved edge is given by its end points only.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygonOutline",
+    "holes"
+   ]
+  },
+  "VisibleSkinStatus": {
+   "type": "object",
+   "properties": {
+    "hasVisibleSkin": {
+     "type": "boolean",
+     "description": "True when the element has at least one skin shown in the given Partial Structure Display mode."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hasVisibleSkin"
+   ]
+  },
+  "CurtainWallAbsoluteBottom": {
+   "type": "object",
+   "properties": {
+    "absoluteBottom": {
+     "type": "number",
+     "description": "The absolute bottom level of the curtain wall or its subelement: the level of its home story plus bottomFromHomeStory."
+    },
+    "bottomFromHomeStory": {
+     "type": "number",
+     "description": "The bottom of the curtain wall or its subelement relative to its home story, as ACAPI_CurtainWall_GetCWAbsoluteBottom returns it despite its name. Earlier versions of GetCurtainWallAbsoluteBottoms returned this value as absoluteBottom, which was only right on a story at level 0."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "absoluteBottom",
+    "bottomFromHomeStory"
+   ]
+  }
+ }
+}

@@ -201,5 +201,8 @@
     'Before': '変更前',
     'After': '変更後',
     // What to do with each code box
-    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'CountWalls.py として Documents/Tapir/custom-scripts に保存'
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'CountWalls.py として Documents/Tapir/custom-scripts に保存',
+    // Links to How Tapir works (dev/), the page for developers
+    'Working on Tapir itself? <a href="dev/">How Tapir works</a> follows each of these pieces into its code.':
+        'Tapir そのものを開発しますか？<a href="dev/">Tapir の仕組み</a>では、これらの各部分をコードまでたどれます。',
 });

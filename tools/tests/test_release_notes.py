@@ -163,7 +163,9 @@ class NextRelease (unittest.TestCase):
         import datetime
         utc = datetime.timezone.utc
         self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 6, 12, tzinfo=utc)), '2026-12-07')  # Sunday
-        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 5, tzinfo=utc)), '2026-12-07')   # Monday morning
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 3, tzinfo=utc)), '2026-12-07')   # Monday morning
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 4, 46, tzinfo=utc)), '2026-12-07')  # just before it
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 4, 47, tzinfo=utc)), '2026-12-14')  # its scheduled time
         self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 7, tzinfo=utc)), '2026-12-14')   # after the release
 
 

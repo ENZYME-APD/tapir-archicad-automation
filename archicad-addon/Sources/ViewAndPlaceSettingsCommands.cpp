@@ -188,6 +188,22 @@ static GS::ObjectState CreateFilterAndCutSettingsObjectState (const API_3DFilter
     return os;
 }
 
+// Compares what Set3DFilterAndCutSettings can change: its settings, the filter mode and the element types.
+static bool FilterAndCutSettingsEqual (const API_3DFilterAndCutSettings& a, const API_3DFilterAndCutSettings& b)
+{
+    for (const BoolSetting<API_3DFilterAndCutSettings>& setting : FilterAndCutBoolSettings) {
+        if (a.*(setting.field) != b.*(setting.field)) {
+            return false;
+        }
+    }
+    for (const ShortSetting<API_3DFilterAndCutSettings>& setting : FilterAndCutShortSettings) {
+        if (a.*(setting.field) != b.*(setting.field)) {
+            return false;
+        }
+    }
+    return a.filterMode == b.filterMode && a.elemTypeFilter == b.elemTypeFilter;
+}
+
 static GS::ObjectState CreatePlaceSettingsObjectState (const API_PlaceInfo& placeInfo)
 {
     GS::ObjectState os;
@@ -591,7 +607,7 @@ GS::Optional<GS::UniString> Set3DFilterAndCutSettingsCommand::GetInputParameters
         "settings": )") + GetFilterAndCutSettingsSchema ("The settings to change, in the form Get3DFilterAndCutSettings returns. Only the given keys are changed.") + R"(,
         "rebuild": {
             "type": "boolean",
-            "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false."
+            "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. When no setting changes, the settings are left as they are and the 3D window, if it is the current window, is rebuilt and regenerated at once. Default: false."
         }
     },
     "additionalProperties": false,
@@ -624,6 +640,7 @@ GS::ObjectState Set3DFilterAndCutSettingsCommand::Execute (const GS::ObjectState
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the current 3D filter and cut settings.");
     }
+    const API_3DFilterAndCutSettings currentFilter = filter;
 
     SettingsInput input (settingsOs);
     input.Read (filter, FilterAndCutBoolSettings);
@@ -632,6 +649,23 @@ GS::ObjectState Set3DFilterAndCutSettingsCommand::Execute (const GS::ObjectState
     input.ReadElemTypeFilter (filter);
     if (input.Failed ()) {
         return CreateErrorResponse (APIERR_BADPARS, input.GetError ());
+    }
+
+    // ACAPI_View_Change3DImageSets takes the MEP routes out of the 3D model whenever it is called, also
+    // with no key or the same values, and a later rebuild does not bring them back (#4066). So it is
+    // called only when a setting changes; a rebuild asked for without one rebuilds the 3D window in full.
+    if (FilterAndCutSettingsEqual (filter, currentFilter)) {
+        if (mustConvert) {
+            API_WindowInfo windowInfo {};
+            if (ACAPI_Window_GetCurrentWindow (&windowInfo) == NoError && windowInfo.typeID == APIWind_3DModelID) {
+                bool regenerate = true;
+                err = ACAPI_View_Rebuild (&regenerate);
+                if (err != NoError) {
+                    return CreateErrorResponse (err, "The 3D filter and cut settings are unchanged, but rebuilding the 3D window failed.");
+                }
+            }
+        }
+        return GS::ObjectState ("settings", CreateFilterAndCutSettingsObjectState (currentFilter));
     }
 
     // ACAPI_View_Change3DImageSets hides the MEP elements in 3D, whatever else the map holds, even

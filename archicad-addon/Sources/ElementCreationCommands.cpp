@@ -8,6 +8,7 @@
 #include "File.hpp"
 #include "Location.hpp"
 #include "MissingIndices.hpp"
+#include "PolygonGeometry.hpp"
 #ifdef ServerMainVers_2900
 #include "ACAPI/Favorite.hpp"
 #include "FileSystem.hpp"
@@ -1623,64 +1624,11 @@ struct ZoneArea {
     std::vector<std::vector<API_Coord>> holes;
 };
 
-// 1 mm, the same as IsSame2DCoordinate: closer than this to an edge is "on" it.
-constexpr double ZoneBoundaryTolerance = 0.001;
 // How far inside an edge its probe point is taken; above the tolerance so that the
 // probe of a shared edge lands clearly outside the neighbouring Zone. Together the two
 // mean that a sliver overlap narrower than about 3 mm (with no crossing edges) is
 // taken as touching, not overlapping.
 constexpr double ZoneProbeOffset = 0.002;
-
-enum class RingPosition {
-    Outside,
-    OnBoundary,
-    Inside
-};
-
-static double SquaredDistance (const API_Coord& a, const API_Coord& b)
-{
-    const double dx = a.x - b.x;
-    const double dy = a.y - b.y;
-    return dx * dx + dy * dy;
-}
-
-static bool IsPointOnSegment (const API_Coord& p, const API_Coord& a, const API_Coord& b)
-{
-    const double abx = b.x - a.x;
-    const double aby = b.y - a.y;
-    const double lengthSquared = abx * abx + aby * aby;
-    double t = 0.0;
-    if (lengthSquared > 0.0) {
-        t = ((p.x - a.x) * abx + (p.y - a.y) * aby) / lengthSquared;
-        t = std::max (0.0, std::min (1.0, t));
-    }
-    const API_Coord closest = { a.x + t * abx, a.y + t * aby };
-    return SquaredDistance (p, closest) <= ZoneBoundaryTolerance * ZoneBoundaryTolerance;
-}
-
-static RingPosition GetRingPosition (const std::vector<API_Coord>& ring, const API_Coord& p)
-{
-    const size_t n = ring.size ();
-    if (n < 3) {
-        return RingPosition::Outside;
-    }
-    bool inside = false;
-    for (size_t i = 0, j = n - 1; i < n; j = i++) {
-        const API_Coord& a = ring[j];
-        const API_Coord& b = ring[i];
-        if (IsPointOnSegment (p, a, b)) {
-            return RingPosition::OnBoundary;
-        }
-        // Even-odd rule: count the edges crossed by the ray from p towards +x.
-        if ((a.y > p.y) != (b.y > p.y)) {
-            const double xAtP = a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y);
-            if (xAtP > p.x) {
-                inside = !inside;
-            }
-        }
-    }
-    return inside ? RingPosition::Inside : RingPosition::Outside;
-}
 
 // Strictly inside the Zone's area: inside its outline and neither in nor on a hole.
 static bool IsStrictlyInsideZone (const ZoneArea& zone, const API_Coord& p)
@@ -4501,7 +4449,7 @@ static const char* HatchSettingsSchemaProperties = R"(
                     },
                     "buildingMaterialId": {
                         "$ref": "#/AttributeId",
-                        "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch."
+                        "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch."
                     },
                     "roomSpecial": {
                         "type": "integer",
@@ -4702,6 +4650,14 @@ static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& 
 
     const GS::ObjectState* fillId = parameters.Get ("fillId");
     const GS::ObjectState* buildingMaterialId = parameters.Get ("buildingMaterialId");
+    // GetDetailsOfElements gives the zero id for a hatch without a building material, so writing
+    // its details back gives it too: that is "no building material", which leaves a fill hatch as it is.
+    if (buildingMaterialId != nullptr && GetGuidFromObjectState (*buildingMaterialId) == APINULLGuid) {
+        if (hatch.hatchType == API_BuildingMaterialHatch && fillId == nullptr) {
+            return CreateErrorResponse (APIERR_BADPARS, "'buildingMaterialId' is the zero id, which would leave this building material hatch without one; give a 'fillId' to make it a fill hatch.");
+        }
+        buildingMaterialId = nullptr;
+    }
     if (fillId != nullptr) {
         if (!ResolveAttributeIndex (*fillId, API_FilltypeID, hatch.fillInd)) {
             return CreateErrorResponse (APIERR_BADPARS, "'fillId' is not a fill of the project.");
@@ -6696,7 +6652,9 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
             // so the content is kept. A rebuild makes the text auto-width (see ApplyTextContent),
             // so then the wrap width is written after it, by SetTextWrapWidth: the given one, or
             // the one the text had, so that changing a pen or the content does not undo the wrap.
-            if (hasWrapWidth && !contentChanged) {
+            // Width 0 on a text that is auto-width already (GetDetailsOfElements reads it so) changes
+            // nothing, so nonBreaking is not written: a text read and written back keeps its layout (#4130).
+            if (hasWrapWidth && !contentChanged && (wrapWidth > 0.0 || !element.text.nonBreaking)) {
                 element.text.nonBreaking = wrapWidth <= 0.0;
                 ACAPI_ELEMENT_MASK_SET (mask, API_TextType, nonBreaking);
                 if (wrapWidth > 0.0) {
@@ -6706,16 +6664,22 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
             }
             const double widthAfterRebuild = hasWrapWidth ? wrapWidth : (wasWrapped ? currentWrapWidth : 0.0);
 
+            // An item that changes nothing (only the width 0 of an auto-width text) leaves the
+            // element alone instead of writing it again.
+            API_Element emptyMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (emptyMask);
+            const bool anyChange = contentChanged || std::memcmp (&mask, &emptyMask, sizeof (API_Element)) != 0;
+
             // withdel=false was tried and made things WORSE (even the style fields stopped
             // applying) - confirmed live. withdel=true is required here.
-            err = ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true);
+            err = anyChange ? ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true) : NoError;
             if (err == NoError && contentChanged) {
                 err = TextLabelDetails::KeepTextFactors (element.header.guid, widthFactor, charSpaceFactor);
                 if (err == NoError && widthAfterRebuild > 0.0) {
                     err = TextLabelDetails::SetTextWrapWidth (element.header.guid, widthAfterRebuild);
                 }
             }
-            if (err == NoError) {
+            if (err == NoError && anyChange) {
                 changeReporter.MarkChanged (element.header.guid);
             }
             if (err == NoError && styleOS != nullptr) {
@@ -12690,6 +12654,16 @@ static bool GetNoteArrowVisible (const API_NoteType& note)
 #endif
 }
 
+// A pen of a dimension text that the commands take only from 1 to 255. Archicad stores 0 for one
+// that was never set (the frame pen of a level dimension's second text): it is left out, so the
+// answer can be written back as it is (#4125).
+static void AddDimensionNotePen (GS::ObjectState& os, const char* name, short pen)
+{
+    if (pen >= 1 && pen <= 255) {
+        os.Add (name, static_cast<Int32> (pen));
+    }
+}
+
 // The fields of a #/DimensionNote every dimension text has, also the texts of a level dimension:
 // its angle, background and frame (LevelDimensionTextBoxKeys).
 static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& note)
@@ -12699,7 +12673,7 @@ static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& no
     os.Add ("opaque", note.opaque);
     os.Add ("frame", note.frame);
     os.Add ("backgroundPen", static_cast<Int32> (note.backgroundPen));
-    os.Add ("framePen", static_cast<Int32> (note.framePen));
+    AddDimensionNotePen (os, "framePen", note.framePen);
     return os;
 }
 
@@ -12714,13 +12688,15 @@ GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
     os.Add ("useLeaderLine", note.useLeaderLine);
     os.Add ("anchorAtTextEnd", note.anchorAtTextEnd);
-    os.Add ("leaderPen", static_cast<Int32> (note.leaderPen));
+    AddDimensionNotePen (os, "leaderPen", note.leaderPen);
     os.Add ("leaderLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, note.leaderLineType)));
     os.Add ("leaderShape", LeaderShapeToString (note.leaderShape));
     os.Add ("arrowType", ArrowTypeToString (note.arrowData.arrowType));
     os.Add ("arrowVisible", GetNoteArrowVisible (note));
-    os.Add ("arrowPen", static_cast<Int32> (note.arrowData.arrowPen));
-    os.Add ("arrowSize", note.arrowData.arrowSize);
+    AddDimensionNotePen (os, "arrowPen", note.arrowData.arrowPen);
+    if (note.arrowData.arrowSize > 0.0) {
+        os.Add ("arrowSize", note.arrowData.arrowSize);
+    }
     return os;
 }
 
@@ -13657,6 +13633,9 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
 
+            const double readAngle1 = element.levelDimension.note1.noteAngle;
+            const double readAngle2 = element.levelDimension.note2.noteAngle;
+
             const GS::ObjectState* positionOS = item.Get ("position");
             if (positionOS != nullptr) {
                 element.levelDimension.loc = Get2DCoordinateFromObjectState (*positionOS);
@@ -13680,6 +13659,31 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
                 continue;
             }
 
+            // No parameter moves a text, but Archicad fixed the position of a text whose text box
+            // was written (note1.fixPos turned true by a textAngle written back as read, #4122). An
+            // angle given as it was read is not written at all, and the fixPos of each text whose
+            // angle does not change is written as it was read and put back below if Archicad turned
+            // it. A text that is really rotated is left to Archicad, which may fix it to turn it.
+            const double angleTolerance = 1e-6;
+            const bool rotate1 = std::abs (element.levelDimension.note1.noteAngle - readAngle1) > angleTolerance;
+            const bool rotate2 = std::abs (element.levelDimension.note2.noteAngle - readAngle2) > angleTolerance;
+            if (!rotate1) {
+                element.levelDimension.note1.noteAngle = readAngle1;
+                ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_LevelDimensionType, note1.noteAngle);
+            }
+            if (!rotate2) {
+                element.levelDimension.note2.noteAngle = readAngle2;
+                ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_LevelDimensionType, note2.noteAngle);
+            }
+            const bool fixPos1 = element.levelDimension.note1.fixPos;
+            const bool fixPos2 = element.levelDimension.note2.fixPos;
+            if (!rotate1) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_LevelDimensionType, note1.fixPos);
+            }
+            if (!rotate2) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_LevelDimensionType, note2.fixPos);
+            }
+
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the level dimension.", err, element.header)));
@@ -13693,6 +13697,29 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to read the level dimension back after the change."));
                 continue;
+            }
+            const bool fixPos1Turned = !rotate1 && changed.levelDimension.note1.fixPos != fixPos1;
+            const bool fixPos2Turned = !rotate2 && changed.levelDimension.note2.fixPos != fixPos2;
+            if (fixPos1Turned || fixPos2Turned) {
+                API_Element fixPosMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (fixPosMask);
+                if (fixPos1Turned) {
+                    ACAPI_ELEMENT_MASK_SET (fixPosMask, API_LevelDimensionType, note1.fixPos);
+                    changed.levelDimension.note1.fixPos = fixPos1;
+                }
+                if (fixPos2Turned) {
+                    ACAPI_ELEMENT_MASK_SET (fixPosMask, API_LevelDimensionType, note2.fixPos);
+                    changed.levelDimension.note2.fixPos = fixPos2;
+                }
+                // An error here is reported by the read-back below, which finds fixPos still turned.
+                ACAPI_Element_Change (&changed, &fixPosMask, nullptr, 0, true);
+                changed = {};
+                changed.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&changed);
+                if (err != NoError) {
+                    executionResults (CreateFailedExecutionResult (err, "Failed to read the level dimension back after the change."));
+                    continue;
+                }
             }
             const double tolerance = 1e-6;
             GS::UniString notApplied;
@@ -13751,6 +13778,12 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
                 notApplied += " secondTextContent";
             }
             notApplied += GetLevelDimensionTextBoxesNotKept (item, element.levelDimension, changed.levelDimension);
+            if (!rotate1 && changed.levelDimension.note1.fixPos != fixPos1) {
+                notApplied += " the main text's position (Archicad changed whether it is fixed)";
+            }
+            if (!rotate2 && changed.levelDimension.note2.fixPos != fixPos2) {
+                notApplied += " the second text's position (Archicad changed whether it is fixed)";
+            }
             // The custom text itself is not compared: Archicad may write an Autotext key differently
             // from how it was given. GetDetailsOfElements reads it back in customText.
             if (!notApplied.IsEmpty ()) {

@@ -12,6 +12,7 @@ Tapir adds hundreds of JSON commands to Graphisoft Archicad, on top of the offic
 [![Tapir Installer Build Check](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/installer_build_check.yml/badge.svg)](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/installer_build_check.yml)
 [![Archicad API coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fapi-coverage-badge.json)](https://archicad-api.com/api-coverage/)
 [![Grasshopper coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fgh-coverage-badge.json)](https://archicad-api.com/gh-coverage/)
+[![Field coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Ffield-coverage-badge.json)](https://archicad-api.com/field-coverage/)
 
 ## Get started
 
@@ -154,6 +155,7 @@ The Add-On adds a **Tapir** menu to Archicad; open the palette with **Tapir > Ta
 - **[Your own palette scripts](builtin-scripts/README.md):** how to write a script for the palette, test it and share it in the [script marketplace](marketplace/README.md), with a [template](builtin-scripts/template/TEMPLATE.py) to start from.
 - **[Workflows](archicad-addon/Workflows/):** Python scripts that combine several commands into a task, such as auditing library parts, syncing attributes between two Archicads or exporting the 3D model to OBJ.
 - **[Grasshopper plugin](grasshopper-plugin/):** the commands as Grasshopper components, for visual scripting in Rhino. This is work in progress.
+- **[How Tapir works](https://archicad-api.com/dev/):** for developers: how the pieces connect, where the code of each lives, how to build the add-on and what a pull request goes through.
 - **[Tapir GitHub wiki](https://github.com/ENZYME-APD/tapir-archicad-automation/wiki):** developer documentation.
 
 ## Ask for something
@@ -186,6 +188,20 @@ How many of the Tapir Add-On's commands the Grasshopper plugin's components call
   </picture>
 </a>
 
+### Field coverage
+
+How many of the settings of Archicad's element types (every field of each element struct) a Tapir command can set by
+name, updated the same way; the [full list](https://archicad-api.com/field-coverage/) shows every element type and
+field. On Archicad 29 and 30, `GetElementFields` and `SetElementFields` reach every field by its path, also the ones
+without a key of their own.
+
+<a href="https://archicad-api.com/field-coverage/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage-dark.svg">
+    <img alt="Archicad element fields in Tapir" src="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage.svg">
+  </picture>
+</a>
+
 ## Overview
 
 The diagram below explains the components and their dependencies.
@@ -199,8 +215,8 @@ The diagram below explains the components and their dependencies.
 ## Contributing
 
 Tapir is developed in this repository: the Add-On, the Grasshopper plugin, the
-installer, the marketplace scripts and the docs. [CONTRIBUTING.md](CONTRIBUTING.md) has how to build
-it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
+installer, the marketplace scripts and the docs. [How Tapir works](https://archicad-api.com/dev/) maps
+the code, and [CONTRIBUTING.md](CONTRIBUTING.md) has how to build it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
 build on your Archicad is a contribution on its own — the
 [community test runner](tools/community-test-runner/) does the work. Please report security problems
 privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
@@ -223,4 +239,4 @@ The Tapir Installer contacts only GitHub:
 
 These are plain HTTPS requests. Like any web request they show your IP address and the installer's name to GitHub, where the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The installer sends no personal data, has no telemetry and uploads nothing. During an update it also talks to the Archicad running on your own computer (127.0.0.1) to quit and restart it, which the Add-On announces before the update; this does not leave your computer. An update installed when Archicad closes does not talk to Archicad; it waits for the Archicad process to exit and then deletes the Add-On's marker of the pending update (`TapirPendingUpdate_<hash>.txt` in your temp folder, which holds the process ids of the installer and of the Archicads it waits for). While it waits, it registers itself to finish the update at your next login, in case the computer is shut down first: on Windows a `RunOnce` entry of your user account, on macOS a LaunchAgent in `~/Library/LaunchAgents` written when a logout ends the installer; each runs once and removes itself, and the request file next to the marker is deleted when it is used. The installer writes only into the Add-Ons folders of the Archicad installations you select, or during an update next to the Tapir Add-On being updated, plus temporary files in your temp folder (an update lock file, `TapirUpdate_<port>.lock`, stays there). It can remove the Add-On again (Uninstall button, or `--uninstall`). Apart from this, this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-The Tapir Add-On's Script Manager reads the list of [marketplace scripts](https://archicad-api.com/scripts/) from GitHub (`raw.githubusercontent.com`). A script you install or update, and the README and screenshots it shows for one, come from jsDelivr's CDN (`cdn.jsdelivr.net`), which serves the files of this repository; the helpers a script may need come from GitHub. Like any web request, these show your IP address to jsDelivr (and the networks that deliver its files) or to GitHub, where the [jsDelivr privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net) or GitHub's applies. Tapir sends nothing else with them. The Scripts page's download counts come from jsDelivr's public statistics: one total per file and day, read by this repository's site-data workflow. Tapir never receives or keeps who downloaded a script.
+The Tapir Add-On's Script Manager reads the list of [marketplace scripts](https://archicad-api.com/scripts/) from GitHub (`raw.githubusercontent.com`). A script you install or update, and the README and screenshots it shows for one, come from jsDelivr's CDN (`cdn.jsdelivr.net`), which serves the files of this repository; the helpers a script may need come from GitHub. When one of the two hosts cannot be reached (some networks block jsDelivr), the Script Manager reads the same file from the other: a script from GitHub, the list or the helpers from jsDelivr; a script's code is checked against its SHA-256 from the list whichever host it came from. Like any web request, these show your IP address to jsDelivr (and the networks that deliver its files) or to GitHub, where the [jsDelivr privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net) or GitHub's applies. Tapir sends nothing else with them. The Scripts page's download counts come from jsDelivr's public statistics: one total per file and day, read by this repository's site-data workflow. Tapir never receives or keeps who downloaded a script.

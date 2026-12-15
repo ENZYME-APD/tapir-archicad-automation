@@ -44,36 +44,32 @@ class NextTest (unittest.TestCase):
         closed = ['<!-- api-coverage: A B -->\n<!-- api-coverage-left: A -->']
         self.assertEqual (Ids (issue.Next (coverage, closed, 8, ['<!-- api-coverage: C -->'])), ['B'])
 
-    def test_the_header_with_the_most_items_comes_first_and_small_headers_share_a_part(self):
+    def test_the_header_with_the_most_items_comes_first_and_small_headers_share_the_issue(self):
         coverage = Coverage (Item ('S1', 'small.h'), *[Item (f'L{k}', 'large.h') for k in range (3)], Item ('T1', 'tiny.h'))
         body = issue.Next (coverage, [], 8)
         self.assertEqual (Ids (body), ['L0', 'L1', 'L2', 'S1', 'T1'])
-        self.assertNotIn ('| 2 |', body)
+        self.assertIn ('All in one pull request', body)
+        self.assertNotIn ('Part', body)
 
-    def test_a_large_new_devkit_is_split_into_at_most_six_parts_by_header(self):
-        items = [Item (f'M{k:03}', 'Modules/MEPAPI/Pipe.hpp') for k in range (20)] + \
-                [Item (f'N{k:03}', 'Modules/MEPAPI/Duct.hpp') for k in range (12)] + \
-                [Item (f'P{k:03}', 'Modules/MEPAPI/Port.hpp') for k in range (40)]
+    def test_an_issue_is_one_pull_request_of_whole_headers_up_to_the_batch(self):
+        items = [Item (f'D{k:03}', 'Modules/MEPAPI/Duct.hpp') for k in range (5)] + \
+                [Item (f'V{k:03}', 'Modules/MEPAPI/Valve.hpp') for k in range (4)] + \
+                [Item (f'T{k:03}', 'Modules/MEPAPI/Tee.hpp') for k in range (3)]
         body = issue.Next (Coverage (*items), [], 8)
-        # Port.hpp needs five parts; Pipe.hpp's three or Duct.hpp's two more would make more than six,
-        # so they wait for the next issue: whole headers only.
-        self.assertEqual (Ids (body), [f'P{k:03}' for k in range (40)])
-        parts = {line.split (' | ')[0] for line in body.splitlines () if line.startswith ('| ') and '`' in line}
-        self.assertEqual (len (parts), 5)
-        self.assertIn ('lists 72 Archicad API items as open: no Tapir command calls them yet; this issue takes 40', body)
-        self.assertIn ('into exactly the 5 parts', body)
+        # Duct.hpp (5) fits, Valve.hpp (4) would make 9, Tee.hpp (3) still fits: whole headers only.
+        self.assertEqual (Ids (body), [f'D{k:03}' for k in range (5)] + [f'T{k:03}' for k in range (3)])
+        self.assertIn ('lists 12 Archicad API items as open: no Tapir command calls them yet; this issue takes 8', body)
 
-    def test_whole_headers_fill_up_to_six_parts(self):
-        items = [Item (f'P{k:03}', 'Port.hpp') for k in range (40)] + [Item (f'D{k:03}', 'Duct.hpp') for k in range (8)]
-        self.assertEqual (len (Ids (issue.Next (Coverage (*items), [], 8))), 48)
-
-    def test_a_header_too_large_for_one_issue_gives_its_first_items(self):
-        items = [Item (f'X{k:03}', 'x.hpp') for k in range (100)]
-        self.assertEqual (Ids (issue.Next (Coverage (*items), [], 8)), [f'X{k:03}' for k in range (48)])
+    def test_a_header_too_large_for_one_issue_gives_its_first_items_and_the_rest_wait_for_it(self):
+        items = [Item (f'X{k:03}', 'x.hpp') for k in range (20)] + [Item ('Y', 'y.hpp')]
+        first = issue.Next (Coverage (*items), [], 8)
+        self.assertEqual (Ids (first), [f'X{k:03}' for k in range (8)])
+        # While that issue is open, the rest of x.hpp waits, so two pull requests never change it at once.
+        self.assertEqual (Ids (issue.Next (Coverage (*items), [], 8, [first])), ['Y'])
 
     def test_a_table_cell_never_breaks_the_table(self):
         body = issue.Next (Coverage (Item ('A', 'a.h', versions=(25, 26, 27))), [], 8)
-        self.assertIn ('| 1 | `A` | 25–27 | Does \\| a thing. |', body)
+        self.assertIn ('| `A` | 25–27 | Does \\| a thing. |', body)
 
 
 class LeftTest (unittest.TestCase):

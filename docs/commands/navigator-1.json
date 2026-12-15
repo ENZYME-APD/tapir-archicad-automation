@@ -1,0 +1,2335 @@
+{
+ "version": 1,
+ "groups": [
+  "Navigator Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 1,
+ "parts": 5,
+ "groupIndex": "https://archicad-api.com/commands/navigator.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "PublishPublisherSet",
+   "group": "Navigator Commands",
+   "version": "0.1.0",
+   "description": "Performs a publish operation on the currently opened project. Only the given publisher set will be published. The command answers when Archicad's API reports the publishing done; for a local or LAN output folder the answer names the folder and lists the files created or changed in it (writtenFiles). A large set can take minutes, so give the call a long enough timeout. The output format of each item is the one set in the publisher set: Archicad's API cannot choose it per call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "publisherSetName": {
+      "type": "string",
+      "description": "The name of the publisher set.",
+      "minLength": 1
+     },
+     "outputPath": {
+      "type": "string",
+      "description": "Full local or LAN path for publishing. Optional, by default the path set in the settings of the publisher set will be used.",
+      "minLength": 1
+     },
+     "selectedNavigatorItemIds": {
+      "$ref": "#/NavigatorItemIds",
+      "description": "Optional publisher-tree navigator items to publish instead of the whole publisher set. Each item wraps its id in navigatorItemId, as the items of GetNavigatorItemTree do: [{\"navigatorItemId\": {\"guid\": \"6E1C3A9B-0F2D-4B8E-9C7A-1D2E3F405162\"}}], not [{\"guid\": \"...\"}]."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "publisherSetName"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "outputFolder": {
+      "type": "string",
+      "description": "The local or LAN folder the set was published to: outputPath, else the path saved in the publisher set. Absent when the set publishes elsewhere (to the Internet or a BIMcloud/Teamwork file server)."
+     },
+     "writtenFiles": {
+      "type": "array",
+      "description": "Full paths of the files in outputFolder and its subfolders that were created or changed while the command ran, as found when Archicad reported the publishing finished. Absent when outputFolder is absent or holds more than 20000 files and folders.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "grasshopperComponents": [
+    "PublishPublisherSetComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/PublishPublisherSet.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/PublishPublisherSet.py",
+    "description": "Publishes the first publisher set of the project with PublishPublisherSet. Needs at least one publisher set. The output goes to a new temporary folder instead of the path saved in the publisher set; the answer lists the files written there (writtenFiles). Publishing a large set takes long, so the call is given a generous timeout (in seconds).",
+    "code": "\"\"\"Publishes the first publisher set of the project with PublishPublisherSet.\n\nNeeds at least one publisher set. The output goes to a new temporary folder instead of the\npath saved in the publisher set; the answer lists the files written there (writtenFiles).\nPublishing a large set takes long, so the call is given a generous timeout (in seconds).\n\"\"\"\nimport tempfile\nimport aclib\n\npublisherSets = aclib.RunTapirCommand ('GetPublisherSets')['publisherSets']\nif not publisherSets:\n    raise SystemExit ('No publisher set in the project.')\n\noutputPath = tempfile.mkdtemp (prefix = 'TapirPublish_')\nresult = aclib.RunTapirCommand ('PublishPublisherSet', {\n    'publisherSetName': publisherSets[0]['name'],\n    'outputPath': outputPath\n}, timeout = 600)\naclib.PrintJson (result)\nfor path in result.get ('writtenFiles', []):\n    print ('Written:', path)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#PublishPublisherSet"
+  },
+  {
+   "name": "GetPublisherSets",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Returns the publisher sets of the project with their saved output: the local or LAN path, the Teamwork file server path, or the Internet host and directory name.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "publisherSets": {
+      "type": "array",
+      "description": "The publisher sets of the project, in the order of the Publisher Sets map.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "The name of the publisher set."
+        },
+        "rootNavigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "The navigator item ID of the root of the publisher set."
+        },
+        "path": {
+         "type": "string",
+         "description": "The saved local or LAN output path, when the set is published to files. When it is also uploaded to a Teamwork file server, this is the temporary local path."
+        },
+        "twFileServerPath": {
+         "type": "string",
+         "description": "The saved output path on the Teamwork file server, when the set is published to files onto a file server."
+        },
+        "host": {
+         "type": "string",
+         "description": "The saved host name, when the set is published to the Internet."
+        },
+        "dirName": {
+         "type": "string",
+         "description": "The saved directory name on the host, when the set is published to the Internet."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "rootNavigatorItemId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "publisherSets"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPublisherSetsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetPublisherSets.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetPublisherSets.py",
+    "description": "Lists the publisher sets of the project and where each one publishes to, with GetPublisherSets.",
+    "code": "\"\"\"Lists the publisher sets of the project and where each one publishes to, with GetPublisherSets.\"\"\"\nimport aclib\n\npublisherSets = aclib.RunTapirCommand ('GetPublisherSets')['publisherSets']\n\nfor publisherSet in publisherSets:\n    if 'path' in publisherSet:\n        output = publisherSet['path']\n    elif 'twFileServerPath' in publisherSet:\n        output = publisherSet['twFileServerPath']\n    elif 'host' in publisherSet:\n        output = '{}/{}'.format (publisherSet['host'], publisherSet.get ('dirName', ''))\n    else:\n        output = '(no saved output)'\n    print (publisherSet['name'], '->', output)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPublisherSets"
+  },
+  {
+   "name": "UpdateDrawings",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Performs a drawing update on the given elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "UpdateDrawingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/UpdateDrawings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/UpdateDrawings.py",
+    "description": "Updates every Drawing placed on the layouts of the project with UpdateDrawings. Needs at least one Drawing on a layout.",
+    "code": "\"\"\"Updates every Drawing placed on the layouts of the project with UpdateDrawings.\n\nNeeds at least one Drawing on a layout.\n\"\"\"\nimport aclib\n\nlayouts = aclib.RunTapirCommand ('GetDatabases', {'types': ['Layout']})['databases']\ndrawings = aclib.RunTapirCommand ('GetElementsByType', {\n    'elementType': 'Drawing',\n    'databases': [{'databaseId': layout['databaseId']} for layout in layouts]\n})['elements']\nif not drawings:\n    raise SystemExit ('No Drawing on the layouts.')\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdateDrawings', {'elements': drawings}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateDrawings"
+  },
+  {
+   "name": "GetDrawingContentBoxes",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Returns the full content box of the given Drawing elements, independent of their frames, as ACAPI_Drawing_GetFullDrawingContentBox reports it. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "contentBoxes": {
+      "type": "array",
+      "description": "One item per input element, in the same order: the full content box of the Drawing, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/DrawingContentBox"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "contentBoxes"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDrawingContentBoxesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetDrawingContentBoxes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetDrawingContentBoxes.py",
+    "description": "Prints the full content box of every Drawing placed on the layouts, with GetDrawingContentBoxes. Needs at least one Drawing on a layout. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the full content box of every Drawing placed on the layouts, with GetDrawingContentBoxes.\n\nNeeds at least one Drawing on a layout. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nlayouts = aclib.RunTapirCommand ('GetDatabases', {'types': ['Layout']})['databases']\ndrawings = aclib.RunTapirCommand ('GetElementsByType', {\n    'elementType': 'Drawing',\n    'databases': [{'databaseId': layout['databaseId']} for layout in layouts]\n})['elements']\nif not drawings:\n    raise SystemExit ('No Drawing on the layouts.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDrawingContentBoxes', {'elements': drawings}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDrawingContentBoxes"
+  },
+  {
+   "name": "GetDatabaseIdFromNavigatorItemId",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Gets the ID of the database associated with the supplied navigator item id",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemIds": {
+      "$ref": "#/NavigatorItemIds"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "$ref": "#/Databases"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "databases"
+    ]
+   },
+   "grasshopperComponents": [
+    "FindNavigatorItemComponent",
+    "GetNavigatorTreeComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetDatabaseIdFromNavigatorItemId.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetDatabaseIdFromNavigatorItemId.py",
+    "description": "Gets the database of each layout of the Layout Book with GetDatabaseIdFromNavigatorItemId.",
+    "code": "\"\"\"Gets the database of each layout of the Layout Book with GetDatabaseIdFromNavigatorItemId.\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nlayoutBook = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'LayoutBook'})['navigatorItemTree']\nlayouts = [item for item in AllItems (layoutBook) if item['type'] == 'LayoutItem']\nif not layouts:\n    raise SystemExit ('No layout in the Layout Book.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDatabaseIdFromNavigatorItemId', {\n    'navigatorItemIds': [{'navigatorItemId': layout['navigatorItemId']} for layout in layouts]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDatabaseIdFromNavigatorItemId"
+  },
+  {
+   "name": "GetDatabases",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Lists every database of the given types (sections, elevations, interior elevations, details, worksheets, 3D documents, layouts, master layouts) with its database ID, name and reference ID, without walking the navigator trees.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "types": {
+      "type": "array",
+      "description": "The types of the databases to list. Optional, by default the databases of every type are listed.",
+      "items": {
+       "$ref": "#/DatabaseType"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "type": "array",
+      "items": {
+       "$ref": "#/DatabaseDetails"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "databases"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDatabasesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetDatabases.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetDatabases.py",
+    "description": "Lists the section, elevation and layout databases of the project with GetDatabases. Leave out types to list the databases of every type.",
+    "code": "\"\"\"Lists the section, elevation and layout databases of the project with GetDatabases.\n\nLeave out types to list the databases of every type.\n\"\"\"\nimport aclib\n\ndatabases = aclib.RunTapirCommand ('GetDatabases', {\n    'types': ['Section', 'Elevation', 'Layout']\n})['databases']\n\nfor database in databases:\n    print (database['type'], database.get ('referenceId', ''), database.get ('name', ''))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDatabases"
+  },
+  {
+   "name": "CreateDetails",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates independent Detail databases. Returns the databaseId and the Project Map navigatorItemId of each new detail.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "detailsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "referenceId": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "referenceId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "detailsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "type": "array",
+      "description": "One item per input item, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/CreatedDatabase"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "databases"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateDetailsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateDetails.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateDetails.py",
+    "description": "Creates an independent Detail with CreateDetails, then deletes it again.",
+    "code": "\"\"\"Creates an independent Detail with CreateDetails, then deletes it again.\"\"\"\nimport aclib\n\ndatabases = aclib.RunTapirCommand ('CreateDetails', {\n    'detailsData': [{'name': 'Tapir Example Detail', 'referenceId': 'TAPIR-D1'}]\n})['databases']\naclib.PrintJson (databases)\n\n# Clean up: the new Project Map item is deleted with DeleteNavigatorItems.\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': d['navigatorItemId']} for d in databases if 'navigatorItemId' in d]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateDetails"
+  },
+  {
+   "name": "CreateWorksheets",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates independent Worksheet databases. Returns the databaseId and the Project Map navigatorItemId of each new worksheet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "worksheetsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "referenceId": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "referenceId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "worksheetsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "type": "array",
+      "description": "One item per input item, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/CreatedDatabase"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "databases"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateWorksheetsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateWorksheets.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateWorksheets.py",
+    "description": "Creates an independent Worksheet with CreateWorksheets, then deletes it again.",
+    "code": "\"\"\"Creates an independent Worksheet with CreateWorksheets, then deletes it again.\"\"\"\nimport aclib\n\ndatabases = aclib.RunTapirCommand ('CreateWorksheets', {\n    'worksheetsData': [{'name': 'Tapir Example Worksheet', 'referenceId': 'TAPIR-W1'}]\n})['databases']\naclib.PrintJson (databases)\n\n# Clean up: the new Project Map item is deleted with DeleteNavigatorItems.\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': d['navigatorItemId']} for d in databases if 'navigatorItemId' in d]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWorksheets"
+  },
+  {
+   "name": "Create3DDocuments",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Creates 3D Documents with the given names and reference IDs, in the Project Map's 3D Documents folder. Archicad gives each its starting settings; Get3DDocumentSettings reads them and Set3DDocumentSettings changes its view, cut and filter. Returns the databaseId and the Project Map navigatorItemId of each new 3D Document.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentsData": {
+      "type": "array",
+      "description": "One item per new 3D Document.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "description": "The name of the new 3D Document."
+        },
+        "referenceId": {
+         "type": "string",
+         "minLength": 1,
+         "description": "The reference ID of the new 3D Document."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "referenceId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "documentsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "type": "array",
+      "description": "One item per input item, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/CreatedDatabase"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "databases"
+    ]
+   },
+   "grasshopperComponents": [
+    "Create3DDocumentsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Create3DDocuments.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Create3DDocuments.py",
+    "description": "Creates a 3D Document with Create3DDocuments, prints its settings with Get3DDocumentSettings, then deletes it again.",
+    "code": "\"\"\"Creates a 3D Document with Create3DDocuments, prints its settings with Get3DDocumentSettings, then deletes it again.\"\"\"\nimport aclib\n\ndatabases = aclib.RunTapirCommand ('Create3DDocuments', {\n    'documentsData': [{'name': 'Tapir Example 3D Document', 'referenceId': 'TAPIR-3D1'}]\n})['databases']\naclib.PrintJson (databases)\n\nfor database in databases:\n    if 'navigatorItemId' in database:\n        aclib.PrintJson (aclib.RunTapirCommand ('Get3DDocumentSettings', {'navigatorItemId': database['navigatorItemId']}))\n\n# Clean up: the new Project Map item is deleted with DeleteNavigatorItems.\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': d['navigatorItemId']} for d in databases if 'navigatorItemId' in d]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Create3DDocuments"
+  },
+  {
+   "name": "CreateDetailMarkers",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Places Detail markers with their clip polygon in the current floor plan, section or elevation, each with a new Detail viewpoint, like the Detail tool. GetDetailsOfElements reads them back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "detailMarkersData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "clipPolygon": {
+         "type": "array",
+         "description": "The boundary of the cut out area, at least 3 points, without repeating the first one.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "description": "Optional arcs of the boundary, with indices into clipPolygon.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "markerCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "Where the marker symbol is placed. Default is the first point of clipPolygon."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Rotation of the marker symbol in radians. Default is that of the tool defaults."
+        },
+        "name": {
+         "type": "string",
+         "description": "Name of the new viewpoint. Default is that of the tool defaults."
+        },
+        "id": {
+         "type": "string",
+         "description": "Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Story of the marker when it is placed on a floor plan. Default is the current story."
+        },
+        "constructionElementsOnly": {
+         "type": "boolean",
+         "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "clipPolygon"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "detailMarkersData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateDetailMarkersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateDetailMarkers.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateDetailMarkers.py",
+    "description": "Places a Detail marker on the current floor plan story with CreateDetailMarkers, then deletes it again. The marker cuts out a 4 x 3 m rectangle; Archicad creates a new Detail viewpoint for it, which is deleted together with the marker.",
+    "code": "\"\"\"Places a Detail marker on the current floor plan story with CreateDetailMarkers, then deletes it again.\n\nThe marker cuts out a 4 x 3 m rectangle; Archicad creates a new Detail viewpoint for it, which is deleted\ntogether with the marker.\n\"\"\"\nimport aclib\n\ndetails = aclib.RunTapirCommand ('CreateDetailMarkers', {\n    'detailMarkersData': [{\n        'clipPolygon': [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}, {'x': 4.0, 'y': 3.0}, {'x': 0.0, 'y': 3.0}],\n        'name': 'Wall connection',\n        'id': 'D1'\n    }]\n})['elements']\naclib.PrintJson (details)\n\naclib.RunTapirCommand ('DeleteElements', {'elements': details})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateDetailMarkers"
+  },
+  {
+   "name": "CreateWorksheetMarkers",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Places Worksheet markers with their clip polygon in the current floor plan, section or elevation, each with a new Worksheet viewpoint, like the Worksheet tool. GetDetailsOfElements reads them back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "worksheetMarkersData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "clipPolygon": {
+         "type": "array",
+         "description": "The boundary of the cut out area, at least 3 points, without repeating the first one.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "description": "Optional arcs of the boundary, with indices into clipPolygon.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "markerCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "Where the marker symbol is placed. Default is the first point of clipPolygon."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Rotation of the marker symbol in radians. Default is that of the tool defaults."
+        },
+        "name": {
+         "type": "string",
+         "description": "Name of the new viewpoint. Default is that of the tool defaults."
+        },
+        "id": {
+         "type": "string",
+         "description": "Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "Story of the marker when it is placed on a floor plan. Default is the current story."
+        },
+        "constructionElementsOnly": {
+         "type": "boolean",
+         "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "clipPolygon"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "worksheetMarkersData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateWorksheetMarkersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateWorksheetMarkers.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateWorksheetMarkers.py",
+    "description": "Places a Worksheet marker on the current floor plan story with CreateWorksheetMarkers, then deletes it again. The marker cuts out a 4 x 3 m rectangle; Archicad creates a new Worksheet viewpoint for it, which is deleted together with the marker.",
+    "code": "\"\"\"Places a Worksheet marker on the current floor plan story with CreateWorksheetMarkers, then deletes it again.\n\nThe marker cuts out a 4 x 3 m rectangle; Archicad creates a new Worksheet viewpoint for it, which is deleted\ntogether with the marker.\n\"\"\"\nimport aclib\n\nworksheets = aclib.RunTapirCommand ('CreateWorksheetMarkers', {\n    'worksheetMarkersData': [{\n        'clipPolygon': [{'x': 6.0, 'y': 0.0}, {'x': 10.0, 'y': 0.0}, {'x': 10.0, 'y': 3.0}, {'x': 6.0, 'y': 3.0}],\n        'name': 'Facade sketch',\n        'id': 'W1'\n    }]\n})['elements']\naclib.PrintJson (worksheets)\n\naclib.RunTapirCommand ('DeleteElements', {'elements': worksheets})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWorksheetMarkers"
+  },
+  {
+   "name": "ModifyDetailMarkers",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Changes the name, the reference ID, the clip polygon, the boundary's pen and line type, the marker symbol's angle, always-horizontal setting and pen, and 'Copy construction elements only' of Detail and Worksheet markers. Not written: the base point (Archicad places it at the center of the clip polygon's bounding box when the marker is created), the viewpoint the marker refers to, and the marker symbol's other settings, which are parameters of the library part placed as the marker (markerId in GetDetailsOfElements). A value Archicad did not apply gets a failed execution result, and everything the item changed is put back as it was and read back; the boundary pen is refused, as Archicad reads the marker symbol's pen as the marker's pen.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "detailMarkersWithDetails": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId",
+         "description": "A Detail or a Worksheet marker."
+        },
+        "name": {
+         "type": "string",
+         "description": "The new name of the viewpoint."
+        },
+        "id": {
+         "type": "string",
+         "description": "The new reference ID, shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker."
+        },
+        "clipPolygon": {
+         "type": "array",
+         "description": "The new boundary of the cut out area, at least 3 points, without repeating the first one.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "description": "Optional arcs of the new boundary, with indices into clipPolygon.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "penIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "The new pen of the boundary (API_DetailType::pen). Archicad 26, 29 and 30 read the marker symbol's pen as the marker's pen and keep no other through ACAPI_Element_Change or ACAPI_Element_ChangeParameters, so the item fails and everything it changed is put back as it was."
+        },
+        "lineTypeIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Attribute index of the new line type of the boundary (API_DetailType::ltypeInd)."
+        },
+        "angle": {
+         "type": "number",
+         "description": "The new rotation of the marker symbol, in radians (API_DetailType::angle)."
+        },
+        "isHorizontalMarker": {
+         "type": "boolean",
+         "description": "Whether the marker symbol is always horizontal (API_DetailType::horizontalMarker)."
+        },
+        "constructionElementsOnly": {
+         "type": "boolean",
+         "description": "Copy construction elements only (API_DetailType::constructionElementsOnly), as GetDetailsOfElements returns it."
+        },
+        "markerPenIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "detailMarkersWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyDetailMarkersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ModifyDetailMarkers.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ModifyDetailMarkers.py",
+    "description": "Changes the ID, name, clip polygon, pens and angle of a Detail marker with ModifyDetailMarkers, reads them back, then deletes it. The script places its own Detail marker on the current floor plan story first (CreateDetailMarkers). ModifyDetailMarkers works on Worksheet markers the same way. penIndex and lineTypeIndex are the boundary's pen and line type, markerPenIndex the pen of the marker symbol; angle turns the marker symbol unless isHorizontalMarker keeps it horizontal. constructionElementsOnly is the marker's 'Copy construction elements only' setting.",
+    "code": "\"\"\"Changes the ID, name, clip polygon, pens and angle of a Detail marker with ModifyDetailMarkers, reads them back, then deletes it.\n\nThe script places its own Detail marker on the current floor plan story first (CreateDetailMarkers).\nModifyDetailMarkers works on Worksheet markers the same way. penIndex and lineTypeIndex are the\nboundary's pen and line type, markerPenIndex the pen of the marker symbol; angle turns the marker\nsymbol unless isHorizontalMarker keeps it horizontal. constructionElementsOnly is the marker's\n'Copy construction elements only' setting.\n\"\"\"\nimport aclib\n\nmarkers = aclib.RunTapirCommand ('CreateDetailMarkers', {\n    'detailMarkersData': [{\n        'clipPolygon': [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}, {'x': 4.0, 'y': 3.0}, {'x': 0.0, 'y': 3.0}],\n        'name': 'Wall connection',\n        'id': 'D1'\n    }]\n})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyDetailMarkers', {\n    'detailMarkersWithDetails': [{\n        'elementId': markers[0]['elementId'],\n        'id': 'D2',\n        'name': 'Corner detail',\n        'clipPolygon': [{'x': 0.0, 'y': 1.0}, {'x': 4.0, 'y': 1.0}, {'x': 4.0, 'y': 4.0}, {'x': 0.0, 'y': 4.0}],\n        'penIndex': 3,\n        'lineTypeIndex': 1,\n        'markerPenIndex': 5,\n        'isHorizontalMarker': False,\n        'angle': 0.5,\n        'constructionElementsOnly': True\n    }]\n}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': markers})['detailsOfElements'][0]['details']\nprint (details['detailIdStr'], details['detailName'], len (details['clipPolygon']), round (details['angle'], 3), details['isHorizontalMarker'])\n\naclib.RunTapirCommand ('DeleteElements', {'elements': markers})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyDetailMarkers"
+  },
+  {
+   "name": "CreateLayout",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates Layouts and their backing master layouts. Archicad inserts a new layout at the first place of its subset, renumbering the sheets after it; previousNavigatorItemId or position 'last' places it after an existing sheet or at the end instead. A custom layout number does not leave the layout out of the numbering; layoutParameters.doNotIncludeInNumbering does. A layout that was created but could not be placed is returned with both its databaseId and the error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "layoutsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "masterLayoutName": {
+         "type": "string",
+         "minLength": 1
+        },
+        "masterNavigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "layoutName": {
+         "type": "string",
+         "minLength": 1
+        },
+        "parentNavigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "previousNavigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "The sibling after which the new layout is placed, as in MoveNavigatorItem. It must be a child of parentNavigatorItemId (or of the Layout Book root when that is omitted). Cannot be combined with position."
+        },
+        "position": {
+         "$ref": "#/LayoutInsertionPosition",
+         "description": "Archicad inserts new layouts at the first place, which renumbers the sheets after them; \"last\" appends it after the existing children instead. Cannot be combined with previousNavigatorItemId."
+        },
+        "paperWidth": {
+         "type": "number",
+         "description": "Optional paper width in mm, used together with paperHeight. Sets the size of the new layout, and of the master layout when this command creates it from masterLayoutName: a new master starts with the template's default size, which layoutParameters cannot change. An existing master keeps its size. Wins over layoutParameters.horizontalSize."
+        },
+        "paperHeight": {
+         "type": "number",
+         "description": "Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize."
+        },
+        "layoutParameters": {
+         "type": "object",
+         "properties": {
+          "horizontalSize": {
+           "type": "number"
+          },
+          "verticalSize": {
+           "type": "number"
+          },
+          "leftMargin": {
+           "type": "number"
+          },
+          "topMargin": {
+           "type": "number"
+          },
+          "rightMargin": {
+           "type": "number"
+          },
+          "bottomMargin": {
+           "type": "number"
+          },
+          "customLayoutNumber": {
+           "type": "string",
+           "description": "The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out."
+          },
+          "customLayoutNumbering": {
+           "type": "boolean",
+           "description": "Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering."
+          },
+          "doNotIncludeInNumbering": {
+           "type": "boolean",
+           "description": "Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change."
+          },
+          "displayMasterLayoutBelow": {
+           "type": "boolean"
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "layoutName"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "layoutsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "databases": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/DatabaseIdArrayItem"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        },
+        {
+         "$ref": "#/CreatedLayoutWithPlacementError"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "databases"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateLayoutComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateLayout.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateLayout.py",
+    "description": "Creates a layout at the end of the Layout Book with CreateLayout, then deletes it again. Needs at least one master layout.",
+    "code": "\"\"\"Creates a layout at the end of the Layout Book with CreateLayout, then deletes it again.\n\nNeeds at least one master layout.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nlayoutBook = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'LayoutBook'})['navigatorItemTree']\nmasters = [item for item in AllItems (layoutBook) if item['type'] == 'MasterLayoutItem']\nif not masters:\n    raise SystemExit ('No master layout in the Layout Book.')\n\nlayoutName = 'Tapir Example Layout'\naclib.PrintJson (aclib.RunTapirCommand ('CreateLayout', {\n    'layoutsData': [{\n        'layoutName': layoutName,\n        'masterNavigatorItemId': masters[0]['navigatorItemId'],\n        'position': 'last'\n    }]\n}))\n\n# Clean up: find the new layout in the Layout Book and delete it.\nlayoutBook = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'LayoutBook'})['navigatorItemTree']\ncreated = [item for item in AllItems (layoutBook) if item['type'] == 'LayoutItem' and item['name'] == layoutName]\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': item['navigatorItemId']} for item in created]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLayout"
+  },
+  {
+   "name": "CreateLayoutSubset",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates Layout Book subsets.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "subsetsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "parentNavigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "ownPrefix": {
+         "type": "string"
+        },
+        "customNumber": {
+         "type": "string"
+        },
+        "numberingStyle": {
+         "$ref": "#/NumberingStyle"
+        },
+        "startAt": {
+         "type": "integer"
+        },
+        "continueNumbering": {
+         "type": "boolean"
+        },
+        "useUpperPrefix": {
+         "type": "boolean"
+        },
+        "includeToIDSequence": {
+         "type": "boolean"
+        },
+        "customNumbering": {
+         "type": "boolean"
+        },
+        "addOwnPrefix": {
+         "type": "boolean"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "subsetsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItems": {
+      "type": "array",
+      "items": {
+       "$ref": "#/NavigatorItemIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItems"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateLayoutSubsetComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateLayoutSubset.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateLayoutSubset.py",
+    "description": "Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset. The new subset stays in the Layout Book: subsets cannot be deleted through the Archicad API.",
+    "code": "\"\"\"Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset.\n\nThe new subset stays in the Layout Book: subsets cannot be deleted through the Archicad API.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateLayoutSubset', {\n    'subsetsData': [{\n        'name': 'Tapir Example Subset',\n        'addOwnPrefix': True,\n        'ownPrefix': 'TX',\n        'numberingStyle': '01',\n        'startAt': 1\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLayoutSubset"
+  },
+  {
+   "name": "GetLayoutSubsetSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the settings of existing Layout Book subsets: the same fields CreateLayoutSubset accepts (name, ID prefix, numbering style, ...).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemIds": {
+      "$ref": "#/NavigatorItemIds"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "subsetSettings": {
+      "type": "array",
+      "description": "One item per input navigator item, in the same order: the subset's settings with the field names of CreateLayoutSubset, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/LayoutSubsetSettings"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "subsetSettings"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLayoutSubsetSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetLayoutSubsetSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetLayoutSubsetSettings.py",
+    "description": "Prints the ID prefix and numbering settings of every Layout Book subset with GetLayoutSubsetSettings.",
+    "code": "\"\"\"Prints the ID prefix and numbering settings of every Layout Book subset with GetLayoutSubsetSettings.\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nlayoutBook = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'LayoutBook'})['navigatorItemTree']\nsubsets = [item for item in AllItems (layoutBook) if item['type'] == 'SubSetItem']\nif not subsets:\n    raise SystemExit ('No subset in the Layout Book.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLayoutSubsetSettings', {\n    'navigatorItemIds': [{'navigatorItemId': subset['navigatorItemId']} for subset in subsets]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLayoutSubsetSettings"
+  },
+  {
+   "name": "ChangeLayoutSubsetSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API can neither change the settings of a subset nor delete one, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it in Archicad. These navigator functions are not undoable.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "subsets": {
+      "type": "array",
+      "description": "The Layout Book subsets to change, each with the settings to change.",
+      "items": {
+       "$ref": "#/LayoutSubsetSettingsChange"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "subsets"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "subsets": {
+      "type": "array",
+      "description": "One item per input subset, in the same order: the subset that now has the settings and the layouts, and the old subset, left empty, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ChangedLayoutSubset"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "subsets"
+    ]
+   },
+   "grasshopperComponents": [
+    "ChangeLayoutSubsetSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py",
+    "description": "Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings. Creates a subset with one layout first. The command moves the layout into a new subset with the new settings and leaves the old subset empty; the layout and its master are deleted at the end, the two subsets stay in the Layout Book: subsets cannot be deleted through the Archicad API.",
+    "code": "\"\"\"Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings.\n\nCreates a subset with one layout first. The command moves the layout into a new subset with the new\nsettings and leaves the old subset empty; the layout and its master are deleted at the end, the two\nsubsets stay in the Layout Book: subsets cannot be deleted through the Archicad API.\n\"\"\"\nimport aclib\n\nsubset = aclib.RunTapirCommand ('CreateLayoutSubset', {\n    'subsetsData': [{'name': 'Tapir Example Subset', 'addOwnPrefix': True, 'ownPrefix': 'TA', 'numberingStyle': '001', 'startAt': 1}]\n})['navigatorItems'][0]\nlayout = aclib.RunTapirCommand ('CreateLayout', {\n    'layoutsData': [{'layoutName': 'Tapir Example Layout', 'masterLayoutName': 'Tapir Example Master', 'parentNavigatorItemId': subset['navigatorItemId']}]\n})['databases'][0]\n\nchanged = aclib.RunTapirCommand ('ChangeLayoutSubsetSettings', {\n    'subsets': [{'navigatorItemId': subset['navigatorItemId'], 'settings': {'ownPrefix': 'TB', 'numberingStyle': '01', 'startAt': 10}}]\n})['subsets'][0]\naclib.PrintJson (changed)\naclib.PrintJson (aclib.RunTapirCommand ('GetLayoutSubsetSettings', {'navigatorItemIds': [{'navigatorItemId': changed['navigatorItemId']}]}))\n\n# The layout and its master, created above, are deleted again.\nlayoutBook = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'LayoutBook'})['navigatorItemTree']\nmaster = aclib.RunTapirCommand ('GetLayoutSettings', {'layoutDatabaseIds': [{'databaseId': layout['databaseId']}]})['layoutSettings'][0]['masterNavigatorItemId']\nnewSubsetGuid = changed['navigatorItemId']['guid'].lower ()\nnewSubsetItems = [child['navigatorItem'] for child in layoutBook.get ('children', [])\n                  if child['navigatorItem']['navigatorItemId']['guid'].lower () == newSubsetGuid]\nlayouts = newSubsetItems[0].get ('children', []) if newSubsetItems else []\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': child['navigatorItem']['navigatorItemId']} for child in layouts] + [{'navigatorItemId': master}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeLayoutSubsetSettings"
+  },
+  {
+   "name": "CreateDrawings",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates Drawing elements on the specified or active layout from navigator items.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drawingsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "navigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "layoutDatabaseId": {
+         "$ref": "#/DatabaseId"
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "description": "Custom title name of the new Drawing. Giving a name implies nameType CustomName unless nameType is set explicitly."
+        },
+        "nameType": {
+         "$ref": "#/DrawingNameType",
+         "description": "Defaults to CustomName when name is given, otherwise to the Drawing tool's current default."
+        },
+        "position": {
+         "$ref": "#/Coordinate2D",
+         "description": "Where the Drawing is placed on the layout, in meters; this becomes its pos. Without clipPolygon it is the lower left corner of the Drawing (before rotation). With clipPolygon it is the point where the origin of the source view lands (on a floor plan the project origin), also when the source view stores its zoom: a model point (x, y) appears at position + scale * drawing scale * (x, y), rotated by angle, and the clipPolygon chooses which part is shown."
+        },
+        "scale": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Rotation angle of the drawing in radians. Defaults to the Drawing tool's current default."
+        },
+        "drawingScale": {
+         "type": "number",
+         "description": "Ignored: Archicad takes the scale from the source view (API_DrawingType::drawingScale is output only). GetDetailsOfElements returns the scale the Drawing got."
+        },
+        "modelOffset": {
+         "$ref": "#/Coordinate2D",
+         "description": "Offset of the model origin within the drawing, in model meters. Archicad uses it only with clipPolygon and then adds modelOffset * drawing scale (times scale, rotated by angle) to the new Drawing's pos; without clipPolygon it is ignored. Defaults to the Drawing tool's current default."
+        },
+        "anchorPoint": {
+         "$ref": "#/DrawingAnchorPoint",
+         "description": "The node of the drawing's bounding box the drawing is placed by. Used only when useOwnOriginAsAnchor is false; giving anchorPoint makes useOwnOriginAsAnchor default to false. Defaults to Center."
+        },
+        "useOwnOriginAsAnchor": {
+         "type": "boolean",
+         "description": "Whether the drawing is placed by its own origin instead of anchorPoint. Defaults to false when anchorPoint is given, otherwise to the Drawing tool's current default."
+        },
+        "clipPolygon": {
+         "type": "array",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3,
+         "description": "Optional polygon to clip the drawing with, in layout coordinates (meters on the layout, the same coordinate system as position) - not the coordinates of the source view's model. Stored as given: position, angle, scale and modelOffset are not applied to it, and it does not move the content (see position)."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "navigatorItemId",
+        "position"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "drawingsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateDrawingsComponent",
+    "DrawingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateDrawings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateDrawings.py",
+    "description": "Places the first story of the project as a Drawing on the first layout with CreateDrawings. Needs at least one layout. Deletes the new Drawing at the end.",
+    "code": "\"\"\"Places the first story of the project as a Drawing on the first layout with CreateDrawings.\n\nNeeds at least one layout. Deletes the new Drawing at the end.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\nstories = [item for item in AllItems (projectMap) if item['type'] == 'StoryItem']\nlayouts = aclib.RunTapirCommand ('GetDatabases', {'types': ['Layout']})['databases']\nif not stories or not layouts:\n    raise SystemExit ('The project needs a story and a layout.')\n\ndrawings = aclib.RunTapirCommand ('CreateDrawings', {\n    'drawingsData': [{\n        'navigatorItemId': stories[0]['navigatorItemId'],\n        'layoutDatabaseId': layouts[0]['databaseId'],\n        'position': {'x': 0.1, 'y': 0.1},\n        'name': 'Tapir Example Drawing'\n    }]\n})['elements']\naclib.PrintJson (drawings)\n\naclib.RunTapirCommand ('DeleteElements', {'elements': [d for d in drawings if 'elementId' in d]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateDrawings"
+  },
+  {
+   "name": "ChangeDrawingLink",
+   "group": "Navigator Commands",
+   "version": "1.5.7",
+   "description": "Relinks a Drawing to a different source navigator item. Archicad has no in-place relink API, so this recreates the Drawing against the new source and deletes the original - the returned elementId is a NEW guid, not the input one. The Drawing Title marker's own position is not preserved (undocumented Archicad limitation). The new Drawing gets the old one's update type (Manual or Automatic). The new source view is made current before the Drawing is created (Archicad 27 or later), and the window and story that were active when the command started are restored afterwards; the view settings (zoom, layers, scale) shown in that window are not restored.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drawingsWithNewLinks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "description": "An existing Drawing and the navigator item it should be relinked to.",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "navigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "layoutDatabaseId": {
+         "$ref": "#/DatabaseId"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "navigatorItemId",
+        "layoutDatabaseId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "drawingsWithNewLinks"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "One result per input item. On success, elementId is the NEW Drawing's identifier - relinking necessarily replaces the element, it cannot keep the original guid.",
+      "items": {
+       "$ref": "#/ElementIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "ChangeDrawingLinkComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ChangeDrawingLink.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeDrawingLink.py",
+    "description": "Places a Drawing of the first story on a layout, then links it to the second story with ChangeDrawingLink. Needs at least two stories and a layout. ChangeDrawingLink recreates the Drawing, so it returns a new element id. Deletes the Drawing at the end.",
+    "code": "\"\"\"Places a Drawing of the first story on a layout, then links it to the second story with ChangeDrawingLink.\n\nNeeds at least two stories and a layout. ChangeDrawingLink recreates the Drawing, so it returns\na new element id. Deletes the Drawing at the end.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\nstories = [item for item in AllItems (projectMap) if item['type'] == 'StoryItem']\nlayouts = aclib.RunTapirCommand ('GetDatabases', {'types': ['Layout']})['databases']\nif len (stories) < 2 or not layouts:\n    raise SystemExit ('The project needs two stories and a layout.')\n\nlayoutDatabaseId = layouts[0]['databaseId']\ndrawing = aclib.RunTapirCommand ('CreateDrawings', {\n    'drawingsData': [{\n        'navigatorItemId': stories[0]['navigatorItemId'],\n        'layoutDatabaseId': layoutDatabaseId,\n        'position': {'x': 0.1, 'y': 0.1}\n    }]\n})['elements'][0]\n\nrelinked = aclib.RunTapirCommand ('ChangeDrawingLink', {\n    'drawingsWithNewLinks': [{\n        'elementId': drawing['elementId'],\n        'navigatorItemId': stories[1]['navigatorItemId'],\n        'layoutDatabaseId': layoutDatabaseId\n    }]\n})['elements']\naclib.PrintJson (relinked)\n\naclib.RunTapirCommand ('DeleteElements', {'elements': [d for d in relinked if 'elementId' in d]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeDrawingLink"
+  },
+  {
+   "name": "GetLayoutSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Gets settings of layouts, including their master layout and Layout Info Panel custom data fields.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "layoutDatabaseIds": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "databaseId": {
+         "$ref": "#/DatabaseId"
+        },
+        "navigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "layoutDatabaseIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "layoutSettings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "layoutName": {
+         "type": "string"
+        },
+        "horizontalSize": {
+         "type": "number"
+        },
+        "verticalSize": {
+         "type": "number"
+        },
+        "leftMargin": {
+         "type": "number"
+        },
+        "topMargin": {
+         "type": "number"
+        },
+        "rightMargin": {
+         "type": "number"
+        },
+        "bottomMargin": {
+         "type": "number"
+        },
+        "customLayoutNumber": {
+         "type": "string"
+        },
+        "customLayoutNumbering": {
+         "type": "boolean"
+        },
+        "doNotIncludeInNumbering": {
+         "type": "boolean"
+        },
+        "displayMasterLayoutBelow": {
+         "type": "boolean"
+        },
+        "masterLayoutDatabaseId": {
+         "$ref": "#/DatabaseId",
+         "description": "The database of the master layout of the layout. Not present for master layouts."
+        },
+        "masterNavigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "The Layout Book navigator item of the master layout of the layout. Not present for master layouts."
+        },
+        "masterLayoutName": {
+         "type": "string",
+         "description": "The name of the master layout of the layout. Not present for master layouts."
+        },
+        "customData": {
+         "type": "array",
+         "items": {
+          "$ref": "#/LayoutCustomData"
+         }
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "layoutSettings"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLayoutSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetLayoutSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetLayoutSettings.py",
+    "description": "Prints the size, margins, numbering, master layout and custom data of every layout with GetLayoutSettings.",
+    "code": "\"\"\"Prints the size, margins, numbering, master layout and custom data of every layout with GetLayoutSettings.\"\"\"\nimport aclib\n\nlayouts = aclib.RunTapirCommand ('GetDatabases', {'types': ['Layout']})['databases']\nif not layouts:\n    raise SystemExit ('No layout in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLayoutSettings', {\n    'layoutDatabaseIds': [{'databaseId': layout['databaseId']} for layout in layouts]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLayoutSettings"
+  },
+  {
+   "name": "SetLayoutSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Sets settings of layouts, including their master layout and Layout Info Panel custom data fields. In Teamwork the layout settings must be reserved first in Archicad (Layout Book > Reserve Layout Settings); the Archicad API cannot reserve them, and ReserveElements does not. GetTeamworkOwnersOfDatabases shows who holds a layout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "layoutsData": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "layoutDatabaseId": {
+         "$ref": "#/DatabaseId"
+        },
+        "layoutNavigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "layoutName": {
+         "type": "string",
+         "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
+        },
+        "horizontalSize": {
+         "type": "number"
+        },
+        "verticalSize": {
+         "type": "number"
+        },
+        "leftMargin": {
+         "type": "number"
+        },
+        "topMargin": {
+         "type": "number"
+        },
+        "rightMargin": {
+         "type": "number"
+        },
+        "bottomMargin": {
+         "type": "number"
+        },
+        "customLayoutNumber": {
+         "type": "string"
+        },
+        "customLayoutNumbering": {
+         "type": "boolean"
+        },
+        "doNotIncludeInNumbering": {
+         "type": "boolean"
+        },
+        "showMasterBelow": {
+         "type": "boolean"
+        },
+        "masterNavigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "The master layout to assign to the layout, as its Layout Book navigator item. Only layouts can be given a master layout, master layouts cannot."
+        },
+        "masterLayoutDatabaseId": {
+         "$ref": "#/DatabaseId",
+         "description": "The master layout to assign to the layout, as its database. Used when masterNavigatorItemId is not given."
+        },
+        "masterLayoutName": {
+         "type": "string",
+         "minLength": 1,
+         "description": "The master layout to assign to the layout, by name. Used when neither masterNavigatorItemId nor masterLayoutDatabaseId is given."
+        },
+        "customData": {
+         "type": "array",
+         "items": {
+          "$ref": "#/LayoutCustomDataToSet"
+         }
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "layoutsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetLayoutSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetLayoutSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetLayoutSettings.py",
+    "description": "Renames the first layout with SetLayoutSettings, reads it back, then restores the original name. Needs at least one layout.",
+    "code": "\"\"\"Renames the first layout with SetLayoutSettings, reads it back, then restores the original name.\n\nNeeds at least one layout.\n\"\"\"\nimport aclib\n\nlayouts = aclib.RunTapirCommand ('GetDatabases', {'types': ['Layout']})['databases']\nif not layouts:\n    raise SystemExit ('No layout in the project.')\nlayoutDatabaseId = layouts[0]['databaseId']\n\noriginal = aclib.RunTapirCommand ('GetLayoutSettings', {\n    'layoutDatabaseIds': [{'databaseId': layoutDatabaseId}]\n})['layoutSettings'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLayoutSettings', {\n    'layoutsData': [{'layoutDatabaseId': layoutDatabaseId, 'layoutName': original['layoutName'] + ' (Tapir)'}]\n}))\naclib.RunTapirCommand ('GetLayoutSettings', {'layoutDatabaseIds': [{'databaseId': layoutDatabaseId}]})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLayoutSettings', {\n    'layoutsData': [{'layoutDatabaseId': layoutDatabaseId, 'layoutName': original['layoutName']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLayoutSettings"
+  },
+  {
+   "name": "GetLayoutCustomScheme",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Gets the Layout Info Panel custom field definitions (name and key) from Book Settings.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "customScheme": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "customSchemeKey": {
+         "type": "string"
+        },
+        "customSchemeName": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "customSchemeKey",
+        "customSchemeName"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "customScheme"
+    ],
+    "additionalProperties": false
+   },
+   "grasshopperComponents": [
+    "GetLayoutCustomSchemeComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetLayoutCustomScheme.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetLayoutCustomScheme.py",
+    "description": "Lists the custom fields of the Layout Info Panel (Book Settings) with GetLayoutCustomScheme.",
+    "code": "\"\"\"Lists the custom fields of the Layout Info Panel (Book Settings) with GetLayoutCustomScheme.\"\"\"\nimport aclib\n\ncustomScheme = aclib.RunTapirCommand ('GetLayoutCustomScheme')['customScheme']\n\nfor field in customScheme:\n    print (field['customSchemeKey'], field['customSchemeName'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLayoutCustomScheme"
+  },
+  {
+   "name": "GetDrawingNumberingGridLines",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the lines of the grid of the grid-based drawing numbering of the current layout (start and end point, pen index, line type index), for example to find which grid cell a drawing on the layout sits in. The current window must be a layout (see ChangeWindow), and only a layout that uses grid-based drawing numbering has such a grid.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "lines": {
+      "type": "array",
+      "description": "The lines of the grid of the grid-based drawing numbering of the current layout. Only a layout that uses grid-based drawing numbering has such a grid.",
+      "items": {
+       "$ref": "#/DrawingNumberingGridLine"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "lines"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDrawingNumberingGridLinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetDrawingNumberingGridLines.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetDrawingNumberingGridLines.py",
+    "description": "Prints the drawing numbering grid of the first layout with GetDrawingNumberingGridLines. Opens the first layout, as the command reads the grid of the current window. Only a layout with grid-based drawing numbering has such a grid.",
+    "code": "\"\"\"Prints the drawing numbering grid of the first layout with GetDrawingNumberingGridLines.\n\nOpens the first layout, as the command reads the grid of the current window. Only a layout\nwith grid-based drawing numbering has such a grid.\n\"\"\"\nimport aclib\n\nlayouts = aclib.RunTapirCommand ('GetDatabases', {'types': ['Layout']})['databases']\nif not layouts:\n    raise SystemExit ('No layout in the project.')\n\naclib.RunTapirCommand ('ChangeWindow', {'databaseId': layouts[0]['databaseId']})\naclib.PrintJson (aclib.RunTapirCommand ('GetDrawingNumberingGridLines'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDrawingNumberingGridLines"
+  },
+  {
+   "name": "GetModelViewOptions",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Gets all model view options",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "modelViewOptions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "description": "Represents the model view options.",
+       "properties": {
+        "name": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "modelViewOptions"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetModelViewOptionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetModelViewOptions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetModelViewOptions.py",
+    "description": "Lists the names of the model view option combinations of the project with GetModelViewOptions.",
+    "code": "\"\"\"Lists the names of the model view option combinations of the project with GetModelViewOptions.\"\"\"\nimport aclib\n\nmodelViewOptions = aclib.RunTapirCommand ('GetModelViewOptions')['modelViewOptions']\n\nfor modelViewOption in modelViewOptions:\n    print (modelViewOption['name'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetModelViewOptions"
+  },
+  {
+   "name": "FindModelViewOption",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Finds a model view option combination by id or by name and returns its index, id, name and flags. The index is the one SetViewOptions takes to switch the model view options of a window to the combination. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "description": "The model view option combination to find, given by id or by name.",
+    "properties": {
+     "modelViewOptionId": {
+      "$ref": "#/ModelViewOptionId"
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the model view option combination, as shown in Document > Model View > Model View Options."
+     }
+    },
+    "additionalProperties": false,
+    "oneOf": [
+     {
+      "required": [
+       "modelViewOptionId"
+      ]
+     },
+     {
+      "required": [
+       "name"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "The model view option combination found.",
+    "properties": {
+     "index": {
+      "type": "integer",
+      "description": "The index of the model view option combination."
+     },
+     "modelViewOptionId": {
+      "$ref": "#/ModelViewOptionId",
+      "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name or index then."
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the model view option combination."
+     },
+     "flags": {
+      "type": "integer",
+      "description": "The flags of the model view option combination, as Archicad returns them."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "index",
+     "name",
+     "flags"
+    ]
+   },
+   "grasshopperComponents": [
+    "FindModelViewOptionComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/FindModelViewOption.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/FindModelViewOption.py",
+    "description": "Finds the first named model view option combination by its name with FindModelViewOption, then by its id. Requires Archicad 27 or later.",
+    "code": "\"\"\"Finds the first named model view option combination by its name with FindModelViewOption, then by its id.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\n# Archicad may list a combination without a name once the view options of a window changed.\nnames = [modelViewOption['name'] for modelViewOption in aclib.RunTapirCommand ('GetModelViewOptions')['modelViewOptions'] if modelViewOption['name']]\nif not names:\n    raise SystemExit ('No model view option combination in the project.')\n\nfound = aclib.RunTapirCommand ('FindModelViewOption', {'name': names[0]})\naclib.PrintJson (found)\naclib.PrintJson (aclib.RunTapirCommand ('FindModelViewOption', {'modelViewOptionId': found['modelViewOptionId']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#FindModelViewOption"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ModelViewOptionId": {
+   "type": "object",
+   "description": "The identifier of the model view option combination.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "CreatedLayoutWithPlacementError": {
+   "type": "object",
+   "description": "The layout was created, but it could not be moved to the place asked for by previousNavigatorItemId or position: it stays where Archicad put it.",
+   "properties": {
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "databaseId",
+    "error"
+   ]
+  },
+  "LayoutSubsetSettingsChange": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "The subset to change, from GetNavigatorItemTree or CreateLayoutSubset."
+    },
+    "settings": {
+     "$ref": "#/LayoutSubsetSettingsData",
+     "description": "The settings to change. The ones not given keep the value the subset has."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId",
+    "settings"
+   ],
+   "description": "Partial setting changes for one layout subset."
+  },
+  "ChangedLayoutSubset": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "The new subset, with the new settings, holding the layouts and subsets of the old one in their order, right after the old one in the Layout Book."
+    },
+    "oldNavigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId",
+    "oldNavigatorItemId"
+   ],
+   "description": "A layout subset whose settings were changed."
+  },
+  "NumberingStyle": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "abc",
+    "ABC",
+    "1",
+    "01",
+    "001",
+    "0001",
+    "noID"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DrawingNameType": {
+   "type": "string",
+   "enum": [
+    "ViewOrSourceFileName",
+    "ViewIdAndName",
+    "CustomName"
+   ],
+   "description": "How the drawing's title name is assembled (Identification tabpage of the Drawing Settings dialog)."
+  },
+  "DrawingAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "TopLeft",
+    "TopCenter",
+    "TopRight",
+    "MiddleLeft",
+    "Center",
+    "MiddleRight",
+    "BottomLeft",
+    "BottomCenter",
+    "BottomRight"
+   ],
+   "description": "The node of the drawing's bounding box the drawing is placed by (API_DrawingType::anchorPoint). Used only when useOwnOriginAsAnchor is false."
+  },
+  "NavigatorItemIds": {
+   "type": "array",
+   "description": "A list of navigator item identifiers.",
+   "items": {
+    "$ref": "#/NavigatorItemIdArrayItem"
+   }
+  },
+  "NavigatorItemIdOrError": {
+   "type": "object",
+   "description": "A propertyId or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/NavigatorItemIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "NavigatorItemIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId"
+   ]
+  },
+  "NavigatorItemId": {
+   "type": "object",
+   "description": "The identifier of a navigator item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Databases": {
+   "type": "array",
+   "description": "A list of Archicad databases.",
+   "items": {
+    "$ref": "#/DatabaseIdArrayItem"
+   }
+  },
+  "DatabaseIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "databaseId"
+   ]
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "LayoutCustomData": {
+   "type": "object",
+   "properties": {
+    "customSchemeKey": {
+     "type": "string"
+    },
+    "customSchemeName": {
+     "type": "string"
+    },
+    "customSchemeValue": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "customSchemeKey",
+    "customSchemeValue"
+   ],
+   "additionalProperties": false
+  },
+  "LayoutCustomDataToSet": {
+   "type": "object",
+   "properties": {
+    "customSchemeKey": {
+     "type": "string"
+    },
+    "customSchemeName": {
+     "type": "string"
+    },
+    "customSchemeValue": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "customSchemeValue"
+   ],
+   "additionalProperties": false
+  },
+  "BoundingBox2D": {
+   "type": "object",
+   "description": "A two-dimensional bounding box defined by its minimum and maximum coordinates.",
+   "properties": {
+    "xMin": {
+     "type": "number"
+    },
+    "yMin": {
+     "type": "number"
+    },
+    "xMax": {
+     "type": "number"
+    },
+    "yMax": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "xMax",
+    "yMax"
+   ]
+  },
+  "DatabaseType": {
+   "type": "string",
+   "enum": [
+    "Section",
+    "Elevation",
+    "InteriorElevation",
+    "Detail",
+    "Worksheet",
+    "DocumentFrom3D",
+    "Layout",
+    "MasterLayout"
+   ]
+  },
+  "LayoutInsertionPosition": {
+   "type": "string",
+   "enum": [
+    "first",
+    "last"
+   ],
+   "description": "Position of a new layout among its parent's children."
+  },
+  "DatabaseDetails": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "description": "The type of the database."
+    },
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the database. Missing when the database info cannot be read."
+    },
+    "referenceId": {
+     "type": "string",
+     "description": "The reference id of the database. Missing when the database info cannot be read."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "databaseId"
+   ]
+  },
+  "DrawingContentBox": {
+   "type": "object",
+   "properties": {
+    "contentBox": {
+     "$ref": "#/BoundingBox2D",
+     "description": "The full boundary box of the Drawing's content, independent of its frame, as returned by Archicad."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "contentBox"
+   ]
+  },
+  "LayoutSubsetSettings": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "ownPrefix": {
+     "type": "string"
+    },
+    "customNumber": {
+     "type": "string"
+    },
+    "numberingStyle": {
+     "$ref": "#/NumberingStyle"
+    },
+    "startAt": {
+     "type": "integer"
+    },
+    "continueNumbering": {
+     "type": "boolean"
+    },
+    "useUpperPrefix": {
+     "type": "boolean"
+    },
+    "includeToIDSequence": {
+     "type": "boolean"
+    },
+    "customNumbering": {
+     "type": "boolean"
+    },
+    "addOwnPrefix": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "ownPrefix",
+    "customNumber",
+    "numberingStyle",
+    "startAt",
+    "continueNumbering",
+    "useUpperPrefix",
+    "includeToIDSequence",
+    "customNumbering",
+    "addOwnPrefix"
+   ]
+  },
+  "LayoutSubsetSettingsData": {
+   "type": "object",
+   "description": "Settings of a Layout Book subset to write, with the field names of CreateLayoutSubset and GetLayoutSubsetSettings. Every field is optional; one that is not given is left as it is.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The name of the subset."
+    },
+    "ownPrefix": {
+     "type": "string",
+     "description": "The subset's own ID prefix. Giving it also switches addOwnPrefix on, unless addOwnPrefix is given."
+    },
+    "customNumber": {
+     "type": "string",
+     "description": "The subset's custom number (its custom ID). Giving it also switches customNumbering on, unless customNumbering is given."
+    },
+    "numberingStyle": {
+     "$ref": "#/NumberingStyle",
+     "description": "The ID appearance style of the subset."
+    },
+    "startAt": {
+     "type": "integer",
+     "description": "The number the subset's numbering starts at."
+    },
+    "continueNumbering": {
+     "type": "boolean",
+     "description": "Whether the subset continues using the ID assignment of the levels above."
+    },
+    "useUpperPrefix": {
+     "type": "boolean",
+     "description": "Whether the subset uses the prefix and IDs of the levels above."
+    },
+    "includeToIDSequence": {
+     "type": "boolean",
+     "description": "Whether the subset is included in the ID sequence: the opposite of the Subset Settings dialog's \"Do not include this Subset in ID sequence\"."
+    },
+    "customNumbering": {
+     "type": "boolean",
+     "description": "Whether the subset has a custom ID (customNumber) instead of an automatically generated one."
+    },
+    "addOwnPrefix": {
+     "type": "boolean",
+     "description": "Whether the subset adds its own prefix (ownPrefix)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CreatedDatabase": {
+   "type": "object",
+   "properties": {
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    },
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "The Project Map item of the new database, for ChangeWindow or CreateDrawings. Missing when the item could not be found."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "databaseId"
+   ]
+  },
+  "DrawingNumberingGridLine": {
+   "type": "object",
+   "properties": {
+    "begC": {
+     "$ref": "#/Coordinate2D",
+     "description": "The start point of the line, in layout coordinates."
+    },
+    "endC": {
+     "$ref": "#/Coordinate2D",
+     "description": "The end point of the line, in layout coordinates."
+    },
+    "penIndex": {
+     "type": "integer",
+     "description": "The index of the pen of the line."
+    },
+    "lineTypeIndex": {
+     "type": "integer",
+     "description": "The index of the line type of the line."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begC",
+    "endC",
+    "penIndex",
+    "lineTypeIndex"
+   ]
+  }
+ }
+}

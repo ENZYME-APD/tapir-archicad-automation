@@ -11,16 +11,19 @@ functions, and the next API coverage run lists the new ones as open.
         The body of the next issue, or nothing when no item is left to hand out. COVERAGE is
         api-coverage.json, CLOSED and OPEN JSON lists of the bodies of the workflow's closed and
         open issues: the items a closed issue left unused are skipped (a person looks at those),
-        and so are the items an open issue names.
+        and so are the headers of the items an open issue names, so that two issues' pull requests
+        never change the same part of the API at once.
 
     python3 tools/api_coverage_issue.py left COVERAGE BODY
         The items an issue named (BODY is the file with its body) that Tapir still does not use,
         space-separated; "?" when the body has no list (not this workflow's issue).
 
 Which items: the open ones, by part of the API (the header they are declared in, so a C++ class
-and its members, or the functions of one header, stay together), the part with the most items
-first, whole parts at a time, at most six parts of about BATCH items each (the issue bot's limit
-for a split issue). An issue of one part is one pull request.
+and its members, or the functions of one header, stay together), the header with the most items
+first, whole headers, up to BATCH items, so that an issue is one pull request: never split into
+parts, which conflicted with each other, were tested one after the other and each wrote a release
+note line of its own. Small headers share the issue; a header of more than BATCH items gives its
+first BATCH items, and the rest get the next issues, one after the other.
 
 Standard library only.
 """
@@ -31,7 +34,6 @@ import sys
 
 MARKER = re.compile (r'<!-- api-coverage: ([^>]*?) -->')
 LEFT_MARKER = re.compile (r'<!-- api-coverage-left: ([^>]*?) -->')
-MAX_PARTS = 6
 # Not used on main and not ruled out: an issue's item in one of these is left. Its own issue makes
 # it claimed, an open pull request that calls it in progress (the issue waits for that pull request);
 # done, merged, skipped or not applicable (a person's rule) are not left.
@@ -46,50 +48,27 @@ def Named (bodies, marker=MARKER):
     return names
 
 
-def PartsOf (count, batch):
-    """How many parts a header of count items needs: one per batch items, at least one."""
-    return max (1, -(-count // batch))
-
-
-def Available (coverage, skip):
+def Available (coverage, skip, heldHeaders=frozenset ()):
     """The open items not to skip, by header: [(header, [items])], the header with the most first."""
     byHeader = {}
     for item in coverage['items']:
-        if item['status'] == 'open' and item['id'] not in skip:
+        if item['status'] == 'open' and item['id'] not in skip and item['header'] not in heldHeaders:
             byHeader.setdefault (item['header'], []).append (item)
     return sorted (byHeader.items (), key=lambda entry: (-len (entry[1]), entry[0]))
 
 
 def Choose (available, batch):
-    """The (header, [items]) pairs of the next issue: whole headers, at most MAX_PARTS parts."""
+    """The (header, [items]) pairs of the next issue: whole headers, as many as fit in batch items; a
+    first header of more than batch items alone gives its first batch items."""
     chosen = []
-    parts = 0
+    total = 0
     for header, items in available:
-        need = PartsOf (len (items), batch)
-        if not chosen and need > MAX_PARTS:
-            return [(header, items[:MAX_PARTS * batch])]
-        if parts + need <= MAX_PARTS:
+        if not chosen and len (items) > batch:
+            return [(header, items[:batch])]
+        if total + len (items) <= batch:
             chosen.append ((header, items))
-            parts += need
+            total += len (items)
     return chosen
-
-
-def Parts (chosen, batch):
-    """The issue's parts: [(header, [items])]. Headers of fewer items than batch share a part, in
-    the order of the table; a header of more is split into slices of about equal size."""
-    parts = []
-    for header, items in chosen:
-        count = PartsOf (len (items), batch)
-        if count == 1 and parts and len (parts[-1][1]) + len (items) <= batch:
-            parts[-1] = (parts[-1][0] + ', ' + header, parts[-1][1] + items)
-            continue
-        size, extra = divmod (len (items), count)
-        start = 0
-        for k in range (count):
-            end = start + size + (1 if k < extra else 0)
-            parts.append ((header, items[start:end]))
-            start = end
-    return parts
 
 
 def Versions (versions):
@@ -102,9 +81,8 @@ def Cell (text):
     return ' '.join ((text or '').split ()).replace ('|', '\\|')
 
 
-def Body (chosen, batch, available):
-    parts = Parts (chosen, batch)
-    ids = [item['id'] for _, items in parts for item in items]
+def Body (chosen, available):
+    ids = [item['id'] for _, items in chosen for item in items]
     count = len (ids)
     lines = [f'<!-- api-coverage: {" ".join (ids)} -->']
     rest = '' if count == available else f'; this issue takes {count} of them, the rest get the next one'
@@ -112,20 +90,14 @@ def Body (chosen, batch, available):
                   f'items as open: no Tapir command calls them yet{rest}. Use each item below where a script needs '
                   'what it gives, so that a script or a Grasshopper definition can do what an add-on can.')
     lines.append ('')
-    lines.append ('| Part | Item | Archicad | What it does | Declaration |')
-    lines.append ('| --- | --- | --- | --- | --- |')
-    for k, (_, items) in enumerate (parts, 1):
+    lines.append ('| Item | Archicad | What it does | Declaration |')
+    lines.append ('| --- | --- | --- | --- |')
+    for _, items in chosen:
         for item in items:
-            lines.append (f'| {k} | `{item["id"]}` | {Versions (item["versions"])} | {Cell (item["brief"])} | '
+            lines.append (f'| `{item["id"]}` | {Versions (item["versions"])} | {Cell (item["brief"])} | '
                           f'`{Cell (item["declaration"])}` in `{item["header"]}` |')
     lines.append ('')
-    if len (parts) > 1:
-        lines.append (f'Split this issue into exactly the {len (parts)} parts of the Part column, one pull request per '
-                      'part: each part takes the items of its header(s) only, and a header with more than '
-                      f'{batch} items has several parts that continue each other in the order of the table. The parts '
-                      'need no earlier part: start each from `main`. Every part follows the steps below for its own items.')
-    else:
-        lines.append ('All in one pull request (no split):')
+    lines.append ('All in one pull request, with `Fixes #<this issue>`; never split it into parts:')
     lines.append ('')
     lines.append ('1. **Read what it does.** Read its declaration and comment in the DevKit headers of every version '
                   'that has it, under `archicad-addon/Build/DevKits/AC<version>/Support/`, and the DevKit\'s Examples '
@@ -149,22 +121,24 @@ def Body (chosen, batch, available):
                   'later, a dialog or a palette of the add-on\'s own, memory or a resource of the add-on) gets no code: '
                   'say so in a comment on this issue, with the DevKit evidence, and leave it out of the pull request. '
                   'A person then marks it in `tools/api_coverage_rules.json`.')
-    lines.append ('7. Each pull request ends its commit with a `Release-note:` line naming the command and what a '
+    lines.append ('7. The pull request ends its commit with a `Release-note:` line naming the command and what a '
                   'script can do now.')
     lines.append ('')
     lines.append ('Opened by `.github/workflows/api_coverage_issues.yml` after the API coverage run. It closes this '
-                  'issue once Tapir uses every item above on `main`, or once its pull requests are merged or closed: '
+                  'issue once Tapir uses every item above on `main`, or once its pull request is merged or closed: '
                   'the items still unused are then listed for a person, and the next items get the next issue.')
     return '\n'.join (lines) + '\n'
 
 
 def Next (coverage, closedBodies, batch, openBodies=()):
-    skip = Named (closedBodies, LEFT_MARKER) | Named (openBodies)
-    available = Available (coverage, skip)
+    named = Named (openBodies)
+    skip = Named (closedBodies, LEFT_MARKER) | named
+    held = {item['header'] for item in coverage['items'] if item['id'] in named}
+    available = Available (coverage, skip, held)
     chosen = Choose (available, batch)
     if not chosen:
         return ''
-    return Body (chosen, batch, sum (len (items) for _, items in available))
+    return Body (chosen, sum (len (items) for _, items in available))
 
 
 def Left (coverage, body):

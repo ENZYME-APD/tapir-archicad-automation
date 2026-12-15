@@ -1,0 +1,1699 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 15,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreateAngleDimensions",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Creates Angle Dimension elements (the Angle Dimension tool) measuring the angle between two lines, each given by two points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension favorite. The dimensions are static (not associated with elements) and are created in the current database - the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active - or in the one given by databaseId. The settings are those ModifyAngleDimensions takes (pens, text height, text position and direction, witness lines, marker and the text box with its leader line style); each new dimension is read back, and one that did not keep a given setting fails with the settings named and is deleted again. GetDetailsOfElements returns their lines, arc, measured angle and settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "angleDimensionsData": {
+      "type": "array",
+      "description": "Array of data to create Angle Dimensions (the Angle Dimension tool). They are created in the current database (the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active), or in the one given by databaseId.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Angle Dimension: the angle between two lines, each given by two points. The dimension is static: it is not associated with the elements the points lie on.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of an Angle Dimension favorite to base the new element on. Its settings (layer, pens, markers, text style) are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "firstLine": {
+         "$ref": "#/AngleDimensionLine",
+         "description": "The first measured line."
+        },
+        "secondLine": {
+         "$ref": "#/AngleDimensionLine",
+         "description": "The second measured line. It must not be parallel to the first one."
+        },
+        "arcPosition": {
+         "$ref": "#/Coordinate2D",
+         "description": "A point the dimension arc passes through. Its distance from the intersection of the two lines is the radius of the arc, and the side it lies on chooses which of the angles between the lines is measured, as clicking the arc's position does with the Angle Dimension tool."
+        },
+        "smallArc": {
+         "type": "boolean",
+         "description": "Measure the smaller angle between the lines (inner dimension) rather than the larger one (outer dimension). Optional parameter, by default the favorite's or the tool default's setting."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "The index of the floor to place the dimension on, when it is created on the floor plan. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used."
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the dimension and witness lines. Optional parameter."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Height of the dimension text in millimeters (paper size). Optional parameter."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the dimension text. Optional parameter."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
+        },
+        "textPosition": {
+         "$ref": "#/AngleDimensionTextPosition",
+         "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
+        },
+        "textDirection": {
+         "$ref": "#/AngleDimensionTextDirection",
+         "description": "Optional."
+        },
+        "witnessForm": {
+         "$ref": "#/DimensionWitnessForm",
+         "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
+        },
+        "witnessValue": {
+         "type": "number",
+         "minimum": 0,
+         "description": "The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as GetDetailsOfElements returns it (API witnessVal). Optional parameter."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "The marker at the ends of the dimension arc. Only the fields given change. Optional parameter."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "firstLine",
+        "secondLine",
+        "arcPosition"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a section, an elevation, a worksheet or a detail (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "angleDimensionsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAngleDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateAngleDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAngleDimensions.py",
+    "description": "Draws a roof pitch line and dimensions its 30 degree angle to the horizontal with CreateAngleDimensions, then reads the measured angle back. Each line is given by two points; the dimension arc goes through arcPosition, whose side of the lines chooses the measured angle. The dimension is created in the current window (the floor plan, or a section or elevation), or in the database given by databaseId; favoriteName applies an Angle Dimension favorite. GetDetailsOfElements also returns the 3D location of each point (begCoordinate3D, endCoordinate3D), which is only read: CreateAngleDimensions refuses it.",
+    "code": "\"\"\"Draws a roof pitch line and dimensions its 30 degree angle to the horizontal with CreateAngleDimensions, then reads the measured angle back.\n\nEach line is given by two points; the dimension arc goes through arcPosition, whose side of the lines\nchooses the measured angle. The dimension is created in the current window (the floor plan, or a\nsection or elevation), or in the database given by databaseId; favoriteName applies an Angle Dimension favorite.\nGetDetailsOfElements also returns the 3D location of each point (begCoordinate3D, endCoordinate3D), which\nis only read: CreateAngleDimensions refuses it.\n\"\"\"\nimport math\nimport aclib\n\npitch = math.radians (30.0)\naclib.RunTapirCommand ('CreateLineElements', {'linesData': [\n    {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 4.0, 'y': 0.0}},\n    {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 4.0 * math.cos (pitch), 'y': 4.0 * math.sin (pitch)}}\n]})\n\nresult = aclib.RunTapirCommand ('CreateAngleDimensions', {'angleDimensionsData': [{\n    'firstLine': {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 4.0, 'y': 0.0}},\n    'secondLine': {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 4.0 * math.cos (pitch), 'y': 4.0 * math.sin (pitch)}},\n    'arcPosition': {'x': 3.0 * math.cos (pitch / 2.0), 'y': 3.0 * math.sin (pitch / 2.0)},\n    'smallArc': True\n}]})\naclib.PrintJson (result)\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [result['elements'][0]]})\nprint ('Measured angle: {:.1f} degrees'.format (math.degrees (details['detailsOfElements'][0]['details']['measuredAngle'])))\nprint ('First point in 3D:', details['detailsOfElements'][0]['details']['firstLine']['begCoordinate3D'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAngleDimensions"
+  },
+  {
+   "name": "CreateRadialDimensions",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a curved wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the settings ModifyRadialDimensions takes: the line pen, marker, text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix and the text box of the dimension text (DimensionNote). The Archicad API does not document how a radial dimension stores the measured element, so the link is written as GetDetailsOfElements reads it from dimensions placed by hand (ownerElementInIndex and ownerElementLine can be given), and each new dimension is read back: one Archicad did not link to the element, whose radius is not the element's, whose dimension line Archicad moved off the given direction (it may lengthen the line so that the text fits) or that did not keep a given setting fails with the values Archicad stored and is deleted again. Archicad stores the link to a circle with the type Arc, and to a curved wall with ownerElementInIndex -1, as for a dimension placed by hand. Tested on Archicad 29 with circles, arcs and curved walls. The dimensions are created in the current database or in the one given by databaseId; GetDetailsOfElements returns their radius, base point, owner element and settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "radialDimensionsData": {
+      "type": "array",
+      "description": "Array of data to create Radial Dimensions (the Radial Dimension tool), each measuring the radius of an arc, a circle or a curved wall. They are created in the current database (the floor plan, or the worksheet or detail whose window is active), or in the one given by databaseId, which must hold the measured element.",
+      "items": {
+       "type": "object",
+       "description": "The parameters of the new Radial Dimension. It is linked to the measured element, so Archicad measures its radius and keeps the dimension up to date. Each new dimension is read back: when Archicad did not link it to the element, measured another radius, moved its dimension line off the given direction, or did not keep a given setting, the item fails with the values Archicad stored and the dimension is deleted again.",
+       "properties": {
+        "favoriteName": {
+         "type": "string",
+         "description": "Optional name of a Radial Dimension favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "elementId": {
+         "$ref": "#/ElementId",
+         "description": "The measured element: an arc or a circle (not an elliptic one), or a curved wall. The dimension is placed on its story. Archicad stores the link to a circle with the type Arc, so GetDetailsOfElements returns ownerElementType Arc for it."
+        },
+        "dimensionLineEnd": {
+         "$ref": "#/Coordinate2D",
+         "description": "The end of the dimension line (API_RadialDimensionType endC), as GetDetailsOfElements returns it. It must not be the centre of the arc. Archicad may lengthen the line along the same direction so that its text fits (Archicad 29 made a 0.5 m line 0.966 m long); GetDetailsOfElements returns the end it kept."
+        },
+        "basePoint": {
+         "$ref": "#/Coordinate2D",
+         "description": "Optional. The point of the arc the dimension starts from (base.loc), as GetDetailsOfElements returns it. By default the point of the arc (of its full circle) towards dimensionLineEnd, seen from the centre."
+        },
+        "ownerElementInIndex": {
+         "type": "integer",
+         "description": "Optional. The index of the measured part of the element (base.base.inIndex), as GetDetailsOfElements returns it for a radial dimension placed by hand. The Archicad API does not document it for radial dimensions. When not given: -1 for a curved wall (what Archicad 29 stores for a dimension placed by hand on one, and the only value it takes), 1 for an arc or a circle."
+        },
+        "ownerElementLine": {
+         "type": "boolean",
+         "description": "Optional. Whether the dimension is linked to the line of the element (base.base.line: the arc or the circle itself, the wall's line) rather than to a node, as GetDetailsOfElements returns it. true when not given."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
+        "layerIndex": {
+         "type": "integer",
+         "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used."
+        },
+        "linePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional. The pen of the dimension line."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "Optional. The marker at the end of the dimension line: any of its type, pen and size."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Optional. The height of the dimension text in millimeters (paper size)."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional. The pen of the dimension text."
+        },
+        "textPosition": {
+         "$ref": "#/RadialDimensionTextPosition",
+         "description": "Optional."
+        },
+        "textDirection": {
+         "$ref": "#/RadialDimensionTextDirection",
+         "description": "Optional."
+        },
+        "textContent": {
+         "$ref": "#/RadialDimensionTextContent",
+         "description": "Optional. Whether the text shows the measured radius or a custom text (note.contentType), as GetDetailsOfElements returns it. Custom without customText keeps the custom text the dimension has; Measured cannot be given with customText."
+        },
+        "customText": {
+         "type": "string",
+         "description": "Optional. A custom text shown instead of the measured radius (textContent Custom in GetDetailsOfElements)."
+        },
+        "showOrigin": {
+         "type": "boolean",
+         "description": "Optional. Whether the centre of the arc is marked (showOrigo)."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Optional. Whether only the dimension text is shown, without the dimension line (onlyDimensionText)."
+        },
+        "prefix": {
+         "type": "string",
+         "description": "Optional. The text shown before the measured radius, e.g. R in R 7.55 (prefix, prefixUStr); an empty string removes it. GetDetailsOfElements returns it as prefix."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "Optional. The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The dimension is read back, and the item fails, naming the field, when Archicad did not keep one."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "dimensionLineEnd"
+       ]
+      }
+     },
+     "databaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "Optional database to create the elements in, e.g. a worksheet or a detail (see GetDatabases), which must hold the measured elements. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "radialDimensionsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateRadialDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateRadialDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateRadialDimensions.py",
+    "description": "Draws a circle with a 2 m radius and dimensions its radius with CreateRadialDimensions, then reads the dimension back. The dimension is linked to the circle (elementId) and its dimension line ends at dimensionLineEnd; it can also measure an arc or a curved wall. GetDetailsOfElements returns the radius Archicad measured, the owner element and how the link is stored. The example deletes what it created.",
+    "code": "\"\"\"Draws a circle with a 2 m radius and dimensions its radius with CreateRadialDimensions, then reads the dimension back.\n\nThe dimension is linked to the circle (elementId) and its dimension line ends at dimensionLineEnd; it\ncan also measure an arc or a curved wall. GetDetailsOfElements returns the radius Archicad measured,\nthe owner element and how the link is stored. The example deletes what it created.\n\"\"\"\nimport aclib\n\ncircles = aclib.RunTapirCommand ('CreateCircles', {'circlesData': [{\n    'origin': {'x': 0.0, 'y': 0.0},\n    'radius': 2.0\n}]})['elements']\n\nresult = aclib.RunTapirCommand ('CreateRadialDimensions', {'radialDimensionsData': [{\n    'elementId': circles[0]['elementId'],\n    'dimensionLineEnd': {'x': 2.5, 'y': 2.5},\n    'textDirection': 'Radial',\n    'showOrigin': True\n}]})\naclib.PrintJson (result)\n\ndimensions = [item for item in result['elements'] if 'elementId' in item]\nif dimensions:\n    details = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': dimensions})\n    aclib.PrintJson (details)\n    print ('Measured radius: {:.3f} m'.format (details['detailsOfElements'][0]['details']['radius']))\n\naclib.RunTapirCommand ('DeleteElements', {'elements': dimensions + circles})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRadialDimensions"
+  },
+  {
+   "name": "ModifyRadialDimensions",
+   "group": "Element Commands",
+   "version": "2.0.2",
+   "description": "Changes the settings of existing Radial Dimension elements with the keys CreateRadialDimensions takes and GetDetailsOfElements returns, written by the same code: the line pen, the marker (DimensionMarker), the text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix (the R of R 7.55) and the text box of the dimension text (DimensionNote). Only the given settings are changed, also inside marker and textBox. The measured element and the dimension line are not changed: delete the dimension and create it again with CreateRadialDimensions. The element is read back, so a value Archicad did not take is reported as a failure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "radialDimensionsWithDetails": {
+      "type": "array",
+      "description": "The Radial Dimensions to change, each with the settings to change. Only the given settings are changed, also inside marker and textBox; the keys are those CreateRadialDimensions takes and GetDetailsOfElements returns. The measured element and the dimension line cannot be changed here: delete the dimension and create it again with CreateRadialDimensions.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId",
+         "description": "The Radial Dimension to change."
+        },
+        "linePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional. The pen of the dimension line."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "Optional. The marker at the end of the dimension line: any of its type, pen and size."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Optional. The height of the dimension text in millimeters (paper size)."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Optional. The pen of the dimension text."
+        },
+        "textPosition": {
+         "$ref": "#/RadialDimensionTextPosition",
+         "description": "Optional."
+        },
+        "textDirection": {
+         "$ref": "#/RadialDimensionTextDirection",
+         "description": "Optional."
+        },
+        "textContent": {
+         "$ref": "#/RadialDimensionTextContent",
+         "description": "Optional. Whether the text shows the measured radius or a custom text (note.contentType), as GetDetailsOfElements returns it. Custom without customText keeps the custom text the dimension has; Measured cannot be given with customText."
+        },
+        "customText": {
+         "type": "string",
+         "description": "Optional. A custom text shown instead of the measured radius (textContent Custom in GetDetailsOfElements)."
+        },
+        "showOrigin": {
+         "type": "boolean",
+         "description": "Optional. Whether the centre of the arc is marked (showOrigo)."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Optional. Whether only the dimension text is shown, without the dimension line (onlyDimensionText)."
+        },
+        "prefix": {
+         "type": "string",
+         "description": "Optional. The text shown before the measured radius, e.g. R in R 7.55 (prefix, prefixUStr); an empty string removes it. GetDetailsOfElements returns it as prefix."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "Optional. The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The dimension is read back, and the item fails, naming the field, when Archicad did not keep one."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "radialDimensionsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyRadialDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyRadialDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyRadialDimensions.py",
+    "description": "Dimensions the radius of a circle, then changes its pens, prefix, text and text box with ModifyRadialDimensions. The settings have the keys CreateRadialDimensions takes and GetDetailsOfElements returns; only the given ones are changed (also inside marker and textBox). The measured element and the dimension line are not changed: delete the dimension and create it again with CreateRadialDimensions for a new geometry. The example deletes what it created.",
+    "code": "\"\"\"Dimensions the radius of a circle, then changes its pens, prefix, text and text box with ModifyRadialDimensions.\n\nThe settings have the keys CreateRadialDimensions takes and GetDetailsOfElements returns; only the\ngiven ones are changed (also inside marker and textBox). The measured element and the dimension line\nare not changed: delete the dimension and create it again with CreateRadialDimensions for a new\ngeometry. The example deletes what it created.\n\"\"\"\nimport aclib\n\ncircles = aclib.RunTapirCommand ('CreateCircles', {'circlesData': [{\n    'origin': {'x': 0.0, 'y': 0.0},\n    'radius': 2.0\n}]})['elements']\n\ndimensions = [item for item in aclib.RunTapirCommand ('CreateRadialDimensions', {'radialDimensionsData': [{\n    'elementId': circles[0]['elementId'],\n    'dimensionLineEnd': {'x': 2.5, 'y': 2.5}\n}]})['elements'] if 'elementId' in item]\n\nif dimensions:\n    aclib.PrintJson (aclib.RunTapirCommand ('ModifyRadialDimensions', {'radialDimensionsWithDetails': [{\n        'elementId': dimensions[0]['elementId'],\n        'linePen': 3,\n        'textPen': 5,\n        'prefix': 'R=',\n        'showOrigin': True,\n        'marker': {'type': 'FullArrow30'},\n        'textBox': {'frame': True, 'framePen': 2, 'opaque': True, 'backgroundPen': 1}\n    }]}))\n\n    details = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': dimensions})\n    aclib.PrintJson (details)\n\naclib.RunTapirCommand ('DeleteElements', {'elements': dimensions + circles})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyRadialDimensions"
+  },
+  {
+   "name": "ModifyAngleDimensions",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, the text height and pen, onlyDimensionText, the text position and direction, the witness line form and value, the marker (DimensionMarker) and the text box of the dimension text with the style of its leader line (DimensionNote). Only the given settings are changed, also inside marker and textBox. The lines and the arc position cannot be changed, as Archicad keeps them: delete the dimension and create it again with CreateAngleDimensions. The element is read back, so a value Archicad did not take is reported as a failure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "angleDimensionsWithDetails": {
+      "type": "array",
+      "description": "The Angle Dimensions to change, each with the settings to change. Only the given settings are changed; the keys are those CreateAngleDimensions takes and GetDetailsOfElements returns. The lines and the arc position cannot be changed: Archicad keeps them as they are, so delete the dimension and create it again with CreateAngleDimensions.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "smallArc": {
+         "type": "boolean",
+         "description": "Measure the smaller angle between the lines (inner dimension) rather than the larger one (outer dimension). Optional parameter."
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the dimension and witness lines. Optional parameter."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Height of the dimension text in millimeters (paper size). Optional parameter."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the dimension text. Optional parameter."
+        },
+        "onlyDimensionText": {
+         "type": "boolean",
+         "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
+        },
+        "textPosition": {
+         "$ref": "#/AngleDimensionTextPosition",
+         "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
+        },
+        "textDirection": {
+         "$ref": "#/AngleDimensionTextDirection",
+         "description": "Optional."
+        },
+        "witnessForm": {
+         "$ref": "#/DimensionWitnessForm",
+         "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
+        },
+        "witnessValue": {
+         "type": "number",
+         "minimum": 0,
+         "description": "The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as GetDetailsOfElements returns it (API witnessVal). Optional parameter."
+        },
+        "marker": {
+         "$ref": "#/DimensionMarker",
+         "description": "The marker at the ends of the dimension arc. Only the fields given change. Optional parameter."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "angleDimensionsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyAngleDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyAngleDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAngleDimensions.py",
+    "description": "Creates a 30 degree angle dimension, then changes its pen, text, marker, witness lines, text box and measured arc with ModifyAngleDimensions. The settings have the keys CreateAngleDimensions takes and GetDetailsOfElements returns; only the given ones are changed (also inside marker and textBox). The lines and the arc position cannot be changed (Archicad keeps them): delete the dimension and create it again with CreateAngleDimensions for a new geometry.",
+    "code": "\"\"\"Creates a 30 degree angle dimension, then changes its pen, text, marker, witness lines, text box and measured arc with ModifyAngleDimensions.\n\nThe settings have the keys CreateAngleDimensions takes and GetDetailsOfElements returns; only the\ngiven ones are changed (also inside marker and textBox). The lines and the arc position cannot be changed (Archicad keeps them):\ndelete the dimension and create it again with CreateAngleDimensions for a new geometry.\n\"\"\"\nimport math\nimport aclib\n\ndef Line (angle):\n    return {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 4.0 * math.cos (angle), 'y': 4.0 * math.sin (angle)}}\n\ndimension = aclib.RunTapirCommand ('CreateAngleDimensions', {'angleDimensionsData': [{\n    'firstLine': Line (0.0),\n    'secondLine': Line (math.radians (30.0)),\n    'arcPosition': {'x': 3.0 * math.cos (math.radians (15.0)), 'y': 3.0 * math.sin (math.radians (15.0))},\n    'smallArc': True\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyAngleDimensions', {'angleDimensionsWithDetails': [{\n    'elementId': dimension['elementId'],\n    'smallArc': False,\n    'pen': 3,\n    'textHeight': 3.0,\n    'textPen': 5,\n    'textPosition': 'Below',\n    'witnessForm': 'Fix',\n    'marker': {'type': 'FullArrow30', 'size': 2.0},\n    'textBox': {'frame': True, 'framePen': 2, 'opaque': True, 'backgroundPen': 1}\n}]}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [dimension]})\nprint ('Measured angle: {:.1f} degrees'.format (math.degrees (details['detailsOfElements'][0]['details']['measuredAngle'])))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyAngleDimensions"
+  },
+  {
+   "name": "ModifyLevelDimensions",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox). Archicad does not make an associative level dimension static through the API: level and staticLevel true fail for one with an owner element that is not static yet, before anything is changed; customText shows a fixed value on it instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "levelDimensionsWithDetails": {
+      "type": "array",
+      "description": "The Level Dimensions to change, each with the settings to change. Only the given settings are changed.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "position": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new location of the marker on the floor plan. An associative level dimension then shows the height of its element at the new position. Optional parameter."
+        },
+        "level": {
+         "type": "number",
+         "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value. Only for a level dimension without an owner element, or one that is already static: Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed; to show a fixed value on an associative one, give textContent Custom with the value in customText. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
+        },
+        "staticLevel": {
+         "type": "boolean",
+         "description": "The Static checkbox. true fixes the value the dimension shows now, for a level dimension without an owner element (Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed); false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
+        },
+        "parentElementId": {
+         "$ref": "#/ElementId",
+         "description": "The new owner element (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...), for example after the old one was replaced. The dimension becomes associative and shows the new owner's height at the position, so the position must lie on it (give position too when it does not). Cannot be given with level or with staticLevel true. Optional parameter."
+        },
+        "ownerElementId": {
+         "$ref": "#/ElementId",
+         "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. staticLevel true with an owner is refused for a level dimension that is not static yet, so the round trip is for associative level dimensions and ones already static. Cannot name another element than a parentElementId given with it. Optional parameter."
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the marker. Optional parameter."
+        },
+        "textHeight": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter."
+        },
+        "textPen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the dimension text, applied to both texts of the marker. Optional parameter."
+        },
+        "dimForm": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 19,
+         "description": "Marker type of the Level Dimension tool, 0-19 as Archicad stores it (read it back with GetDetailsOfElements from an existing level dimension or one placed with a favorite). Optional parameter."
+        },
+        "needPlus": {
+         "type": "boolean",
+         "description": "Show a plus sign for positive values. Optional parameter."
+        },
+        "markerSize": {
+         "type": "number",
+         "minimum": 0,
+         "not": {
+          "enum": [
+           0
+          ]
+         },
+         "description": "Size of the marker in millimeters (paper size). Optional parameter."
+        },
+        "angle": {
+         "type": "number",
+         "description": "Rotation angle of the marker in radians. Optional parameter."
+        },
+        "origin": {
+         "$ref": "#/DimensionOrigin",
+         "description": "The origin the level is measured from. Optional parameter."
+        },
+        "fontName": {
+         "type": "string",
+         "description": "Font of the dimension text (Text Style of the Level Dimension settings), applied to both texts of the marker: the name of a Font attribute, as GetDetailsOfElements reports it in fontName, e.g. 'Arial'. The command fails when no loaded font has the name. Takes precedence over fontIndex if both are given. Optional parameter."
+        },
+        "fontIndex": {
+         "type": "integer",
+         "description": "Font of the dimension text given by its Font attribute index, applied to both texts of the marker. Optional parameter."
+        },
+        "bold": {
+         "type": "boolean",
+         "description": "Bold dimension text. Optional parameter, the other styles are kept."
+        },
+        "italic": {
+         "type": "boolean",
+         "description": "Italic dimension text. Optional parameter, the other styles are kept."
+        },
+        "underline": {
+         "type": "boolean",
+         "description": "Underlined dimension text. Optional parameter, the other styles are kept."
+        },
+        "hideWithBaseElem": {
+         "type": "boolean",
+         "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
+        },
+        "textContent": {
+         "$ref": "#/LevelDimensionTextContent",
+         "description": "Optional. Giving customText alone also switches to Custom."
+        },
+        "customText": {
+         "type": "string",
+         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
+        },
+        "secondTextContent": {
+         "$ref": "#/LevelDimensionTextContent",
+         "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
+        },
+        "secondCustomText": {
+         "type": "string",
+         "description": "The custom content of the second text, own text and Autotext keys as for customText. Sets secondTextContent to 'Custom'; fails together with secondTextContent 'Measured'. Optional parameter."
+        },
+        "textBox": {
+         "$ref": "#/DimensionNote",
+         "description": "The text box of the dimension text: its angle, background and frame (textAngle, opaque, frame, backgroundPen, framePen). Only the fields given change. A level dimension text has no leader line and no multiline alignment, so any other DimensionNote field is refused (#3059). The level dimension is read back, and an item fails, naming the field, when Archicad did not keep one. Optional parameter."
+        },
+        "secondTextBox": {
+         "$ref": "#/DimensionNote",
+         "description": "The text box of the second text, shown by the marker types with two texts, with the fields textBox takes. Optional parameter."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "levelDimensionsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "LevelDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyLevelDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyLevelDimensions.py",
+    "description": "Creates a level dimension showing a fixed level, then moves it and changes its marker and texts with ModifyLevelDimensions. The settings have the keys CreateLevelDimensions takes and GetDetailsOfElements returns; only the given ones are changed. The text height, pen, font and style apply to both texts of the marker. customText replaces the measured value by own text (with Autotext keys, as GetDetailsOfElements reads them in customText); textContent 'Measured' shows the value again. textBox and secondTextBox give each text an angle, a background and a frame with their pens. level gives a static dimension a new value; staticLevel switches the Static checkbox and parentElementId sets a new owner element.",
+    "code": "\"\"\"Creates a level dimension showing a fixed level, then moves it and changes its marker and texts with ModifyLevelDimensions.\n\nThe settings have the keys CreateLevelDimensions takes and GetDetailsOfElements returns; only the\ngiven ones are changed. The text height, pen, font and style apply to both texts of the marker.\ncustomText replaces the measured value by own text (with Autotext keys, as GetDetailsOfElements\nreads them in customText); textContent 'Measured' shows the value again. textBox and secondTextBox\ngive each text an angle, a background and a frame with their pens. level gives a static\ndimension a new value; staticLevel switches the Static checkbox and parentElementId sets a new\nowner element.\n\"\"\"\nimport aclib\n\nlevelDimension = aclib.RunTapirCommand ('CreateLevelDimensions', {'levelDimensionsData': [\n    {'position': {'x': 2.0, 'y': 2.0}, 'level': 0.5}\n]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyLevelDimensions', {'levelDimensionsWithDetails': [{\n    'elementId': levelDimension['elementId'],\n    'position': {'x': 3.0, 'y': 2.0},\n    'level': 0.75,\n    'pen': 3,\n    'textHeight': 3.0,\n    'textPen': 5,\n    'markerSize': 4.0,\n    'needPlus': True,\n    'bold': True,\n    'italic': False,\n    'customText': 'FBOK',\n    'textBox': {'opaque': True, 'backgroundPen': 19, 'frame': True, 'framePen': 4}\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [levelDimension]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyLevelDimensions"
+  },
+  {
+   "name": "ModifyWalls",
+   "group": "Element Commands",
+   "version": "1.4.0",
+   "description": "Modifies Wall elements based on the given parameters. Takes the same wall settings as CreateWalls, applied by the same code, including geometryType (Straight or Trapezoid, with begThickness and endThickness), profileType and the slant angles, plus bottomOffset. A slantAlpha or slantBeta that the wall's profileType cannot take fails the item instead of being dropped. Neither command can write a Polygonal outline (it needs an outline polygon, which these commands do not take), connectionPriority or junctionSequence (Archicad ignores writes to them; GetDetailsOfElements reads them), and on Archicad 29 any story visibility other than 'Home story only' and 'All relevant stories'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wallsWithDetails": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "begCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The start of the wall's reference line. On a Polygonal wall it is the start of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)."
+        },
+        "endCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The end of the wall's reference line. On a Polygonal wall it is the end of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)."
+        },
+        "arcAngle": {
+         "type": "number",
+         "description": "Arc angle in radians; non-zero makes the wall curved (begCoordinate/endCoordinate are the chord endpoints)."
+        },
+        "height": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero."
+        },
+        "thickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Send structureType 'Basic' in the same call to switch such a wall first."
+        },
+        "bottomOffset": {
+         "type": "number",
+         "description": "Base level of the wall relative to its home story level. Archicad keeps the wall's height when only the base moves, so on a wall whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the wall's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item."
+        },
+        "offset": {
+         "type": "number",
+         "description": "Reference line offset. Unavailable when the wall's referenceLineLocation is Center or CoreCenter after this item is applied (Archicad keeps 0 there): a non-zero value on such a wall fails the item instead of being dropped. 0 is accepted."
+        },
+        "structureType": {
+         "$ref": "#/WallStructureType"
+        },
+        "buildingMaterialId": {
+         "$ref": "#/AttributeId"
+        },
+        "compositeId": {
+         "$ref": "#/AttributeId"
+        },
+        "profileId": {
+         "$ref": "#/AttributeId"
+        },
+        "referenceLineLocation": {
+         "$ref": "#/WallReferenceLineLocation"
+        },
+        "flipped": {
+         "type": "boolean",
+         "description": "True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped)."
+        },
+        "geometryType": {
+         "$ref": "#/WallModificationGeometryType",
+         "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on."
+        },
+        "polygonOutline": {
+         "type": "array",
+         "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "description": "The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
+        },
+        "begThickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall."
+        },
+        "endThickness": {
+         "type": "number",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         },
+         "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall."
+        },
+        "profileType": {
+         "$ref": "#/WallModificationProfileType",
+         "description": "Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own."
+        },
+        "slantAlpha": {
+         "type": "number",
+         "description": "Angle of the slanted face in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Slanted or Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped."
+        },
+        "slantBeta": {
+         "type": "number",
+         "description": "Angle of the second slanted face of a double slanted wall, in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped."
+        },
+        "topOffset": {
+         "type": "number",
+         "description": "Only has an effect when relativeTopStory is non-zero."
+        },
+        "relativeTopStory": {
+         "type": "number",
+         "description": "Non-zero links the wall's top to another story instead of an explicit height - do not set together with 'height' for the same wall: whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero."
+        },
+        "zoneRel": {
+         "$ref": "#/WallZoneRelation"
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility",
+         "description": "The stories the wall is shown on. Archicad 29 keeps any combination written here (showRelAbove and showRelBelow 1 read back), although its Wall Settings offer only 'Home story only' and 'All relevant stories', with no Custom option to show the others (#852). 'All relevant stories' is isAutoOnStoryVisibility true."
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean",
+         "description": "When true (the default on a new wall), Archicad recomputes 'visibility' automatically from the wall's vertical extent and ignores any value set for it. Setting 'visibility' without also setting this field turns it off automatically. See the note on 'visibility' for which combinations a wall accepts."
+        },
+        "referenceMaterial": {
+         "$ref": "#/OverriddenMaterial"
+        },
+        "oppositeMaterial": {
+         "$ref": "#/OverriddenMaterial"
+        },
+        "sideMaterial": {
+         "$ref": "#/OverriddenMaterial"
+        },
+        "cutFillPen": {
+         "$ref": "#/OverriddenPen",
+         "description": "Pen of the cut fill. Archicad 27 and later; ignored on older versions."
+        },
+        "cutFillBackgroundPen": {
+         "$ref": "#/OverriddenPen",
+         "description": "Background pen of the cut fill. Archicad 27 and later; ignored on older versions."
+        },
+        "contourPen": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Pen of the wall's own contour/reference outline (API_WallType::contPen) - distinct from cutFillPen, which is the cut fill pattern's pen. Not inheritable/overridable like cutFillPen, it is the wall's own pen index directly, the same field regardless of structureType."
+        },
+        "contourPen3D": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Pen of the wall's contour in 3D views (API_WallType::contPen3D)."
+        },
+        "contourLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the wall's own contour (API_WallType::contLtype) - pairs with contourPen, which only sets the pen, not the line type."
+        },
+        "belowViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type used when \"OutLines Only\" is selected from the \"Floor Plan Display\" popup (API_WallType::belowViewLineType)."
+        },
+        "aboveViewLinePen": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Pen used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup."
+        },
+        "aboveViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup - pairs with aboveViewLinePen."
+        },
+        "displayOption": {
+         "$ref": "#/DisplayOption"
+        },
+        "viewDepthLimitation": {
+         "$ref": "#/ViewDepthLimitation",
+         "description": "Only has an effect on a multi-story wall (relativeTopStory/topOffset making it span more than one story)."
+        },
+        "useCompositePriority": {
+         "type": "boolean",
+         "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority."
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings"
+        },
+        "inheritEndSurface": {
+         "type": "boolean",
+         "description": "The end surface of the wall is inherited from the adjoining wall."
+        },
+        "alignTexture": {
+         "type": "boolean",
+         "description": "Align texture mapping to the wall's edges."
+        },
+        "polyCanChange": {
+         "type": "boolean",
+         "description": "The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType)."
+        },
+        "materialsChained": {
+         "type": "boolean",
+         "description": "Whether the surface materials are chained."
+        },
+        "logHeight": {
+         "type": "number",
+         "description": "Height of the log for log walls. 0 means a normal (non-log) wall."
+        },
+        "logDetails": {
+         "$ref": "#/WallLogDetails"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "wallsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyWallsComponent",
+    "WallsApiComponent",
+    "WallsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyWalls.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyWalls.py",
+    "description": "Creates a wall, then makes it longer, higher and thicker with ModifyWalls, and stops it reducing zone areas. Only the given fields change. A new thickness only takes effect on a Basic wall. ModifyWalls takes the same wall settings as CreateWalls, plus geometryType, profileType and bottomOffset.",
+    "code": "\"\"\"Creates a wall, then makes it longer, higher and thicker with ModifyWalls, and stops it reducing zone areas.\n\nOnly the given fields change. A new thickness only takes effect on a Basic wall. ModifyWalls takes\nthe same wall settings as CreateWalls, plus geometryType, profileType and bottomOffset.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 4.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyWalls', {'wallsWithDetails': [{\n    'elementId': wall['elementId'],\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.5,\n    'structureType': 'Basic',\n    'thickness': 0.4,\n    'zoneRel': 'None'\n}]}))\naclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [wall], 'fields': ['details']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyWalls"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "WallStructureType": {
+   "type": "string",
+   "enum": [
+    "Basic",
+    "Composite",
+    "Profile"
+   ]
+  },
+  "DisplayOption": {
+   "type": "string",
+   "description": "Floor plan display option.",
+   "enum": [
+    "Standard",
+    "StandardWithAbstract",
+    "CutOnly",
+    "OutLinesOnly",
+    "AbstractAll",
+    "CutAll"
+   ]
+  },
+  "ViewDepthLimitation": {
+   "type": "string",
+   "description": "Floor plan view depth limitation.",
+   "enum": [
+    "ToFloorPlanRange",
+    "ToAbsoluteLimit",
+    "EntireElement"
+   ]
+  },
+  "WallReferenceLineLocation": {
+   "type": "string",
+   "enum": [
+    "Outside",
+    "Center",
+    "Inside",
+    "CoreOutside",
+    "CoreCenter",
+    "CoreInside"
+   ],
+   "description": "The Core* values only have an effect on a Composite or Profile wall (structureType) - a Basic wall has no core skin, and Archicad falls back to the nearest non-core equivalent (e.g. CoreCenter becomes Center)."
+  },
+  "WallZoneRelation": {
+   "type": "string",
+   "enum": [
+    "Boundary",
+    "ReduceArea",
+    "None",
+    "SubtractFromZone"
+   ]
+  },
+  "WallModificationGeometryType": {
+   "type": "string",
+   "enum": [
+    "Straight",
+    "Trapezoid",
+    "Polygonal"
+   ],
+   "description": "The wall's plan outline shape, distinct from its cross section shape."
+  },
+  "WallModificationProfileType": {
+   "type": "string",
+   "enum": [
+    "Normal",
+    "Slanted",
+    "Trapez"
+   ],
+   "description": "Cross section shape of the wall, distinct from geometryType (which is the plan outline)."
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "LabelLeaderLineAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "Middle",
+    "Top",
+    "Bottom",
+    "Underlined"
+   ],
+   "description": "How the leader line connects to the label text."
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "WallLogDetails": {
+   "type": "object",
+   "description": "The settings of the Log Details dialog (Wall Settings > Model) other than the log height (logHeight), one boolean per flag of API_WallType::beamFlags. They only have an effect on a log wall (logHeight greater than 0). GetDetailsOfElements returns every field; CreateWalls and ModifyWalls change only the fields given and keep the others.",
+   "properties": {
+    "startWithHalfLog": {
+     "type": "boolean",
+     "description": "The wall starts with a half log at the bottom (APIWBeam_HalfLog)."
+    },
+    "squareLogs": {
+     "type": "boolean",
+     "description": "The logs are square (rectangular) instead of rounded (APIWBeam_QuadricLog)."
+    },
+    "roundedOnRightSide": {
+     "type": "boolean",
+     "description": "The logs are curved on the right side of the wall, looking from its start point to its end point (APIWBeam_RightLog). Together with roundedOnLeftSide this is the log shape's outside/inside/both choice; which side is the outside depends on the wall's direction and 'flipped'."
+    },
+    "roundedOnLeftSide": {
+     "type": "boolean",
+     "description": "The logs are curved on the left side of the wall, looking from its start point to its end point (APIWBeam_LeftLog)."
+    },
+    "radiusFromOppositeSide": {
+     "type": "boolean",
+     "description": "The log radius is measured from the opposite side of the wall (APIWBeam_Stretched)."
+    },
+    "referenceSideSurfaceOnHorizontalEdges": {
+     "type": "boolean",
+     "description": "The horizontal edges of the logs get the reference side surface instead of the one of the Wall Settings (APIWBeam_RefMater). Set at most one of this and oppositeSideSurfaceOnHorizontalEdges; both false means the surface of the Wall Settings."
+    },
+    "oppositeSideSurfaceOnHorizontalEdges": {
+     "type": "boolean",
+     "description": "The horizontal edges of the logs get the opposite side surface instead of the one of the Wall Settings (APIWBeam_OppMater)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "NewElementDrawIndex": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 14,
+   "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
+  },
+  "StoryVisibility": {
+   "type": "object",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
+   "properties": {
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
+    },
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
+    },
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionOrigin": {
+   "type": "string",
+   "description": "The origin a level dimension measures from.",
+   "enum": [
+    "ProjectZero",
+    "ReferenceLevel1",
+    "ReferenceLevel2",
+    "StoredOrigin",
+    "Altitude"
+   ]
+  },
+  "AngleDimensionLine": {
+   "type": "object",
+   "description": "A line measured by an angle dimension, given by two of its points. The angle is measured between the two lines (they are extended to their intersection, the center of the dimension arc).",
+   "properties": {
+    "begCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "begCoordinate3D": {
+     "$ref": "#/Coordinate3D",
+     "description": "The 3D location of the first point (API base[].loc3D), which an angle dimension drawn in a 3D Document measures; its x and y are normally those of begCoordinate. GetDetailsOfElements always returns it. It is only read: Archicad refuses to create an angle dimension with it, so CreateAngleDimensions and RecreateAngleDimensions refuse an item that gives it, and ModifyAngleDimensions cannot change it, as it cannot change the points."
+    },
+    "endCoordinate3D": {
+     "$ref": "#/Coordinate3D",
+     "description": "The 3D location of the second point (API base[].loc3D), as begCoordinate3D for the first."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begCoordinate",
+    "endCoordinate"
+   ]
+  },
+  "AngleDimensionTextPosition": {
+   "type": "string",
+   "enum": [
+    "Above",
+    "In",
+    "Below"
+   ],
+   "description": "Where the dimension text of an angle dimension is: above, in or below the dimension arc (API textPos)."
+  },
+  "DimensionWitnessForm": {
+   "type": "string",
+   "enum": [
+    "None",
+    "Small",
+    "Large",
+    "Fix"
+   ],
+   "description": "The witness line form of a dimension."
+  },
+  "DimensionMarkerType": {
+   "type": "string",
+   "description": "The marker type, named after API_MarkerID.",
+   "enum": [
+    "CrossLine",
+    "EmptyCircle",
+    "SlashLine60",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "CrossCircle",
+    "OpenArrow90",
+    "ClosedArrow90",
+    "FullArrow90",
+    "FullCircle",
+    "PepitaCircle",
+    "BandArrow",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine75"
+   ]
+  },
+  "LevelDimensionTextContent": {
+   "type": "string",
+   "enum": [
+    "Measured",
+    "Custom"
+   ],
+   "description": "Content of dimension text: Measured shows the level value; Custom shows customText."
+  },
+  "RadialDimensionTextPosition": {
+   "type": "string",
+   "enum": [
+    "Above",
+    "In",
+    "Below"
+   ],
+   "description": "The position of radial dimension text relative to the dimension line (textPos)."
+  },
+  "RadialDimensionTextDirection": {
+   "type": "string",
+   "enum": [
+    "Horizontal",
+    "Vertical",
+    "Radial"
+   ],
+   "description": "The direction of radial dimension text (textWay)."
+  },
+  "RadialDimensionTextContent": {
+   "type": "string",
+   "enum": [
+    "Measured",
+    "Custom"
+   ],
+   "description": "Whether the text shows the measured radius or a custom text."
+  },
+  "DimensionNoteAnchorRow": {
+   "type": "string",
+   "enum": [
+    "First",
+    "Last"
+   ],
+   "description": "Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1)."
+  },
+  "DimensionLeaderShape": {
+   "type": "string",
+   "enum": [
+    "Segmented",
+    "Splinear"
+   ],
+   "description": "The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only)."
+  },
+  "AngleDimensionTextDirection": {
+   "type": "string",
+   "enum": [
+    "Parallel",
+    "Horizontal",
+    "Perpendicular"
+   ],
+   "description": "The direction of dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay)."
+  },
+  "DimensionMarker": {
+   "type": "object",
+   "description": "The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
+   "properties": {
+    "type": {
+     "$ref": "#/DimensionMarkerType"
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the marker."
+    },
+    "size": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionNote": {
+   "type": "object",
+   "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields (layerId too), and GetDetailsOfElements returns only these five for them. Whether the text has a leader line is useLeaderLine; the points of the leader line are not part of it. The DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",
+   "properties": {
+    "textAngle": {
+     "type": "number",
+     "description": "The rotation angle of the text in radians (API noteAngle)."
+    },
+    "opaque": {
+     "type": "boolean",
+     "description": "Whether the text has a background fill (API opaque)."
+    },
+    "frame": {
+     "type": "boolean",
+     "description": "Whether the text has a frame (API frame)."
+    },
+    "backgroundPen": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 255,
+     "description": "The pen of the background fill, used while opaque is true (API backgroundPen)."
+    },
+    "framePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the frame, used while frame is true (API framePen)."
+    },
+    "layerId": {
+     "$ref": "#/AttributeId",
+     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
+    },
+    "justification": {
+     "$ref": "#/Justification",
+     "description": "The alignment of a multiline text (API just)."
+    },
+    "anchorRow": {
+     "$ref": "#/DimensionNoteAnchorRow"
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Where the leader line is attached to the text (API anchorPoint)."
+    },
+    "useLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852)."
+    },
+    "anchorAtTextEnd": {
+     "type": "boolean",
+     "description": "Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd). Archicad keeps it only on a text with a leader line (useLeaderLine)."
+    },
+    "leaderPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the leader line (API leaderPen)."
+    },
+    "leaderLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the leader line (API leaderLineType). On input it must be an existing line type."
+    },
+    "leaderShape": {
+     "$ref": "#/DimensionLeaderShape"
+    },
+    "arrowType": {
+     "$ref": "#/LabelArrowType",
+     "description": "The arrowhead at the beginning of the leader line (API arrowData.arrowType)."
+    },
+    "arrowVisible": {
+     "type": "boolean",
+     "description": "Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line)."
+    },
+    "arrowPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+    },
+    "arrowSize": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "OverriddenMaterial": {
+   "type": "object",
+   "description": "A surface material that may override the one inherited from the element's structure (building material, composite or profile).",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the material is overridden on the element level."
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "OverriddenPen": {
+   "type": "object",
+   "description": "A pen index that may override the one inherited from the element's structure. On Archicad versions where the underlying element does not support this override, 'overridden' is always false.",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the pen is overridden on the element level."
+    },
+    "penIndex": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "LabelArrowType": {
+   "type": "string",
+   "description": "Arrow head shape for a Label's leader line.",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  }
+ }
+}

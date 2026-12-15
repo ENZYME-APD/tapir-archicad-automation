@@ -1,0 +1,2729 @@
+{
+ "version": 1,
+ "groups": [
+  "Project Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 3,
+ "parts": 3,
+ "groupIndex": "https://archicad-api.com/commands/project.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "SetProjectPreferences",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules, the zones, the reference levels, the legacy settings and the layouts settings, the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment. The data safety page is read only. Only the given fields change, the rest of each page keeps its value. In Teamwork the PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet). Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "description": "The pages to change, by name. Only the given fields of a page change, the rest keeps its value. In Teamwork the PreferencesDialog lockable object set has to be reserved first (ReserveLockableObjectSet).",
+    "properties": {
+     "workingUnits": {
+      "$ref": "#/WorkingUnitPreferencesUpdate"
+     },
+     "dimensions": {
+      "$ref": "#/DimensionPreferencesUpdate"
+     },
+     "calculationUnits": {
+      "$ref": "#/CalculationUnitPreferencesUpdate"
+     },
+     "zones": {
+      "$ref": "#/ZonePreferencesUpdate"
+     },
+     "referenceLevels": {
+      "$ref": "#/ProjectReferenceLevelsUpdate"
+     },
+     "floorPlanCutPlane": {
+      "$ref": "#/FloorPlanCutPlanePreferencesUpdate"
+     },
+     "legacy": {
+      "$ref": "#/LegacyPreferencesUpdate"
+     },
+     "imagingAndCalculation": {
+      "$ref": "#/ImagingAndCalculationPreferencesUpdate"
+     },
+     "layouts": {
+      "$ref": "#/LayoutPreferencesUpdate"
+     },
+     "calculationRules": {
+      "$ref": "#/CalculationRulePreferencesUpdate"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "One execution result per page given in the input, by name.",
+    "properties": {
+     "workingUnits": {
+      "$ref": "#/ExecutionResult"
+     },
+     "dimensions": {
+      "$ref": "#/ExecutionResult"
+     },
+     "calculationUnits": {
+      "$ref": "#/ExecutionResult"
+     },
+     "zones": {
+      "$ref": "#/ExecutionResult"
+     },
+     "referenceLevels": {
+      "$ref": "#/ExecutionResult"
+     },
+     "floorPlanCutPlane": {
+      "$ref": "#/ExecutionResult"
+     },
+     "legacy": {
+      "$ref": "#/ExecutionResult"
+     },
+     "imagingAndCalculation": {
+      "$ref": "#/ExecutionResult"
+     },
+     "layouts": {
+      "$ref": "#/ExecutionResult"
+     },
+     "calculationRules": {
+      "$ref": "#/ExecutionResult"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "grasshopperComponents": [
+    "SetProjectPreferencesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetProjectPreferences.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetProjectPreferences.py",
+    "description": "Sets the working length unit to millimeters, the floor plan cut plane height to 1.2 m and the color of master items on layouts to red with SetProjectPreferences, then restores all three. Only the given fields change. The DataSafety page cannot be set. In Teamwork the PreferencesDialog lockable object set must be reserved first. Requires Archicad 27 or later.",
+    "code": "\"\"\"Sets the working length unit to millimeters, the floor plan cut plane height to 1.2 m and the color of master items on layouts to red with SetProjectPreferences, then restores all three.\n\nOnly the given fields change. The DataSafety page cannot be set. In Teamwork the PreferencesDialog lockable object set must be reserved first.\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetProjectPreferences', {'preferenceTypes': ['WorkingUnits', 'FloorPlanCutPlane', 'Layouts']})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectPreferences', {\n    'workingUnits': {\n        'length': {'unit': 'Millimeter', 'decimals': 0}\n    },\n    'floorPlanCutPlane': {\n        'cutPlaneHeight': 1.2\n    },\n    'layouts': {\n        'masterItemsColor': {'red': 1.0, 'green': 0.0, 'blue': 0.0},\n        'useOwnMasterItemsColor': False\n    }\n}))\naclib.RunTapirCommand ('GetProjectPreferences', {'preferenceTypes': ['WorkingUnits', 'FloorPlanCutPlane', 'Layouts']})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectPreferences', {\n    'workingUnits': original['workingUnits'],\n    'floorPlanCutPlane': original['floorPlanCutPlane'],\n    'layouts': original['layouts']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetProjectPreferences"
+  },
+  {
+   "name": "ConvertUnitValues",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Formats lengths, areas, volumes and angles (given in meters, square meters, cubic meters and radians) as Archicad shows them with the unit and rounding of the given Project Preference, returning the text, its extra accuracy decimals and the unit. The output is aligned with the input array of values. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "values": {
+      "type": "array",
+      "description": "The values to convert.",
+      "items": {
+       "$ref": "#/UnitValueConversionData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "values"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "convertedValues": {
+      "type": "array",
+      "description": "The converted values, in the order of the input. A value that cannot be converted is an error item.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ConvertedUnitValue"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "convertedValues"
+    ]
+   },
+   "grasshopperComponents": [
+    "ConvertUnitValuesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/ConvertUnitValues.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ConvertUnitValues.py",
+    "description": "Formats a length, an area and an angle as Archicad shows them in the project's units, with ConvertUnitValues. Values are given in meters, square meters and radians. Requires Archicad 27 or later.",
+    "code": "\"\"\"Formats a length, an area and an angle as Archicad shows them in the project's units, with ConvertUnitValues.\n\nValues are given in meters, square meters and radians. Requires Archicad 27 or later.\n\"\"\"\nimport math\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('ConvertUnitValues', {\n    'values': [\n        {'value': 1.2345, 'preference': 'WorkModel'},\n        {'value': 12.5, 'preference': 'CalcArea'},\n        {'value': math.pi / 4, 'preference': 'WorkAngle'}\n    ]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ConvertUnitValues"
+  },
+  {
+   "name": "GetRenovationStatusNames",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the names the running Archicad shows for the renovation statuses Existing, New and Demolished (localized). Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "renovationStatuses": {
+      "type": "array",
+      "description": "The renovation statuses an element can have, in the order Existing, New, Demolished.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/RenovationStatusName"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "renovationStatuses"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetRenovationStatusNamesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetRenovationStatusNames.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetRenovationStatusNames.py",
+    "description": "Prints the localized names of the renovation statuses Existing, New and Demolished with GetRenovationStatusNames. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the localized names of the renovation statuses Existing, New and Demolished with GetRenovationStatusNames.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetRenovationStatusNames'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRenovationStatusNames"
+  },
+  {
+   "name": "GetGeoLocation",
+   "group": "Project Commands",
+   "version": "1.1.6",
+   "description": "Gets the project location details: the project location, and the survey point's position, geo-referencing parameters, visibility and lock state (the lock from Archicad 26).",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "projectLocation": {
+      "$ref": "#/ProjectLocation"
+     },
+     "surveyPoint": {
+      "$ref": "#/SurveyPoint"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectLocation",
+     "surveyPoint"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetProjectLocationComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetGeoLocation.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetGeoLocation.py",
+    "description": "Prints the project location and the survey point (position, geo-referencing, visibility) with GetGeoLocation.",
+    "code": "\"\"\"Prints the project location and the survey point (position, geo-referencing, visibility) with GetGeoLocation.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGeoLocation'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGeoLocation"
+  },
+  {
+   "name": "GetSurveyPointTransformation",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Gets the 3x4 matrix that transforms points from the Project Origin coordinate system into the Survey Point coordinate system, row by row, and its inverse when it is invertible. Read only. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "projectToSurvey": {
+      "type": "array",
+      "description": "The 3x4 matrix that transforms a point given in the Project Origin coordinate system into the Survey Point coordinate system, row by row (12 numbers): x' = m[0]*x + m[1]*y + m[2]*z + m[3], y' = m[4]*x + m[5]*y + m[6]*z + m[7], z' = m[8]*x + m[9]*y + m[10]*z + m[11].",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 12,
+      "maxItems": 12
+     },
+     "surveyToProject": {
+      "type": "array",
+      "description": "The inverse of projectToSurvey in the same row by row layout: it transforms a point given in the Survey Point coordinate system into the Project Origin coordinate system. Missing when projectToSurvey is not invertible.",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 12,
+      "maxItems": 12
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectToSurvey"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSurveyPointTransformationComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetSurveyPointTransformation.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetSurveyPointTransformation.py",
+    "description": "Prints the matrix from Project Origin to Survey Point coordinates, and its inverse, with GetSurveyPointTransformation. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the matrix from Project Origin to Survey Point coordinates, and its inverse, with GetSurveyPointTransformation.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSurveyPointTransformation'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSurveyPointTransformation"
+  },
+  {
+   "name": "SetGeoLocation",
+   "group": "Project Commands",
+   "version": "1.2.9",
+   "description": "Sets the project location details: the project location, and the survey point's position, geo-referencing parameters, visibility and lock state (the lock from Archicad 26). Omitted fields stay unchanged.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectLocation": {
+      "$ref": "#/ProjectLocationUpdate"
+     },
+     "surveyPoint": {
+      "$ref": "#/SurveyPointUpdate"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetProjectLocationComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetGeoLocation.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetGeoLocation.py",
+    "description": "Sets the project's longitude, latitude and altitude with SetGeoLocation, reads them back, then restores them. Omitted fields stay unchanged.",
+    "code": "\"\"\"Sets the project's longitude, latitude and altitude with SetGeoLocation, reads them back, then restores them.\n\nOmitted fields stay unchanged.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetGeoLocation')['projectLocation']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGeoLocation', {\n    'projectLocation': {\n        'longitude': 19.04,\n        'latitude': 47.50,\n        'altitude': 110.0\n    }\n}))\naclib.RunTapirCommand ('GetGeoLocation')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGeoLocation', {\n    'projectLocation': {\n        'longitude': original['longitude'],\n        'latitude': original['latitude'],\n        'altitude': original['altitude']\n    }\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGeoLocation"
+  },
+  {
+   "name": "SetPlaceSettings",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, north in radians), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad calculated for them. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "placeInfo": {
+      "$ref": "#/PlaceSettingsUpdate"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "placeInfo"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "placeInfo": {
+      "$ref": "#/PlaceInfo",
+      "description": "Read back after the change."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "placeInfo"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetPlaceSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetPlaceSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetPlaceSettings.py",
+    "description": "Sets the project date and time to noon on 21 June with SetPlaceSettings, prints the sun position, then restores them. Only the given fields change; an empty placeInfo only reads the settings. Requires Archicad 27 or later.",
+    "code": "\"\"\"Sets the project date and time to noon on 21 June with SetPlaceSettings, prints the sun position, then restores them.\n\nOnly the given fields change; an empty placeInfo only reads the settings. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('SetPlaceSettings', {'placeInfo': {}})['placeInfo']\naclib.PrintJson (original)\n\naclib.PrintJson (aclib.RunTapirCommand ('SetPlaceSettings', {\n    'placeInfo': {'month': 6, 'day': 21, 'hour': 12, 'minute': 0, 'second': 0}\n}))\n\naclib.PrintJson (aclib.RunTapirCommand ('SetPlaceSettings', {\n    'placeInfo': {key: original[key] for key in ['year', 'month', 'day', 'hour', 'minute', 'second', 'sumTime']}\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetPlaceSettings"
+  },
+  {
+   "name": "FindDimensionStandard",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Finds a dimension standard (Options > Project Preferences > Dimensions) by its name and returns its index, name and guid. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the dimension standard, as listed in Options > Project Preferences > Dimensions.",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "index": {
+      "type": "integer",
+      "description": "The index of the dimension standard."
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the dimension standard."
+     },
+     "dimensionStandardId": {
+      "$ref": "#/GuidId",
+      "description": "The guid of the dimension standard."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "index",
+     "name",
+     "dimensionStandardId"
+    ]
+   },
+   "grasshopperComponents": [
+    "FindDimensionStandardComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/FindDimensionStandard.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/FindDimensionStandard.py",
+    "description": "Finds the first dimension standard by its name with FindDimensionStandard and prints its index and guid. Requires Archicad 27 or later.",
+    "code": "\"\"\"Finds the first dimension standard by its name with FindDimensionStandard and prints its index and guid.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nstandards = aclib.RunTapirCommand ('GetDimensionStandards', {})['dimensionStandards']\nif not standards:\n    raise SystemExit ('No dimension standard in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('FindDimensionStandard', {'name': standards[0]['name']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#FindDimensionStandard"
+  },
+  {
+   "name": "GetProjectNotes",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "client": {
+      "type": "string",
+      "description": "Client."
+     },
+     "projectName": {
+      "type": "string",
+      "description": "Project name."
+     },
+     "company": {
+      "type": "string",
+      "description": "Company."
+     },
+     "street": {
+      "type": "string",
+      "description": "Street."
+     },
+     "city": {
+      "type": "string",
+      "description": "City."
+     },
+     "country": {
+      "type": "string",
+      "description": "Country."
+     },
+     "postalCode": {
+      "type": "string",
+      "description": "Postal code."
+     },
+     "architect": {
+      "type": "string",
+      "description": "Architect: the full name of the Project Info contact. Archicad keeps it as name parts (title prefix, given, middle and family name, title suffix); SetProjectNotes puts a new value into the given name and clears the other parts, so it reads back unchanged. Use SetProjectInfoField to set the parts."
+     },
+     "draftsmen": {
+      "type": "string",
+      "description": "Draftsmen: the full name of the Project Info CAD technician, kept as name parts like architect."
+     },
+     "projectStatus": {
+      "type": "string",
+      "description": "Project status."
+     },
+     "dateOfIssue": {
+      "type": "string",
+      "description": "Date of issue (free text, as typed in Project Notes)."
+     },
+     "keywords": {
+      "type": "string",
+      "description": "Keywords."
+     },
+     "notes": {
+      "type": "string",
+      "description": "Notes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "client",
+     "projectName",
+     "company",
+     "street",
+     "city",
+     "country",
+     "postalCode",
+     "architect",
+     "draftsmen",
+     "projectStatus",
+     "dateOfIssue",
+     "keywords",
+     "notes"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetProjectNotesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetProjectNotes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectNotes.py",
+    "description": "Prints the Project Notes (client, company, address, architect, status, notes...) with GetProjectNotes.",
+    "code": "\"\"\"Prints the Project Notes (client, company, address, architect, status, notes...) with GetProjectNotes.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetProjectNotes'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectNotes"
+  },
+  {
+   "name": "SetProjectNotes",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Changes the Project Notes of the project (File > Info > Project Notes). Only the given fields are changed; texts longer than the field Archicad stores are truncated. architect and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not given or not changed are kept.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "client": {
+      "type": "string",
+      "description": "Client."
+     },
+     "projectName": {
+      "type": "string",
+      "description": "Project name."
+     },
+     "company": {
+      "type": "string",
+      "description": "Company."
+     },
+     "street": {
+      "type": "string",
+      "description": "Street."
+     },
+     "city": {
+      "type": "string",
+      "description": "City."
+     },
+     "country": {
+      "type": "string",
+      "description": "Country."
+     },
+     "postalCode": {
+      "type": "string",
+      "description": "Postal code."
+     },
+     "architect": {
+      "type": "string",
+      "description": "Architect: the full name of the Project Info contact. Archicad keeps it as name parts (title prefix, given, middle and family name, title suffix); SetProjectNotes puts a new value into the given name and clears the other parts, so it reads back unchanged. Use SetProjectInfoField to set the parts."
+     },
+     "draftsmen": {
+      "type": "string",
+      "description": "Draftsmen: the full name of the Project Info CAD technician, kept as name parts like architect."
+     },
+     "projectStatus": {
+      "type": "string",
+      "description": "Project status."
+     },
+     "dateOfIssue": {
+      "type": "string",
+      "description": "Date of issue (free text, as typed in Project Notes)."
+     },
+     "keywords": {
+      "type": "string",
+      "description": "Keywords."
+     },
+     "notes": {
+      "type": "string",
+      "description": "Notes."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetProjectNotesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetProjectNotes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetProjectNotes.py",
+    "description": "Sets the client and the project status of the Project Notes with SetProjectNotes, reads them back, then restores them. Only the given fields change.",
+    "code": "\"\"\"Sets the client and the project status of the Project Notes with SetProjectNotes, reads them back, then restores them.\n\nOnly the given fields change.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetProjectNotes')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectNotes', {\n    'client': 'Tapir Client Ltd.',\n    'projectStatus': 'Design development'\n}))\naclib.RunTapirCommand ('GetProjectNotes')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectNotes', {\n    'client': original['client'],\n    'projectStatus': original['projectStatus']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetProjectNotes"
+  },
+  {
+   "name": "GetSunSettings",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the project's date and time (Options > Project Preferences > Location Settings), the sun position Archicad calculates for them at the project location, and the sun and ambient light settings.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dateTime": {
+      "$ref": "#/SunDateTime"
+     },
+     "timeZoneInMinutes": {
+      "type": "integer",
+      "description": "The time zone of the project location in minutes, as Archicad stores it."
+     },
+     "timeZoneOffset": {
+      "type": "integer",
+      "description": "The time zone offset of the project location in minutes, as Archicad stores it."
+     },
+     "sunPosition": {
+      "$ref": "#/SunPosition",
+      "description": "The sun position for the project's date, time and location."
+     },
+     "sunLight": {
+      "$ref": "#/SunLightSettings",
+      "description": "Missing when Archicad cannot report them."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dateTime",
+     "timeZoneInMinutes",
+     "timeZoneOffset",
+     "sunPosition"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSunSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetSunSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetSunSettings.py",
+    "description": "Prints the project's date and time, the sun position for them and the sun and ambient light settings, with GetSunSettings.",
+    "code": "\"\"\"Prints the project's date and time, the sun position for them and the sun and ambient light settings, with GetSunSettings.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSunSettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSunSettings"
+  },
+  {
+   "name": "CalculateSunPosition",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not clockwise like a compass bearing, and turned by the location's north) for a date and time, at the project location unless another one is given, without changing the project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dateTime": {
+      "$ref": "#/SunDateTimeUpdate",
+      "description": "The date and time to calculate the sun position for; the fields left out keep the project's date and time."
+     },
+     "location": {
+      "$ref": "#/ProjectLocationUpdate",
+      "description": "The location to calculate the sun position at; the fields left out keep the project location."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/SunPosition"
+   },
+   "grasshopperComponents": [
+    "CalculateSunPositionComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/CalculateSunPosition.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/CalculateSunPosition.py",
+    "description": "Calculates the sun's azimuth and altitude at noon on 21 June at the project location with CalculateSunPosition. Fields left out keep the project's value. The project is not changed.",
+    "code": "\"\"\"Calculates the sun's azimuth and altitude at noon on 21 June at the project location with CalculateSunPosition.\n\nFields left out keep the project's value. The project is not changed.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CalculateSunPosition', {\n    'dateTime': {'month': 6, 'day': 21, 'hour': 12, 'minute': 0, 'second': 0}\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CalculateSunPosition"
+  },
+  {
+   "name": "GetCoordinateOrigins",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Gets the offset of the virtual coordinate system origin from the world origin, and the user origin of the current database. Use it to tell which origin the coordinates of different sources (elements, views, survey point) are relative to.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "virtualOriginOffset": {
+      "$ref": "#/Coordinate2D",
+      "description": "The offset of the origin of the virtual coordinate system from the world origin. Archicad sets it after a project is opened when the model is far from the world origin. Missing when Archicad does not return it for the current window."
+     },
+     "userOrigin": {
+      "$ref": "#/Coordinate3D",
+      "description": "The user origin of the current database, relative to the origin of the virtual coordinate system. Missing when the current window has none (only floor plan, section, detail and 3D windows have one)."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "grasshopperComponents": [
+    "GetCoordinateOriginsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetCoordinateOrigins.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetCoordinateOrigins.py",
+    "description": "Prints the virtual origin offset and the user origin of the current database with GetCoordinateOrigins.",
+    "code": "\"\"\"Prints the virtual origin offset and the user origin of the current database with GetCoordinateOrigins.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCoordinateOrigins'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCoordinateOrigins"
+  },
+  {
+   "name": "PrintView",
+   "group": "Project Commands",
+   "version": "1.3.1",
+   "description": "Prints from the current view.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "grid": {
+      "type": "boolean",
+      "description": "Print the grid. The default is false."
+     },
+     "fixText": {
+      "type": "boolean",
+      "description": "Use fixed text size. The default is false."
+     },
+     "scale": {
+      "type": "integer",
+      "description": "Print scale. The default is 100."
+     },
+     "printArea": {
+      "type": "string",
+      "description": "The area to print. The default is 'currentView'.",
+      "enum": [
+       "currentView",
+       "entireDrawing",
+       "marquee"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "PrintViewComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/PrintView.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/PrintView.py",
+    "description": "Prints the current view at 1:100 on the printer selected in Archicad with PrintView. Sends a print job to the printer.",
+    "code": "\"\"\"Prints the current view at 1:100 on the printer selected in Archicad with PrintView.\n\nSends a print job to the printer.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('PrintView', {\n    'printArea': 'currentView',\n    'scale': 100,\n    'grid': False,\n    'fixText': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#PrintView"
+  },
+  {
+   "name": "RebuildView",
+   "group": "Project Commands",
+   "version": "1.5.0",
+   "description": "Rebuilds the current view.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "regenerate": {
+      "type": "boolean",
+      "description": "Regenerate the view. The default is false, meaning the view will not be regenerated, but rebuilt."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "RebuildViewComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/RebuildView.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/RebuildView.py",
+    "description": "Rebuilds and regenerates the current view with RebuildView.",
+    "code": "\"\"\"Rebuilds and regenerates the current view with RebuildView.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('RebuildView', {'regenerate': True}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RebuildView"
+  },
+  {
+   "name": "GetAutoIntersect",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets whether Auto-Intersection (Options > Auto-Intersection) is on. It changes what the wall and beam creation commands produce: with it on, the new elements are joined at their intersections.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isOn": {
+      "type": "boolean",
+      "description": "True if Auto-Intersection is currently on."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isOn"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAutoIntersectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetAutoIntersect.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetAutoIntersect.py",
+    "description": "Prints whether Auto-Intersection (Options > Auto-Intersection) is on with GetAutoIntersect.",
+    "code": "\"\"\"Prints whether Auto-Intersection (Options > Auto-Intersection) is on with GetAutoIntersect.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAutoIntersect'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAutoIntersect"
+  },
+  {
+   "name": "SetAutoIntersect",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Turns Auto-Intersection on or off. It is a setting of the running Archicad, not of the project; remember to restore the previous state afterwards.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "isOn": {
+      "type": "boolean",
+      "description": "Turn Auto-Intersection on or off."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isOn"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetAutoIntersectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetAutoIntersect.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetAutoIntersect.py",
+    "description": "Turns Auto-Intersection off with SetAutoIntersect, reads it back, then restores the previous state. It is a setting of the running Archicad, not of the project.",
+    "code": "\"\"\"Turns Auto-Intersection off with SetAutoIntersect, reads it back, then restores the previous state.\n\nIt is a setting of the running Archicad, not of the project.\n\"\"\"\nimport aclib\n\noriginalIsOn = aclib.RunTapirCommand ('GetAutoIntersect')['isOn']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetAutoIntersect', {'isOn': False}))\naclib.RunTapirCommand ('GetAutoIntersect')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetAutoIntersect', {'isOn': originalIsOn}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetAutoIntersect"
+  },
+  {
+   "name": "ResolveNames",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Looks up words or phrases (for example from a user's question) among the names of the open project before they are passed to other commands: stories, layers, layer combinations, building materials, composites, profiles, surfaces, fills, lines, zone categories, element types (by API name and, from Archicad 27, by the name the Archicad interface shows), properties (by name, and by group and name together) and classifications (systems by name and version, items of every system by name and ID). For each name it returns 'found' with the items named exactly so, 'closeMatches' with the nearest names, best first (ranked by differences in case, accents, spacing and separators, shared words, one name containing the other and a few differing characters), or 'notFound' when nothing in the project is close, meaning the project has no such item and it must not be guessed. Each match carries what the other commands take: the story index, the attribute id and index, the elementType, the propertyId (with the property's group, value type and the classification items a custom property is available for), or the classificationSystemId and classificationItemId. Matching is lexical and deterministic. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "names": {
+      "type": "array",
+      "description": "The words or phrases to look up in the open project, for example taken from a user's question.",
+      "items": {
+       "$ref": "#/NameToResolve"
+      },
+      "minItems": 1
+     },
+     "maxCloseMatches": {
+      "type": "integer",
+      "description": "The most close matches returned for one word, best first. The default is 5.",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "names"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "description": "One result for each of the given names, in the same order.",
+      "items": {
+       "$ref": "#/ResolvedName"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "ResolveNamesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/ResolveNames.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ResolveNames.py",
+    "description": "Checks words from a user's question against the open project with ResolveNames before using them: a story, a building material, an element type, a property, a classification and a word looked up among every kind of name. Each result says whether the project has an item named exactly so (found), only similar names (closeMatches, best first) or nothing close (notFound). A matched property carries the propertyId that GetPropertyValuesOfElements takes, a matched classification item its classificationSystemId and classificationItemId.",
+    "code": "\"\"\"Checks words from a user's question against the open project with ResolveNames before using them:\na story, a building material, an element type, a property, a classification and a word looked up\namong every kind of name. Each result says whether the project has an item named exactly so (found),\nonly similar names (closeMatches, best first) or nothing close (notFound). A matched property carries\nthe propertyId that GetPropertyValuesOfElements takes, a matched classification item its\nclassificationSystemId and classificationItemId.\"\"\"\nimport aclib\n\nresponse = aclib.RunTapirCommand ('ResolveNames', {\n    'names': [\n        {'name': 'ground floor', 'kind': 'Story'},\n        {'name': 'concrete', 'kind': 'BuildingMaterial'},\n        {'name': 'door', 'kind': 'ElementType'},\n        {'name': 'fire rating', 'kind': 'Property'},\n        {'name': 'wall', 'kind': 'Classification'},\n        {'name': 'Fire Rating'}\n    ],\n    'maxCloseMatches': 3\n})\naclib.PrintJson (response)\n\nfor result in response['results']:\n    matches = result['found'] or result['closeMatches']\n    print (result['name'], '->', result['status'], [(match['kind'], match['name']) for match in matches])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ResolveNames"
+  }
+ ],
+ "schemaDefinitions": {
+  "AttributeIds": {
+   "type": "array",
+   "description": "A list of attributes.",
+   "items": {
+    "$ref": "#/AttributeIdArrayItem"
+   }
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GuidId": {
+   "type": "object",
+   "description": "Identifier.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "SunLightSettings": {
+   "type": "object",
+   "description": "The sun and ambient light settings of the project.",
+   "properties": {
+    "sunColor": {
+     "$ref": "#/ColorRGB"
+    },
+    "sunIntensity": {
+     "type": "integer",
+     "description": "The intensity of the sun light in percent."
+    },
+    "ambientColor": {
+     "$ref": "#/ColorRGB"
+    },
+    "ambientIntensity": {
+     "type": "integer",
+     "description": "The intensity of the ambient light in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "sunColor",
+    "sunIntensity",
+    "ambientColor",
+    "ambientIntensity"
+   ]
+  },
+  "PlaceInfo": {
+   "type": "object",
+   "description": "The geographic place, date and time settings. sunAngXY and sunAngZ are the sun position Archicad calculates for them, in radians.",
+   "properties": {
+    "longitude": {
+     "type": "number",
+     "description": "Longitude in degrees."
+    },
+    "latitude": {
+     "type": "number",
+     "description": "Latitude in degrees."
+    },
+    "altitude": {
+     "type": "number",
+     "description": "Altitude in meters."
+    },
+    "north": {
+     "type": "number",
+     "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like sunAngXY, which it turns by the same angle."
+    },
+    "year": {
+     "type": "integer"
+    },
+    "month": {
+     "type": "integer"
+    },
+    "day": {
+     "type": "integer"
+    },
+    "hour": {
+     "type": "integer"
+    },
+    "minute": {
+     "type": "integer"
+    },
+    "second": {
+     "type": "integer"
+    },
+    "sumTime": {
+     "type": "boolean"
+    },
+    "timeZoneInMinutes": {
+     "type": "integer"
+    },
+    "timeZoneOffset": {
+     "type": "integer"
+    },
+    "sunAngXY": {
+     "type": "number",
+     "description": "The sun azimuth in radians, counted counterclockwise, not clockwise like a compass bearing: sunAngXY = north - the compass bearing of the sun (clockwise from geographic north, in radians), modulo 2 pi. CalculateSunPosition and GetSunSettings return it in degrees as azimuth."
+    },
+    "sunAngZ": {
+     "type": "number",
+     "description": "The sun altitude in radians: its elevation above the horizon."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "longitude",
+    "latitude",
+    "altitude",
+    "north",
+    "year",
+    "month",
+    "day",
+    "hour",
+    "minute",
+    "second",
+    "sumTime",
+    "timeZoneInMinutes",
+    "timeZoneOffset",
+    "sunAngXY",
+    "sunAngZ"
+   ]
+  },
+  "PlaceSettingsUpdate": {
+   "type": "object",
+   "description": "The place settings to change (API_PlaceInfo), with its field names. Only the given keys are changed; an empty object changes nothing and returns the current settings.",
+   "properties": {
+    "longitude": {
+     "type": "number",
+     "description": "Longitude in degrees."
+    },
+    "latitude": {
+     "type": "number",
+     "description": "Latitude in degrees."
+    },
+    "altitude": {
+     "type": "number",
+     "description": "Altitude in meters."
+    },
+    "north": {
+     "type": "number",
+     "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
+    },
+    "year": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535
+    },
+    "month": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12
+    },
+    "day": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 31
+    },
+    "hour": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 23
+    },
+    "minute": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "second": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "sumTime": {
+     "type": "boolean",
+     "description": "Whether summer time (+1 hour) is on."
+    },
+    "timeZoneInMinutes": {
+     "type": "integer",
+     "description": "The time zone, in minutes from Greenwich."
+    },
+    "timeZoneOffset": {
+     "type": "integer",
+     "description": "Tells apart time zones with the same timeZoneInMinutes."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ResolvedName": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The given word or phrase."
+    },
+    "status": {
+     "$ref": "#/NameResolutionStatus"
+    },
+    "found": {
+     "type": "array",
+     "description": "The items named exactly so (the same characters), with match 'exact'. More than one when items of different kinds, or several stories, have the name.",
+     "items": {
+      "$ref": "#/NameMatch"
+     }
+    },
+    "closeMatches": {
+     "type": "array",
+     "description": "When nothing is named exactly so: the nearest items, best first. Empty when the status is found or notFound.",
+     "items": {
+      "$ref": "#/NameMatch"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "status",
+    "found",
+    "closeMatches"
+   ],
+   "description": "The lookup result for one requested name."
+  },
+  "NameResolutionStatus": {
+   "type": "string",
+   "description": "found: an item of the project has exactly this name (see found). closeMatches: no item has exactly this name, but some are close (see closeMatches). notFound: nothing in the project is close to it; the project has no such item, so it must not be guessed.",
+   "enum": [
+    "found",
+    "closeMatches",
+    "notFound"
+   ]
+  },
+  "NameToResolve": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The word or phrase.",
+     "minLength": 1
+    },
+    "kind": {
+     "$ref": "#/NameKind",
+     "description": "The kind of item the word names. When it is left out, every kind is searched."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "description": "A name and the kind of project item to look it up among."
+  },
+  "UnitValueConversionData": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "number",
+     "description": "The value to convert, in meters, square meters, cubic meters or radians, matching the kind of the preference."
+    },
+    "preference": {
+     "$ref": "#/UnitValuePreference"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value",
+    "preference"
+   ]
+  },
+  "ConvertedUnitValue": {
+   "type": "object",
+   "properties": {
+    "convertedValue": {
+     "type": "string",
+     "description": "The value as Archicad shows it in the unit of the preference, without the extra accuracy decimals. It may contain the unit."
+    },
+    "extraAccuracy": {
+     "type": "string",
+     "description": "The extra accuracy decimals, if any (at most two). Empty when there are none."
+    },
+    "unit": {
+     "type": "string",
+     "description": "The unit of the preference. It may be empty."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "convertedValue",
+    "extraAccuracy",
+    "unit"
+   ]
+  },
+  "RenovationStatusName": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string",
+     "description": "The renovation status.",
+     "enum": [
+      "Existing",
+      "New",
+      "Demolished"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the status as the running Archicad shows it (localized)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "status",
+    "name"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "LengthType": {
+   "type": "string",
+   "description": "The type of the length measurement unit.",
+   "enum": [
+    "Meter",
+    "Decimeter",
+    "Centimeter",
+    "Millimeter",
+    "FootFracInch",
+    "FootDecInch",
+    "DecFoot",
+    "FracInch",
+    "DecInch"
+   ]
+  },
+  "AreaType": {
+   "type": "string",
+   "description": "The type of the area measurement unit.",
+   "enum": [
+    "SquareMeter",
+    "SquareCentimeter",
+    "SquareMillimeter",
+    "SquareFoot",
+    "SquareInch"
+   ]
+  },
+  "VolumeType": {
+   "type": "string",
+   "description": "The type of the volume measurement unit.",
+   "enum": [
+    "CubicMeter",
+    "Liter",
+    "CubicCentimeter",
+    "CubicMillimeter",
+    "CubicFoot",
+    "CubicInch",
+    "CubicYard",
+    "Gallon"
+   ]
+  },
+  "AngleType": {
+   "type": "string",
+   "description": "The type of the angle measurement unit.",
+   "enum": [
+    "DecimalDegree",
+    "DegreeMinSec",
+    "Grad",
+    "Radian",
+    "Surveyors"
+   ]
+  },
+  "AccuracyType": {
+   "type": "string",
+   "description": "Methods for rounding decimal values.",
+   "enum": [
+    "Off",
+    "ShowSmall5",
+    "ShowSmall25",
+    "ShowSmall1",
+    "ShowSmall01",
+    "InchCaseFractions"
+   ]
+  },
+  "PropertyGroupId": {
+   "type": "object",
+   "description": "The identifier of a property group.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "PropertyId": {
+   "type": "object",
+   "description": "The identifier of a property.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "PropertyType": {
+   "type": "string",
+   "enum": [
+    "StaticBuiltIn",
+    "DynamicBuiltIn",
+    "Custom"
+   ]
+  },
+  "PropertyCollectionType": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Single",
+    "List",
+    "SingleChoiceEnumeration",
+    "MultipleChoiceEnumeration"
+   ]
+  },
+  "PropertyValueType": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Integer",
+    "Real",
+    "String",
+    "Boolean",
+    "Guid"
+   ]
+  },
+  "PropertyMeasureType": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Default",
+    "Length",
+    "Area",
+    "Volume",
+    "Angle"
+   ]
+  },
+  "ClassificationSystemId": {
+   "type": "object",
+   "description": "The identifier of a classification system.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationItemId": {
+   "type": "object",
+   "description": "The identifier of a classification item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationItemIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "classificationItemId": {
+     "$ref": "#/ClassificationItemId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classificationItemId"
+   ]
+  },
+  "ClassificationItemIds": {
+   "type": "array",
+   "description": "A list of classification item identifiers.",
+   "items": {
+    "$ref": "#/ClassificationItemIdArrayItem"
+   }
+  },
+  "UnitValuePreference": {
+   "type": "string",
+   "description": "The Project Preference whose unit and rounding are applied: WorkModel, WorkLayout and WorkAngle are the Working Units; the Dim ones are the Dimensions (DimDoorWindow the door, window and skylight dimensions, DimParapet the sill height, DimArea the area calculations); the Calc ones are the Calculation Units & Rules.",
+   "enum": [
+    "WorkModel",
+    "WorkLayout",
+    "WorkAngle",
+    "DimLinear",
+    "DimAngle",
+    "DimRadial",
+    "DimLevel",
+    "DimElevation",
+    "DimDoorWindow",
+    "DimParapet",
+    "DimArea",
+    "CalcLength",
+    "CalcArea",
+    "CalcVolume",
+    "CalcAngle"
+   ]
+  },
+  "SurveyPointPosition": {
+   "type": "object",
+   "properties": {
+    "eastings": {
+     "type": "number",
+     "description": "Location along the easting of the coordinate system of the target map coordinate reference system."
+    },
+    "northings": {
+     "type": "number",
+     "description": "Location along the northing of the coordinate system of the target map coordinate reference system."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "Orthogonal height relative to the vertical datum specified."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "eastings",
+    "northings",
+    "elevation"
+   ]
+  },
+  "GeoReferencingParameters": {
+   "type": "object",
+   "properties": {
+    "crsName": {
+     "type": "string",
+     "description": "Name by which the coordinate reference system is identified."
+    },
+    "description": {
+     "type": "string",
+     "description": "Informal description of this coordinate reference system."
+    },
+    "geodeticDatum": {
+     "type": "string",
+     "description": "Name by which this datum is identified."
+    },
+    "verticalDatum": {
+     "type": "string",
+     "description": "Name by which the vertical datum is identified."
+    },
+    "mapProjection": {
+     "type": "string",
+     "description": "Name by which the map projection is identified."
+    },
+    "mapZone": {
+     "type": "string",
+     "description": "Name by which the map zone, relating to the MapProjection, is identified."
+    },
+    "xAxisAbscissa": {
+     "type": "number",
+     "description": "Value along the easting axis of the end point of a vector indicating the position of the local x axis of the engineering coordinate reference system (IfcMapConversion.XAxisAbscissa)."
+    },
+    "xAxisOrdinate": {
+     "type": "number",
+     "description": "Value along the northing axis of the end point of a vector indicating the position of the local x axis of the engineering coordinate reference system (IfcMapConversion.XAxisOrdinate)."
+    },
+    "scale": {
+     "type": "number",
+     "description": "Scale to be used, when the units of the CRS are not identical to the units of the engineering coordinate system (IfcMapConversion.Scale)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "crsName",
+    "description",
+    "geodeticDatum",
+    "verticalDatum",
+    "mapProjection",
+    "mapZone",
+    "xAxisAbscissa",
+    "xAxisOrdinate",
+    "scale"
+   ]
+  },
+  "SurveyPointPositionUpdate": {
+   "type": "object",
+   "properties": {
+    "eastings": {
+     "type": "number",
+     "description": "Location along the easting of the coordinate system of the target map coordinate reference system."
+    },
+    "northings": {
+     "type": "number",
+     "description": "Location along the northing of the coordinate system of the target map coordinate reference system."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "Orthogonal height relative to the vertical datum specified."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "GeoReferencingParametersUpdate": {
+   "type": "object",
+   "properties": {
+    "crsName": {
+     "type": "string",
+     "description": "Name by which the coordinate reference system is identified."
+    },
+    "description": {
+     "type": "string",
+     "description": "Informal description of this coordinate reference system."
+    },
+    "geodeticDatum": {
+     "type": "string",
+     "description": "Name by which this datum is identified."
+    },
+    "verticalDatum": {
+     "type": "string",
+     "description": "Name by which the vertical datum is identified."
+    },
+    "mapProjection": {
+     "type": "string",
+     "description": "Name by which the map projection is identified."
+    },
+    "mapZone": {
+     "type": "string",
+     "description": "Name by which the map zone, relating to the MapProjection, is identified."
+    },
+    "xAxisAbscissa": {
+     "type": "number",
+     "description": "Value along the easting axis of the end point of a vector indicating the position of the local x axis of the engineering coordinate reference system (IfcMapConversion.XAxisAbscissa)."
+    },
+    "xAxisOrdinate": {
+     "type": "number",
+     "description": "Value along the northing axis of the end point of a vector indicating the position of the local x axis of the engineering coordinate reference system (IfcMapConversion.XAxisOrdinate)."
+    },
+    "scale": {
+     "type": "number",
+     "description": "Scale to be used, when the units of the CRS are not identical to the units of the engineering coordinate system (IfcMapConversion.Scale)."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ProjectLocation": {
+   "type": "object",
+   "properties": {
+    "longitude": {
+     "type": "number",
+     "description": "longitude in degrees"
+    },
+    "latitude": {
+     "type": "number",
+     "description": "latitude in degrees"
+    },
+    "altitude": {
+     "type": "number",
+     "description": "altitude in meters"
+    },
+    "north": {
+     "type": "number",
+     "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "longitude",
+    "latitude",
+    "altitude",
+    "north"
+   ]
+  },
+  "SurveyPoint": {
+   "type": "object",
+   "properties": {
+    "position": {
+     "$ref": "#/SurveyPointPosition"
+    },
+    "positionInProject": {
+     "$ref": "#/Coordinate3D",
+     "description": "The survey point's position in the project's coordinate system (Options > Project Preferences > Location Settings > Survey Point > Position). The map coordinates of the same point are in 'position'."
+    },
+    "geoReferencingParameters": {
+     "$ref": "#/GeoReferencingParameters"
+    },
+    "isVisible": {
+     "type": "boolean",
+     "description": "Whether the survey point is shown in the project."
+    },
+    "isLocked": {
+     "type": "boolean",
+     "description": "Whether the survey point is locked, so it cannot be moved. Available from Archicad 26; left out on older versions."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "position",
+    "positionInProject",
+    "geoReferencingParameters"
+   ]
+  },
+  "ProjectLocationUpdate": {
+   "type": "object",
+   "properties": {
+    "longitude": {
+     "type": "number",
+     "description": "longitude in degrees"
+    },
+    "latitude": {
+     "type": "number",
+     "description": "latitude in degrees"
+    },
+    "altitude": {
+     "type": "number",
+     "description": "altitude in meters"
+    },
+    "north": {
+     "type": "number",
+     "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "SurveyPointUpdate": {
+   "type": "object",
+   "properties": {
+    "position": {
+     "$ref": "#/SurveyPointPositionUpdate"
+    },
+    "positionInProject": {
+     "$ref": "#/Coordinate3D",
+     "description": "The survey point's position in the project's coordinate system (Options > Project Preferences > Location Settings > Survey Point > Position). Moves the survey point in the project without changing its map coordinates in 'position'."
+    },
+    "geoReferencingParameters": {
+     "$ref": "#/GeoReferencingParametersUpdate"
+    },
+    "isVisible": {
+     "type": "boolean",
+     "description": "Shows (true) or hides (false) the survey point. Omitted means unchanged."
+    },
+    "isLocked": {
+     "type": "boolean",
+     "description": "Locks (true) or unlocks (false) the survey point, so it cannot or can be moved. Omitted means unchanged. Available from Archicad 26; the command fails on older versions when it is given."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "SunDateTime": {
+   "type": "object",
+   "description": "The project's date and time (Options > Project Preferences > Location Settings), which Archicad calculates the sun position from.",
+   "properties": {
+    "year": {
+     "type": "integer"
+    },
+    "month": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12
+    },
+    "day": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 31
+    },
+    "hour": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 23
+    },
+    "minute": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "second": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "daylightSaving": {
+     "type": "boolean",
+     "description": "True when the time is daylight saving (summer) time."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "year",
+    "month",
+    "day",
+    "hour",
+    "minute",
+    "second",
+    "daylightSaving"
+   ]
+  },
+  "SunDateTimeUpdate": {
+   "type": "object",
+   "description": "The fields of the date and time to use instead of the project's; the fields left out keep the project's values.",
+   "properties": {
+    "year": {
+     "type": "integer"
+    },
+    "month": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12
+    },
+    "day": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 31
+    },
+    "hour": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 23
+    },
+    "minute": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "second": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "daylightSaving": {
+     "type": "boolean",
+     "description": "True when the time is daylight saving (summer) time."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "SunPosition": {
+   "type": "object",
+   "description": "The position of the sun as Archicad calculates it from a date, time and location, in degrees.",
+   "properties": {
+    "azimuth": {
+     "type": "number",
+     "description": "The sun azimuth in degrees: the direction of the sun in the project's XY plane, as the 3D Projection Settings show it. It is counted counterclockwise, not clockwise like a compass bearing: azimuth = north of the project location (converted from radians to degrees) - the compass bearing of the sun (clockwise from geographic north), modulo 360. With north 0 it is 360 - the compass bearing: a morning sun at bearing 100 (east) has azimuth 260."
+    },
+    "altitude": {
+     "type": "number",
+     "description": "The sun altitude in degrees: the elevation of the sun above the horizon, as the 3D Projection Settings show it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "azimuth",
+    "altitude"
+   ]
+  },
+  "CalculationRulePreferencesUpdate": {
+   "type": "object",
+   "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
+   "properties": {
+    "elementRules": {
+     "type": "array",
+     "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
+     "items": {
+      "$ref": "#/CalculationRule"
+     }
+    },
+    "wallInsulationFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as insulation in walls."
+    },
+    "wallAirFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as air in walls."
+    },
+    "roofInsulationFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as insulation in roofs."
+    },
+    "shellInsulationFills": {
+     "$ref": "#/AttributeIds",
+     "description": "The fills counted as insulation in shells."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ImagingAndCalculationPreferencesUpdate": {
+   "type": "object",
+   "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
+   "properties": {
+    "autoRebuild3D": {
+     "type": "boolean",
+     "description": "Rebuild the 3D window whenever it is brought to the front."
+    },
+    "activate3DOnChange": {
+     "type": "boolean",
+     "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
+    },
+    "keepZoomedSection": {
+     "type": "boolean",
+     "description": "Keep the magnified detail of a section window when it is rebuilt."
+    },
+    "showProgressWindow": {
+     "type": "boolean",
+     "description": "Show the 3D progress window."
+    },
+    "interruptOnError": {
+     "type": "boolean",
+     "description": "Interrupt imaging processes with error messages."
+    },
+    "progressSounds": {
+     "type": "boolean",
+     "description": "Play sounds for 3D processes."
+    },
+    "generate3DReport": {
+     "type": "boolean",
+     "description": "Write the 3D report."
+    },
+    "reportLevel": {
+     "$ref": "#/ImagingReportLevel"
+    },
+    "selectedElementsListing": {
+     "$ref": "#/SelectedElementsListingMode"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LayoutPreferencesUpdate": {
+   "type": "object",
+   "description": "The Layouts page.",
+   "properties": {
+    "masterItemsColor": {
+     "$ref": "#/ColorRGB",
+     "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
+    },
+    "useOwnMasterItemsColor": {
+     "type": "boolean",
+     "description": "Show the master items in their own colors instead of masterItemsColor."
+    },
+    "adjustDrawingFrameToViewZoom": {
+     "type": "boolean",
+     "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LegacyPreferencesUpdate": {
+   "type": "object",
+   "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
+   "properties": {
+    "columnIntersectionPriority": {
+     "type": "integer",
+     "description": "The priority of columns when they intersect other elements, as set on the page."
+    },
+    "aboveHomeStoryLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+    },
+    "belowHomeStoryLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
+    },
+    "roofContourDisplay": {
+     "$ref": "#/LegacyRoofContourDisplay"
+    },
+    "useLegacyIntersections": {
+     "type": "boolean",
+     "description": "Use the legacy intersection and surface methods for model elements."
+    },
+    "hideZonesOnSections": {
+     "type": "boolean",
+     "description": "Hide zones on sections."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationRule": {
+   "type": "object",
+   "properties": {
+    "propertyType": {
+     "$ref": "#/CalculationRuleQuantity"
+    },
+    "holeLimit": {
+     "type": "number",
+     "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
+     "minimum": 0
+    },
+    "elementTypes": {
+     "type": "array",
+     "description": "The element types the rule applies to.",
+     "items": {
+      "$ref": "#/CalculationRuleElementType"
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyType",
+    "holeLimit",
+    "elementTypes"
+   ],
+   "description": "A conditional rule for omitting small holes from element quantities."
+  },
+  "CalculationRuleQuantity": {
+   "type": "string",
+   "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
+   "enum": [
+    "Volume",
+    "Surface",
+    "Length"
+   ]
+  },
+  "CalculationRuleElementType": {
+   "type": "string",
+   "enum": [
+    "Wall",
+    "Slab",
+    "Roof",
+    "Shell",
+    "Beam"
+   ],
+   "description": "An element type whose quantities a calculation rule can affect."
+  },
+  "ImagingReportLevel": {
+   "type": "string",
+   "description": "The level of detail of the 3D report.",
+   "enum": [
+    "No",
+    "Brief",
+    "Short",
+    "Detailed",
+    "Full"
+   ]
+  },
+  "SelectedElementsListingMode": {
+   "type": "string",
+   "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
+   "enum": [
+    "ShowAlert",
+    "ListAll",
+    "UseFilters"
+   ]
+  },
+  "LegacyRoofContourDisplay": {
+   "type": "string",
+   "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
+   "enum": [
+    "AllVisibleContours",
+    "OnlyTheTopSurface"
+   ]
+  },
+  "WorkingUnitPreferencesUpdate": {
+   "type": "object",
+   "description": "The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with.",
+   "properties": {
+    "length": {
+     "$ref": "#/WorkingUnitLengthFormatUpdate"
+    },
+    "area": {
+     "$ref": "#/WorkingUnitAreaFormatUpdate"
+    },
+    "volume": {
+     "$ref": "#/WorkingUnitVolumeFormatUpdate"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormatUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "WorkingUnitLengthFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "WorkingUnitAreaFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for area values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "WorkingUnitVolumeFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/VolumeType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for volume values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "AngleUnitFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for angle values."
+    },
+    "accuracy": {
+     "type": "integer",
+     "description": "Accuracy for angle values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitPreferencesUpdate": {
+   "type": "object",
+   "description": "The Calculation Units page: the units, the number of decimals and the extra accuracy of the values in element lists and schedules. GetCalculationUnits answers the same page.",
+   "properties": {
+    "length": {
+     "$ref": "#/CalculationUnitLengthFormatUpdate"
+    },
+    "area": {
+     "$ref": "#/CalculationUnitAreaFormatUpdate"
+    },
+    "volume": {
+     "$ref": "#/CalculationUnitVolumeFormatUpdate"
+    },
+    "angle": {
+     "$ref": "#/AngleUnitFormatUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitLengthFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for length values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitAreaFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for area values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "CalculationUnitVolumeFormatUpdate": {
+   "type": "object",
+   "properties": {
+    "unit": {
+     "$ref": "#/VolumeType"
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display for volume values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "DimensionPreferencesUpdate": {
+   "type": "object",
+   "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type. The page is read back after writing; a given field Archicad kept (Archicad 29 keeps the formats of the dimension standard) fails the item, naming the field.",
+   "properties": {
+    "dimensionStandardIndex": {
+     "type": "integer",
+     "description": "The index of the dimension standard the page follows."
+    },
+    "linear": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the linear dimensions."
+    },
+    "angle": {
+     "$ref": "#/AngleDimensionFormatUpdate"
+    },
+    "radial": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the radial dimensions."
+    },
+    "level": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the level dimensions."
+    },
+    "elevation": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the elevation dimensions."
+    },
+    "doorWindow": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the door, window and skylight dimensions."
+    },
+    "parapet": {
+     "$ref": "#/LengthDimensionFormatUpdate",
+     "description": "The format of the sill height (parapet) dimensions."
+    },
+    "area": {
+     "$ref": "#/AreaDimensionFormatUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LengthDimensionFormatUpdate": {
+   "type": "object",
+   "description": "Partial changes to the display format of a length dimension.",
+   "properties": {
+    "unit": {
+     "$ref": "#/LengthType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "roundInch": {
+     "type": "integer",
+     "description": "Rounding of the fractional inch units, as the denominator of the smallest fraction shown: 1, 2, 4, 8, 16, 32 or 64."
+    },
+    "accuracy": {
+     "$ref": "#/AccuracyType"
+    },
+    "showZeroWhole": {
+     "type": "boolean",
+     "description": "Show the zero before the decimal point of values below one."
+    },
+    "showZeroInch": {
+     "type": "boolean",
+     "description": "Show zero inches in feet and inches values."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "AngleDimensionFormatUpdate": {
+   "type": "object",
+   "description": "The format of the angle dimensions.",
+   "properties": {
+    "unit": {
+     "$ref": "#/AngleType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "AreaDimensionFormatUpdate": {
+   "type": "object",
+   "description": "The format of the area values the dimensions show (area calculations).",
+   "properties": {
+    "unit": {
+     "$ref": "#/AreaType"
+    },
+    "decimals": {
+     "type": "integer",
+     "description": "Number of decimals to display."
+    },
+    "hideZeroDecimals": {
+     "type": "boolean",
+     "description": "Hide the zero decimals at the end of the values."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZonePreferencesUpdate": {
+   "type": "object",
+   "description": "The Zones page: the reduction of the calculated zone area under a low ceiling. The wall inset (niche) sizes of the page are not available through the API.",
+   "properties": {
+    "lowCeilingAreaReduction": {
+     "$ref": "#/LowCeilingAreaReductionUpdate"
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "LowCeilingAreaReductionUpdate": {
+   "type": "object",
+   "description": "Up to three ceiling height limits split a zone into height ranges; the area of each range is reduced by its own percent in the calculated area of the zone.",
+   "properties": {
+    "activeHeightLimits": {
+     "type": "integer",
+     "description": "How many of the three height limits are in use: 0 (no reduction) to 3."
+    },
+    "heightLimits": {
+     "type": "array",
+     "description": "The three height limits, each with the reduction of the area under it (and above the previous limit); the first activeHeightLimits of them are in use. In SetProjectPreferences the given items change the limits of the same index.",
+     "items": {
+      "$ref": "#/ZoneHeightLimitUpdate"
+     },
+     "minItems": 1,
+     "maxItems": 3
+    },
+    "reductionPercentAboveHeightLimits": {
+     "type": "number",
+     "description": "The reduction of the area above the highest height limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ZoneHeightLimitUpdate": {
+   "type": "object",
+   "properties": {
+    "height": {
+     "type": "number",
+     "description": "The ceiling height limit in meters."
+    },
+    "reductionPercent": {
+     "type": "number",
+     "description": "The reduction of the area under this limit, in percent."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "FloorPlanCutPlanePreferencesUpdate": {
+   "type": "object",
+   "description": "The Floor Plan Cut Plane Settings (Document > Floor Plan Cut Plane): where the floor plan cuts the model and which range of it the floor plan shows.",
+   "properties": {
+    "cutPlaneHeight": {
+     "type": "number",
+     "description": "The height of the cut plane from the current story in meters."
+    },
+    "topLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevelUpdate",
+     "description": "The top of the floor plan range: elements are shown up to this level."
+    },
+    "bottomLevel": {
+     "$ref": "#/FloorPlanCutPlaneLevelUpdate",
+     "description": "The bottom of the floor plan range: elements are shown down to this level."
+    },
+    "absoluteDisplayLimit": {
+     "type": "number",
+     "description": "The absolute display limit from Project Zero in meters: elements set to show on the floor plan down to the absolute display limit are shown down to this level."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "FloorPlanCutPlaneLevelUpdate": {
+   "type": "object",
+   "description": "Partial changes to a floor plan display limit measured from a relative story.",
+   "properties": {
+    "relativeStory": {
+     "type": "integer",
+     "description": "The story the level is measured from, relative to the current story: 0 is the current story, 1 the story above it, -1 the story below it."
+    },
+    "offset": {
+     "type": "number",
+     "description": "The offset of the level from that story in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ProjectReferenceLevelsUpdate": {
+   "type": "object",
+   "description": "The Reference Levels page: two named levels that elevations can be measured from, besides Project Zero and the stories.",
+   "properties": {
+    "level1": {
+     "$ref": "#/ProjectReferenceLevelUpdate",
+     "description": "The first reference level."
+    },
+    "level2": {
+     "$ref": "#/ProjectReferenceLevelUpdate",
+     "description": "The second reference level."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ProjectReferenceLevelUpdate": {
+   "type": "object",
+   "description": "Partial changes to a named reference level measured from Project Zero.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the reference level, e.g. Sea Level."
+    },
+    "elevation": {
+     "type": "number",
+     "description": "The elevation of the reference level from Project Zero in meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "NameKind": {
+   "type": "string",
+   "description": "The kind of an item of the project that ResolveNames looks a name up among: a story, an attribute of the given type, an element type (matched by its API name and, from Archicad 27, by the name the Archicad interface shows), a property (built-in or custom; matched by its name and by its group and name together), or a classification (a classification system, matched by its name and by its name and version together, or an item of any system at any depth, matched by its name, by its ID and by both together).",
+   "enum": [
+    "Story",
+    "Layer",
+    "LayerCombination",
+    "BuildingMaterial",
+    "Composite",
+    "Profile",
+    "Surface",
+    "Fill",
+    "Line",
+    "ZoneCategory",
+    "ElementType",
+    "Property",
+    "Classification"
+   ]
+  },
+  "NameMatch": {
+   "type": "object",
+   "description": "An item of the project that a name matches, as ResolveNames returns it.",
+   "properties": {
+    "kind": {
+     "$ref": "#/NameKind"
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the item in the project. For an element type, the name the Archicad interface shows (from Archicad 27; the API name before). For a classification item, its name, or its ID when it has no name."
+    },
+    "match": {
+     "type": "string",
+     "description": "How the name matches. exact: the same characters. normalized: the same except for case, accents, spacing and separators (FireRating, fire_rating, Fire Rating). words: every word of one is a word of the other, or at least half of their words are shared. contains: one contains the other. similar: a few characters differ.",
+     "enum": [
+      "exact",
+      "normalized",
+      "words",
+      "contains",
+      "similar"
+     ]
+    },
+    "score": {
+     "type": "number",
+     "description": "How close the match is, from 0.6 to 1 (1 for exact and normalized matches)."
+    },
+    "storyIndex": {
+     "type": "integer",
+     "description": "The index of the story (the floor index the commands take). Only for a story."
+    },
+    "level": {
+     "type": "number",
+     "description": "The level of the story, in meters. Only for a story."
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    },
+    "attributeIndex": {
+     "type": "integer",
+     "description": "The index of the attribute. Only for an attribute."
+    },
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "propertyId": {
+     "$ref": "#/PropertyId",
+     "description": "The property, as GetPropertyValuesOfElements and SetPropertyValuesOfElements take it. Only for a property."
+    },
+    "propertyGroupId": {
+     "$ref": "#/PropertyGroupId",
+     "description": "The group of the property. Only for a property."
+    },
+    "propertyGroupName": {
+     "type": "string",
+     "description": "The name of the group of the property. Only for a property."
+    },
+    "propertyType": {
+     "$ref": "#/PropertyType",
+     "description": "Whether the property is built in or custom. Only for a property."
+    },
+    "propertyCollectionType": {
+     "$ref": "#/PropertyCollectionType",
+     "description": "Whether the property holds one value, a list, or one or more choices of a list of options. Only for a property."
+    },
+    "propertyValueType": {
+     "$ref": "#/PropertyValueType",
+     "description": "The type of the values of the property. Only for a property."
+    },
+    "propertyMeasureType": {
+     "$ref": "#/PropertyMeasureType",
+     "description": "What a number value of the property measures. Only for a property; left out for the attribute index types of some built-in properties."
+    },
+    "propertyIsEditable": {
+     "type": "boolean",
+     "description": "Whether the value of the property can be set. Only for a property."
+    },
+    "availability": {
+     "$ref": "#/ClassificationItemIds",
+     "description": "The classification items the property is available for: an element has the property only when it is classified as one of them. Only for a custom property; built-in properties have no such list."
+    },
+    "classificationSystemId": {
+     "$ref": "#/ClassificationSystemId",
+     "description": "The classification system, or the system of the classification item. Only for a classification."
+    },
+    "classificationSystemName": {
+     "type": "string",
+     "description": "The name of the classification system. Only for a classification."
+    },
+    "classificationItemId": {
+     "$ref": "#/ClassificationItemId",
+     "description": "The classification item. Only for a classification item, not for a classification system."
+    },
+    "classificationItemCode": {
+     "type": "string",
+     "description": "The ID of the classification item, as Archicad shows it (for example Ss_25_10). Only for a classification item."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "name",
+    "match",
+    "score"
+   ]
+  }
+ }
+}
