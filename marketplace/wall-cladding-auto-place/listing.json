@@ -9,6 +9,12 @@
     "entry": "WallCladdingAutoPlace.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "A Help button that explains the fields, corners, openings and how to place again or remove."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [30],
             "minTapirVersion": "2.0.0",

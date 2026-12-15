@@ -26,6 +26,7 @@ import json
 import math
 import sys
 import tkinter as tk
+import tkinter.font  # noqa: F401 - tk.font for the help window
 from pathlib import Path
 from tkinter import ttk
 
@@ -60,6 +61,36 @@ MITRE_OFF = "없음"            # the value meaning "square end"
 # Openings: op1On..op4On (Boolean) with op<n>X, op<n>Sill, op<n>W, op<n>H (Length),
 # x measured from the start of the piece, sill from its bottom.
 MAX_OPENINGS = 4
+
+HELP = """\
+1. Select the walls to clad on the floor plan.
+2. Type the name of the cladding object in Library part name, exactly as the Object Settings dialog shows it.
+3. Press Place. The script says what it will place and delete before it changes anything.
+
+THE FIELDS
+Library part name - the object to place. Its length is A, its height ZZYZX; its origin is at the start of the piece, on the face touching the wall, at the bottom; it runs along +x and reaches out from the wall along +y.
+Thickness - how far the object reaches out from the wall, in metres. Empty: the script places the object once at the origin, measures it and deletes it. Butt-jointed corners need it.
+Gap from the wall face - space between the wall and the cladding (an air gap or a sub-frame), in metres.
+Longest piece on curved walls - a curved wall is covered with straight pieces no longer than this.
+Clad the other side - tick it when the cladding comes out on the inside of the walls.
+
+CORNERS AND OPENINGS
+An object with the mitre parameters (see MITRE at the top of the script) is mitred at the corners. Any other object is butt-jointed: at an outer corner one piece covers the end of the other.
+An object with the opening parameters op1On..op4On gets the windows and doors as openings. Any other object is split beside, below and above them.
+
+WHICH SIDE IS OUTSIDE
+When the selected walls of a story form a closed loop, the outside is outside the loop. Otherwise it is the side farther from the centre of the selected walls. Select a whole loop for the best result.
+
+RUNNING IT AGAIN
+Place on the same walls again: the objects this script placed there before are deleted and placed anew (after you change the walls, for example).
+Remove placed: deletes what the script placed on the selected walls, or on every wall when no wall is selected. Objects placed by hand are never touched.
+The list of placed objects is kept in Documents/Tapir/wall_cladding_auto_place.json.
+
+UNDO
+The new objects are one undo step; deleting the old ones is another.
+
+More: archicad-api.com/scripts/?s=wall-cladding-auto-place
+"""
 
 STATE_FILE = Path.home() / "Documents" / "Tapir" / "wall_cladding_auto_place.json"
 TOL = 0.02  # m, walls whose ends are closer than this are taken as connected
@@ -651,6 +682,34 @@ def main() -> None:
             state_save(state)
         win.set_status(f"Deleted {removed} objects.", "success")
 
+    def show_help():
+        if getattr(show_help, "window", None) is not None and show_help.window.winfo_exists():
+            show_help.window.lift()
+            return
+        top = tk.Toplevel(win.root)
+        show_help.window = top
+        top.title(f"{SCRIPT_NAME} - Help")
+        top.transient(win.root)
+        top.attributes("-topmost", win.keep_on_top.get())
+        top.columnconfigure(0, weight=1)
+        top.rowconfigure(0, weight=1)
+        family = tk.font.nametofont("TkDefaultFont").actual("family")
+        text = tk.Text(top, wrap="word", width=80, height=28, padx=14, pady=10, relief="flat",
+                       font=(family, 10), spacing1=1, spacing3=1)
+        bar = ttk.Scrollbar(top, orient="vertical", command=text.yview)
+        text.configure(yscrollcommand=bar.set)
+        text.grid(row=0, column=0, sticky="nsew")
+        bar.grid(row=0, column=1, sticky="ns")
+        text.tag_configure("head", font=(family, 10, "bold"),
+                           spacing1=8, spacing3=2)
+        for line in HELP.splitlines():
+            text.insert("end", line + "\n", "head" if line.isupper() and line.strip() else ())
+        text.configure(state="disabled")  # read-only, but the text can still be selected and copied
+        ttk.Button(top, text="Close", command=top.destroy).grid(row=1, column=0, columnspan=2, sticky="e",
+                                                                padx=12, pady=8)
+        top.bind("<Escape>", lambda _e: top.destroy())
+
+    win.add_button("Help", show_help)
     win.add_button("Remove placed", remove)
     win.add_button("Place", place, primary=True)
     win.run()
