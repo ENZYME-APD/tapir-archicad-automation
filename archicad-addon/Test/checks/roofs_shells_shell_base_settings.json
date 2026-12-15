@@ -1,6 +1,6 @@
 {
   "title": "ModifyRoofs and ModifyShells write junctionOrder, linkToSettings, edgeTrim, level and distortionDirection and put the element back when Archicad drops a field; CreateShells keeps slant, tilts and edge trims",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "single-plane roof",

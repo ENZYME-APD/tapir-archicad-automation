@@ -1,6 +1,6 @@
 {
   "title": "Stairs: CreateStairs and ModifyStairs write every line type, fill and pen of the four structure symbols (structureSymbols, per structure type and view) and of the four monolithic structure symbols (monolithStructureSymbols, per view and part), two values each, and GetDetailsOfElements reads each back; Archicad draws the connection line with the connection detail line pen, so a connectionLinePen of its own is an error and the stair is put back (docs/limits, field coverage #3117)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "two Line of the project",

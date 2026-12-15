@@ -1,6 +1,6 @@
 {
   "title": "Stairs: CreateStairs and ModifyStairs write the home story link (linkToSettings): ModifyStairs moves a stair one story up and back and reads homeStoryDifference back; newCreationMode places a new stair and is not stored, so on an existing stair it is an error and the stair is put back (field coverage, #3117)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "create a straight stair",

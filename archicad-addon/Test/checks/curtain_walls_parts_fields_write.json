@@ -1,6 +1,6 @@
 {
   "title": "Curtain walls: the fields of a curtain wall and its frames, panels and segments that ModifyCurtainWalls, ModifyCurtainWallFrames and ModifyCurtainWallPanels write in a change of their own: home story difference, default segment pen and grid angle, library part index of the default frames, the default junction and a frame, the corner frames' surface with a library part that has one, a panel's hidden flag and a segment's pen, category and grid angle are kept; the others are refused, named, and the element is put back, read back as before",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "two surfaces of the project",

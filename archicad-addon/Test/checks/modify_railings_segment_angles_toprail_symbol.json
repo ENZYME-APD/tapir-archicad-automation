@@ -1,6 +1,6 @@
 {
   "title": "ModifyRailings sets slantAngle, skewAngle and relativeSkewingAngle of a segment and the library part of its top rail, and the placed rail connection of a node takes the lengths of the node's connection model; GetDetailsOfElements reads them back",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "the check's own rail library part, under Railing Rail Component",

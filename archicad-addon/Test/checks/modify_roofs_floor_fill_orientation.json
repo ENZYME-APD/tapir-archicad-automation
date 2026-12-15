@@ -1,6 +1,6 @@
 {
   "title": "ModifyRoofs applies the rest of the call and reports the cover fill origin Archicad drops (#3233)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "Roof" ],
   "steps": [
     {

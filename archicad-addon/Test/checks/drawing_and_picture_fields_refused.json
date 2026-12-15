@@ -1,6 +1,6 @@
 {
   "title": "Drawings and pictures: SetElementFields fails naming the values Archicad computes for a Drawing (bounds, offset, page offset, original scale, sort index, stored in project, multi-page) and the original box, colour depth and MIME type of a picture, and they read back as before",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "minArchicad": "29",
   "steps": [
     {

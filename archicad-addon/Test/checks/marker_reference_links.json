@@ -1,6 +1,6 @@
 {
   "title": "The Marker Reference of a Section, an Elevation, a Detail and a Worksheet marker: an unlinked marker is linked to a viewpoint and to another one, a linked or a source marker refers to the drawing or not, each read back; a link to a view, which Archicad does not keep, is refused and put back, and a target that is not a viewpoint or a view is refused before anything is written",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": ["CutPlane", "Detail", "Worksheet"],
   "steps": [
     { "id": "floor plan, story 0", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },

@@ -1,6 +1,6 @@
 {
   "title": "Stairs: CreateStairs and ModifyStairs write every limit of the Rules and Standards and its applied flag, two values each (none applied, then all applied with wider limits), and GetDetailsOfElements reads each back (field coverage, #3117)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "create a straight stair with the settings",

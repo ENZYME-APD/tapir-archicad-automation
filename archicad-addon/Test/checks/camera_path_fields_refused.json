@@ -1,6 +1,6 @@
 {
   "title": "Cameras: SetElementFields (through ACAPI_Element_ChangeParameters) fails naming a camera's active flag and Bezier direction in its path, which Archicad computes and does not keep, and they read back as before",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "minArchicad": "29",
   "steps": [
     {

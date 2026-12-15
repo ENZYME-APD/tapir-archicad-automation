@@ -1,6 +1,6 @@
 {
   "title": "CreateAngleDimensions and ModifyAngleDimensions write the text content and custom text of an angle dimension (note.contentType, note.content), read back by GetDetailsOfElements with two texts and back to the measured angle",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "an angle dimension with a custom text",

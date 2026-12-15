@@ -1,6 +1,6 @@
 {
   "title": "Stairs: CreateStairs and ModifyStairs write the show flags (walking line, numbering, up/down text, description, structure) and the shown stories (storyVisibility, with the story visibility it stands for) of the floor plan and reflected ceiling plan display, two values each, and GetDetailsOfElements reads each back (field coverage, #3117)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "create a straight stair with the settings",

@@ -1,6 +1,6 @@
 {
   "title": "SetInteriorElevationsDetails writes every setting of an Interior Elevation segment and GetDetailsOfElements reads each back, with two values; the distant area's shadow fill, its pens and uncut surface fill type the four switches only an Interior Elevation segment has and whether it is active or in drawing mode are refused and put back; a refused change of an Interior Elevation made without a name puts its segment's name and ID back too",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": ["InteriorElevation"],
   "steps": [
     { "id": "floor plan, story 0", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },

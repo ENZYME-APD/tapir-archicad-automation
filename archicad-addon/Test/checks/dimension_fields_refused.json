@@ -1,6 +1,6 @@
 {
   "title": "Dimensions: SetElementFields fails naming the text layer, the default text, the leader line points, the 3D placement, the arc base point and the measured radius Archicad does not keep, and they read back as before",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "minArchicad": "29",
   "steps": [
     {

@@ -1,6 +1,6 @@
 {
   "title": "ModifyCameras writes every field of a camera's sun (azimuth, altitude, date, time, summer time), each read back with two values",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "a Camera Set",

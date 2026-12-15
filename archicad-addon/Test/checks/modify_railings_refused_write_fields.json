@@ -1,6 +1,6 @@
 {
   "title": "Railing settings Archicad keeps no value of its own for: each write fails naming the field and leaves it as it was (#4033 write coverage)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "the check's own rail and post library parts",

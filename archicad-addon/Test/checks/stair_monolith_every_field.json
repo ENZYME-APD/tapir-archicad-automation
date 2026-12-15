@@ -1,6 +1,6 @@
 {
   "title": "Stairs: CreateStairs and ModifyStairs write every field of the monolithic structure of the flight and the landing (thinning, building material, chained surfaces, surfaces, line types, pens, cut fill pens, drainings), two values each, and GetDetailsOfElements reads each back; Archicad keeps no side fill, surface, uniform drainings or bottom oversize of the monolith's own (CreateStairs fails such a stair), and a side structure stays a stringer, so ModifyStairs answers those as errors and puts the stair back (docs/limits, field coverage #3117)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "two Line of the project",

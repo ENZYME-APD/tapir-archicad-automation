@@ -1,6 +1,6 @@
 {
   "title": "Model elements: the settings GetDetailsOfElements returned but no command wrote, written by ModifyBeams, ModifyColumns, ModifyMeshes, ModifyWalls, ModifyWindows, ModifyDoors, ModifySkylights, ModifyMorphs, ModifySlabs, ModifyHatches and ModifyZones and read back with two values each; those Archicad does not keep fail the item, naming them, and the element is put back as it was",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": ["Beam", "Column", "Mesh", "Wall", "Window", "Door", "Roof", "Skylight", "Morph", "Slab", "Hatch", "Zone", "Spline"],
   "steps": [
     {

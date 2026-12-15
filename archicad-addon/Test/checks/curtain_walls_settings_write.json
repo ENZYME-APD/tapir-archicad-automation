@@ -1,6 +1,6 @@
 {
   "title": "Curtain walls: ModifyCurtainWalls writes the cut fill pens and the default frames' cut line type, and refuses a boundary frame position or junction placement Archicad does not keep (putting the curtain wall back); ModifyCurtainWallFrames writes a frame's settings, its panel connection hole depth included; each read back by GetDetailsOfElements",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "two line types of the project",

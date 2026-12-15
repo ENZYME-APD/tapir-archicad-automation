@@ -1,6 +1,6 @@
 {
   "title": "Stairs: SetDetailsOfElements hides and shows one placed tread, riser and structure of a stair (visible in typeSpecificDetails), read back with GetDetailsOfElements; a placed tread cannot be made custom: SetElementFields fails naming isCustom, which reads back false (docs/limits, field coverage #3117)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "create a straight stair",

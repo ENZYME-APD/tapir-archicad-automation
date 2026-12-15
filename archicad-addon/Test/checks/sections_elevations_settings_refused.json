@@ -1,6 +1,6 @@
 {
   "title": "SetSectionsAndElevationsDetails refuses the shadow fill, its pens and the uncut surface fill type of a Section's and an Elevation's marked distant area (Archicad keeps the shadow's) and whether its segment is active or in drawing mode, which Archicad does not keep, puts the element back and reads it back; the Interior Elevation segment switches are refused for them",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": ["CutPlane"],
   "steps": [
     { "id": "floor plan, story 0", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },

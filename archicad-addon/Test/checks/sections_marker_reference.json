@@ -1,6 +1,6 @@
 {
   "title": "GetSectionsAndElevationsDetails reads the marker reference of a Section and an Elevation (markerReference), CreateSections writes its referToDrawing, and SetSectionsAndElevationsDetails writes it, makes a marker unlinked, refuses a link to a viewpoint, view or drawing (which Archicad does not keep), and fails the item when Archicad does not keep a change (#3672)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "floor plan, story 0",
