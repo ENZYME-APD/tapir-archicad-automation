@@ -1,6 +1,6 @@
 {
   "title": "CreateAssociativeDimensionsOnSection: a dimension Archicad removes when the command ends (WallCompositeFaces with a vertical direction) gets an error item, not the elementId of a dimension that does not exist (#3922)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "CutPlane", "Wall", "Dimension" ],
   "steps": [
     {
@@ -34,8 +34,19 @@
           { "startCoordinate": { "x": 704.0, "y": 696.0 }, "endCoordinate": { "x": 704.0, "y": 708.0 }, "depth": 3.0, "name": "TapirCheck dropped dimension", "floorIndex": 0 }
         ]
       },
+      "save": { "sectionGuid": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the section's own database, read from the section (another check can leave a Section database behind)",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionGuid}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" }
       ]
     },
     {
@@ -43,9 +54,8 @@
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases[0].databaseId.guid", "exists": true }
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's own database is among the Section databases" }
       ]
     },
     {

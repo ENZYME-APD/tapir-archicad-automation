@@ -44732,6 +44732,10 @@
                 "type": "boolean",
                 "description": "Read-only: whether the section is in drawing mode."
             },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Read-only: the database of the viewpoint this Section, Elevation or Interior Elevation segment made, under the same id GetDatabases returns. Pass it to ChangeWindow, GetSectionElements or the databaseId of a creation command to work in its window. Left out when Archicad keeps no database for the segment."
+            },
             "beginMarkerElementId": {
                 "$ref": "#/ElementIdArrayItem",
                 "description": "Read-only: the Section Marker object at the starting point of the section line."
