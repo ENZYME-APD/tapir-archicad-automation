@@ -3324,21 +3324,22 @@ GS::Optional<GS::ObjectState> DimensionDefaults::Read (const GS::ObjectState& da
     }
     restore = true;
 
-    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, API_DimensionID);
+    Int32 favoriteMissingLayer = 0;
+    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, API_DimensionID, &favoriteMissingLayer);
     if (favoriteErr != NoError) {
-        // Same two usual causes as in CreateElementsCommandBase: ApplyFavoriteToElementDefaults
-        // answers APIERR_REFUSEDPAR for a favorite of another element type, and passes on the
-        // ACAPI_Favorite_Get error when no favorite has this name.
-        const GS::UniString reason = favoriteErr == APIERR_REFUSEDPAR
-            ? GS::UniString ("it is not a Dimension favorite")
-            : GS::UniString ("no favorite with this exact name was found");
         return CreateErrorResponse (favoriteErr,
-            "Failed to apply favoriteName '" + favoriteName + "' to the Dimension defaults: " + reason + ".");
+            "Failed to apply favoriteName '" + favoriteName + "' to the Dimension defaults: " +
+            GetApplyFavoriteFailureReason (favoriteErr, "Dimension") + ".");
     }
 
     err = ACAPI_Element_GetDefaults (&element, &memo);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to read the dimension defaults.");
+    }
+    if (favoriteMissingLayer != 0) {
+        // See CreateElementsCommandBase: the favorite's own layer is gone (#4108), so the caller's
+        // layerIndex replaces it or GetMissingDefaultLayerError refuses the item.
+        element.header.layer = ACAPI_CreateAttributeIndex (favoriteMissingLayer);
     }
     return {};
 }
@@ -19870,19 +19871,17 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
         }
 
         for (const auto& data : morphsData) {
+            // The layer of the item's favorite when the project does not have it (#4108).
+            Int32 favoriteMissingLayer = 0;
             if (anyFavoriteName) {
                 GS::UniString favoriteName;
                 const bool hasFavoriteName = data.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
                 if (hasFavoriteName) {
-                    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, API_MorphID);
+                    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, API_MorphID, &favoriteMissingLayer);
                     if (favoriteErr != NoError) {
-                        // Same two usual causes as in CreateElementsCommandBase: APIERR_REFUSEDPAR
-                        // for a favorite of another element type, else no favorite has this name.
-                        const GS::UniString reason = favoriteErr == APIERR_REFUSEDPAR
-                            ? GS::UniString ("it is not a Morph favorite")
-                            : GS::UniString ("no favorite with this exact name was found");
                         elements.Push (CreateErrorResponse (favoriteErr,
-                            "Failed to apply favoriteName '" + favoriteName + "' to the Morph defaults: " + reason + "."));
+                            "Failed to apply favoriteName '" + favoriteName + "' to the Morph defaults: " +
+                            GetApplyFavoriteFailureReason (favoriteErr, "Morph") + "."));
                         continue;
                     }
                     favoriteApplied = true;
@@ -19904,6 +19903,11 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
             if (err != NoError) {
                 elements.Push (CreateErrorResponse (err, "Failed to prepare morph defaults."));
                 continue;
+            }
+            if (favoriteMissingLayer != 0) {
+                // See CreateElementsCommandBase: the favorite's own layer is gone, so layerIndex
+                // replaces it or GetMissingDefaultLayerError refuses the item.
+                element.header.layer = ACAPI_CreateAttributeIndex (favoriteMissingLayer);
             }
             if (data.Get ("basePoint") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'basePoint' field."));
@@ -32089,8 +32093,24 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
 // the per-item "favoriteName" support of CreateElementsCommandBase. Windows and Doors keep
 // their own variant above: they are markered types that need ChangeDefaultsExt with the
 // favorite's marker sub-element, and their create path clones the tool defaults itself.
-GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId)
+GS::UniString GetApplyFavoriteFailureReason (GSErrCode err, const GS::UniString& elemTypeName)
 {
+    if (err == APIERR_REFUSEDPAR) {
+        return "it is not a " + elemTypeName + " favorite";
+    }
+    if (err == APIERR_BADNAME) {
+        // ACAPI_Favorite_Get's answer when no favorite has this name (a typo, trailing space
+        // or different case in the name is the usual reason).
+        return "no favorite with this exact name was found";
+    }
+    return "Archicad refused its settings (the error code is in 'code')";
+}
+
+GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId, Int32* missingLayer)
+{
+    if (missingLayer != nullptr) {
+        *missingLayer = 0;
+    }
     if (favoriteName.IsEmpty ()) {
         return NoError;
     }
@@ -32145,6 +32165,21 @@ GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API
         circleDefaults.header.drwIndex = favorite.element.header.drwIndex;
         circleDefaults.header.renovationStatus = favorite.element.header.renovationStatus;
         favorite.element = circleDefaults;
+    }
+
+    // A favorite whose layer was deleted after it was saved: Archicad refuses the whole favorite
+    // (APIERR_BADINDEX), which the caller cannot tell from the other failures (#4108). Apply it on
+    // the Archicad Layer (index 1, which a project always has) and hand the favorite's layer to the
+    // caller, which puts it back into the new element, so the element never lands on the Archicad
+    // Layer unasked: the item's layerIndex replaces it, or GetMissingDefaultLayerError refuses it.
+    const Int32 favoriteLayer = GetAttributeIndex (favorite.element.header.layer);
+    if (favoriteLayer != 0 && !AttributeIndexExists (API_LayerID, favoriteLayer)) {
+        if (missingLayer == nullptr) {
+            disposeFavoriteMemos ();
+            return APIERR_BADINDEX;
+        }
+        *missingLayer = favoriteLayer;
+        favorite.element.header.layer = ACAPI_CreateAttributeIndex (1);
     }
 
     API_Element mask;
