@@ -135,8 +135,11 @@ def measure_thickness(name: str, floor: int) -> float:
     if "elementId" not in element:
         raise ArchicadError(f"Could not place '{name}' to measure it: {item_errors(created['elements'])}")
     try:
-        boxes = run_tapir("Get3DBoundingBoxes", {"elements": [element]})["boundingBoxes3D"]
-        box = boxes[0].get("boundingBox3D", boxes[0])
+        boxes = run_tapir("Get3DBoundingBoxes", {"elements": [element]}).get("boundingBoxes3D", [])
+        box = boxes[0].get("boundingBox3D", boxes[0]) if boxes else {}
+        if "error" in box or "yMax" not in box:
+            raise ArchicadError(f"Could not measure the thickness of '{name}' (it has no 3D body). "
+                                "Type the thickness in metres.")
         return float(box["yMax"])
     finally:
         run_tapir("DeleteElements", {"elements": [element]})
@@ -342,33 +345,34 @@ def face_pieces(w: Wall, seg: float):
 # ---- windows and doors ----
 
 def read_openings(walls: list[Wall], levels: dict) -> dict:
+    """ Windows and doors per wall: centre offset, width, height and bottom above the wall bottom.
+    The bottom is read from the opening's 3D box: the sill height in its details is measured in
+    different ways depending on its anchor, its story link and the floor build-up. """
     out = {w.id: [] for w in walls}
     by_id = {w.id: w for w in walls}
     for typ in ("Window", "Door"):
         elements = run_tapir("GetElementsByType", {"elementType": typ}).get("elements", [])
         if not elements:
             continue
-        for e in run_tapir("GetDetailsOfElements", {"elements": elements})["detailsOfElements"]:
-            d = e.get("details", {})
-            own = d.get("ownerElementId", {}).get("guid")
-            if own not in out:
-                continue
-            w = by_id[own]
-            base = levels.get(w.floor, 0) + w.bot
-            link = d.get("verticalLink", "SillToWallBottom")
-            sill = d.get("sillHeight", 0)
+        details = run_tapir("GetDetailsOfElements", {"elements": elements})["detailsOfElements"]
+        mine = [(el, d.get("details", {})) for el, d in zip(elements, details)
+                if d.get("details", {}).get("ownerElementId", {}).get("guid") in out]
+        if not mine:
+            continue
+        boxes = run_tapir("Get3DBoundingBoxes", {"elements": [el for el, _ in mine]}).get("boundingBoxes3D", [])
+        for (el, d), box in zip(mine, boxes):
+            w = by_id[d["ownerElementId"]["guid"]]
             H = d["height"]
-            story = levels.get(d.get("verticalLinkStoryIndex", w.floor), 0)
-            z0 = {"SillToStory": story + sill - base,
-                  "SillToWallTop": w.h + sill,
-                  "HeaderToWallBottom": sill - H,
-                  "HeaderToStory": story + sill - H - base,
-                  "HeaderToWallTop": w.h + sill - H}.get(link, sill)
+            box = box.get("boundingBox3D", box)
+            if "zMin" in box:
+                z0 = box["zMin"] - (levels.get(w.floor, 0) + w.bot)
+            else:
+                z0 = d.get("sillHeight", 0)
             z0 = max(0.0, z0)
             if typ == "Door" and z0 < 0.3:  # a door raised by the floor build-up: open down to the wall bottom
                 H += z0
                 z0 = 0.0
-            out[own].append({"off": d["centerOffset"], "W": d["width"], "H": H, "z": z0})
+            out[w.id].append({"off": d["centerOffset"], "W": d["width"], "H": H, "z": z0})
     return out
 
 
@@ -454,7 +458,7 @@ def build_mitred(w: Wall, ops: list, cfg: dict, out: list) -> None:
                     prm.update({f"op{j}On": True, f"op{j}X": round(o["x"], 6), f"op{j}Sill": round(o["z"], 6),
                                 f"op{j}W": o["W"], f"op{j}H": o["H"]})
             P0 = add(add(S, mul(u, x0)), mul(left(u), cfg["gap"]))
-            out.append({"wall": w.id, "layer": w.layer, "x": P0[0], "y": P0[1], "z": w.bot, "floor": w.floor,
+            out.append({"wall": w.id, "layer": w.layer, "x": P0[0], "y": P0[1], "z": w.z0, "floor": w.floor,
                         "ang": math.atan2(u[1], u[0]), "params": prm})
 
 
@@ -499,12 +503,15 @@ def build_butt(w: Wall, ops: list, cfg: dict, out: list) -> None:
             prm = dict(cfg["params"])
             prm.update({"A": round(xb - xa, 6), "ZZYZX": round(zb - za, 6)})
             P0 = add(add(S, mul(u, xa)), mul(left(u), cfg["gap"]))
-            out.append({"wall": w.id, "layer": w.layer, "x": P0[0], "y": P0[1], "z": w.bot + za, "floor": w.floor,
+            out.append({"wall": w.id, "layer": w.layer, "x": P0[0], "y": P0[1], "z": w.z0 + za, "floor": w.floor,
                         "ang": math.atan2(u[1], u[0]), "params": prm})
 
 
 def plan(walls: list[Wall], cfg: dict, flips: set) -> list[dict]:
     levels = {s["index"]: s["level"] for s in run_tapir("GetStories")["stories"]}
+    for w in walls:
+        # CreateObjects takes z as an absolute height: the story level plus the wall's bottom offset
+        w.z0 = levels.get(w.floor, 0) + w.bot
     placed = []
     for floor in sorted({w.floor for w in walls}):
         ws = [w for w in walls if w.floor == floor]
