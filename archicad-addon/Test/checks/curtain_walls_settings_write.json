@@ -6,58 +6,25 @@
       "id": "two line types of the project",
       "command": "GetAttributesByType",
       "creates": false,
-      "params": {
-        "attributeType": "Line"
-      },
-      "save": {
-        "ltA": "attributes[1].attributeId.guid",
-        "ltB": "attributes[2].attributeId.guid"
-      },
-      "expect": [
-        {
-          "path": "attributes[2].attributeId.guid",
-          "exists": true,
-          "name": "the project has three line types"
-        }
-      ]
+      "params": { "attributeType": "Line" },
+      "save": { "ltA": "attributes[1].attributeId.guid", "ltB": "attributes[2].attributeId.guid" },
+      "expect": [{"path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three line types"}]
     },
     {
       "id": "two building materials of the project",
       "command": "GetAttributesByType",
       "creates": false,
-      "params": {
-        "attributeType": "BuildingMaterial"
-      },
-      "save": {
-        "bmA": "attributes[1].attributeId.guid",
-        "bmB": "attributes[2].attributeId.guid"
-      },
-      "expect": [
-        {
-          "path": "attributes[2].attributeId.guid",
-          "exists": true,
-          "name": "the project has three building materials"
-        }
-      ]
+      "params": { "attributeType": "BuildingMaterial" },
+      "save": { "bmA": "attributes[1].attributeId.guid", "bmB": "attributes[2].attributeId.guid" },
+      "expect": [{"path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three building materials"}]
     },
     {
       "id": "two surfaces of the project",
       "command": "GetAttributesByType",
       "creates": false,
-      "params": {
-        "attributeType": "Surface"
-      },
-      "save": {
-        "sfA": "attributes[1].attributeId.guid",
-        "sfB": "attributes[2].attributeId.guid"
-      },
-      "expect": [
-        {
-          "path": "attributes[2].attributeId.guid",
-          "exists": true,
-          "name": "the project has three surfaces"
-        }
-      ]
+      "params": { "attributeType": "Surface" },
+      "save": { "sfA": "attributes[1].attributeId.guid", "sfB": "attributes[2].attributeId.guid" },
+      "expect": [{"path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three surfaces"}]
     },
     {
       "id": "create a two-segment curtain wall",
@@ -65,295 +32,95 @@
       "params": {
         "curtainWallsData": [
           {
-            "coordinates": [
-              {
-                "x": 1010.0,
-                "y": 990.0
-              },
-              {
-                "x": 1016.0,
-                "y": 990.0
-              },
-              {
-                "x": 1016.0,
-                "y": 995.0
-              }
-            ],
+            "coordinates": [{"x": 1010.0, "y": 990.0}, {"x": 1016.0, "y": 990.0}, {"x": 1016.0, "y": 995.0}],
             "zCoordinate": 0.0,
             "floorIndex": 0,
             "height": 3.0,
-            "primaryPattern": {
-              "sizes": [
-                1.5
-              ],
-              "logic": "FixedSizes",
-              "origin": "StartWithPattern"
-            },
-            "secondaryPattern": {
-              "sizes": [
-                1.5
-              ],
-              "logic": "FixedSizes",
-              "origin": "StartWithPattern"
-            }
+            "primaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" }
           }
         ]
       },
-      "save": {
-        "cw": "elements[0].elementId.guid"
-      },
-      "expect": [
-        {
-          "path": "elements[0].elementId.guid",
-          "exists": true,
-          "name": "curtain wall created"
-        }
-      ]
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created"}]
     },
     {
       "id": "read the curtain wall as created",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].type",
-          "eq": "CurtainWall",
-          "name": "it is a curtain wall"
-        },
-        {
-          "path": "detailsOfElements[0].details.cutFillPen.overridden",
-          "exists": true,
-          "name": "details report the cut fill pen"
-        },
-        {
-          "path": "detailsOfElements[0].details.junctionPlacement",
-          "exists": true,
-          "name": "details report the junction placement"
-        },
-        {
-          "path": "detailsOfElements[0].details.boundaryFramePosition",
-          "exists": true,
-          "name": "details report the boundary frame position"
-        }
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.cutFillPen.overridden", "exists": true, "name": "details report the cut fill pen" },
+        { "path": "detailsOfElements[0].details.junctionPlacement", "exists": true, "name": "details report the junction placement" },
+        { "path": "detailsOfElements[0].details.boundaryFramePosition", "exists": true, "name": "details report the boundary frame position" }
       ],
-      "save": {
-        "bfpBefore": "detailsOfElements[0].details.boundaryFramePosition",
-        "jpBefore": "detailsOfElements[0].details.junctionPlacement"
-      }
+      "save": { "bfpBefore": "detailsOfElements[0].details.boundaryFramePosition", "jpBefore": "detailsOfElements[0].details.junctionPlacement" }
     },
     {
       "id": "override both cut fill pens",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "cutFillPen": {
-              "overridden": true,
-              "penIndex": 7
-            },
-            "cutFillBackgroundPen": {
-              "overridden": true,
-              "penIndex": 11
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "cut fill pens 7 and 11 applied"
-        }
-      ]
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cutFillPen": {"overridden": true, "penIndex": 7}, "cutFillBackgroundPen": {"overridden": true, "penIndex": 11}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "cut fill pens 7 and 11 applied"}]
     },
     {
       "id": "read the overridden cut fill pens",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.cutFillPen.overridden",
-          "eq": true,
-          "name": "cutFillPen is overridden"
-        },
-        {
-          "path": "detailsOfElements[0].details.cutFillPen.penIndex",
-          "eq": 7,
-          "name": "cutFillPen is 7"
-        },
-        {
-          "path": "detailsOfElements[0].details.cutFillBackgroundPen.overridden",
-          "eq": true,
-          "name": "cutFillBackgroundPen is overridden"
-        },
-        {
-          "path": "detailsOfElements[0].details.cutFillBackgroundPen.penIndex",
-          "eq": 11,
-          "name": "cutFillBackgroundPen is 11"
-        }
+        { "path": "detailsOfElements[0].details.cutFillPen.overridden", "eq": true, "name": "cutFillPen is overridden" },
+        { "path": "detailsOfElements[0].details.cutFillPen.penIndex", "eq": 7, "name": "cutFillPen is 7" },
+        { "path": "detailsOfElements[0].details.cutFillBackgroundPen.overridden", "eq": true, "name": "cutFillBackgroundPen is overridden" },
+        { "path": "detailsOfElements[0].details.cutFillBackgroundPen.penIndex", "eq": 11, "name": "cutFillBackgroundPen is 11" }
       ]
     },
     {
       "id": "change the cut fill pens",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "cutFillPen": {
-              "overridden": false
-            },
-            "cutFillBackgroundPen": {
-              "overridden": true,
-              "penIndex": 12
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "cutFillPen not overridden and background pen 12 applied"
-        }
-      ]
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cutFillPen": {"overridden": false}, "cutFillBackgroundPen": {"overridden": true, "penIndex": 12}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "cutFillPen not overridden and background pen 12 applied"}]
     },
     {
       "id": "read the changed cut fill pens",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.cutFillPen.overridden",
-          "eq": false,
-          "name": "cutFillPen is no longer overridden"
-        },
-        {
-          "path": "detailsOfElements[0].details.cutFillBackgroundPen.overridden",
-          "eq": true,
-          "name": "cutFillBackgroundPen is still overridden"
-        },
-        {
-          "path": "detailsOfElements[0].details.cutFillBackgroundPen.penIndex",
-          "eq": 12,
-          "name": "cutFillBackgroundPen is 12"
-        }
+        { "path": "detailsOfElements[0].details.cutFillPen.overridden", "eq": false, "name": "cutFillPen is no longer overridden" },
+        { "path": "detailsOfElements[0].details.cutFillBackgroundPen.overridden", "eq": true, "name": "cutFillBackgroundPen is still overridden" },
+        { "path": "detailsOfElements[0].details.cutFillBackgroundPen.penIndex", "eq": 12, "name": "cutFillBackgroundPen is 12" }
       ]
     },
     {
       "id": "the boundary frame position and junction placement as numbers",
       "command": "GetElementFields",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ],
-        "fields": [
-          "boundaryFramePosition",
-          "placementMethod"
-        ]
-      },
-      "save": {
-        "bfpNum": "elementFields[0].fields.boundaryFramePosition",
-        "jpNum": "elementFields[0].fields.placementMethod"
-      },
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}], "fields": ["boundaryFramePosition", "placementMethod"] },
+      "save": { "bfpNum": "elementFields[0].fields.boundaryFramePosition", "jpNum": "elementFields[0].fields.placementMethod" },
       "expect": [
-        {
-          "path": "elementFields[0].fields.boundaryFramePosition",
-          "exists": true,
-          "name": "the boundary frame position is read as a number"
-        },
-        {
-          "path": "elementFields[0].fields.placementMethod",
-          "exists": true,
-          "name": "the junction placement is read as a number"
-        }
+        { "path": "elementFields[0].fields.boundaryFramePosition", "exists": true, "name": "the boundary frame position is read as a number" },
+        { "path": "elementFields[0].fields.placementMethod", "exists": true, "name": "the junction placement is read as a number" }
       ]
     },
     {
       "id": "boundaryFramePosition Outside",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "boundaryFramePosition": "Outside"
-          }
-        ]
-      },
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFramePosition": "Outside"}] },
       "expect": [],
       "expectAny": [
         {
           "name": "boundaryFramePosition Outside: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
           "cases": [
+            [{"expr": "${bfpNum} - 1", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
             [
-              {
-                "expr": "${bfpNum} - 1",
-                "eq": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": true
-              }
-            ],
-            [
-              {
-                "expr": "${bfpNum} - 1",
-                "ne": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": false
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "boundaryFramePosition was not applied"
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "The curtain wall was put back as it was."
-              }
+              { "expr": "${bfpNum} - 1", "ne": 0 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "boundaryFramePosition was not applied" },
+              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
             ]
           ]
         }
@@ -363,69 +130,25 @@
       "id": "read boundaryFramePosition after Outside",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.boundaryFramePosition",
-          "eq": "${bfpBefore}",
-          "name": "boundaryFramePosition is still as created"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFramePosition", "eq": "${bfpBefore}", "name": "boundaryFramePosition is still as created"}]
     },
     {
       "id": "boundaryFramePosition Inside",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "boundaryFramePosition": "Inside"
-          }
-        ]
-      },
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFramePosition": "Inside"}] },
       "expect": [],
       "expectAny": [
         {
           "name": "boundaryFramePosition Inside: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
           "cases": [
+            [{"expr": "${bfpNum} - 3", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
             [
-              {
-                "expr": "${bfpNum} - 3",
-                "eq": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": true
-              }
-            ],
-            [
-              {
-                "expr": "${bfpNum} - 3",
-                "ne": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": false
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "boundaryFramePosition was not applied"
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "The curtain wall was put back as it was."
-              }
+              { "expr": "${bfpNum} - 3", "ne": 0 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "boundaryFramePosition was not applied" },
+              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
             ]
           ]
         }
@@ -435,69 +158,25 @@
       "id": "read boundaryFramePosition after Inside",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.boundaryFramePosition",
-          "eq": "${bfpBefore}",
-          "name": "boundaryFramePosition is still as created"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFramePosition", "eq": "${bfpBefore}", "name": "boundaryFramePosition is still as created"}]
     },
     {
       "id": "junctionPlacement Manual",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "junctionPlacement": "Manual"
-          }
-        ]
-      },
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionPlacement": "Manual"}] },
       "expect": [],
       "expectAny": [
         {
           "name": "junctionPlacement Manual: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
           "cases": [
+            [{"expr": "${jpNum} - 1", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
             [
-              {
-                "expr": "${jpNum} - 1",
-                "eq": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": true
-              }
-            ],
-            [
-              {
-                "expr": "${jpNum} - 1",
-                "ne": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": false
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "junctionPlacement was not applied"
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "The curtain wall was put back as it was."
-              }
+              { "expr": "${jpNum} - 1", "ne": 0 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "junctionPlacement was not applied" },
+              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
             ]
           ]
         }
@@ -507,69 +186,25 @@
       "id": "read junctionPlacement after Manual",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.junctionPlacement",
-          "eq": "${jpBefore}",
-          "name": "junctionPlacement is still as created"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionPlacement", "eq": "${jpBefore}", "name": "junctionPlacement is still as created"}]
     },
     {
       "id": "junctionPlacement AllGridPoints",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "junctionPlacement": "AllGridPoints"
-          }
-        ]
-      },
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionPlacement": "AllGridPoints"}] },
       "expect": [],
       "expectAny": [
         {
           "name": "junctionPlacement AllGridPoints: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
           "cases": [
+            [{"expr": "${jpNum} - 0", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
             [
-              {
-                "expr": "${jpNum} - 0",
-                "eq": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": true
-              }
-            ],
-            [
-              {
-                "expr": "${jpNum} - 0",
-                "ne": 0
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": false
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "junctionPlacement was not applied"
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "The curtain wall was put back as it was."
-              }
+              { "expr": "${jpNum} - 0", "ne": 0 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "junctionPlacement was not applied" },
+              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
             ]
           ]
         }
@@ -579,1058 +214,325 @@
       "id": "read junctionPlacement after AllGridPoints",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.junctionPlacement",
-          "eq": "${jpBefore}",
-          "name": "junctionPlacement is still as created"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionPlacement", "eq": "${jpBefore}", "name": "junctionPlacement is still as created"}]
     },
     {
       "id": "cornerFrame line type ltA",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "cornerFrame": {
-              "cutLineTypeId": {
-                "guid": "${ltA}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "cornerFrame.cutLineTypeId ltA applied"
-        }
-      ]
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrame": {"cutLineTypeId": {"guid": "${ltA}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "cornerFrame.cutLineTypeId ltA applied"}]
     },
     {
       "id": "read cornerFrame line type ltA",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.cornerFrame.cutLineTypeId.guid",
-          "eq": "${ltA}",
-          "name": "cornerFrame.cutLineTypeId is ltA"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrame.cutLineTypeId.guid", "eq": "${ltA}", "name": "cornerFrame.cutLineTypeId is ltA"}]
     },
     {
       "id": "cornerFrame line type ltB",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "cornerFrame": {
-              "cutLineTypeId": {
-                "guid": "${ltB}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "cornerFrame.cutLineTypeId ltB applied"
-        }
-      ]
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrame": {"cutLineTypeId": {"guid": "${ltB}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "cornerFrame.cutLineTypeId ltB applied"}]
     },
     {
       "id": "read cornerFrame line type ltB",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.cornerFrame.cutLineTypeId.guid",
-          "eq": "${ltB}",
-          "name": "cornerFrame.cutLineTypeId is ltB"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrame.cutLineTypeId.guid", "eq": "${ltB}", "name": "cornerFrame.cutLineTypeId is ltB"}]
     },
     {
       "id": "boundaryFrame line type ltA",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "boundaryFrame": {
-              "cutLineTypeId": {
-                "guid": "${ltA}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "boundaryFrame.cutLineTypeId ltA applied"
-        }
-      ]
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrame": {"cutLineTypeId": {"guid": "${ltA}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "boundaryFrame.cutLineTypeId ltA applied"}]
     },
     {
       "id": "read boundaryFrame line type ltA",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.boundaryFrame.cutLineTypeId.guid",
-          "eq": "${ltA}",
-          "name": "boundaryFrame.cutLineTypeId is ltA"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrame.cutLineTypeId.guid", "eq": "${ltA}", "name": "boundaryFrame.cutLineTypeId is ltA"}]
     },
     {
       "id": "boundaryFrame line type ltB",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            },
-            "boundaryFrame": {
-              "cutLineTypeId": {
-                "guid": "${ltB}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "boundaryFrame.cutLineTypeId ltB applied"
-        }
-      ]
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrame": {"cutLineTypeId": {"guid": "${ltB}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "boundaryFrame.cutLineTypeId ltB applied"}]
     },
     {
       "id": "read boundaryFrame line type ltB",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.boundaryFrame.cutLineTypeId.guid",
-          "eq": "${ltB}",
-          "name": "boundaryFrame.cutLineTypeId is ltB"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrame.cutLineTypeId.guid", "eq": "${ltB}", "name": "boundaryFrame.cutLineTypeId is ltB"}]
     },
     {
       "id": "a frame of it",
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${cw}"
-            }
-          }
-        ]
-      },
-      "save": {
-        "f": "subelements[0].cWallFrames[0].elementId.guid"
-      },
-      "expect": [
-        {
-          "path": "subelements[0].cWallFrames[0].elementId.guid",
-          "exists": true,
-          "name": "the curtain wall has frames"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "save": { "f": "subelements[0].cWallFrames[0].elementId.guid" },
+      "expect": [{"path": "subelements[0].cWallFrames[0].elementId.guid", "exists": true, "name": "the curtain wall has frames"}]
     },
     {
       "id": "read the frame settings",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.cutLinePen",
-          "exists": true,
-          "name": "details report the frame settings"
-        }
-      ],
-      "save": {
-        "holeD": "detailsOfElements[0].details.settings.panelConnectionHole.d"
-      }
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.cutLinePen", "exists": true, "name": "details report the frame settings"}],
+      "save": { "holeD": "detailsOfElements[0].details.settings.panelConnectionHole.d" }
     },
     {
       "id": "frame hole width 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "panelConnectionHole": {
-                "w": 0.025
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame hole width 0.025 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"panelConnectionHole": {"w": 0.025}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame hole width 0.025 applied"}]
     },
     {
       "id": "read frame hole width 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.panelConnectionHole.w",
-          "eq": 0.025,
-          "name": "frame hole width is 0.025"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.025, "name": "frame hole width is 0.025"}]
     },
     {
       "id": "frame hole width 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "panelConnectionHole": {
-                "w": 0.022
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame hole width 0.022 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"panelConnectionHole": {"w": 0.022}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame hole width 0.022 applied"}]
     },
     {
       "id": "read frame hole width 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.panelConnectionHole.w",
-          "eq": 0.022,
-          "name": "frame hole width is 0.022"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.022, "name": "frame hole width is 0.022"}]
     },
     {
       "id": "frame hole depth",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "panelConnectionHole": {
-                "d": 0.021
-              }
-            }
-          }
-        ]
-      },
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"panelConnectionHole": {"d": 0.021}}}] },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "the hole depth of a placed frame is refused"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "contains": "settings.panelConnectionHole.d is refused",
-          "name": "naming settings.panelConnectionHole.d"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "contains": "Nothing was changed.",
-          "name": "before anything is written"
-        }
+        { "path": "executionResults[0].success", "eq": false, "name": "the hole depth of a placed frame is refused" },
+        { "path": "executionResults[0].error.message", "contains": "settings.panelConnectionHole.d is refused", "name": "naming settings.panelConnectionHole.d" },
+        { "path": "executionResults[0].error.message", "contains": "Nothing was changed.", "name": "before anything is written" }
       ]
     },
     {
       "id": "read frame hole depth",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.panelConnectionHole.d",
-          "eq": "${holeD}",
-          "name": "the hole depth is as before"
-        },
-        {
-          "path": "detailsOfElements[0].details.settings.panelConnectionHole.w",
-          "eq": 0.022,
-          "name": "the hole width is as written last"
-        }
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.d", "eq": "${holeD}", "name": "the hole depth is as before" },
+        { "path": "detailsOfElements[0].details.settings.panelConnectionHole.w", "eq": 0.022, "name": "the hole width is as written last" }
       ]
     },
     {
       "id": "frame angle 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "angle": 0.1
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame angle 1 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"angle": 0.1}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame angle 1 applied"}]
     },
     {
       "id": "read frame angle 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.angle",
-          "eq": 0.1,
-          "name": "frame angle is 0.1"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.angle", "eq": 0.1, "name": "frame angle is 0.1"}]
     },
     {
       "id": "frame angle 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "angle": 0.2
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame angle 2 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"angle": 0.2}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame angle 2 applied"}]
     },
     {
       "id": "read frame angle 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.angle",
-          "eq": 0.2,
-          "name": "frame angle is 0.2"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.angle", "eq": 0.2, "name": "frame angle is 0.2"}]
     },
     {
       "id": "frame cutLinePen 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "cutLinePen": 6
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame cutLinePen 1 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"cutLinePen": 6}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame cutLinePen 1 applied"}]
     },
     {
       "id": "read frame cutLinePen 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.cutLinePen",
-          "eq": 6,
-          "name": "frame cutLinePen is 6"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.cutLinePen", "eq": 6, "name": "frame cutLinePen is 6"}]
     },
     {
       "id": "frame cutLinePen 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "cutLinePen": 8
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame cutLinePen 2 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"cutLinePen": 8}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame cutLinePen 2 applied"}]
     },
     {
       "id": "read frame cutLinePen 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.cutLinePen",
-          "eq": 8,
-          "name": "frame cutLinePen is 8"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.cutLinePen", "eq": 8, "name": "frame cutLinePen is 8"}]
     },
     {
       "id": "frame cutLineTypeId 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "cutLineTypeId": {
-                "guid": "${ltA}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame cutLineTypeId 1 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"cutLineTypeId": {"guid": "${ltA}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame cutLineTypeId 1 applied"}]
     },
     {
       "id": "read frame cutLineTypeId 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.cutLineTypeId.guid",
-          "eq": "${ltA}",
-          "name": "frame cutLineTypeId is ${ltA}"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.cutLineTypeId.guid", "eq": "${ltA}", "name": "frame cutLineTypeId is ${ltA}"}]
     },
     {
       "id": "frame cutLineTypeId 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "cutLineTypeId": {
-                "guid": "${ltB}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame cutLineTypeId 2 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"cutLineTypeId": {"guid": "${ltB}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame cutLineTypeId 2 applied"}]
     },
     {
       "id": "read frame cutLineTypeId 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.cutLineTypeId.guid",
-          "eq": "${ltB}",
-          "name": "frame cutLineTypeId is ${ltB}"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.cutLineTypeId.guid", "eq": "${ltB}", "name": "frame cutLineTypeId is ${ltB}"}]
     },
     {
       "id": "frame buildingMaterialId 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "buildingMaterialId": {
-                "guid": "${bmA}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame buildingMaterialId 1 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"buildingMaterialId": {"guid": "${bmA}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame buildingMaterialId 1 applied"}]
     },
     {
       "id": "read frame buildingMaterialId 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.buildingMaterialId.guid",
-          "eq": "${bmA}",
-          "name": "frame buildingMaterialId is ${bmA}"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.buildingMaterialId.guid", "eq": "${bmA}", "name": "frame buildingMaterialId is ${bmA}"}]
     },
     {
       "id": "frame buildingMaterialId 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "buildingMaterialId": {
-                "guid": "${bmB}"
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame buildingMaterialId 2 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"buildingMaterialId": {"guid": "${bmB}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame buildingMaterialId 2 applied"}]
     },
     {
       "id": "read frame buildingMaterialId 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.buildingMaterialId.guid",
-          "eq": "${bmB}",
-          "name": "frame buildingMaterialId is ${bmB}"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.buildingMaterialId.guid", "eq": "${bmB}", "name": "frame buildingMaterialId is ${bmB}"}]
     },
     {
       "id": "frame useOwnSurface 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "useOwnSurface": true
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame useOwnSurface 1 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"useOwnSurface": true}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame useOwnSurface 1 applied"}]
     },
     {
       "id": "read frame useOwnSurface 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.useOwnSurface",
-          "eq": true,
-          "name": "frame useOwnSurface is True"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.useOwnSurface", "eq": true, "name": "frame useOwnSurface is True"}]
     },
     {
       "id": "frame useOwnSurface 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "useOwnSurface": false
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame useOwnSurface 2 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"useOwnSurface": false}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame useOwnSurface 2 applied"}]
     },
     {
       "id": "read frame useOwnSurface 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.useOwnSurface",
-          "eq": false,
-          "name": "frame useOwnSurface is False"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.useOwnSurface", "eq": false, "name": "frame useOwnSurface is False"}]
     },
     {
       "id": "frame surfaceId 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "surfaceId": {
-                "guid": "${sfA}"
-              },
-              "useOwnSurface": true
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame surfaceId 1 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"surfaceId": {"guid": "${sfA}"}, "useOwnSurface": true}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame surfaceId 1 applied"}]
     },
     {
       "id": "read frame surfaceId 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.surfaceId.guid",
-          "eq": "${sfA}",
-          "name": "frame surfaceId is ${sfA}"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.surfaceId.guid", "eq": "${sfA}", "name": "frame surfaceId is ${sfA}"}]
     },
     {
       "id": "frame surfaceId 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "surfaceId": {
-                "guid": "${sfB}"
-              },
-              "useOwnSurface": true
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame surfaceId 2 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"surfaceId": {"guid": "${sfB}"}, "useOwnSurface": true}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame surfaceId 2 applied"}]
     },
     {
       "id": "read frame surfaceId 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.surfaceId.guid",
-          "eq": "${sfB}",
-          "name": "frame surfaceId is ${sfB}"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.surfaceId.guid", "eq": "${sfB}", "name": "frame surfaceId is ${sfB}"}]
     },
     {
       "id": "frame connectionPriority 1",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "connectionPriority": 11
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame connectionPriority 1 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"connectionPriority": 11}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame connectionPriority 1 applied"}]
     },
     {
       "id": "read frame connectionPriority 1",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.connectionPriority",
-          "eq": 11,
-          "name": "frame connectionPriority is 11"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.connectionPriority", "eq": 11, "name": "frame connectionPriority is 11"}]
     },
     {
       "id": "frame connectionPriority 2",
       "command": "ModifyCurtainWallFrames",
       "creates": false,
-      "params": {
-        "framesWithDetails": [
-          {
-            "frameId": {
-              "guid": "${f}"
-            },
-            "settings": {
-              "connectionPriority": 14
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "frame connectionPriority 2 applied"
-        }
-      ]
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "settings": {"connectionPriority": 14}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "frame connectionPriority 2 applied"}]
     },
     {
       "id": "read frame connectionPriority 2",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${f}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.settings.connectionPriority",
-          "eq": 14,
-          "name": "frame connectionPriority is 14"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.settings.connectionPriority", "eq": 14, "name": "frame connectionPriority is 14"}]
     }
   ]
 }

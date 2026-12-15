@@ -7,93 +7,29 @@
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
-        "libraryParts": [
-          {
-            "name": "Tapir Check Railing Toprail Symbol",
-            "parentName": "Railing Rail Component",
-            "path": "TapirCheckRailingToprail/Tapir Check Railing Toprail Symbol.gsm",
-            "script3D": "BLOCK 0.04, 0.04, 0.9"
-          }
-        ]
+        "libraryParts": [{"name": "Tapir Check Railing Toprail Symbol", "parentName": "Railing Rail Component", "path": "TapirCheckRailingToprail/Tapir Check Railing Toprail Symbol.gsm", "script3D": "BLOCK 0.04, 0.04, 0.9"}]
       },
-      "save": {
-        "rail": "libraryParts[0].guid"
-      },
-      "expect": [
-        {
-          "path": "libraryParts[0].guid",
-          "exists": true,
-          "name": "rail part created"
-        }
-      ],
+      "save": { "rail": "libraryParts[0].guid" },
+      "expect": [{"path": "libraryParts[0].guid", "exists": true, "name": "rail part created"}],
       "stopOnFail": true
     },
     {
       "id": "a two-segment railing",
       "command": "CreateRailings",
-      "params": {
-        "railingsData": [
-          {
-            "coordinates": [
-              {
-                "x": 680.0,
-                "y": 880.0
-              },
-              {
-                "x": 684.0,
-                "y": 880.0
-              },
-              {
-                "x": 684.0,
-                "y": 883.0
-              }
-            ],
-            "floorIndex": 0,
-            "bottomOffset": 0.0,
-            "height": 1.0
-          }
-        ]
-      },
-      "save": {
-        "r": "elements[0].elementId.guid"
-      },
-      "expect": [
-        {
-          "path": "elements[0].elementId.guid",
-          "exists": true,
-          "name": "railing created"
-        }
-      ],
+      "params": { "railingsData": [{"coordinates": [{"x": 680.0, "y": 880.0}, {"x": 684.0, "y": 880.0}, {"x": 684.0, "y": 883.0}], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0}] },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "railing created"}],
       "stopOnFail": true
     },
     {
       "id": "the components of the railing",
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            }
-          }
-        ]
-      },
-      "save": {
-        "toprail": "subelements[0].railingToprails[0].elementId.guid",
-        "toprailConnection": "subelements[0].railingToprailConnections[0].elementId.guid"
-      },
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "save": { "toprail": "subelements[0].railingToprails[0].elementId.guid", "toprailConnection": "subelements[0].railingToprailConnections[0].elementId.guid" },
       "expect": [
-        {
-          "path": "subelements[0].railingToprails[0].elementId.guid",
-          "exists": true,
-          "name": "the railing has a top rail"
-        },
-        {
-          "path": "subelements[0].railingToprailConnections[0].elementId.guid",
-          "exists": true,
-          "name": "the railing has a top rail connection"
-        }
+        { "path": "subelements[0].railingToprails[0].elementId.guid", "exists": true, "name": "the railing has a top rail" },
+        { "path": "subelements[0].railingToprailConnections[0].elementId.guid", "exists": true, "name": "the railing has a top rail connection" }
       ],
       "stopOnFail": true
     },
@@ -101,222 +37,66 @@
       "id": "the top rail before",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${toprail}"
-            }
-          }
-        ]
-      },
-      "save": {
-        "toprailSymbol": "detailsOfElements[0].details.symbolId"
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.symbolId",
-          "exists": true,
-          "name": "the top rail names its library part"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${toprail}"}}] },
+      "save": { "toprailSymbol": "detailsOfElements[0].details.symbolId" },
+      "expect": [{"path": "detailsOfElements[0].details.symbolId", "exists": true, "name": "the top rail names its library part"}]
     },
     {
       "id": "first values: slantAngle, skewAngle and relativeSkewingAngle of segment 0 and the library part of its top rail",
       "command": "ModifyRailings",
       "creates": false,
-      "params": {
-        "railingsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            },
-            "segments": [
-              {
-                "index": 0,
-                "toprail": {
-                  "symbolId": "${rail}"
-                },
-                "slantAngle": 0.1,
-                "skewAngle": 0.2,
-                "relativeSkewingAngle": true
-              }
-            ]
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "first values written and read back"
-        }
-      ]
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "segments": [{"index": 0, "toprail": {"symbolId": "${rail}"}, "slantAngle": 0.1, "skewAngle": 0.2, "relativeSkewingAngle": true}]}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "first values written and read back"}]
     },
     {
       "id": "read the first values of segment 0 back",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.segments[0].slantAngle",
-          "approx": 0.1,
-          "name": "segment 0 slantAngle"
-        },
-        {
-          "path": "detailsOfElements[0].details.segments[0].skewAngle",
-          "approx": 0.2,
-          "name": "segment 0 skewAngle"
-        },
-        {
-          "path": "detailsOfElements[0].details.segments[0].relativeSkewingAngle",
-          "eq": true,
-          "name": "segment 0 relativeSkewingAngle"
-        }
+        { "path": "detailsOfElements[0].details.segments[0].slantAngle", "approx": 0.1, "name": "segment 0 slantAngle" },
+        { "path": "detailsOfElements[0].details.segments[0].skewAngle", "approx": 0.2, "name": "segment 0 skewAngle" },
+        { "path": "detailsOfElements[0].details.segments[0].relativeSkewingAngle", "eq": true, "name": "segment 0 relativeSkewingAngle" }
       ]
     },
     {
       "id": "read the first library part of the top rail back",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${toprail}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.symbolId",
-          "eq": "${rail}",
-          "name": "first top rail library part"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${toprail}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.symbolId", "eq": "${rail}", "name": "first top rail library part"}]
     },
     {
       "id": "second values: slantAngle, skewAngle and relativeSkewingAngle of segment 0 and the library part of its top rail",
       "command": "ModifyRailings",
       "creates": false,
-      "params": {
-        "railingsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            },
-            "segments": [
-              {
-                "index": 0,
-                "toprail": {
-                  "symbolId": "${toprailSymbol}"
-                },
-                "slantAngle": 0.05,
-                "skewAngle": 0.15,
-                "relativeSkewingAngle": false
-              }
-            ]
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "second values written and read back"
-        }
-      ]
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "segments": [{"index": 0, "toprail": {"symbolId": "${toprailSymbol}"}, "slantAngle": 0.05, "skewAngle": 0.15, "relativeSkewingAngle": false}]}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "second values written and read back"}]
     },
     {
       "id": "read the second values of segment 0 back",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.segments[0].slantAngle",
-          "approx": 0.05,
-          "name": "segment 0 slantAngle"
-        },
-        {
-          "path": "detailsOfElements[0].details.segments[0].skewAngle",
-          "approx": 0.15,
-          "name": "segment 0 skewAngle"
-        },
-        {
-          "path": "detailsOfElements[0].details.segments[0].relativeSkewingAngle",
-          "eq": false,
-          "name": "segment 0 relativeSkewingAngle"
-        }
+        { "path": "detailsOfElements[0].details.segments[0].slantAngle", "approx": 0.05, "name": "segment 0 slantAngle" },
+        { "path": "detailsOfElements[0].details.segments[0].skewAngle", "approx": 0.15, "name": "segment 0 skewAngle" },
+        { "path": "detailsOfElements[0].details.segments[0].relativeSkewingAngle", "eq": false, "name": "segment 0 relativeSkewingAngle" }
       ]
     },
     {
       "id": "read the second library part of the top rail back",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${toprail}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.symbolId",
-          "eq": "${toprailSymbol}",
-          "name": "second top rail library part"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${toprail}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.symbolId", "eq": "${toprailSymbol}", "name": "second top rail library part"}]
     },
     {
       "id": "a top rail symbol that is no rail library part is refused",
       "command": "ModifyRailings",
       "creates": false,
-      "params": {
-        "railingsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            },
-            "segments": [
-              {
-                "index": 0,
-                "toprail": {
-                  "symbolId": "00000000-0000-0000-0000-00000000BEEF"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "unknown symbol refused"
-        }
-      ]
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "segments": [{"index": 0, "toprail": {"symbolId": "00000000-0000-0000-0000-00000000BEEF"}}]}] },
+      "expect": [{"path": "executionResults[0].success", "eq": false, "name": "unknown symbol refused"}]
     },
     {
       "id": "first values: the lengths of the top rail connection model of node 1",
@@ -325,9 +105,7 @@
       "params": {
         "railingsWithDetails": [
           {
-            "elementId": {
-              "guid": "${r}"
-            },
+            "elementId": { "guid": "${r}" },
             "nodes": [
               {
                 "index": 1,
@@ -346,68 +124,22 @@
           }
         ]
       },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "first lengths written and read back"
-        }
-      ]
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "first lengths written and read back"}]
     },
     {
       "id": "the placed top rail connection of node 1 takes the first lengths of its model",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${toprailConnection}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${toprailConnection}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.railEndOffset",
-          "approx": 0.011,
-          "name": "placed top rail connection railEndOffset"
-        },
-        {
-          "path": "detailsOfElements[0].details.railEndFillet",
-          "approx": 0.015,
-          "name": "placed top rail connection railEndFillet"
-        },
-        {
-          "path": "detailsOfElements[0].details.firstExtrusionLength",
-          "approx": 0.019,
-          "name": "placed top rail connection firstExtrusionLength"
-        },
-        {
-          "path": "detailsOfElements[0].details.secondExtrusionLength",
-          "approx": 0.023,
-          "name": "placed top rail connection secondExtrusionLength"
-        },
-        {
-          "path": "detailsOfElements[0].details.horizontalFillet",
-          "approx": 0.027,
-          "name": "placed top rail connection horizontalFillet"
-        },
-        {
-          "path": "detailsOfElements[0].details.gooseneckFillet",
-          "approx": 0.031,
-          "name": "placed top rail connection gooseneckFillet"
-        },
-        {
-          "path": "detailsOfElements[0].details.gooseneckOffset",
-          "approx": 0.035,
-          "name": "placed top rail connection gooseneckOffset"
-        },
-        {
-          "path": "detailsOfElements[0].details.verticalBottomFillet",
-          "approx": 0.039,
-          "name": "placed top rail connection verticalBottomFillet"
-        }
+        { "path": "detailsOfElements[0].details.railEndOffset", "approx": 0.011, "name": "placed top rail connection railEndOffset" },
+        { "path": "detailsOfElements[0].details.railEndFillet", "approx": 0.015, "name": "placed top rail connection railEndFillet" },
+        { "path": "detailsOfElements[0].details.firstExtrusionLength", "approx": 0.019, "name": "placed top rail connection firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.secondExtrusionLength", "approx": 0.023, "name": "placed top rail connection secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.horizontalFillet", "approx": 0.027, "name": "placed top rail connection horizontalFillet" },
+        { "path": "detailsOfElements[0].details.gooseneckFillet", "approx": 0.031, "name": "placed top rail connection gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.gooseneckOffset", "approx": 0.035, "name": "placed top rail connection gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.verticalBottomFillet", "approx": 0.039, "name": "placed top rail connection verticalBottomFillet" }
       ]
     },
     {
@@ -417,9 +149,7 @@
       "params": {
         "railingsWithDetails": [
           {
-            "elementId": {
-              "guid": "${r}"
-            },
+            "elementId": { "guid": "${r}" },
             "nodes": [
               {
                 "index": 1,
@@ -438,109 +168,37 @@
           }
         ]
       },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "second lengths written and read back"
-        }
-      ]
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "second lengths written and read back"}]
     },
     {
       "id": "the placed top rail connection of node 1 takes the second lengths of its model",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${toprailConnection}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${toprailConnection}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.railEndOffset",
-          "approx": 0.013,
-          "name": "placed top rail connection railEndOffset"
-        },
-        {
-          "path": "detailsOfElements[0].details.railEndFillet",
-          "approx": 0.017,
-          "name": "placed top rail connection railEndFillet"
-        },
-        {
-          "path": "detailsOfElements[0].details.firstExtrusionLength",
-          "approx": 0.021,
-          "name": "placed top rail connection firstExtrusionLength"
-        },
-        {
-          "path": "detailsOfElements[0].details.secondExtrusionLength",
-          "approx": 0.025,
-          "name": "placed top rail connection secondExtrusionLength"
-        },
-        {
-          "path": "detailsOfElements[0].details.horizontalFillet",
-          "approx": 0.029,
-          "name": "placed top rail connection horizontalFillet"
-        },
-        {
-          "path": "detailsOfElements[0].details.gooseneckFillet",
-          "approx": 0.033,
-          "name": "placed top rail connection gooseneckFillet"
-        },
-        {
-          "path": "detailsOfElements[0].details.gooseneckOffset",
-          "approx": 0.037,
-          "name": "placed top rail connection gooseneckOffset"
-        },
-        {
-          "path": "detailsOfElements[0].details.verticalBottomFillet",
-          "approx": 0.041,
-          "name": "placed top rail connection verticalBottomFillet"
-        }
+        { "path": "detailsOfElements[0].details.railEndOffset", "approx": 0.013, "name": "placed top rail connection railEndOffset" },
+        { "path": "detailsOfElements[0].details.railEndFillet", "approx": 0.017, "name": "placed top rail connection railEndFillet" },
+        { "path": "detailsOfElements[0].details.firstExtrusionLength", "approx": 0.021, "name": "placed top rail connection firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.secondExtrusionLength", "approx": 0.025, "name": "placed top rail connection secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.horizontalFillet", "approx": 0.029, "name": "placed top rail connection horizontalFillet" },
+        { "path": "detailsOfElements[0].details.gooseneckFillet", "approx": 0.033, "name": "placed top rail connection gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.gooseneckOffset", "approx": 0.037, "name": "placed top rail connection gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.verticalBottomFillet", "approx": 0.041, "name": "placed top rail connection verticalBottomFillet" }
       ]
     },
     {
       "id": "delete the railing",
       "command": "DeleteElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "railing deleted"
-        }
-      ]
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "railing deleted"}]
     },
     {
       "id": "delete the check's own library part",
       "command": "DeleteEmbeddedLibraryItems",
       "creates": false,
-      "params": {
-        "embeddedLibraryItems": [
-          {
-            "path": "TapirCheckRailingToprail/Tapir Check Railing Toprail Symbol.gsm"
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "rail part deleted"
-        }
-      ]
+      "params": { "embeddedLibraryItems": [{"path": "TapirCheckRailingToprail/Tapir Check Railing Toprail Symbol.gsm"}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "rail part deleted"}]
     }
   ]
 }

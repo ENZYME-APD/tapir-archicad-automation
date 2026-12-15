@@ -8,216 +8,77 @@
       "params": {
         "angleDimensionsData": [
           {
-            "firstLine": {
-              "begCoordinate": {
-                "x": 1750.0,
-                "y": 900.0
-              },
-              "endCoordinate": {
-                "x": 1754.0,
-                "y": 900.0
-              }
-            },
-            "secondLine": {
-              "begCoordinate": {
-                "x": 1750.0,
-                "y": 900.0
-              },
-              "endCoordinate": {
-                "x": 1753.4641016,
-                "y": 902.0
-              }
-            },
-            "arcPosition": {
-              "x": 1752.8977775,
-              "y": 900.7764571
-            },
+            "firstLine": { "begCoordinate": {"x": 1750.0, "y": 900.0}, "endCoordinate": {"x": 1754.0, "y": 900.0} },
+            "secondLine": { "begCoordinate": {"x": 1750.0, "y": 900.0}, "endCoordinate": {"x": 1753.4641016, "y": 902.0} },
+            "arcPosition": { "x": 1752.8977775, "y": 900.7764571 },
             "smallArc": true,
             "floorIndex": 0,
             "customText": "TAPIR ANGLE A"
           }
         ]
       },
-      "save": {
-        "a": "elements[0].elementId.guid"
-      },
-      "expect": [
-        {
-          "path": "elements[0].elementId.guid",
-          "exists": true,
-          "name": "created with its custom text"
-        }
-      ]
+      "save": { "a": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created with its custom text"}]
     },
     {
       "id": "the custom text read back",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${a}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.textContent",
-          "eq": "Custom",
-          "name": "the custom text read back: textContent Custom"
-        },
-        {
-          "path": "detailsOfElements[0].details.customText",
-          "eq": "TAPIR ANGLE A",
-          "name": "the custom text read back: customText TAPIR ANGLE A"
-        }
+        { "path": "detailsOfElements[0].details.textContent", "eq": "Custom", "name": "the custom text read back: textContent Custom" },
+        { "path": "detailsOfElements[0].details.customText", "eq": "TAPIR ANGLE A", "name": "the custom text read back: customText TAPIR ANGLE A" }
       ]
     },
     {
       "id": "another custom text",
       "command": "ModifyAngleDimensions",
       "creates": false,
-      "params": {
-        "angleDimensionsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${a}"
-            },
-            "customText": "TAPIR ANGLE B"
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "another custom text written"
-        }
-      ]
+      "params": { "angleDimensionsWithDetails": [{"elementId": {"guid": "${a}"}, "customText": "TAPIR ANGLE B"}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "another custom text written"}]
     },
     {
       "id": "the other custom text read back",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${a}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.textContent",
-          "eq": "Custom",
-          "name": "the other custom text read back: textContent Custom"
-        },
-        {
-          "path": "detailsOfElements[0].details.customText",
-          "eq": "TAPIR ANGLE B",
-          "name": "the other custom text read back: customText TAPIR ANGLE B"
-        }
+        { "path": "detailsOfElements[0].details.textContent", "eq": "Custom", "name": "the other custom text read back: textContent Custom" },
+        { "path": "detailsOfElements[0].details.customText", "eq": "TAPIR ANGLE B", "name": "the other custom text read back: customText TAPIR ANGLE B" }
       ]
     },
     {
       "id": "back to the measured angle",
       "command": "ModifyAngleDimensions",
       "creates": false,
-      "params": {
-        "angleDimensionsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${a}"
-            },
-            "textContent": "Measured"
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "Measured written"
-        }
-      ]
+      "params": { "angleDimensionsWithDetails": [{"elementId": {"guid": "${a}"}, "textContent": "Measured"}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "Measured written"}]
     },
     {
       "id": "the measured angle read back",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${a}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.textContent",
-          "eq": "Measured",
-          "name": "the measured angle read back: textContent Measured"
-        },
-        {
-          "path": "detailsOfElements[0].details.customText",
-          "exists": false,
-          "name": "the measured angle read back: no customText"
-        }
+        { "path": "detailsOfElements[0].details.textContent", "eq": "Measured", "name": "the measured angle read back: textContent Measured" },
+        { "path": "detailsOfElements[0].details.customText", "exists": false, "name": "the measured angle read back: no customText" }
       ]
     },
     {
       "id": "customText with Measured is refused",
       "command": "ModifyAngleDimensions",
       "creates": false,
-      "params": {
-        "angleDimensionsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${a}"
-            },
-            "textContent": "Measured",
-            "customText": "X"
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "customText with Measured is refused"
-        }
-      ]
+      "params": { "angleDimensionsWithDetails": [{"elementId": {"guid": "${a}"}, "textContent": "Measured", "customText": "X"}] },
+      "expect": [{"path": "executionResults[0].success", "eq": false, "name": "customText with Measured is refused"}]
     },
     {
       "id": "still the measured angle",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${a}"
-            }
-          }
-        ]
-      },
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}] },
       "expect": [
-        {
-          "path": "detailsOfElements[0].details.textContent",
-          "eq": "Measured",
-          "name": "still the measured angle: textContent Measured"
-        },
-        {
-          "path": "detailsOfElements[0].details.customText",
-          "exists": false,
-          "name": "still the measured angle: no customText"
-        }
+        { "path": "detailsOfElements[0].details.textContent", "eq": "Measured", "name": "still the measured angle: textContent Measured" },
+        { "path": "detailsOfElements[0].details.customText", "exists": false, "name": "still the measured angle: no customText" }
       ]
     }
   ]
