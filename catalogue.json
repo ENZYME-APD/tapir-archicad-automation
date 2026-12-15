@@ -284,6 +284,49 @@
       "downloads": 48
     },
     {
+      "slug": "curtain-wall-panel-numbering",
+      "name": "Curtain Wall Panel Numbering",
+      "summary": "Numbers curtain wall panels by row and column on the facade, writes the IDs, labels the panels and lists them with size, area and class.",
+      "category": "element-data-properties",
+      "tags": [
+        "curtain-walls",
+        "panels",
+        "numbering",
+        "facade",
+        "schedule",
+        "labels",
+        "excel",
+        "csv"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "CurtainWallPanelNumbering.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "First version.",
+          "commit": "452480c15da49ddbe50d7500312eb7fa4cddc951",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@452480c15da49ddbe50d7500312eb7fa4cddc951/marketplace/curtain-wall-panel-numbering/CurtainWallPanelNumbering.py",
+          "sha256": "bd34bc12a44c2738d215e5d0d316e5e2b1fbe37032fc6419d3ee7dbe16ccf431",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "cut-and-fill",
       "name": "Cut and Fill",
       "summary": "Cut, fill and net volumes between the existing terrain and the proposed surface, per zone or area, drawn on the plan and saved to Excel or CSV.",

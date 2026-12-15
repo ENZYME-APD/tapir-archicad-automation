@@ -35,9 +35,13 @@
     {
      "text": "The Template Alignment script in the Scripts marketplace compares an upgraded project's attributes with the new version's template and imports, replaces, deletes or renames them as you decide, in one go, and also moves property values and classifications to their new versions.",
      "highlight": false
+    },
+    {
+     "text": "The marketplace script Curtain Wall Panel Numbering numbers curtain wall panels by row and column on the facade, writes the IDs, labels the panels and lists them with their size, area and class for Excel.",
+     "highlight": false
     }
    ],
-   "count": 5
+   "count": 6
   },
   {
    "key": "commands",
@@ -100,6 +104,7 @@
   "CreateOpenings on Archicad 30 makes a rectangular opening whose width and height GetOpeningDetails reads and SetOpeningDetails changes, instead of a polygonal one without them."
  ],
  "newScripts": [
+  "Curtain Wall Panel Numbering",
   "Cut and Fill",
   "Escape Travel Distances",
   "Template Alignment",
