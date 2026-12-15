@@ -132,127 +132,64 @@
       ]
     },
     {
-      "id": "the boundary frame position and junction placement as numbers",
-      "command": "GetElementFields",
+      "id": "every value of boundaryFramePosition, one by one",
+      "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${cw}"}}], "fields": ["boundaryFramePosition", "placementMethod"] },
-      "save": { "bfpNum": "elementFields[0].fields.boundaryFramePosition", "jpNum": "elementFields[0].fields.placementMethod" },
+      "params": {
+        "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFramePosition": "Outside"}, {"elementId": {"guid": "${cw}"}, "boundaryFramePosition": "Center"}, {"elementId": {"guid": "${cw}"}, "boundaryFramePosition": "Inside"}]
+      },
+      "save": { "bfpBeforeOk0": "executionResults[0].success", "bfpBeforeOk1": "executionResults[1].success", "bfpBeforeOk2": "executionResults[2].success" },
       "expect": [
-        { "path": "elementFields[0].fields.boundaryFramePosition", "exists": true, "name": "the boundary frame position is read as a number" },
-        { "path": "elementFields[0].fields.placementMethod", "exists": true, "name": "the junction placement is read as a number" }
-      ]
-    },
-    {
-      "id": "boundaryFramePosition Outside",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFramePosition": "Outside"}] },
-      "expect": [],
-      "expectAny": [
+        { "path": "executionResults", "len": 3, "name": "one answer for each" },
+        { "path": "executionResults", "contains": {"success": true}, "name": "the value it has already is a success" },
         {
-          "name": "boundaryFramePosition Outside: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
-          "cases": [
-            [{"expr": "${bfpNum} - 1", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
-            [
-              { "expr": "${bfpNum} - 1", "ne": 0 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.message", "contains": "boundaryFramePosition was not applied" },
-              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
-            ]
-          ]
+          "path": "executionResults",
+          "contains": {
+            "success": false,
+            "error": { "code": -2130312311, "message": "Archicad did not apply every frame and curtain wall setting to the curtain wall: boundaryFramePosition was not applied. The curtain wall was put back as it was." }
+          },
+          "name": "another value is refused, naming it, and the curtain wall put back"
         }
       ]
     },
     {
-      "id": "read boundaryFramePosition after Outside",
+      "id": "boundaryFramePosition is as created, and only the value it has was accepted",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
-      "expect": [{"path": "detailsOfElements[0].details.boundaryFramePosition", "eq": "${bfpBefore}", "name": "boundaryFramePosition is still as created"}]
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFramePosition", "eq": "${bfpBefore}", "name": "boundaryFramePosition is still as created" },
+        { "expr": "${bfpBeforeOk0} + ${bfpBeforeOk1} + ${bfpBeforeOk2}", "eq": 1, "name": "exactly one value accepted, every other refused" }
+      ]
     },
     {
-      "id": "boundaryFramePosition Inside",
+      "id": "every value of junctionPlacement, one by one",
       "command": "ModifyCurtainWalls",
       "creates": false,
-      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFramePosition": "Inside"}] },
-      "expect": [],
-      "expectAny": [
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionPlacement": "AllGridPoints"}, {"elementId": {"guid": "${cw}"}, "junctionPlacement": "Manual"}] },
+      "save": { "jpBeforeOk0": "executionResults[0].success", "jpBeforeOk1": "executionResults[1].success" },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one answer for each" },
+        { "path": "executionResults", "contains": {"success": true}, "name": "the value it has already is a success" },
         {
-          "name": "boundaryFramePosition Inside: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
-          "cases": [
-            [{"expr": "${bfpNum} - 3", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
-            [
-              { "expr": "${bfpNum} - 3", "ne": 0 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.message", "contains": "boundaryFramePosition was not applied" },
-              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
-            ]
-          ]
+          "path": "executionResults",
+          "contains": {
+            "success": false,
+            "error": { "code": -2130312311, "message": "Archicad did not apply every frame and curtain wall setting to the curtain wall: junctionPlacement was not applied. The curtain wall was put back as it was." }
+          },
+          "name": "another value is refused, naming it, and the curtain wall put back"
         }
       ]
     },
     {
-      "id": "read boundaryFramePosition after Inside",
+      "id": "junctionPlacement is as created, and only the value it has was accepted",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
-      "expect": [{"path": "detailsOfElements[0].details.boundaryFramePosition", "eq": "${bfpBefore}", "name": "boundaryFramePosition is still as created"}]
-    },
-    {
-      "id": "junctionPlacement Manual",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionPlacement": "Manual"}] },
-      "expect": [],
-      "expectAny": [
-        {
-          "name": "junctionPlacement Manual: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
-          "cases": [
-            [{"expr": "${jpNum} - 1", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
-            [
-              { "expr": "${jpNum} - 1", "ne": 0 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.message", "contains": "junctionPlacement was not applied" },
-              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
-            ]
-          ]
-        }
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionPlacement", "eq": "${jpBefore}", "name": "junctionPlacement is still as created" },
+        { "expr": "${jpBeforeOk0} + ${jpBeforeOk1}", "eq": 1, "name": "exactly one value accepted, every other refused" }
       ]
-    },
-    {
-      "id": "read junctionPlacement after Manual",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
-      "expect": [{"path": "detailsOfElements[0].details.junctionPlacement", "eq": "${jpBefore}", "name": "junctionPlacement is still as created"}]
-    },
-    {
-      "id": "junctionPlacement AllGridPoints",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionPlacement": "AllGridPoints"}] },
-      "expect": [],
-      "expectAny": [
-        {
-          "name": "junctionPlacement AllGridPoints: kept only as the value the curtain wall has already, else refused naming it and the curtain wall put back",
-          "cases": [
-            [{"expr": "${jpNum} - 0", "eq": 0}, {"path": "executionResults[0].success", "eq": true}],
-            [
-              { "expr": "${jpNum} - 0", "ne": 0 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.message", "contains": "junctionPlacement was not applied" },
-              { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was." }
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "read junctionPlacement after AllGridPoints",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
-      "expect": [{"path": "detailsOfElements[0].details.junctionPlacement", "eq": "${jpBefore}", "name": "junctionPlacement is still as created"}]
     },
     {
       "id": "cornerFrame line type ltA",

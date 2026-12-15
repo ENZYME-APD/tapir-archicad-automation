@@ -224,6 +224,58 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "shell modified" }
       ]
+    },
+    {
+      "id": "the same request without the contour's showOnHome false is applied (roof)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": { "guid": "${r1}" },
+            "visibility": { "showOnHome": true, "showRelBelow": 0, "showRelAbove": 1 },
+            "fillVisibility": { "showOnHome": false, "showRelBelow": 0, "showRelAbove": 1 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "roof modified" }
+      ]
+    },
+    {
+      "id": "the same request without the contour's showOnHome false is applied (shell)",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": { "guid": "${s1}" },
+            "visibility": { "showOnHome": true, "showRelBelow": 0, "showRelAbove": 1 },
+            "fillVisibility": { "showOnHome": false, "showRelBelow": 0, "showRelAbove": 1 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "shell modified" }
+      ]
+    },
+    {
+      "id": "the rest was applied",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } }, { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isAutoOnStoryVisibility", "eq": false, "name": "roof: automatic visibility off" },
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "roof: contour still on the home story" },
+        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 1, "name": "roof: contour one story above" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showOnHome", "eq": false, "name": "roof: fill off the home story" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showRelAbove", "eq": 1, "name": "roof: fill one story above" },
+        { "path": "detailsOfElements[1].details.isAutoOnStoryVisibility", "eq": false, "name": "shell: automatic visibility off" },
+        { "path": "detailsOfElements[1].details.visibility.showOnHome", "eq": true, "name": "shell: contour still on the home story" },
+        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "eq": 1, "name": "shell: contour one story above" },
+        { "path": "detailsOfElements[1].details.fillVisibility.showOnHome", "eq": false, "name": "shell: fill off the home story" },
+        { "path": "detailsOfElements[1].details.fillVisibility.showRelAbove", "eq": 1, "name": "shell: fill one story above" }
+      ]
     }
   ]
 }
