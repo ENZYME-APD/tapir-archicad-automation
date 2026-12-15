@@ -2773,7 +2773,7 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
             }
             const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item, false);
             if (unappliedError.HasValue ()) {
-                const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_ZoneType), memoMask != 0 ? &writes.OriginalMemo () : nullptr, memoMask);
+                const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_ZoneType), memoMask != 0 ? &writes.OriginalMemo () : nullptr, memoMask, &writes.MaskAsWritten ());
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                 continue;
             }

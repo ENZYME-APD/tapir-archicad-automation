@@ -842,12 +842,15 @@ GS::UniString CompareGivenFields (const API_Element& before, const API_Element& 
 // the given memo parts, and reads them back: empty when it reads as before, otherwise what did not. A shell
 // that was flipped is flipped back first (Archicad keeps isFlipped only when the shell is created).
 // memoOnItsOwn writes the memo with ACAPI_Element_ChangeMemo, as the outline of a single-plane roof is written.
+// maskAsWritten is the mask the fields were written with (first bytes only). Before Archicad 29, where there
+// is no field table and mask marks the 8 bytes around each written field, the fields are put back with it
+// first, and with mask only when they do not read back.
 GS::UniString PutGivenFieldsBack (const API_Element& original, const API_Element& mask, const API_ElementMemo* originalMemo = nullptr,
-                                  UInt64 memoMask = 0, bool memoOnItsOwn = false);
+                                  UInt64 memoMask = 0, bool memoOnItsOwn = false, const API_Element* maskAsWritten = nullptr);
 
 // PutGivenFieldsBack, and then every byte of the element's type compared (its struct holds no pointers).
 GS::UniString PutWholeElementBack (const API_Element& original, const API_Element& mask, size_t typeSize,
-                                   const API_ElementMemo* originalMemo, UInt64 memoMask);
+                                   const API_ElementMemo* originalMemo, UInt64 memoMask, const API_Element* maskAsWritten = nullptr);
 
 // What an item of a Modify command wrote so far: the element as it was before the first write, the fields
 // written since (one mask for all writes) and the memo parts as they were. PutBackIfFailed puts all of it
@@ -875,6 +878,8 @@ public:
     bool                Any () const { return written; }
     const API_Element&  Original () const { return original; }
     const API_Element&  Mask () const { return mask; }
+    // The masks of the writes as they were given to Add, without the bytes Add marks around them.
+    const API_Element&  MaskAsWritten () const { return maskAsWritten; }
     const API_ElementMemo&  OriginalMemo () const { return originalMemo; }
     GS::UniString       PutBack () const;
     // The result of the item: a failed one after a write is put back first and says so.
@@ -883,6 +888,7 @@ public:
 private:
     API_Element         original;
     API_Element         mask = {};
+    API_Element         maskAsWritten = {};
     API_ElementMemo     originalMemo = {};
     UInt64              memoMask = 0;
     bool                memoOnItsOwn = false;

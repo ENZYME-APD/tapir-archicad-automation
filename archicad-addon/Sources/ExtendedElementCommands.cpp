@@ -11,6 +11,7 @@
 #include "MigrationHelper.hpp"
 #include "MissingIndices.hpp"
 #include "GSUnID.hpp"
+#include "BuiltInLibrary.hpp"
 #include "ElementFieldTable.hpp"
 #include "NotificationCommands.hpp"
 #include "PolygonGeometry.hpp"
@@ -551,6 +552,7 @@ ElementWrites::ElementWrites (const API_Element& original, const char* what) :
     what (what)
 {
     ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_CLEAR (maskAsWritten);
 }
 
 ElementWrites::~ElementWrites ()
@@ -562,9 +564,12 @@ void ElementWrites::Add (const API_Element& before, const API_Element& wanted, c
 {
     const API_Element whole = MaskEveryByteOfGivenFields (before, wanted, fieldMask);
     char* bytes = reinterpret_cast<char*> (&mask);
+    char* asWritten = reinterpret_cast<char*> (&maskAsWritten);
     const char* added = reinterpret_cast<const char*> (&whole);
+    const char* given = reinterpret_cast<const char*> (&fieldMask);
     for (size_t i = 0; i < sizeof (API_Element); ++i) {
         bytes[i] |= added[i];
+        asWritten[i] |= given[i];
     }
     written = true;
     memoWritten = memoWritten || withMemo;
@@ -613,6 +618,7 @@ GSErrCode ElementWrites::KeepMemo (UInt64 parts, bool changedOnItsOwn)
 void ElementWrites::Clear ()
 {
     ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_CLEAR (maskAsWritten);
     written = false;
     otherWritten = false;
     memoWritten = false;
@@ -620,7 +626,7 @@ void ElementWrites::Clear ()
 
 GS::UniString ElementWrites::PutBack () const
 {
-    return PutGivenFieldsBack (original, mask, memoWritten && memoMask != 0 ? &originalMemo : nullptr, memoMask, memoOnItsOwn);
+    return PutGivenFieldsBack (original, mask, memoWritten && memoMask != 0 ? &originalMemo : nullptr, memoMask, memoOnItsOwn, &maskAsWritten);
 }
 
 GS::ObjectState ElementWrites::PutBackIfFailed (const GS::ObjectState& result)
@@ -28685,7 +28691,7 @@ static GS::UniString CompareWrittenPolygons (const API_Element& original, const 
 }
 
 GS::UniString PutGivenFieldsBack (const API_Element& original, const API_Element& givenMask, const API_ElementMemo* originalMemo,
-                                  UInt64 memoMask, bool memoOnItsOwn)
+                                  UInt64 memoMask, bool memoOnItsOwn, const API_Element* maskAsWritten)
 {
     const API_Guid guid = original.header.guid;
     const API_ElemTypeID typeId = GetElemTypeId (original.header);
@@ -28701,21 +28707,39 @@ GS::UniString PutGivenFieldsBack (const API_Element& original, const API_Element
             return "isFlipped (" + flipError.Get () + ")";
         }
     }
-    API_Element mask = givenMask;
-    if (current.header.floorInd != original.header.floorInd) {
-        ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
-    }
-    if (!(current.header.layer == original.header.layer)) {
-        ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
-    }
     const bool withMemo = originalMemo != nullptr && memoMask != 0;
-    if (typeId == API_RoofID && withMemo && original.roof.roofClass == API_PolyRoofID) {
-        // Writing the contour of a multi-plane roof makes its overhang Manual.
-        ACAPI_ELEMENT_MASK_SET (mask, API_RoofType, u.polyRoof.overHangType);
+    // The mask with the home story and layer when they changed, and what a rewritten contour changes.
+    const auto withOtherFields = [&] (API_Element fields) -> API_Element {
+        if (current.header.floorInd != original.header.floorInd) {
+            ACAPI_ELEMENT_MASK_SET (fields, API_Elem_Head, floorInd);
+        }
+        if (!(current.header.layer == original.header.layer)) {
+            ACAPI_ELEMENT_MASK_SET (fields, API_Elem_Head, layer);
+        }
+        if (typeId == API_RoofID && withMemo && original.roof.roofClass == API_PolyRoofID) {
+            // Writing the contour of a multi-plane roof makes its overhang Manual.
+            ACAPI_ELEMENT_MASK_SET (fields, API_RoofType, u.polyRoof.overHangType);
+        }
+        return fields;
+    };
+    const API_Element mask = withOtherFields (givenMask);
+    const API_ElementMemo* memoWithFields = withMemo && !memoOnItsOwn ? originalMemo : nullptr;
+    // Before Archicad 29 there is no field table, and givenMask marks the 8 bytes around each written field,
+    // so also fields the item never wrote (a zone's libInd is next to its useLocalOrigo). The fields are
+    // first put back with the mask they were written with, which is all a failed item was put back with
+    // before the written fields were collected; the wider mask follows only when they do not read back.
+    bool putBack = false;
+    if (maskAsWritten != nullptr && ElementFields::GetFieldTable (typeId) == nullptr &&
+        PutElementBack (original, withOtherFields (*maskAsWritten), memoWithFields, memoMask, nullptr).IsEmpty ()) {
+        API_Element afterFirst = {};
+        afterFirst.header.guid = guid;
+        putBack = ACAPI_Element_Get (&afterFirst) == NoError && CompareGivenFields (original, afterFirst, mask).IsEmpty ();
     }
-    const GS::UniString notPutBack = PutElementBack (original, mask, withMemo && !memoOnItsOwn ? originalMemo : nullptr, memoMask, nullptr);
-    if (!notPutBack.IsEmpty ()) {
-        return notPutBack;
+    if (!putBack) {
+        const GS::UniString notPutBack = PutElementBack (original, mask, memoWithFields, memoMask, nullptr);
+        if (!notPutBack.IsEmpty ()) {
+            return notPutBack;
+        }
     }
     if (withMemo && memoOnItsOwn) {
         API_ElementMemo memo = *originalMemo;
@@ -28784,9 +28808,10 @@ GS::UniString PutGivenFieldsBack (const API_Element& original, const API_Element
     return differs.IsEmpty () ? differs : "it read back different from before after it was put back (" + differs + ")";
 }
 
-GS::UniString PutWholeElementBack (const API_Element& original, const API_Element& mask, size_t typeSize, const API_ElementMemo* originalMemo, UInt64 memoMask)
+GS::UniString PutWholeElementBack (const API_Element& original, const API_Element& mask, size_t typeSize, const API_ElementMemo* originalMemo, UInt64 memoMask,
+                                   const API_Element* maskAsWritten)
 {
-    const GS::UniString notPutBack = PutGivenFieldsBack (original, mask, originalMemo, memoMask);
+    const GS::UniString notPutBack = PutGivenFieldsBack (original, mask, originalMemo, memoMask, false, maskAsWritten);
     if (!notPutBack.IsEmpty ()) {
         return notPutBack;
     }
@@ -30179,7 +30204,7 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
             }
             // A refused item puts back everything it wrote and says so only when the whole skylight
             // reads back as before (API_SkylightType holds no pointers).
-            const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_SkylightType), nullptr, 0);
+            const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_SkylightType), nullptr, 0, &writes.MaskAsWritten ());
             writes.Clear ();
             results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." +
                 (notPutBack.IsEmpty () ? GS::UniString (" The skylight was put back as it was.") : " The skylight was not put back as it was: " + notPutBack + ".")));
@@ -34663,7 +34688,7 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
             const GS::Optional<GS::UniString> unappliedFill = GetUnappliedMeshFillOrientation (elem.header.guid, *meshData);
             if (unappliedFill.HasValue ()) {
                 writes.Add (writes.Original (), elem, mask);
-                const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_MeshType), memoChangeMask != 0 ? &originalMemo : nullptr, memoChangeMask);
+                const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_MeshType), memoChangeMask != 0 ? &originalMemo : nullptr, memoChangeMask, &writes.MaskAsWritten ());
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, unappliedFill.Get () + (notPutBack.IsEmpty () ? GS::UniString (" The mesh was put back as it was.") : " The mesh was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
@@ -37051,11 +37076,32 @@ GS::Optional<GS::UniString> ReadRailingPatternChange (const GS::ObjectState& ent
     return GS::NoValue;
 }
 
+// The unique ID of the built-in railing component subtype with the international name ancestorName, the same
+// in every language's library. The subtype's name is not: German Archicad's library has no part named
+// "Railing Rail Component", so a search by that name finds the subtype only in the international library.
+// Empty when ancestorName is none of these subtypes or Archicad gives no id for it.
+static GS::UniString GetRailingSubtypeUnID (const char* ancestorName)
+{
+    static const std::pair<const char*, BL::BuiltInLibPartID> subtypes[] = {
+        { "Railing Rail Component", BL::BuiltInLibPartID::RailingRailComponentLibPartID },
+        { "Railing Post Component", BL::BuiltInLibPartID::RailingPostComponentLibPartID },
+        { "Railing End Component", BL::BuiltInLibPartID::RailingEndComponentLibPartID }
+    };
+    for (const auto& subtype : subtypes) {
+        if (GS::UniString (subtype.first) == GS::UniString (ancestorName)) {
+            const GS::UnID unID = BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (subtype.second);
+            return unID.GetMainGuid ().IsNull () ? GS::UniString () : unID.ToUniString ();
+        }
+    }
+    return {};
+}
+
 // Reads a key holding the library part GUID of a railing model (symbolId, finishSymbolId): the main GUID of a
 // loaded library part derived from the railing component subtype named ancestorName (e.g. "Railing Post
 // Component" for a post), as GetDetailsOfElements returns it. Any other GUID is a wrong input and is refused
-// before anything changes; whether Archicad keeps a right one is found by reading it back. Returns an error
-// text, or nothing.
+// before anything changes; whether Archicad keeps a right one is found by reading it back. The subtype is
+// found by its built-in id, which every language's library shares, and by its international name as before.
+// Returns an error text, or nothing.
 GS::Optional<GS::UniString> ReadRailingSymbolOfSubtype (const GS::ObjectState& os, const char* key, const char* ancestorName, const GS::UniString& prefix, GS::Optional<API_Guid>& result)
 {
     GS::UniString text;
@@ -37067,11 +37113,12 @@ GS::Optional<GS::UniString> ReadRailingSymbolOfSubtype (const GS::ObjectState& o
     if (symbol == APINULLGuid) {
         return refused;
     }
+    const GS::UniString builtInAncestor = GetRailingSubtypeUnID (ancestorName);
     API_LibPart ancestor = {};
     GS::ucscpy (ancestor.docu_UName, GS::UniString (ancestorName).ToUStr ().Get ());
-    GSErrCode err = ACAPI_LibraryPart_Search (&ancestor, false, false);
+    const bool ancestorFoundByName = ACAPI_LibraryPart_Search (&ancestor, false, false) == NoError;
     delete ancestor.location;
-    if (err != NoError) {
+    if (builtInAncestor.IsEmpty () && !ancestorFoundByName) {
         return GS::UniString (prefix + key + ": the " + ancestorName + " subtype is not in the loaded libraries.");
     }
     Int32 partCount = 0;
@@ -37089,7 +37136,10 @@ GS::Optional<GS::UniString> ReadRailingSymbolOfSubtype (const GS::ObjectState& o
         if (GS::UnID (libPart.ownUnID).GetMainGuid () != wanted) {
             continue;
         }
-        if (ACAPI_LibraryPart_CheckLibPartSubtypeOfbyMain (libPart.ownUnID, ancestor.ownUnID) != NoError) {
+        const bool derived =
+            (!builtInAncestor.IsEmpty () && ACAPI_LibraryPart_CheckLibPartSubtypeOfbyMain (libPart.ownUnID, builtInAncestor.ToCStr ().Get ()) == NoError) ||
+            (ancestorFoundByName && ACAPI_LibraryPart_CheckLibPartSubtypeOfbyMain (libPart.ownUnID, ancestor.ownUnID) == NoError);
+        if (!derived) {
             return refused;
         }
         result = symbol;
