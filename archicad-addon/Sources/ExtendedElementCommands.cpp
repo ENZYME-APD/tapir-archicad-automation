@@ -35,6 +35,7 @@
 #include <map>
 #include <vector>
 #include <optional>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -36994,6 +36995,37 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
     // members and the compiler's padding are no setting and are left out: in Archicad 26 GER a railing put back read
     // back with every value as before, yet the byte comparison called it different (#4117).
     const auto skipMember = [&] (const auto& member) { skip (&member, sizeof (member)); };
+    // The parts of the struct, to name the one a differing byte is in (the innermost), with the byte's place in it:
+    // the reason reaches the tester's report, and the DevKit header of that version gives the member (#4117).
+    GS::Array<std::tuple<const char*, size_t, size_t>> parts;
+    const auto part = [&] (const char* name, const auto& member) {
+        const size_t offset = static_cast<size_t> (reinterpret_cast<const char*> (&member) - base);
+        parts.Push (std::make_tuple (name, offset, offset + sizeof (member)));
+    };
+    const auto nodeParts = [&] (const API_RailingNodeType& node, bool inRailing) {
+        part (inRailing ? "defNode" : "node", node);
+        part (inRailing ? "defNode.defPost" : "defPost", node.defPost);
+        part (inRailing ? "defNode.defRailEnd" : "defRailEnd", node.defRailEnd);
+        part (inRailing ? "defNode.defHandrailEnd[0]" : "defHandrailEnd[0]", node.defHandrailEnd[0]);
+        part (inRailing ? "defNode.defHandrailEnd[1]" : "defHandrailEnd[1]", node.defHandrailEnd[1]);
+        part (inRailing ? "defNode.defToprailEnd" : "defToprailEnd", node.defToprailEnd);
+        part (inRailing ? "defNode.defRailConnection" : "defRailConnection", node.defRailConnection);
+        part (inRailing ? "defNode.defHandrailConnection[0]" : "defHandrailConnection[0]", node.defHandrailConnection[0]);
+        part (inRailing ? "defNode.defHandrailConnection[1]" : "defHandrailConnection[1]", node.defHandrailConnection[1]);
+        part (inRailing ? "defNode.defToprailConnection" : "defToprailConnection", node.defToprailConnection);
+    };
+    const auto segmentParts = [&] (const API_RailingSegmentType& segment, bool inRailing) {
+        part (inRailing ? "defSegment" : "segment", segment);
+        part (inRailing ? "defSegment.defPattern" : "defPattern", segment.defPattern);
+        part (inRailing ? "defSegment.defPattern.defPanel" : "defPattern.defPanel", segment.defPattern.defPanel);
+        part (inRailing ? "defSegment.defPattern.defBalusterSet" : "defPattern.defBalusterSet", segment.defPattern.defBalusterSet);
+        part (inRailing ? "defSegment.defPattern.defInnerPost" : "defPattern.defInnerPost", segment.defPattern.defInnerPost);
+        part (inRailing ? "defSegment.defDefaultHandrail" : "defDefaultHandrail", segment.defDefaultHandrail);
+        part (inRailing ? "defSegment.defHandrails" : "defHandrails", segment.defHandrails);
+        part (inRailing ? "defSegment.defToprail" : "defToprail", segment.defToprail);
+        part (inRailing ? "defSegment.defDefaultRail" : "defDefaultRail", segment.defDefaultRail);
+        part (inRailing ? "defSegment.defRails" : "defRails", segment.defRails);
+    };
     const auto skipHead = [&] (const API_Elem_Head& head) { skip (&head, sizeof (API_Elem_Head)); };
     const auto skipFrame = [&] (const API_RailingFrameData& frame) { skipMember (frame.filler_1); };
     const auto skipDistribution = [&] (const API_RailingDistributionData& distribution) { skipMember (distribution.filler_1); };
@@ -37108,13 +37140,17 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
         case API_RailingNodeID:
             typeSize = sizeof (API_RailingNodeType);
             skipNode (before.railingNode);
+            nodeParts (before.railingNode, false);
             break;
         case API_RailingSegmentID:
             typeSize = sizeof (API_RailingSegmentType);
             skipSegment (before.railingSegment);
+            segmentParts (before.railingSegment, false);
             break;
         default: {
             const API_RailingType& railing = before.railing;
+            nodeParts (railing.defNode, true);
+            segmentParts (railing.defSegment, true);
             skipMember (railing.linkToSettings.filler_1);
             // The bytes the compiler puts between linkToSettings and defNode, which no member holds.
             const char* linkEnd = reinterpret_cast<const char*> (&railing.linkToSettings) + sizeof (railing.linkToSettings);
@@ -37138,7 +37174,21 @@ static GS::UniString CompareRailingSettingBytes (const API_Element& before, cons
             isSkipped = isSkipped || (i >= range.first && i < range.second);
         }
         if (!isSkipped && base[i] != got[i]) {
-            return GS::UniString::Printf ("its settings (byte %u of the struct)", static_cast<unsigned> (i));
+            const char* name = nullptr;
+            size_t start = 0;
+            size_t size = 0;
+            for (const auto& p : parts) {
+                const size_t partSize = std::get<2> (p) - std::get<1> (p);
+                if (i >= std::get<1> (p) && i < std::get<2> (p) && (name == nullptr || partSize < size)) {
+                    name = std::get<0> (p);
+                    start = std::get<1> (p);
+                    size = partSize;
+                }
+            }
+            if (name == nullptr) {
+                return GS::UniString::Printf ("its settings (byte %u of the struct)", static_cast<unsigned> (i));
+            }
+            return GS::UniString::Printf ("its settings (byte %u of %s, byte %u of the struct)", static_cast<unsigned> (i - start), name, static_cast<unsigned> (i));
         }
     }
     return {};
@@ -37875,6 +37925,12 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                 // Puts back what this item wrote to the railing, its segments and its nodes, the last write first,
                 // and reads each back: the item fails with the values Archicad did not keep and the railing as it was.
                 GS::UniString notPutBack;
+                // What read back different after the put-back, in short, put first in the message: reports cut a long
+                // message off before the reason (#4117).
+                GS::UniString notPutBackFields;
+                const auto addNotPutBackField = [&notPutBackFields] (const GS::UniString& field) {
+                    notPutBackFields += (notPutBackFields.IsEmpty () ? "" : "; ") + field;
+                };
                 ACAPI_CallUndoableCommand ("Put Railing Back", [&] () -> GSErrCode {
                     for (Int32 i = static_cast<Int32> (check.writes.GetSize ()) - 1; i >= 0; --i) {
                         const RailingWrite& write = check.writes[i];
@@ -37892,11 +37948,15 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         if (typeId == API_RailingID && ACAPI_ELEMENT_MASK_CHECK (mask, API_RailingType, defSegment.yOffset)) {
                             toWrite.railing.defSegment.yOffset = ToWrittenRailingDefaultSegmentOffset (toWrite.railing.defSegment, write.original.railing.defSegment.yOffset);
                         }
+                        GS::UniString fieldsDiffer;
                         const GS::UniString why = PutElementBack (toWrite, mask, nullptr, 0, [&] (const API_Element&, const API_Element& readBack) {
-                            return CompareRailingSettings (write.original, readBack);
+                            fieldsDiffer = CompareRailingSettings (write.original, readBack);
+                            return fieldsDiffer;
                         });
                         if (!why.IsEmpty ()) {
-                            notPutBack += GS::UniString (" The ") + (typeId == API_RailingSegmentID ? GS::UniString ("segment") : (typeId == API_RailingNodeID ? GS::UniString ("node") : (typeId == API_RailingID ? GS::UniString ("railing") : GS::UniString ("component ") + APIGuidToString (write.original.header.guid)))) + " was not put back: " + why + ".";
+                            const GS::UniString what = typeId == API_RailingSegmentID ? GS::UniString ("segment") : (typeId == API_RailingNodeID ? GS::UniString ("node") : (typeId == API_RailingID ? GS::UniString ("railing") : GS::UniString ("component ") + APIGuidToString (write.original.header.guid)));
+                            notPutBack += " The " + what + " was not put back: " + why + ".";
+                            addNotPutBackField (what + ": " + (fieldsDiffer.IsEmpty () ? why : fieldsDiffer));
                         }
                     }
                     return NoError;
@@ -37912,6 +37972,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         notPutBack += " The railing could not be read back after it was put back.";
                     } else if (std::abs (railingBack.railing.bottomOffset - write.original.railing.bottomOffset) > tolerance) {
                         notPutBack += GS::UniString::Printf (" The railing was not put back: its bottomOffset is %.4f instead of %.4f.", railingBack.railing.bottomOffset, write.original.railing.bottomOffset);
+                        addNotPutBackField ("railing: bottomOffset");
                     }
                 }
                 GS::UniString message ("Archicad did not apply every value:");
@@ -37919,6 +37980,8 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     message = "Archicad did not apply every value; the railing was changed as follows:";
                 } else if (notPutBack.IsEmpty ()) {
                     message = "Archicad did not apply every value, so everything this item wrote to the railing, its segments, nodes and components was put back as it was and read back:";
+                } else if (!notPutBackFields.IsEmpty ()) {
+                    message = "Not put back (" + notPutBackFields + "). Archicad did not apply every value:";
                 }
                 results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, message + notApplied + notPutBack);
             }
