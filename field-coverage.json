@@ -1,11 +1,11 @@
 {
- "generatedAt": "2026-12-14 14:54 UTC",
+ "generatedAt": "2026-12-15 14:26 UTC",
  "devkit": 30,
  "counts": {
   "key, written": 2324,
-  "key, read": 1306,
+  "key, read": 1312,
   "not needed": 171,
-  "read only": 101,
+  "read only": 95,
   "refused (proven)": 4
  },
  "types": [
@@ -15216,7 +15216,7 @@
      "kind": "Guid",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "defBaluster.symbID",
@@ -15248,9 +15248,8 @@
     }
    ],
    "counts": {
-    "key, read": 2,
-    "key, written": 15,
-    "read only": 1
+    "key, read": 3,
+    "key, written": 15
    }
   },
   {
@@ -15450,7 +15449,7 @@
      "kind": "Guid",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "visible",
@@ -16339,14 +16338,14 @@
      "kind": "UnsignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "nRailEnds",
      "kind": "UnsignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "autoConnectionOffset",
@@ -16378,9 +16377,9 @@
     }
    ],
    "counts": {
-    "read only": 16,
+    "key, read": 42,
     "key, written": 78,
-    "key, read": 39
+    "read only": 13
    }
   },
   {
@@ -17056,7 +17055,7 @@
      "kind": "Guid",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "finishDef.symbID",
@@ -17067,9 +17066,8 @@
     }
    ],
    "counts": {
-    "key, read": 1,
-    "key, written": 14,
-    "read only": 1
+    "key, read": 2,
+    "key, written": 14
    }
   },
   {
@@ -17137,7 +17135,7 @@
      "kind": "Guid",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "visible",
@@ -17701,9 +17699,9 @@
     }
    ],
    "counts": {
-    "read only": 11,
+    "key, read": 52,
     "key, written": 19,
-    "key, read": 51
+    "read only": 10
    }
   },
   {

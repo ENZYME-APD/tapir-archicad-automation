@@ -1,4 +1,4 @@
-A command can set **2324 of 3630** fields of the Archicad element types by name (64 %); 1306 more can be read but not set yet, so 100 % can be read or set (3906 fields in all): ✏️ 2324 key, written, 👁️ 1306 key, read, ⛔ 4 refused (proven), ➖ 171 not needed, 🔒 101 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+A command can set **2324 of 3636** fields of the Archicad element types by name (64 %); 1312 more can be read but not set yet, so 100 % can be read or set (3906 fields in all): ✏️ 2324 key, written, 👁️ 1312 key, read, ⛔ 4 refused (proven), ➖ 171 not needed, 🔒 95 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -8,7 +8,7 @@ A command can set **2324 of 3630** fields of the Archicad element types by name 
 | [`API_RailingType`](#api_railingtype) | 57 % | 100 % | 228 | 115 | 86 |  |  |  | 27 |
 | [`API_ShellType`](#api_shelltype) | 60 % | 100 % | 189 | 112 | 76 |  |  | 1 |  |
 | [`API_CurtainWallType`](#api_curtainwalltype) | 41 % | 100 % | 187 | 53 | 76 |  |  | 48 | 10 |
-| [`API_RailingNodeType`](#api_railingnodetype) | 67 % | 100 % | 133 | 78 | 39 |  |  |  | 16 |
+| [`API_RailingNodeType`](#api_railingnodetype) | 65 % | 100 % | 133 | 78 | 42 |  |  |  | 13 |
 | [`API_AngleDimensionType`](#api_angledimensiontype) | 81 % | 100 % | 113 | 59 | 14 |  |  | 36 | 4 |
 | [`API_RoofType`](#api_rooftype) | 74 % | 100 % | 108 | 79 | 28 |  |  | 1 |  |
 | [`API_LabelType`](#api_labeltype) | 100 % | 100 % | 107 | 94 |  |  |  | 11 | 2 |
@@ -17,7 +17,7 @@ A command can set **2324 of 3630** fields of the Archicad element types by name 
 | [`API_CutPlaneType`](#api_cutplanetype) | 78 % | 100 % | 99 | 72 | 20 |  |  | 6 | 1 |
 | [`API_ElevationType`](#api_elevationtype) | 78 % | 100 % | 99 | 72 | 20 |  |  | 6 | 1 |
 | [`API_LevelDimensionType`](#api_leveldimensiontype) | 84 % | 100 % | 89 | 75 | 14 |  |  |  |  |
-| [`API_RailingSegmentType`](#api_railingsegmenttype) | 27 % | 100 % | 81 | 19 | 51 |  |  |  | 11 |
+| [`API_RailingSegmentType`](#api_railingsegmenttype) | 27 % | 100 % | 81 | 19 | 52 |  |  |  | 10 |
 | [`API_MorphType`](#api_morphtype) | 77 % | 100 % | 72 | 55 | 16 |  |  | 1 |  |
 | [`API_HatchType`](#api_hatchtype) | 81 % | 100 % | 70 | 56 | 13 |  |  | 1 |  |
 | [`API_RadialDimensionType`](#api_radialdimensiontype) | 88 % | 100 % | 65 | 57 | 8 |  |  |  |  |
@@ -50,9 +50,9 @@ A command can set **2324 of 3630** fields of the Archicad element types by name 
 | [`API_PictureType`](#api_picturetype) | 65 % | 100 % | 20 | 13 | 7 |  |  |  |  |
 | [`API_LineType`](#api_linetype) | 100 % | 100 % | 19 | 18 |  |  | 1 |  |  |
 | [`API_PolyLineType`](#api_polylinetype) | 100 % | 100 % | 19 | 19 |  |  |  |  |  |
-| [`API_RailingBalusterSetType`](#api_railingbalustersettype) | 88 % | 100 % | 18 | 15 | 2 |  |  |  | 1 |
+| [`API_RailingBalusterSetType`](#api_railingbalustersettype) | 83 % | 100 % | 18 | 15 | 3 |  |  |  |  |
 | [`API_SplineType`](#api_splinetype) | 94 % | 100 % | 17 | 15 | 1 |  | 1 |  |  |
-| [`API_RailingRailEndType`](#api_railingrailendtype) | 93 % | 100 % | 16 | 14 | 1 |  |  |  | 1 |
+| [`API_RailingRailEndType`](#api_railingrailendtype) | 88 % | 100 % | 16 | 14 | 2 |  |  |  |  |
 | [`API_RailingRailConnectionType`](#api_railingrailconnectiontype) | 23 % | 100 % | 13 | 3 | 10 |  |  |  |  |
 | [`API_StairTreadType`](#api_stairtreadtype) | 54 % | 100 % | 13 | 7 | 6 |  |  |  |  |
 | [`API_ChangeMarkerType`](#api_changemarkertype) | 92 % | 100 % | 12 | 11 | 1 |  |  |  |  |
@@ -72,4 +72,4 @@ A command can set **2324 of 3630** fields of the Archicad element types by name 
 | [`API_RailingFinishType`](#api_railingfinishtype) | 0 % | 100 % | 2 |  | 2 |  |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 0 % | 1 |  |  |  |  | 1 |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-14 14:54 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-15 14:26 UTC.

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-14 14:52 UTC",
+ "generatedAt": "2026-12-15 14:24 UTC",
  "versions": [
   25,
   26,
@@ -3612,7 +3612,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    }
+   ],
    "issues": []
   },
   {
@@ -3681,7 +3686,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    }
+   ],
    "issues": []
   },
   {
@@ -6720,8 +6730,17 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    }
+   ],
    "issues": [
+    {
+     "number": 4104,
+     "title": "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"
+    },
     {
      "number": 3567,
      "title": "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID"
@@ -6860,7 +6879,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    }
+   ],
    "issues": []
   },
   {
@@ -6919,7 +6943,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    }
+   ],
    "issues": []
   },
   {
@@ -6951,6 +6980,10 @@
     }
    ],
    "issues": [
+    {
+     "number": 4104,
+     "title": "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"
+    },
     {
      "number": 2970,
      "title": "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)"
@@ -7219,6 +7252,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    },
     {
      "number": 4062,
      "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
@@ -9659,12 +9696,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4102,
-     "title": "macOS: show the progress ring's Stop button and count a click on it"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9726,12 +9758,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11743,12 +11770,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4067,
-     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11878,16 +11900,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4073,
-     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
-    },
-    {
-     "number": 4067,
-     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3920,
@@ -12026,12 +12039,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4073,
-     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12166,22 +12174,8 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4073,
-     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
-    },
-    {
-     "number": 4067,
-     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
-    }
-   ],
-   "issues": [
-    {
-     "number": 4072,
-     "title": "GetLastValidEmbeddedLibraryPartName does not find a part just saved with CreateLibraryParts, and refuses an empty name with a schema error (library_parts_find_and_inspect.json, AC30 INT)"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ACAPI_LibraryPart_GetParamValues",
@@ -12429,18 +12423,8 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4067,
-     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
-    }
-   ],
-   "issues": [
-    {
-     "number": 4072,
-     "title": "GetLastValidEmbeddedLibraryPartName does not find a part just saved with CreateLibraryParts, and refuses an empty name with a schema error (library_parts_find_and_inspect.json, AC30 INT)"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ACAPI_LibraryPart_Register",
@@ -14382,7 +14366,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4164,
+     "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
+    }
+   ],
    "issues": []
   },
   {
@@ -14420,7 +14409,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4164,
+     "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
+    }
+   ],
    "issues": []
   },
   {
@@ -25323,8 +25317,20 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+     "number": 4171,
+     "title": "ModifyAssociativeDimensions: a leader line for a single witness point's text"
+    },
+    {
+     "number": 4164,
+     "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
+    },
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    },
+    {
+     "number": 4113,
+     "title": "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"
     },
     {
      "number": 3864,
@@ -25389,12 +25395,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25501,12 +25502,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25579,12 +25575,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25601,12 +25592,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25640,12 +25626,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25679,12 +25660,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25922,12 +25898,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25944,12 +25915,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30986,24 +30952,20 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4171,
+     "title": "ModifyAssociativeDimensions: a leader line for a single witness point's text"
+    },
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    },
+    {
      "number": 4078,
      "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
     },
     {
-     "number": 4073,
-     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
-    },
-    {
-     "number": 4067,
-     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
-    },
-    {
      "number": 4037,
      "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
-    },
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
     {
      "number": 3864,
@@ -37636,8 +37598,16 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+     "number": 4171,
+     "title": "ModifyAssociativeDimensions: a leader line for a single witness point's text"
+    },
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    },
+    {
+     "number": 4113,
+     "title": "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"
     },
     {
      "number": 3864,
@@ -44445,24 +44415,20 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4171,
+     "title": "ModifyAssociativeDimensions: a leader line for a single witness point's text"
+    },
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    },
+    {
      "number": 4078,
      "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
     },
     {
-     "number": 4073,
-     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
-    },
-    {
-     "number": 4067,
-     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
-    },
-    {
      "number": 4037,
      "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
-    },
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
     {
      "number": 3864,
@@ -47651,24 +47617,20 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4171,
+     "title": "ModifyAssociativeDimensions: a leader line for a single witness point's text"
+    },
+    {
+     "number": 4152,
+     "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+    },
+    {
      "number": 4078,
      "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
     },
     {
-     "number": 4073,
-     "title": "GetLastValidEmbeddedLibraryPartName: own error for an empty name, a check that finds where the lookup misses"
-    },
-    {
-     "number": 4067,
-     "title": "[1/4] Check: SearchLibraryParts below a new parent, case by case"
-    },
-    {
      "number": 4037,
      "title": "GetElementTable and GetDetailsOfElements name MEP elements by their MEP type"
-    },
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
     {
      "number": 3864,
