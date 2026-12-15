@@ -15,7 +15,7 @@
 #include "Folder.hpp"
 #endif
 
-#include <optional>
+#include <memory>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -5065,7 +5065,7 @@ static GS::UniString HatchFieldsWrittenFirstNotKept (const GS::ObjectState& item
 // is read back, so a value Archicad did not keep is reported as a failure. Archicad may store a new
 // outline from another point or in the other direction, so the polygon is compared by its bounding box,
 // its number of contours (the outline and the holes) and its number of arcs.
-static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item, std::optional<ElementWrites>& writes)
+static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item, std::unique_ptr<ElementWrites>& writes)
 {
     const GS::ObjectState* elementId = item.Get ("elementId");
     if (elementId == nullptr) {
@@ -5110,7 +5110,7 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item, std::optiona
         }
     }
 
-    writes.emplace (element, "hatch");
+    writes.reset (new ElementWrites (element, "hatch"));
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     const GS::Optional<GS::ObjectState> settingsError = ApplyHatchSettings (item, element, &mask);
@@ -5319,9 +5319,9 @@ GS::ObjectState ModifyHatchesCommand::Execute (const GS::ObjectState& parameters
     const GS::Optional<GS::ObjectState> databaseError = CallUndoableModifyInDatabase (parameters, "ModifyHatches", [&] () {
         for (const GS::ObjectState& item : itemsWithDetails) {
             // What the item wrote first is put back when it fails later (ElementWrites).
-            std::optional<ElementWrites> writes;
+            std::unique_ptr<ElementWrites> writes;   // not std::optional: Archicad 25 and 26 build as C++14
             GS::ObjectState result = ModifyOneHatch (item, writes);
-            if (writes.has_value ()) {
+            if (writes != nullptr) {
                 result = writes->PutBackIfFailed (result);
             }
             changeReporter.MarkChangedIfSucceeded (item, result);
