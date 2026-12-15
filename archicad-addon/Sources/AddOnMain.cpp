@@ -3079,7 +3079,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetSectionsAndElevationsDetailsCommand> (
             navigatorCommands, "2.0.0",
-            "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID."
+            "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it."
         );
         err |= RegisterCommand<SetSectionsAndElevationsDetailsCommand> (
             navigatorCommands, "2.0.0",

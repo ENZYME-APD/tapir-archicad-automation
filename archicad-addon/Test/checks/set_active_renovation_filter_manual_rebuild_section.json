@@ -1,6 +1,6 @@
 {
   "title": "SetActiveRenovationFilter refuses a section that is not Auto-rebuild Model instead of hanging on Archicad's warning dialog (#3107)",
-  "minTapir": "2.0.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "CutPlane" ],
   "steps": [
     {
@@ -49,13 +49,13 @@
     },
     {
       "id": "its viewpoint",
-      "command": "GetElementFields",
+      "command": "GetSectionsAndElevationsDetails",
       "creates": false,
       "stopOnFail": true,
-      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ], "fields": [ "segment.databaseID.elemSetId" ] },
-      "save": { "sectionDb": "elementFields[0].fields.segment.databaseID.elemSetId" },
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
       "expect": [
-        { "path": "elementFields[0].fields.segment.databaseID.elemSetId", "exists": true, "name": "the section's viewpoint database" }
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section's viewpoint database" }
       ]
     },
     {

@@ -29030,6 +29030,14 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("isActive", seg.active);
         os.Add ("isSourceMarker", seg.sourceMarker);
         os.Add ("isInDrawingMode", seg.drawingModeON);
+        // The database of the segment's own viewpoint (the DevKit: "Database ID to switch to"), under
+        // the id GetDatabases gives it, so a script goes from the element to its window without
+        // guessing which of the project's Section databases it is.
+        if (seg.databaseID.elemSetId != APINULLGuid) {
+            API_DatabaseInfo segmentDatabase = {};
+            segmentDatabase.databaseUnId = seg.databaseID;
+            os.Add ("databaseId", CreateGuidObjectState (DatabaseIdResolver::Instance ().GetIdOfDatabase (segmentDatabase)));
+        }
         os.Add ("beginMarkerElementId", CreateElementIdObjectState (seg.begMarkerId));
         os.Add ("middleMarkerElementId", CreateElementIdObjectState (seg.midMarkerId));
         os.Add ("endMarkerElementId", CreateElementIdObjectState (seg.endMarkerId));
