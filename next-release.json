@@ -17,6 +17,10 @@
     {
      "text": "The Script Manager's My scripts tab filters by category again, and Get scripts lists the 20 scripts that were built-in until Tapir 2.1 under Built-in before Tapir 2.2, so you can install the ones you used.",
      "highlight": false
+    },
+    {
+     "text": "The new Escape Travel Distances script in the Script Manager measures the shortest walking route from the farthest point of every room to the nearest exit, draws it on the plan with its length and flags the rooms over your limit in red.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -33,7 +37,7 @@
      "highlight": false
     }
    ],
-   "count": 3
+   "count": 4
   },
   {
    "key": "commands",
@@ -93,6 +97,7 @@
  ],
  "newScripts": [
   "Cut and Fill",
+  "Escape Travel Distances",
   "Template Alignment",
   "Wall Cladding Auto-Place"
  ],

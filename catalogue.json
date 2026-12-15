@@ -554,6 +554,47 @@
       "downloads": 41
     },
     {
+      "slug": "escape-travel-distances",
+      "name": "Escape Travel Distances",
+      "summary": "Finds the shortest walking route from the farthest point of every room to the nearest exit, draws it with its length and flags rooms over your limit.",
+      "category": "quality-assurance",
+      "tags": [
+        "fire-escape",
+        "travel-distance",
+        "zones",
+        "doors",
+        "exits",
+        "check"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "EscapeTravelDistances.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "First version.",
+          "commit": "aac7d29bbf202f56e55621ee455af31271b12246",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@aac7d29bbf202f56e55621ee455af31271b12246/marketplace/escape-travel-distances/EscapeTravelDistances.py",
+          "sha256": "1df205ff2141e96478b388bf07d44742fafbd30a1d1b60bcf996d518a07b9a1a",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "hatch-to-3d",
       "name": "Hatch to 3D",
       "summary": "Turns selected floor plan hatches into Morph volumes, with each height taken from the hatch's foreground fill pen or its Element ID.",
