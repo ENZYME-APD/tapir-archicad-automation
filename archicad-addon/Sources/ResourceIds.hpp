@@ -518,6 +518,8 @@
 #define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_INSTALL 140
 #define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_REMOVE 141
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
+// Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
+#define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

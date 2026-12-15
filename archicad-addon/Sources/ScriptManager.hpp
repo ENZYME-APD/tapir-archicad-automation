@@ -15,7 +15,8 @@
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
 // My scripts lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders
-// and repositories added to Documents/Tapir/config.json), filtered on the left by source, Updates available and Hidden.
+// and repositories added to Documents/Tapir/config.json), filtered on the left by source, by category, Updates
+// available and Hidden.
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
 // dropdown, makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
 // marketplace script or deletes an own file: both are moved to Documents/Tapir/removed-scripts, which Undo takes them
@@ -25,8 +26,9 @@
 // the palette lists the copy in its place, also after Tapir is updated. New script..., Add scripts... (a file, a
 // folder, a GitHub repository) and a right-click menu are there too.
 //
-// Get scripts is the marketplace, the scripts listed on https://archicad-api.com/scripts/, filtered by category, New
-// and Not installed, in the Scripts page's orders. It reads the catalogue that tools/generate_catalogue.py writes to
+// Get scripts is the marketplace, the scripts listed on https://archicad-api.com/scripts/, filtered by category, New,
+// Not installed and Built-in before Tapir 2.2 (the scripts every palette listed until 2.1.0), in the Scripts page's
+// orders. It reads the catalogue that tools/generate_catalogue.py writes to
 // the site-data branch, from raw.githubusercontent.com (never through GitHub's API), when the window opens and on
 // Refresh; Documents/Tapir/config.json's marketplaceCatalogueUrl overrides the address for testing. The last good copy
 // is kept in Documents/Tapir/marketplace/catalogue.json and shown when the fetch fails. Every file of the repository it
@@ -136,7 +138,7 @@ private:
     DG::CheckBox         keepCheckBox;   // Keep this version
     DG::LeftText         catalogueTimeText;
     DG::Button           refreshButton;
-    DG::SingleSelListBox categoryList;   // the filters: sources or categories, then Updates, Hidden, New, Not installed
+    DG::SingleSelListBox categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
     DG::CheckBox         fitsCheckBox;
     DG::SingleSelListBox scriptList;
     DG::LeftText         nameText;
@@ -207,6 +209,7 @@ private:
     // index into CategoryKeys, as the codes of those change when the list changes. Kept while the window exists.
     DGUserData               mineFilter = 1;
     GS::UniString            selectedSource;
+    short                    selectedMineCategory = -1;
     DGUserData               getFilter = 1;
     short                    selectedCategory = -1;
     std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, 0 for the gap between groups
