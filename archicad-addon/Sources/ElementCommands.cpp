@@ -16882,11 +16882,12 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             continue;
         }
 
-        API_Attribute layerAttr = {};
-        layerAttr.header.typeID = API_LayerID;
-        layerAttr.header.index = elemHead.layer;
-        if (ACAPI_Attribute_Get (&layerAttr) == NoError && (layerAttr.header.flags & APILay_Locked) != 0) {
-            executionResults (CreateFailedExecutionResult (APIERR_LOCKEDLAY, "The element was not deleted, because its layer is locked."));
+        // A hidden layer makes the element not editable too, so the layer is asked
+        // first, or the element would be reported as locked itself (#4107).
+        GS::UniString layerReason;
+        const GSErrCode layerError = GetLayerChangeError (elemHead.layer, layerReason);
+        if (layerError != NoError) {
+            executionResults (CreateFailedExecutionResult (layerError, "The element was not deleted, because " + layerReason + "."));
         } else if (!ACAPI_Element_Filter (elemGuid, APIFilt_IsEditable)) {
             executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The element was not deleted, because " + DescribeNotEditableElement () + "."));
         } else if (dryRun) {

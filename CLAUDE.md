@@ -1043,9 +1043,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
   new Archicad version) is merged by a person.
-  `BOT_AUTO_MERGE=false` turns that off. At most `BOT_AUTO_MERGE_MAX_PER_DAY` (default 10) bot PRs are
-  merged a day (UTC): the pass counts today's merges of the bot's PRs and stops at the cap, which its
-  summary says (a release fix and the PR Smasher are not held, but count). A person's PR labelled `needs-test` or `needs-try` is merged
+  `BOT_AUTO_MERGE=false` turns that off. There is no daily limit on bot merges (`BOT_AUTO_MERGE_MAX_PER_DAY`,
+  added on 10 Dec 2026, was taken out on 15 Dec). A person's PR labelled `needs-test` or `needs-try` is merged
   the same way, whoever wrote it: builds green, `claude-review` a success, no failed test or problem,
   a trusted tester's pass of the head (its last version) for `needs-test` and a try that works for
   `needs-try` (its labels alone say which), no open thread or change request by a person, and no

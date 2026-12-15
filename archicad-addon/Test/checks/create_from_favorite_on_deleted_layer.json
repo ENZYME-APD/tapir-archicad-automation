@@ -1,0 +1,210 @@
+{
+  "title": "CreateHatches and CreateLineElements with the favoriteName of a favorite whose layer was deleted: with a layerIndex the element is created on that layer from the favorite; without one the item is refused with an error that names the favorite's layer and the favorite, not 'no favorite with this exact name was found', and the tool defaults keep their layer (#4108)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "the layers of the Hatch and Line tool defaults before",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": ["Hatch", "Line"] },
+      "save": {
+        "prevHatch": "layersOfElementDefaults[0].layerId.guid",
+        "prevLine": "layersOfElementDefaults[1].layerId.guid"
+      },
+      "expect": [
+        { "path": "layersOfElementDefaults[0].layerId.guid", "exists": true, "name": "the Hatch tool defaults have a layer" },
+        { "path": "layersOfElementDefaults[1].layerId.guid", "exists": true, "name": "the Line tool defaults have a layer" }
+      ]
+    },
+    {
+      "id": "a layer for the favorites",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check favorite deleted layer", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "index of the layer",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [{ "attributeId": { "guid": "${layer}" } }] },
+      "save": { "idx": "layers[0].index" },
+      "expect": [
+        { "path": "layers[0].name", "eq": "Tapir check favorite deleted layer" }
+      ]
+    },
+    {
+      "id": "a hatch on that layer",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          { "layerIndex": "${idx}", "coordinates": [{ "x": 1960.0, "y": 1960.0 }, { "x": 1961.0, "y": 1960.0 }, { "x": 1961.0, "y": 1961.0 }] }
+        ]
+      },
+      "save": { "srcHatch": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
+      ]
+    },
+    {
+      "id": "a line on that layer",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          { "layerIndex": "${idx}", "begCoordinate": { "x": 1960.0, "y": 1963.0 }, "endCoordinate": { "x": 1961.0, "y": 1963.0 } }
+        ]
+      },
+      "save": { "srcLine": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "line created" }
+      ]
+    },
+    {
+      "id": "favorites from the hatch and the line",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${srcHatch}" }, "favorite": "Tapir check hatch favorite deleted layer" },
+          { "elementId": { "guid": "${srcLine}" }, "favorite": "Tapir check line favorite deleted layer" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "hatch favorite created" },
+        { "path": "executionResults[1].success", "eq": true, "name": "line favorite created" }
+      ]
+    },
+    {
+      "id": "the hatch and the line deleted, so their layer is empty",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${srcHatch}" } }, { "elementId": { "guid": "${srcLine}" } }] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "hatch deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "line deleted" }
+      ]
+    },
+    {
+      "id": "the layer of the favorites deleted",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "layer deleted" }
+      ]
+    },
+    {
+      "id": "the favorites are still there",
+      "command": "GetFavoritesByType",
+      "creates": false,
+      "params": { "elementType": "Hatch" },
+      "expect": [
+        { "path": "favorites[*]", "contains": "Tapir check hatch favorite deleted layer", "name": "the hatch favorite is listed" }
+      ]
+    },
+    {
+      "id": "hatch from the favorite with the layerIndex of the Archicad Layer",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          { "favoriteName": "Tapir check hatch favorite deleted layer", "layerIndex": 1,
+            "coordinates": [{ "x": 1970.0, "y": 1960.0 }, { "x": 1971.0, "y": 1960.0 }, { "x": 1971.0, "y": 1961.0 }] }
+        ]
+      },
+      "save": { "newHatch": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error with a layerIndex" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created from the favorite" }
+      ]
+    },
+    {
+      "id": "line from the favorite with the layerIndex of the Archicad Layer",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          { "favoriteName": "Tapir check line favorite deleted layer", "layerIndex": 1,
+            "begCoordinate": { "x": 1970.0, "y": 1963.0 }, "endCoordinate": { "x": 1971.0, "y": 1963.0 } }
+        ]
+      },
+      "save": { "newLine": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error with a layerIndex" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "line created from the favorite" }
+      ]
+    },
+    {
+      "id": "the new hatch and line are on the layer the request named",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${newHatch}" } }, { "elementId": { "guid": "${newLine}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": 1, "name": "hatch on layer 1, as layerIndex said" },
+        { "path": "detailsOfElements[1].layerIndex", "eq": 1, "name": "line on layer 1, as layerIndex said" }
+      ]
+    },
+    {
+      "id": "reported case: a hatch from the favorite without a layerIndex",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          { "favoriteName": "Tapir check hatch favorite deleted layer",
+            "coordinates": [{ "x": 1980.0, "y": 1960.0 }, { "x": 1981.0, "y": 1960.0 }, { "x": 1981.0, "y": 1961.0 }] }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no hatch created (not on a layer the script did not ask for either)" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${idx} (header.layer, from the favorite 'Tapir check hatch favorite deleted layer')", "name": "the error names the favorite's missing layer and the favorite" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
+      ]
+    },
+    {
+      "id": "reported case: a line from the favorite without a layerIndex",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          { "favoriteName": "Tapir check line favorite deleted layer",
+            "begCoordinate": { "x": 1980.0, "y": 1963.0 }, "endCoordinate": { "x": 1981.0, "y": 1963.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no line created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${idx} (header.layer, from the favorite 'Tapir check line favorite deleted layer')", "name": "the error names the favorite's missing layer and the favorite" }
+      ]
+    },
+    {
+      "id": "the tool defaults kept their layers",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": ["Hatch", "Line"] },
+      "expect": [
+        { "path": "layersOfElementDefaults[0].layerId.guid", "eq": "${prevHatch}", "name": "the Hatch tool defaults are on their layer of before" },
+        { "path": "layersOfElementDefaults[1].layerId.guid", "eq": "${prevLine}", "name": "the Line tool defaults are on their layer of before" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [ "Tapir check hatch favorite deleted layer", "Tapir check line favorite deleted layer" ]
+      }
+    }
+  ]
+}
