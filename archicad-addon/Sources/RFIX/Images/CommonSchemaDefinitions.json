@@ -19231,7 +19231,7 @@
                     },
                     "referredPMViewPoint": {
                         "$ref": "#/ElementId",
-                        "description": "Guid of the referred view point. Only if the marker refers to a view point."
+                        "description": "Guid of the referred view point: that of a source marker, the one a linked marker refers to, or the viewpoint of referredView."
                     },
                     "sourceMarker": {
                         "type": "boolean",
@@ -44473,7 +44473,7 @@
             "markerType": {
                 "type": "string",
                 "enum": ["Source", "Linked", "Unlinked"],
-                "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint); Archicad keeps no link to a view written through its API, and a link to a drawing is not taken, so both are refused, as is a link of a source marker; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+                "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
             },
             "referToDrawing": {
                 "type": "boolean",
@@ -44482,7 +44482,7 @@
             "referringLevel": {
                 "type": "string",
                 "enum": ["NotReferred", "Viewpoint", "View", "Drawing"],
-                "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint is kept, View and Drawing are refused."
+                "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
             },
             "referredId": {
                 "$ref": "#/ElementId",

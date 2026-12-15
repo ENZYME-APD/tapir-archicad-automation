@@ -268,58 +268,6 @@
         {
             "struct": "API_CutPlaneType",
             "paths": [
-                "linkData.referredView"
-            ],
-            "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
-            "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
-            "check": {
-                "file": "marker_reference_links.json",
-                "row": "section: a link to a view is refused"
-            },
-            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
-        },
-        {
-            "struct": "API_ElevationType",
-            "paths": [
-                "linkData.referredView"
-            ],
-            "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
-            "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
-            "check": {
-                "file": "marker_reference_links.json",
-                "row": "elevation: a link to a view is refused"
-            },
-            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
-        },
-        {
-            "struct": "API_DetailType",
-            "paths": [
-                "linkData.referredView"
-            ],
-            "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
-            "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
-            "check": {
-                "file": "marker_reference_links.json",
-                "row": "detail marker: a link to a view is refused"
-            },
-            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
-        },
-        {
-            "struct": "API_WorksheetType",
-            "paths": [
-                "linkData.referredView"
-            ],
-            "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
-            "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
-            "check": {
-                "file": "marker_reference_links.json",
-                "row": "worksheet marker: a link to a view is refused"
-            },
-            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
-        },
-        {
-            "struct": "API_CutPlaneType",
-            "paths": [
                 "segment.active",
                 "segment.drawingModeON"
             ],

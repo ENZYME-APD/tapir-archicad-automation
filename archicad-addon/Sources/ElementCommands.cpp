@@ -5911,18 +5911,17 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("constructionElementsOnly", elem.detail.constructionElementsOnly);
                 AddPolygonFromMemoCoords (elem.header.guid, typeSpecificDetails, "clipPolygon");
                 GS::ObjectState linkDataOS;
-                switch (elem.detail.linkData.referringLevel) {
-                    case API_ReferringLevel::ReferredToView:
-                        linkDataOS.Add ("referredView", CreateGuidObjectState (elem.detail.linkData.referredView));
-                        break;
-                    case API_ReferringLevel::ReferredToDrawing:
-                        linkDataOS.Add ("referredDrawing", CreateGuidObjectState (elem.detail.linkData.referredDrawing));
-                        break;
-                    case API_ReferringLevel::ReferredToViewPoint:
-                        linkDataOS.Add ("referredPMViewPoint", CreateGuidObjectState (elem.detail.linkData.referredPMViewPoint));
-                        break;
-                    default:
-                        break;
+                // Each guid Archicad gives: the referringLevel it answers does not tell which of them is
+                // set (see GetMarkerReferringLevel), and a link to a view has the view's viewpoint too.
+                const API_MarkerLinkDataType& linkData = elem.detail.linkData;
+                if (linkData.referredView != APINULLGuid) {
+                    linkDataOS.Add ("referredView", CreateGuidObjectState (linkData.referredView));
+                }
+                if (linkData.referredDrawing != APINULLGuid) {
+                    linkDataOS.Add ("referredDrawing", CreateGuidObjectState (linkData.referredDrawing));
+                }
+                if (linkData.referredPMViewPoint != APINULLGuid) {
+                    linkDataOS.Add ("referredPMViewPoint", CreateGuidObjectState (linkData.referredPMViewPoint));
                 }
                 // Whether the marker is a source, an unlinked (custom) or a linked one, and whether
                 // a source or linked marker refers to the drawing (#3693). ModifyDetailMarkers writes

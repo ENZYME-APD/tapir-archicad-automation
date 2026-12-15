@@ -30767,18 +30767,72 @@ static const char* SectionMarkerTypeToString (const API_CutPlaneType& cutPlane)
 }
 
 // What a marker refers to, the referringLevel of markerReference: only a linked marker refers to
-// something. Archicad keeps a referringLevel for a source marker (Viewpoint, its own) and an
-// unlinked one (Drawing in Archicad 27), which is NotReferred here, so a markerReference read back
-// can be sent back unchanged.
-static API_ReferringLevel GetSectionMarkerReferringLevel (const API_CutPlaneType& cutPlane)
+// something, so it is NotReferred for a source and an unlinked one, and a markerReference read back
+// can be sent back unchanged. The guid that is set tells it: the referringLevel Archicad answers does
+// not say what a linked marker refers to, but 1 (Viewpoint) while referToDrawing is off, 2 (View)
+// while it is on and 3 (Drawing) for an unlinked marker, whatever was written (30 INT). A link to a
+// view has the guid of the view and of the view's own viewpoint, one to a viewpoint only the latter.
+static API_ReferringLevel GetMarkerReferringLevel (const API_MarkerLinkDataType& linkData)
 {
-    if (cutPlane.linkData.sourceMarker || cutPlane.linkData.customMarker) {
+    if (linkData.sourceMarker || linkData.customMarker) {
         return API_ReferringLevel::NotReferred;
     }
-    return cutPlane.linkData.referringLevel;
+    if (linkData.referredView != APINULLGuid) {
+        return API_ReferringLevel::ReferredToView;
+    }
+    if (linkData.referredDrawing != APINULLGuid) {
+        return API_ReferringLevel::ReferredToDrawing;
+    }
+    return API_ReferringLevel::ReferredToViewPoint;
 }
 
-// The guid of linkData that referringLevel names; the other two carry nothing (DevKit).
+static API_ReferringLevel GetSectionMarkerReferringLevel (const API_CutPlaneType& cutPlane)
+{
+    return GetMarkerReferringLevel (cutPlane.linkData);
+}
+
+// Marks all of a marker reference for a put-back. For a marker linked to a view the viewpoint (the
+// view's own, which Archicad sets with the view) is left out: written together with it, Archicad
+// takes the viewpoint and drops the view (30 INT).
+static void MaskWholeMarkerReference (const API_MarkerLinkDataType& linkData, API_MarkerLinkDataType& mask)
+{
+    memset (&mask, -1, sizeof (API_MarkerLinkDataType));
+    if (GetMarkerReferringLevel (linkData) == API_ReferringLevel::ReferredToView) {
+        memset (&mask.referredPMViewPoint, 0, sizeof (API_Guid));
+        memset (&mask.referredDrawing, 0, sizeof (API_Guid));
+    }
+}
+
+// Clears the view of a marker that was linked to a viewpoint but still has the view it was linked to
+// before: Archicad keeps the view (an unlinked marker's too) when the viewpoint given is the view's own,
+// also with referredView cleared in the same change, and drops it in a change of its own (30 INT). Also
+// called before a put-back, with the element as it was.
+static void ClearViewOfMarkerLinkedToViewpoint (const API_Element& wanted)
+{
+    const API_ElemTypeID typeID = GetElemTypeId (wanted.header);
+    const bool isSection = typeID == API_CutPlaneID || typeID == API_ElevationID;
+    const auto levelOf = [isSection] (const API_Element& element) {
+        return GetMarkerReferringLevel (isSection ? element.cutPlane.linkData : element.detail.linkData);
+    };
+    API_Element stored = {};
+    stored.header.guid = wanted.header.guid;
+    if (levelOf (wanted) != API_ReferringLevel::ReferredToViewPoint || ACAPI_Element_Get (&stored) != NoError ||
+        levelOf (stored) != API_ReferringLevel::ReferredToView) {
+        return;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (isSection) {
+        stored.cutPlane.linkData.referredView = APINULLGuid;
+        ACAPI_ELEMENT_MASK_SET (mask, API_CutPlaneType, linkData.referredView);
+    } else {
+        stored.detail.linkData.referredView = APINULLGuid;
+        ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.referredView);
+    }
+    ACAPI_Element_Change (&stored, &mask, nullptr, 0, true);   // read back by the caller
+}
+
+// The guid of linkData that referringLevel names.
 static API_Guid GetSectionMarkerReferredGuid (const API_CutPlaneType& cutPlane)
 {
     switch (GetSectionMarkerReferringLevel (cutPlane)) {
@@ -30906,13 +30960,13 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
         }
         // A linked marker's reference read back and sent unchanged changes nothing.
         if (!cutPlane.linkData.sourceMarker && !cutPlane.linkData.customMarker &&
-            cutPlane.linkData.referringLevel == level.Get () && GetSectionMarkerReferredGuid (cutPlane) == guid) {
+            GetSectionMarkerReferringLevel (cutPlane) == level.Get () && GetSectionMarkerReferredGuid (cutPlane) == guid) {
             return {};
         }
         // The link is written (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters) and read
         // back; what Archicad does not keep fails the item, and the marker is put back. Tested on
-        // 30 INT: kept a link of an unlinked or a linked marker to a viewpoint, and neither a link to a view
-        // (it reads back a link to a viewpoint without one) nor any link of a source marker (#3672).
+        // 30 INT: kept a link of an unlinked or a linked marker to a viewpoint or to a view, and no link of a
+        // source marker (#3672).
         const GS::Optional<GS::UniString> targetError = CheckMarkerLinkTarget (level.Get (), guid);
         if (targetError.HasValue ()) {
             return targetError;
@@ -30922,6 +30976,7 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
         cutPlane.linkData.referringLevel = level.Get ();
         if (level.Get () == API_ReferringLevel::ReferredToViewPoint) {
             cutPlane.linkData.referredPMViewPoint = guid;
+            cutPlane.linkData.referredView = APINULLGuid;   // see ClearViewOfMarkerLinkedToViewpoint
             ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredPMViewPoint);
         } else {
             cutPlane.linkData.referredView = guid;
@@ -32934,6 +32989,9 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
                 results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the element.", err, elem.header)));
                 continue;
             }
+            if (details->Contains ("markerReference")) {
+                ClearViewOfMarkerLinkedToViewpoint (elem);
+            }
 
             GS::UniString notKept = GetSectionLineFlagsNotKept (*details, elem.header.guid, typeID);
             if (!notKept.IsEmpty ()) {
@@ -32952,7 +33010,8 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
             // viewpoint than the one written (#3672).
             API_Element restoreMask = mask;
             if (details->Contains ("markerReference")) {
-                memset (&restoreMask.cutPlane.linkData, -1, sizeof (API_MarkerLinkDataType));
+                ClearViewOfMarkerLinkedToViewpoint (original);
+                MaskWholeMarkerReference (original.cutPlane.linkData, restoreMask.cutPlane.linkData);
             }
             const ElementCompare compareWritten = [&restoreMask] (const API_Element& before, const API_Element& after) {
                 return CompareGivenFields (before, after, restoreMask);
@@ -35984,6 +36043,7 @@ static GS::Optional<GS::UniString> ApplyDetailMarkerReference (const GS::ObjectS
         detail.linkData.referringLevel = level.Get ();
         if (level.Get () == API_ReferringLevel::ReferredToViewPoint) {
             detail.linkData.referredPMViewPoint = guid;
+            detail.linkData.referredView = APINULLGuid;   // see ClearViewOfMarkerLinkedToViewpoint
             ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, linkData.referredPMViewPoint);
         } else {
             detail.linkData.referredView = guid;
@@ -36013,10 +36073,11 @@ static bool IsSameDetailMarkerReference (const API_MarkerLinkDataType& wanted, c
     if (wanted.sourceMarker || wanted.customMarker) {
         return true;
     }
-    if (wanted.referringLevel != got.referringLevel) {
+    // What each refers to by its guids: Archicad answers another referringLevel (GetMarkerReferringLevel).
+    if (GetMarkerReferringLevel (wanted) != GetMarkerReferringLevel (got)) {
         return false;
     }
-    switch (wanted.referringLevel) {
+    switch (GetMarkerReferringLevel (wanted)) {
         case API_ReferringLevel::ReferredToViewPoint:   return wanted.referredPMViewPoint == got.referredPMViewPoint;
         case API_ReferringLevel::ReferredToView:        return wanted.referredView == got.referredView;
         case API_ReferringLevel::ReferredToDrawing:     return wanted.referredDrawing == got.referredDrawing;
@@ -36064,7 +36125,7 @@ GS::Optional<GS::UniString> ModifyDetailMarkersCommand::GetInputParametersSchema
                         "isHorizontalMarker": { "type": "boolean", "description": "Whether the marker symbol is always horizontal (API_DetailType::horizontalMarker)." },
                         "constructionElementsOnly": { "type": "boolean", "description": "Copy construction elements only (API_DetailType::constructionElementsOnly), as GetDetailsOfElements returns it." },
                         "markerPenIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)." },
-                        "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The new Marker Reference of the marker (API_DetailType::linkData), as for a Section: markerType Unlinked makes it an unlinked marker, referToDrawing whether it refers to the drawing; a source marker cannot be made again. GetDetailsOfElements reads it back as linkData. Everything is read back: what Archicad does not keep fails the item, and the marker is put back." }
+                        "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The new Marker Reference of the marker (API_DetailType::linkData), as for a Section: markerType Unlinked makes it an unlinked marker, Linked links an unlinked or a linked marker to a viewpoint or a view, referToDrawing whether it refers to the drawing; a source marker cannot be made again. GetDetailsOfElements reads it back as linkData. Everything is read back: what Archicad does not keep fails the item, and the marker is put back." }
                     },
                     "additionalProperties": false,
                     "required": ["elementId"]
@@ -36214,7 +36275,8 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                     // may link the marker to another viewpoint than the one written (#3672).
                     API_Element restoreMask = settingsMask;
                     if (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, linkData.sourceMarker)) {
-                        memset (&restoreMask.detail.linkData, -1, sizeof (API_MarkerLinkDataType));
+                        ClearViewOfMarkerLinkedToViewpoint (original);
+                        MaskWholeMarkerReference (original.detail.linkData, restoreMask.detail.linkData);
                     }
                     const GS::UniString settingsBack = PutElementBack (original, restoreMask, hasClipPolygon ? &originalMemo : nullptr,
                         hasClipPolygon ? APIMemoMask_Polygon : 0,
@@ -36340,6 +36402,7 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                     continue;
                 }
                 if (hasMarkerReference) {
+                    ClearViewOfMarkerLinkedToViewpoint (element);
                     // The other way to write the marker reference when ACAPI_Element_Change did not keep it.
                     API_Element stored = {};
                     stored.header.guid = element.header.guid;
