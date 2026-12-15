@@ -8,8 +8,8 @@
       "command": "CreateWalls",
       "params": {
         "wallsData": [
-          { "begCoordinate": { "x": 990.0, "y": 980.0 }, "endCoordinate": { "x": 1000.0, "y": 980.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
-          { "begCoordinate": { "x": 990.0, "y": 990.0 }, "endCoordinate": { "x": 1000.0, "y": 990.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+          { "begCoordinate": { "x": 990.0, "y": 980.0 }, "endCoordinate": { "x": 1000.0, "y": 980.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3, "referenceLineLocation": "Center" },
+          { "begCoordinate": { "x": 990.0, "y": 990.0 }, "endCoordinate": { "x": 1000.0, "y": 990.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3, "referenceLineLocation": "Center" }
         ]
       },
       "save": { "a": "elements[0].elementId.guid", "b": "elements[1].elementId.guid" }
