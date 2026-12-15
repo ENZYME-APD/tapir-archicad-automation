@@ -1,5 +1,5 @@
 {
-  "title": "Stairs: SetDetailsOfElements hides and shows one placed tread, riser and structure of a stair (visible in typeSpecificDetails), read back with GetDetailsOfElements; a placed tread cannot be made custom: SetElementFields fails naming isCustom, which reads back false (docs/limits, field coverage #3117)",
+  "title": "Stairs: SetDetailsOfElements hides and shows one placed tread, riser and structure of a stair (visible in typeSpecificDetails), read back with GetDetailsOfElements (field coverage #3117)",
   "minTapir": "3.0.1",
   "steps": [
     {
@@ -125,23 +125,6 @@
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${st}"}}] },
       "expect": [{"path": "detailsOfElements[0].details.visible", "eq": true, "name": "structure again visible true"}]
-    },
-    {
-      "id": "SetElementFields: a placed tread cannot be made custom",
-      "command": "SetElementFields",
-      "creates": false,
-      "params": { "elementsWithFields": [{"elementId": {"guid": "${t}"}, "fields": {"isCustom": true}}] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "isCustom refused" },
-        { "path": "executionResults[0].error.message", "contains": "isCustom is false", "name": "placed tread: isCustom refused, the error names the field" }
-      ]
-    },
-    {
-      "id": "the placed tread is still not custom",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${t}"}}] },
-      "expect": [{"path": "detailsOfElements[0].details.isCustom", "eq": false, "name": "placed tread isCustom kept false"}]
     }
   ]
 }

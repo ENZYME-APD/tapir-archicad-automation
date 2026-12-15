@@ -1,6 +1,7 @@
 {
-  "title": "Stairs: Archicad keeps no value written into uniformLeftRightSideSupports (Uniform Stringers on Left and Right): it turns the flag off itself when one stringer changes alone, and SetElementFields fails naming the field for both values, which read back unchanged (docs/limits, field coverage #3117)",
+  "title": "Stairs: Archicad keeps no value written into uniformLeftRightSideSupports (Uniform Stringers on Left and Right): it turns the flag off itself when one stringer changes alone, and SetElementFields fails naming the field for both values, which read back unchanged (docs/limits, field coverage #3117). Archicad 29 and later, as GetElementFields and SetElementFields have no field table before",
   "minTapir": "3.0.1",
+  "minArchicad": "29",
   "steps": [
     {
       "id": "create a straight stair",

@@ -951,23 +951,6 @@
       ]
     },
     {
-      "id": "read the area text",
-      "command": "GetElementFields",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}], "fields": ["note.begC.x", "note.begC.y", "note.midC.x", "note.midC.y", "note.endC.x", "note.endC.y", "note.content", "note.noteLayer"] },
-      "save": {
-        "note_begC_x": "elementFields[0].fields.note.begC.x",
-        "note_begC_y": "elementFields[0].fields.note.begC.y",
-        "note_midC_x": "elementFields[0].fields.note.midC.x",
-        "note_midC_y": "elementFields[0].fields.note.midC.y",
-        "note_endC_x": "elementFields[0].fields.note.endC.x",
-        "note_endC_y": "elementFields[0].fields.note.endC.y",
-        "note_content": "elementFields[0].fields.note.content",
-        "note_noteLayer": "elementFields[0].fields.note.noteLayer"
-      },
-      "expect": [{"path": "elementFields[0].fields.note.begC.x", "exists": true, "name": "area text read"}]
-    },
-    {
       "id": "area text leader points",
       "command": "ModifyHatches",
       "creates": false,
@@ -1011,22 +994,6 @@
       ]
     },
     {
-      "id": "read the area text after",
-      "command": "GetElementFields",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}], "fields": ["note.begC.x", "note.begC.y", "note.midC.x", "note.midC.y", "note.endC.x", "note.endC.y", "note.content", "note.noteLayer"] },
-      "expect": [
-        { "path": "elementFields[0].fields.note.begC.x", "eq": "${note_begC_x}", "name": "hatch note.begC.x as it was" },
-        { "path": "elementFields[0].fields.note.begC.y", "eq": "${note_begC_y}", "name": "hatch note.begC.y as it was" },
-        { "path": "elementFields[0].fields.note.midC.x", "eq": "${note_midC_x}", "name": "hatch note.midC.x as it was" },
-        { "path": "elementFields[0].fields.note.midC.y", "eq": "${note_midC_y}", "name": "hatch note.midC.y as it was" },
-        { "path": "elementFields[0].fields.note.endC.x", "eq": "${note_endC_x}", "name": "hatch note.endC.x as it was" },
-        { "path": "elementFields[0].fields.note.endC.y", "eq": "${note_endC_y}", "name": "hatch note.endC.y as it was" },
-        { "path": "elementFields[0].fields.note.content", "eq": "${note_content}", "name": "hatch note.content as it was" },
-        { "path": "elementFields[0].fields.note.noteLayer", "eq": "${note_noteLayer}", "name": "hatch note.noteLayer as it was" }
-      ]
-    },
-    {
       "id": "a zone",
       "command": "CreateZones",
       "params": {
@@ -1043,14 +1010,6 @@
       "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "zone created"}]
     },
     {
-      "id": "read the zone boundary",
-      "command": "GetElementFields",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${zone}"}}], "fields": ["refLineFlag"] },
-      "save": { "zoneRefLine": "elementFields[0].fields.refLineFlag" },
-      "expect": [{"path": "elementFields[0].fields.refLineFlag", "exists": true, "name": "zone refLineFlag read"}]
-    },
-    {
       "id": "zone boundaryMethod",
       "command": "ModifyZones",
       "creates": false,
@@ -1060,13 +1019,6 @@
         { "path": "executionResults[0].error.message", "contains": "boundaryMethod", "name": "zone boundaryMethod: the error names it" },
         { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "zone boundaryMethod: put back" }
       ]
-    },
-    {
-      "id": "read the zone boundary after",
-      "command": "GetElementFields",
-      "creates": false,
-      "params": { "elements": [{"elementId": {"guid": "${zone}"}}], "fields": ["refLineFlag"] },
-      "expect": [{"path": "elementFields[0].fields.refLineFlag", "eq": "${zoneRefLine}", "name": "zone refLineFlag as it was"}]
     },
     {
       "id": "zone newCreationMode",

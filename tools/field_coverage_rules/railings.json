@@ -243,7 +243,7 @@
             "reason": "a placed rail connection keeps no direct fillet written to it: SetElementFields fails the item and it reads back as it was",
             "limits": "Set the direct fillet of a railing node’s rail connection models",
             "check": {
-                "file": "modify_railings_refused_write_fields.json",
+                "file": "modify_railings_refused_stored_fields.json",
                 "row": "directFillet of the top rail connection unchanged"
             },
             "note": "SetElementFields on the placed top rail connection of node 1: ACAPI_Element_Change refused, read back unchanged (Archicad 30 INT build 3001)."
@@ -451,7 +451,7 @@
             "reason": "Archicad makes a placed pattern from its segment's pattern model and refuses a change to it: SetElementFields fails the item naming the field and it reads back as it was; change segments[].pattern instead",
             "limits": "Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position",
             "check": {
-                "file": "modify_railings_refused_write_fields.json",
+                "file": "modify_railings_refused_stored_fields.json",
                 "row": "defPanel.frame.yOffset of the pattern unchanged"
             },
             "note": "Every field of defPanel, defBalusterSet, defInnerPost and distribution written one by one through SetElementFields (ACAPI_Element_Change with the field's and its structs' mask bytes): each change refused, each read back unchanged (Archicad 30 INT build 3001)."
@@ -464,7 +464,7 @@
             "reason": "Archicad makes placed posts and balusters from the node's post model and the segment's pattern and refuses a change to them: SetElementFields fails the item naming the field and it reads back as it was",
             "limits": "Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position",
             "check": {
-                "file": "modify_railings_refused_write_fields.json",
+                "file": "modify_railings_refused_stored_fields.json",
                 "row": "symbID of a post unchanged"
             },
             "note": "SetElementFields of the check's own post library part: ACAPI_Element_Change refused, read back unchanged (Archicad 30 INT build 3001)."
@@ -479,7 +479,7 @@
             "reason": "Archicad makes placed posts and balusters from the node's post model and the segment's pattern and refuses a change to them: SetElementFields fails the item naming the field and it reads back as it was",
             "limits": "Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position",
             "check": {
-                "file": "modify_railings_refused_write_fields.json",
+                "file": "modify_railings_refused_stored_fields.json",
                 "row": "horizontalPosition.position of a baluster unchanged"
             },
             "note": "SetElementFields of a baluster library part, position 0.0313 and isStretchable true: each refused by ACAPI_Element_Change, read back unchanged (Archicad 30 INT build 3001)."
@@ -492,7 +492,7 @@
             "reason": "Archicad keeps no isStatic written to a node: a static railing's node written false reads back true",
             "limits": "Switch a railing node between static and associative (isStatic)",
             "check": {
-                "file": "modify_railings_refused_write_fields.json",
+                "file": "modify_railings_refused_stored_fields.json",
                 "row": "isStatic of node 1 unchanged"
             },
             "note": "SetElementFields isStatic false on node 1 of a railing CreateRailings made: read back true (Archicad 30 INT build 3001)."

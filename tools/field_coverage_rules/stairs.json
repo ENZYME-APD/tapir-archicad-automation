@@ -117,7 +117,7 @@
             "reason": "Archicad keeps no custom flag written into a placed tread: it reads back false",
             "limits": "Make the treads of a stair custom, or give them a custom vertical offset",
             "check": {
-                "file": "stair_placed_part_visible.json",
+                "file": "stair_placed_tread_custom_refused.json",
                 "row": "placed tread isCustom kept false"
             },
             "note": "Archicad 30 INT, checked in Archicad: SetElementFields of isCustom true on a placed StairTread read back false; the stair's own tread[].isCustom is refused the same way (limits row 0460)."
