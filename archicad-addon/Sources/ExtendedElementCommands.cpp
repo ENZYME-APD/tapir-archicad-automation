@@ -23170,6 +23170,20 @@ GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState
             return GS::UniString::Printf ("'%s.frameContour' a1, a2, b1 and b2 must not be negative.", key);
         }
     }
+    // Archicad sets the hole depth d to 0 when it is written without the contour: d alone, d with w,
+    // and the values just read back were all refused and left d at 0, while the same d with the
+    // contour was kept (Archicad 29, #4115; SetElementFields' cornerFrameData.d, #3054). So the hole
+    // and the contour are written together, the ones not given with the values the frame has, which
+    // also puts them back together when a refused item is put back with this mask.
+    if ((hole != nullptr && (hole->Contains ("d") || hole->Contains ("w"))) ||
+        (contour != nullptr && (contour->Contains ("a1") || contour->Contains ("a2") || contour->Contains ("b1") || contour->Contains ("b2")))) {
+        setMask (maskFrame.d);
+        setMask (maskFrame.w);
+        setMask (maskFrame.a1);
+        setMask (maskFrame.a2);
+        setMask (maskFrame.b1);
+        setMask (maskFrame.b2);
+    }
     if (settings.Get ("angle", frame.angle)) {
         setMask (maskFrame.angle);
     }
