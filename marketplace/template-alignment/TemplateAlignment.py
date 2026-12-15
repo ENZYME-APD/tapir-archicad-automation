@@ -839,6 +839,10 @@ class TemplateAlignment:
                     self._report(what, action, "failed", item["error"].get("message", ""))
                     continue
                 details = f"{len(item.get('elements', []))} element(s) changed"
+                hotlinked = [e.get("elementId", {}).get("guid", "") for e in item.get("hotlinkElements", [])]
+                if hotlinked:
+                    details += (f"; {len(hotlinked)} element(s) of hotlinked modules keep the old one, replace it in "
+                                "their module files: " + ", ".join(hotlinked))
                 if item.get("warnings"):
                     details += "; " + " ".join(item["warnings"])
                 self._report(what, action, "done", details)
@@ -906,19 +910,31 @@ class TemplateAlignment:
         default = source.get("defaultValueDisplay", "")
         with self.window.busy("Reading the values of every element..."):
             elements = run_tapir("GetAllElements").get("elements", [])
-            moves, kept = [], 0
+            moves, kept, unmovable = [], 0, []
             for chunk in batched(elements):
                 values = run_tapir("GetPropertyValuesOfElements", {
                     "elements": chunk, "properties": [{"propertyId": source["propertyId"]},
                                                       {"propertyId": target["propertyId"]}]}
                                    ).get("propertyValuesForElements", [])
+                if len(values) != len(chunk):
+                    # Elements whose values were not answered may hold a value: the old property must stay.
+                    unmovable += [e["elementId"].get("guid", "") for e in chunk[len(values):]]
                 for element, item in zip(chunk, values):
                     pair = item.get("propertyValues", [])
-                    if len(pair) != 2 or "error" in pair[0] or "error" in pair[1]:
+                    if "error" in item or not pair or "error" in pair[0]:
+                        if "error" in item or not pair:
+                            unmovable.append(element["elementId"].get("guid", ""))
                         continue
                     old = pair[0].get("propertyValue", {}).get("value", "")
+                    if old in ("", default):
+                        continue
+                    if len(pair) != 2 or "error" in pair[1]:
+                        # A value of its own that the new property cannot take (not available for the element's
+                        # classification): it is not moved, so the old property must stay.
+                        unmovable.append(element["elementId"].get("guid", ""))
+                        continue
                     new = pair[1].get("propertyValue", {}).get("value", "")
-                    if old in ("", default) or old == new:
+                    if old == new:
                         continue
                     if new and not self.overwrite_values.get():
                         kept += 1
@@ -928,18 +944,29 @@ class TemplateAlignment:
         what = f"{source.get('propertyName')} -> {target.get('propertyName')}"
         if not moves:
             self.window.set_status(f"No element has a value of its own in the old property to move"
-                                   f"{f' ({kept} kept their value in the new one)' if kept else ''}.", "warning")
-            if not self.delete_property.get() or kept:
+                                   f"{f' ({kept} kept their value in the new one)' if kept else ''}"
+                                   f"{f' ({len(unmovable)} cannot take the new one)' if unmovable else ''}.", "warning")
+            if not self.delete_property.get() or kept or unmovable:
                 return
         message = (f"{len(moves)} element(s) get the value of '{source.get('propertyName')}' in "
                    f"'{target.get('propertyName')}'.")
         if kept:
             message += f"\n{kept} element(s) already have a value in the new property and keep it."
+        if unmovable:
+            message += (f"\n{len(unmovable)} element(s) have a value in the old property that cannot be moved, as the new "
+                        f"property is not available for them or could not be read; they keep it, e.g. "
+                        + ", ".join(unmovable[:5]))
         if self.delete_property.get():
-            message += f"\n\nThen '{source.get('propertyName')}' is deleted, if every value was moved."
+            message += (f"\n\nThen '{source.get('propertyName')}' is deleted, if every value was moved."
+                        if not unmovable and not kept else f"\n\n'{source.get('propertyName')}' is kept, "
+                        "as not every value is moved.")
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message + "\n\nApply?"):
             return
         self.tabs.select(3)
+        if unmovable:
+            self._report(f"Property {what}", "Move values", "skipped",
+                         f"{len(unmovable)} element(s) keep their value in the old property, as the new property is "
+                         f"not available for them or could not be read: " + ", ".join(unmovable))
         failures = []
         with self.window.busy("Writing the values..."):
             for chunk in batched(moves):
@@ -948,7 +975,7 @@ class TemplateAlignment:
             self._report(f"Property {what}", "Move values", "failed" if failures else "done",
                          f"{len(moves) - len(failures)} of {len(moves)} value(s) moved"
                          + (f"; first error: {failures[0]}" if failures else ""))
-            if self.delete_property.get() and not failures and not kept:
+            if self.delete_property.get() and not failures and not kept and not unmovable:
                 result = run_tapir("DeletePropertyDefinitions", {"propertyIds": [{"propertyId": source["propertyId"]}]})
                 errors = _errors_of(result.get("executionResults", []))
                 self._report(f"Property {source.get('propertyName')}", "Delete", "failed" if errors else "done",
@@ -999,9 +1026,14 @@ class TemplateAlignment:
                 elements_of = run_tapir("GetElementsByClassification", {"classificationItemIds": [
                     {"classificationItemId": i["classificationItemId"]} for i in source_items]}
                                         ).get("elementsOfClassificationItems", [])
-        moves, unmatched, matched_items = [], [], 0
+        moves, unmatched, unread, matched_items = [], [], [], 0
+        # An item whose elements could not be read may still classify elements: it is never taken for empty.
+        unread += source_items[len(elements_of):]
         for item, result in zip(source_items, elements_of):
-            elements = result.get("elements", []) if "error" not in result else []
+            if "error" in result:
+                unread.append(item)
+                continue
+            elements = result.get("elements", [])
             if not elements:
                 continue
             match = by_id.get(item.get("id", ""))
@@ -1015,7 +1047,7 @@ class TemplateAlignment:
                 moves.append({"elementId": element["elementId"], "classificationId": {
                     "classificationSystemId": target["classificationSystemId"],
                     "classificationItemId": match["classificationItemId"]}})
-        if not moves and not unmatched:
+        if not moves and not unmatched and not unread:
             self.window.set_status(f"No element is classified in {source.get('name', '')}.", "warning")
             return
         message = (f"{len(moves)} element(s) of {matched_items} item(s) of {source.get('name', '')} get the item of the "
@@ -1023,15 +1055,22 @@ class TemplateAlignment:
         if unmatched:
             message += (f"\n\n{len(unmatched)} item(s) have no match and are left alone, e.g. "
                         + ", ".join(f"{i.get('id', '')} {i.get('name', '')} ({n})" for i, n in unmatched[:5]))
+        if unread:
+            message += (f"\n\nThe elements of {len(unread)} item(s) could not be read and are left alone, e.g. "
+                        + ", ".join(f"{i.get('id', '')} {i.get('name', '')}" for i in unread[:5]))
         if self.delete_system.get():
             message += (f"\n\nThen {source.get('name', '')} is deleted, if every element was moved."
-                        if not unmatched else f"\n\n{source.get('name', '')} is kept, as some items have no match.")
+                        if not unmatched and not unread else
+                        f"\n\n{source.get('name', '')} is kept, as not every element can be moved.")
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message + "\n\nApply?"):
             return
         self.tabs.select(3)
         for item, count in unmatched:
             self._report(f"Classification {item.get('id', '')} {item.get('name', '')}", "Move elements", "skipped",
                          f"{count} element(s); no item of the same ID in {target.get('name', '')}")
+        for item in unread:
+            self._report(f"Classification {item.get('id', '')} {item.get('name', '')}", "Move elements", "failed",
+                         "its elements could not be read, so they keep it")
         failures = []
         with self.window.busy("Classifying the elements..."):
             for chunk in batched(moves):
@@ -1042,7 +1081,7 @@ class TemplateAlignment:
                          "failed" if failures else "done",
                          f"{len(moves) - len(failures)} of {len(moves)} element(s) moved"
                          + (f"; first error: {failures[0]}" if failures else ""))
-            if self.delete_system.get() and not failures and not unmatched:
+            if self.delete_system.get() and not failures and not unmatched and not unread:
                 result = run_tapir("DeleteClassificationSystems", {"classificationSystemIds": [
                     {"classificationSystemId": source["classificationSystemId"]}]})
                 errors = _errors_of(result.get("executionResults", []))

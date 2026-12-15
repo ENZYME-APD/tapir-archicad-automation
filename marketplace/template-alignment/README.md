@@ -48,15 +48,17 @@ Save the project first, or work on a copy.
 
 Pick the old custom property and the one its values go to, and press *Move values...*. Every
 element with a value in the old property gets it in the new one; an element that already has a
-value in the new property keeps it, unless you tick *Overwrite values*. With *Delete the old property*
-(on by default) the old property is deleted once every value was moved.
+value in the new property keeps it, unless you tick *Overwrite values*. An element the new property
+is not available for (by its classification) keeps its value in the old property, and the report
+names it. With *Delete the old property* (on by default) the old property is deleted only when every
+value was moved.
 
 ### Classifications
 
 Import the new system first (*Classification Manager > Import*). Pick the old and the new system and
 press *Move elements...*: every element classified in the old system gets the item of the same ID in
 the new one (or, with *Match an item without the same ID by its name*, the item of the same name). The
-items without a match are listed in the report and left alone. *Delete the old system* deletes it
+items without a match, and those whose elements could not be read, are listed in the report and left alone. *Delete the old system* deletes it
 only when every element was moved.
 
 ## Settings
