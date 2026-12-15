@@ -12406,6 +12406,16 @@ static bool GetNoteArrowVisible (const API_NoteType& note)
 #endif
 }
 
+// A pen of a dimension text that the commands take only from 1 to 255. Archicad stores 0 for one
+// that was never set (the frame pen of a level dimension's second text): it is left out, so the
+// answer can be written back as it is (#4125).
+static void AddDimensionNotePen (GS::ObjectState& os, const char* name, short pen)
+{
+    if (pen >= 1 && pen <= 255) {
+        os.Add (name, static_cast<Int32> (pen));
+    }
+}
+
 // The fields of a #/DimensionNote every dimension text has, also the texts of a level dimension:
 // its angle, background and frame (LevelDimensionTextBoxKeys).
 static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& note)
@@ -12415,7 +12425,7 @@ static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& no
     os.Add ("opaque", note.opaque);
     os.Add ("frame", note.frame);
     os.Add ("backgroundPen", static_cast<Int32> (note.backgroundPen));
-    os.Add ("framePen", static_cast<Int32> (note.framePen));
+    AddDimensionNotePen (os, "framePen", note.framePen);
     return os;
 }
 
@@ -12430,13 +12440,15 @@ GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
     os.Add ("useLeaderLine", note.useLeaderLine);
     os.Add ("anchorAtTextEnd", note.anchorAtTextEnd);
-    os.Add ("leaderPen", static_cast<Int32> (note.leaderPen));
+    AddDimensionNotePen (os, "leaderPen", note.leaderPen);
     os.Add ("leaderLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, note.leaderLineType)));
     os.Add ("leaderShape", LeaderShapeToString (note.leaderShape));
     os.Add ("arrowType", ArrowTypeToString (note.arrowData.arrowType));
     os.Add ("arrowVisible", GetNoteArrowVisible (note));
-    os.Add ("arrowPen", static_cast<Int32> (note.arrowData.arrowPen));
-    os.Add ("arrowSize", note.arrowData.arrowSize);
+    AddDimensionNotePen (os, "arrowPen", note.arrowData.arrowPen);
+    if (note.arrowData.arrowSize > 0.0) {
+        os.Add ("arrowSize", note.arrowData.arrowSize);
+    }
     return os;
 }
 

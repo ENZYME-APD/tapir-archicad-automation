@@ -1797,13 +1797,21 @@ static bool ArrowTypeFromString (const GS::UniString& str, API_ArrowID& out)
     return false;
 }
 
+// A size of 0 and a pen of 0 are what Archicad stores for an arrowhead that was never set (a line
+// drawn without arrowheads); the commands that write an arrowhead refuse both, so they are left out
+// and the answer can be written back as it is (#4125).
 static GS::ObjectState CreateLineArrowObjectState (bool visible, API_ArrowID arrowType, double arrowSize, short arrowPen)
 {
-    return GS::ObjectState (
+    GS::ObjectState os (
         "visible", visible,
-        "type", ArrowTypeToString (arrowType),
-        "size", arrowSize,
-        "pen", arrowPen);
+        "type", ArrowTypeToString (arrowType));
+    if (arrowSize > 0.0) {
+        os.Add ("size", arrowSize);
+    }
+    if (arrowPen >= 1 && arrowPen <= 255) {
+        os.Add ("pen", arrowPen);
+    }
+    return os;
 }
 
 void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows)

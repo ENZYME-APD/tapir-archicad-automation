@@ -1,0 +1,130 @@
+{
+  "title": "ModifyPolylines and ModifyLevelDimensions take back the arrowheads and text boxes GetDetailsOfElements returns for a polyline without arrowheads and a level dimension whose second text has no frame, where Archicad stores the arrowhead size and pen and the frame pen as 0 (#4125)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a polyline without arrowheads",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          {
+            "coordinates": [ { "x": 1120.0, "y": 940.0 }, { "x": 1123.0, "y": 943.0 }, { "x": 1126.0, "y": 940.0 } ],
+            "linePenIndex": 3,
+            "startArrow": { "visible": false },
+            "endArrow": { "visible": false }
+          }
+        ]
+      },
+      "save": { "p": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "read the polyline's arrowheads",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "save": {
+        "sa": "detailsOfElements[0].details.startArrow",
+        "ea": "detailsOfElements[0].details.endArrow",
+        "satype": "detailsOfElements[0].details.startArrow.type",
+        "eatype": "detailsOfElements[0].details.endArrow.type"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "PolyLine", "name": "a polyline" },
+        { "path": "detailsOfElements[0].details.startArrow.visible", "eq": false, "name": "start arrowhead hidden" },
+        { "path": "detailsOfElements[0].details.endArrow.visible", "eq": false, "name": "end arrowhead hidden" }
+      ]
+    },
+    {
+      "id": "ModifyPolylines: write the arrowheads back as read",
+      "command": "ModifyPolylines",
+      "creates": false,
+      "params": {
+        "polylinesWithDetails": [
+          { "elementId": { "guid": "${p}" }, "startArrow": "${sa}", "endArrow": "${ea}" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "arrowheads as read accepted" }
+      ]
+    },
+    {
+      "id": "the polyline after the write-back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.startArrow.visible", "eq": false, "name": "start arrowhead still hidden" },
+        { "path": "detailsOfElements[0].details.endArrow.visible", "eq": false, "name": "end arrowhead still hidden" },
+        { "path": "detailsOfElements[0].details.startArrow.type", "eq": "${satype}", "name": "start arrowhead type kept" },
+        { "path": "detailsOfElements[0].details.endArrow.type", "eq": "${eatype}", "name": "end arrowhead type kept" },
+        { "path": "detailsOfElements[0].details.linePenIndex", "eq": 3, "name": "pen kept" }
+      ]
+    },
+    {
+      "id": "a level dimension whose second text has no frame",
+      "command": "CreateLevelDimensions",
+      "params": {
+        "levelDimensionsData": [
+          {
+            "position": { "x": 1140.0, "y": 940.0 }, "level": 0.5, "floorIndex": 0, "dimForm": 8,
+            "textBox": { "frame": true, "framePen": 4 },
+            "secondTextBox": { "frame": false }
+          }
+        ]
+      },
+      "save": { "l": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "level dimension created" }
+      ]
+    },
+    {
+      "id": "read the level dimension's text boxes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l}" } } ] },
+      "save": {
+        "tb": "detailsOfElements[0].details.textBox",
+        "stb": "detailsOfElements[0].details.secondTextBox"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "LevelDimension", "name": "a level dimension" },
+        { "path": "detailsOfElements[0].details.textBox.framePen", "eq": 4, "name": "main frame pen as created" },
+        { "path": "detailsOfElements[0].details.secondTextBox.frame", "eq": false, "name": "second text not framed" }
+      ]
+    },
+    {
+      "id": "ModifyLevelDimensions: write the text boxes back as read",
+      "command": "ModifyLevelDimensions",
+      "creates": false,
+      "params": {
+        "levelDimensionsWithDetails": [
+          { "elementId": { "guid": "${l}" }, "textBox": "${tb}", "secondTextBox": "${stb}" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "text boxes as read accepted" }
+      ]
+    },
+    {
+      "id": "the level dimension after the write-back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textBox.frame", "eq": true, "name": "main text still framed" },
+        { "path": "detailsOfElements[0].details.textBox.framePen", "eq": 4, "name": "main frame pen kept" },
+        { "path": "detailsOfElements[0].details.secondTextBox.frame", "eq": false, "name": "second text still not framed" },
+        { "path": "detailsOfElements[0].details.position.x", "approx": 1140.0, "name": "position kept" }
+      ]
+    }
+  ]
+}
