@@ -4,9 +4,9 @@
 
 #include <chrono>
 
-// A running command's progress in the Tapir Palette, and the user's way to stop it (#2193). While it lives, the
-// palette's Run button shows a ring with the percentage inside (or a spinning ring when total is 0), the script
-// pop-up shows what runs, and the Favourite star is a red Stop button.
+// The user's way to stop a running command (#2193). Every command shows the palette's spinner (BeginCommandSpinner
+// in ArchicadSchemaCommand::Execute); while a CommandProgress lives, a red Stop button takes the Run button's place
+// too, and Step keeps the spinner turning.
 //
 // A command keeps Archicad's main thread until it returns, so nothing reaches the palette by itself meanwhile:
 // Step repaints it at once (DG::UserItem::Redraw with displayImmediately) and asks the operating system whether Esc
@@ -20,8 +20,8 @@
 class CommandProgress
 {
 public:
-    // what: shown in the pop-up with the count, e.g. "Properties: 120 of 3,240". total 0: a single call Tapir
-    // cannot count in, the ring spins. show false: nothing is shown and nothing stops the command.
+    // what: shown when no command began the spinner. total: the number of steps (0: a single call Tapir cannot
+    // count in); the palette shows no count. show false: no Stop button and nothing stops the command.
     CommandProgress (const GS::UniString& what, UInt32 total, bool show = true);
     ~CommandProgress ();
 
@@ -29,7 +29,7 @@ public:
     CommandProgress& operator= (const CommandProgress&) = delete;
 
     // Reports that done of total are done (any value when total is 0). Repaints and checks Esc and the Stop button
-    // at most every 80 ms. Returns false once the user stopped the command; the command then stops at once and
+    // at most every 33 ms. Returns false once the user stopped the command; the command then stops at once and
     // returns what it has, with cancelled true (a changing command's undo step is rolled back by returning an error).
     bool Step (UInt32 done);
 

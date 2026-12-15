@@ -9,8 +9,6 @@
 #            authors and branches to, for the run's summary
 #   GUARDRAILS  tools/check_guardrails.py of the workflow's own commit
 #            (default: that path under the working directory)
-#   BOT_AUTO_MERGE_MAX_PER_DAY  the most bot pull requests merged in a
-#            day (UTC; default 10)
 # Each pull request's lines are a ::group::PR #<n> of the output; its
 # outcome is its last line that starts with "skip:", "would merge:" or
 # "merged at" (auto_merge_summary.py reads them so).
@@ -135,7 +133,7 @@ changed_check_expectations () {
   base=$(gh api "repos/$REPO/compare/main...$head" --jq '.merge_base_commit.sha') || return 1
   files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
     --jq '.[] | select(.status != "added") | (.previous_filename // .filename) as $old
-          | select($old | test("^archicad-addon/Test/checks/[^/]+\.json$"))
+          | select($old | test("^archicad-addon/Test/checks/[^/]+\\.json$"))
           | [.status, .filename, $old] | @tsv') || return 1
   dir=$(mktemp -d)
   while IFS=$'\t' read -r status name prev; do
@@ -154,19 +152,49 @@ changed_check_expectations () {
   rm -rf "$dir"
 }
 
-# The daily cap on merged bot pull requests (BOT_AUTO_MERGE_MAX_PER_DAY,
-# default 10): today's merges (UTC) of the bot's pull requests, counted once
-# here and by this pass's own merges. Neither a release fix nor the PR
-# Smasher (a person's decision) is held by it; both count. A failed count
-# holds every bot merge of this run (fail closed).
-capDay=${BOT_AUTO_MERGE_MAX_PER_DAY:-10}
-case "$capDay" in ''|*[!0-9]*) capDay=10 ;; esac
-if ! botMergedToday=$(gh api -X GET search/issues \
-     -f q="repo:$REPO is:pr is:merged author:app/github-actions merged:>=$(date -u +%F)" --jq '.total_count'); then
-  echo "::warning::could not count today's merged bot pull requests: no bot pull request is merged by this run"
-  botMergedToday=$capDay
-fi
-echo "daily-cap: $botMergedToday of $capDay bot pull requests merged today (UTC)"
+# A bot pull request held because it changes an existing check's
+# expectations is held for a person, and the run's log is not where a
+# person looks: so it gets the label CHECK_CHANGE_LABEL and, once per head
+# commit, a comment naming the findings (the marker
+# <!-- check-change-review: <head> --> keeps a later run from saying it
+# again). A failure here only warns: the pull request is held either way.
+# The findings quote step names of the pull request's own check files, so
+# an @ in them gets a zero-width space after it and mentions nobody. A dry
+# run changes nothing.
+CHECK_CHANGE_LABEL=check-change-review
+checkChangeLabelReady=false
+flag_check_change () {
+  local pr=$1 head=$2 findings=$3 pj=$4 said body
+  [ "${DRY_RUN:-}" = "true" ] && return 0
+  if ! jq -e --arg l "$CHECK_CHANGE_LABEL" '[.labels.nodes[].name] | index($l) != null' <<<"$pj" >/dev/null; then
+    if [ "$checkChangeLabelReady" != "true" ]; then
+      gh api "repos/$REPO/labels/$CHECK_CHANGE_LABEL" >/dev/null 2>&1 \
+        || gh api "repos/$REPO/labels" -f name="$CHECK_CHANGE_LABEL" -f color=fbca04 \
+             -f description="A bot pull request that changes an existing check's expectations: a person merges it" >/dev/null 2>&1 \
+        || true
+      checkChangeLabelReady=true
+    fi
+    gh api "repos/$REPO/issues/$pr/labels" -f "labels[]=$CHECK_CHANGE_LABEL" >/dev/null \
+      && echo "labelled $CHECK_CHANGE_LABEL" \
+      || echo "::warning::could not label #$pr $CHECK_CHANGE_LABEL"
+  fi
+  if ! said=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" \
+       --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"<!-- check-change-review: $head -->\"))) | .id"); then
+    echo "::warning::could not read the comments of #$pr"
+    return 0
+  fi
+  [ -z "$said" ] || return 0
+  body="<!-- check-change-review: $head -->
+Auto-merge leaves this pull request to a person: at ${head:0:7} it changes what a check \`main\` already has expects, and a check changed to pass proves nothing (CLAUDE.md, *Checks: never weaken to pass*).
+
+$(printf '%s\n' "$findings" | head -n 20 | sed -e 's/^/- /' -e 's/@/@\xe2\x80\x8b/g')
+
+A maintainer looks at each: when the old expectation was wrong (it relied on what the project happened to hold, say) and the new one still proves what the check is for, they merge this by hand; otherwise the old expectation comes back. The \`$CHECK_CHANGE_LABEL\` label stays while a commit changes an existing check's expectations, and a new commit that still does gets this comment again."
+  gh api "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null \
+    && echo "said so on the pull request" \
+    || echo "::warning::could not comment on #$pr"
+}
+
 echo "$(jq length <<<"$prs") open pull requests read in $(jq length <<<"$pages") quer$( [ "$(jq length <<<"$pages")" = 1 ] && echo y || echo ies), costing $(jq '[.[].data.rateLimit.cost] | add' <<<"$pages") GraphQL points ($(jq '.[-1].data.rateLimit.remaining' <<<"$pages") left this hour)."
 
 if [ -n "${PR_LIST:-}" ]; then
@@ -441,10 +469,18 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       fi
       if [ -n "$changedChecks" ]; then
         echo "skip: it changes the expectations of an existing check - a person merges it:"
-        printf '%s
-' "$changedChecks" | head -n 5 | sed 's/^/    /'
+        printf '%s\n' "$changedChecks" | head -n 5 | sed 's/^/    /'
+        flag_check_change "$pr" "$headOid" "$changedChecks" "$pj"
         echo "::endgroup::"; continue
       fi
+    fi
+    # The label stays only while a head changes an existing check's
+    # expectations: a later head that no longer does loses it.
+    if [ "$isBot" = "true" ] && [ "${DRY_RUN:-}" != "true" ] \
+       && jq -e --arg l "$CHECK_CHANGE_LABEL" '[.labels.nodes[].name] | index($l) != null' <<<"$pj" >/dev/null; then
+      gh api -X DELETE "repos/$REPO/issues/$pr/labels/$CHECK_CHANGE_LABEL" >/dev/null \
+        && echo "removed the $CHECK_CHANGE_LABEL label: this head changes no existing check's expectations" \
+        || echo "::warning::could not remove the $CHECK_CHANGE_LABEL label from #$pr"
     fi
     hasCheck=false changesAddOn=false docsOnly=true needsTry=false
     if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
@@ -762,14 +798,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     echo "::endgroup::"; continue
   fi
 
-  # The daily cap on bot merges (see above).
-  if [ "$isBot" = "true" ] && [ "$releaseFix" != "true" ] && [ "${PR_SMASHER:-}" != "true" ]      && [ "$botMergedToday" -ge "$capDay" ]; then
-    echo "skip: the daily cap of $capDay merged bot pull requests is reached ($botMergedToday today, UTC; BOT_AUTO_MERGE_MAX_PER_DAY) - it waits for tomorrow or a person"
-    echo "::endgroup::"; continue
-  fi
-
   if [ "${DRY_RUN:-}" = "true" ]; then
-    [ "$isBot" != "true" ] || botMergedToday=$((botMergedToday + 1))
     echo "would merge: all three gates passed ($total checks green, author $author: $permission)"
     echo "::endgroup::"; continue
   fi
@@ -790,7 +819,6 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     echo "::endgroup::"; continue
   fi
   echo "merged at $headOid"
-  [ "$isBot" != "true" ] || botMergedToday=$((botMergedToday + 1))
 
   # Delete the merged head branch, as `gh pr merge --delete-branch`
   # did, but first move every open pull request stacked on it to
@@ -830,11 +858,10 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       || echo "::warning::merged release fix #$pr, but could not start weekly_release.yml - start it by hand"
   fi
 
-  # A part of a split issue (claude_issue_triage.yml) says
-  # `Part k of N of #n` instead of `Fixes`, so the issue stays open
-  # until every part is in: close it once all N parts are merged.
-  # Otherwise start claude_split_next_part.yml for it: a merge made
-  # with this token starts no pull_request_target run (#2145).
+  # A part of a split issue, from before the issue bot stopped splitting
+  # (claude_issue_triage.yml), says `Part k of N of #n` instead of `Fixes`,
+  # so the issue stays open until every part is in: close it once all N
+  # parts are merged.
   if [ "$isBot" = "true" ]; then
     part=$(printf '%s\n' "$body" \
       | grep -oE 'Part [0-9]+ of [0-9]+ of #[0-9]+' | head -n 1 || true)
@@ -847,9 +874,6 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       if [ "$merged" -ge "$parts" ]; then
         gh issue close "$issue" --repo "$REPO" --reason completed \
           --comment "All $parts parts are merged; closing." || echo "::warning::could not close #$issue"
-      else
-        gh workflow run claude_split_next_part.yml --repo "$REPO" --ref main -f pr_number="$pr" \
-          || echo "::warning::could not start the next part of #$issue"
       fi
     fi
     # A field-coverage or api-coverage issue's pull request: its workflow closes the
@@ -864,4 +888,3 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   fi
   echo "::endgroup::"
 done
-echo "daily-cap: $botMergedToday of $capDay bot pull requests merged today (UTC)"

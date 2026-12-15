@@ -282,6 +282,10 @@
         'ズーム、オービット、選択には反応せずに、モデルが編集されたことを低コストで知る',
     'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
         '<a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> のスタンプを使って <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> を定期的に呼び出すか、<a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a>（<code>elementsToObserve</code>）で必要な要素だけの変更を受け取ります。その <code>notifyOnNewElement</code> は、どんな規模のモデルでも新しい要素を知らせます。',
+    'Read or write the text of the Project Notes palette (File &gt; Info &gt; Project Notes)':
+        'プロジェクトノートパレットのテキストを読み書きする（File &gt; Info &gt; Project Notes）',
+    'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
+        'テキストは、人も読んで編集できるFile &gt; Info &gt; Project Infoに保存してください。<a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a>と<a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a>でそのNotesフィールドに（最大1023バイト）、または<a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>で作成した専用のカスタムフィールドに保存し、<a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a>で書き込み、<a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>で読み取ります。',
 
     // Documents and publishing
     'Documents and publishing': '図面とパブリッシュ',
@@ -317,6 +321,10 @@
         'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。',
+    'Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)':
+        '図面のソースが前回の更新以降に変わったかを Archicad に確認させる（Drawing Manager のステータス確認）',
+    'After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.':
+        'ソースビューを変更したら、その図面に対して <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> を呼び出してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> が読む <code>status</code> は Archicad が最後に判定したもので、更新後は Drawing Manager でステータス確認が押されるまで UpToDate のままです。',
 
     // Library parts and GDL
     'Library parts and GDL': 'ライブラリパーツとGDL',

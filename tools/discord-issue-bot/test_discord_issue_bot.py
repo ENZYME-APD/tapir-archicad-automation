@@ -514,7 +514,8 @@ class FakeClassifier:
             if verdict == "fail":
                 continue
             result[candidate["id"]] = {
-                "actionable": verdict == "bug", "type": "bug" if verdict == "bug" else None,
+                "actionable": verdict in ("bug", "feature"),
+                "type": verdict if verdict in ("bug", "feature") else None,
                 "confidence": 0.9, "title": "t", "summary": "s"}
         return result
 
@@ -804,10 +805,53 @@ class ShareChannelTests(CheckpointTests):
         self.assertIn("> (no text)", github.created[0])
 
     def test_chat_in_the_share_channel_files_nothing_and_is_checked(self):
-        discord, _, github = self.share(
+        discord, classifier, github = self.share(
             [self.message("1", content="Thanks, will try this at the office")], {})
+        self.assertEqual(classifier.classified, ["1"])
         self.assertEqual(github.created, [])
         self.assertEqual(discord.seen(), ["1"])
+
+    def test_a_script_request_in_the_share_channel_is_filed_as_a_feature(self):
+        message = self.message("1", content="Could the bot make a script that fixes all "
+                                            "drawing titles at once?")
+        discord, classifier, github = self.share([message], {}, verdicts={"1": "feature"})
+        self.assertEqual(classifier.classified, ["1"])
+        self.assertEqual(github.labels, [["enhancement", "discord"]])
+        self.assertEqual(github.ensured, [])
+        self.assertIn(("reply", "1"), discord.calls)
+        self.assertNotIn("MIT", discord.replies[0])
+        self.assertEqual(discord.seen(), ["1"])
+
+    def test_scripts_and_requests_in_the_share_channel_are_both_filed(self):
+        request = self.message("2", author="u2", content="Please make a script that "
+                                                         "lists my railings")
+        discord, classifier, github = self.share(
+            [self.script_message("1"), request], {"https://cdn/1": self.SCRIPT.encode()},
+            verdicts={"2": "feature"})
+        self.assertEqual(classifier.classified, ["2"])
+        self.assertEqual(github.labels, [["script-share", "discord"], ["enhancement", "discord"]])
+        self.assertEqual(discord.seen(), ["2"])
+
+    def test_an_image_without_text_in_the_share_channel_is_not_classified(self):
+        message = self.message("1")
+        message["content"] = ""
+        message["attachments"] = [{"id": "x1", "filename": "screen.png", "size": 40,
+                                   "url": "https://cdn/1"}]
+        discord, classifier, github = self.share([message], {})
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+        self.assertEqual(discord.seen(), ["1"])
+
+    def test_the_classifier_is_told_a_script_request_is_a_feature(self):
+        self.assertIn("a request for a new script for the Tapir Palette",
+                      " ".join(bot.CLASSIFIER_INSTRUCTIONS.split()))
+
+    def test_a_request_the_classifier_cannot_answer_is_not_retried_as_a_download(self):
+        messages = [self.message("1", author="u1", content="Could the bot make a script for me"),
+                    self.message("2", author="u2", content="A script that counts my stairs please")]
+        discord, _, github = self.share(messages, {}, verdicts={"1": "fail", "2": "feature"})
+        self.assertEqual(github.labels, [["enhancement", "discord"]])
+        self.assertEqual(discord.seen(), ["2"])
 
     def test_another_channel_is_not_a_share_channel(self):
         _, classifier, github = self.share(
@@ -887,6 +931,32 @@ class ShareChannelTests(CheckpointTests):
             [self.script_message("1")], {"https://cdn/1": self.SCRIPT.encode()},
             github=FakeGitHub(search={"number": 9}))
         self.assertEqual(github.created, [])
+
+
+class DiscordAuthorTests(unittest.TestCase):
+    """The issue names who asked, so the issue bot can credit them as a script's author."""
+
+    def test_display_name_and_user_name(self):
+        message = {"author": {"username": "jane_doe", "global_name": "Jane Doe"}}
+        self.assertEqual(bot.discord_author(message), "`Jane Doe` (Discord user name `jane_doe`)")
+
+    def test_a_user_name_alone_is_named_once(self):
+        self.assertEqual(bot.discord_author({"author": {"username": "jane_doe"}}), "`jane_doe`")
+        message = {"author": {"username": "jane", "global_name": "jane"}}
+        self.assertEqual(bot.discord_author(message), "`jane`")
+
+    def test_names_cannot_break_out_of_their_code_spans(self):
+        message = {"author": {"username": "x`[y](z)", "global_name": "a`b"}}
+        self.assertNotIn("`[", bot.discord_author(message))
+        self.assertEqual(bot.discord_author(message).count("`"), 4)
+
+    def test_both_issue_bodies_name_the_user_name(self):
+        message = {"id": "1", "channel_id": "c", "type": 0, "content": "Please make a script",
+                   "author": {"username": "jane_doe", "global_name": "Jane Doe"}}
+        report = bot.build_issue_body(message, {"name": "share-a-script"}, {"summary": "s"})
+        self.assertIn("**Original report** by `Jane Doe` (Discord user name `jane_doe`) in", report)
+        share = bot.build_share_issue_body(message, {"name": "share-a-script"}, [("a.py", "x = 1")])
+        self.assertIn("shared on Discord by `Jane Doe` (Discord user name `jane_doe`) in", share)
 
 
 class ShareHelperTests(unittest.TestCase):
@@ -1170,11 +1240,13 @@ class PickedMessageTests(NoSleepTestCase):
         self.assertEqual(classifier.classified, [])
         self.assertEqual(github.labels, [["script-share", "discord"]])
 
-    def test_chat_in_the_share_channel_is_not_filed(self):
-        handled, _, _, github = self.pick(
-            [self.message("2", content="Thanks, that works for me")], channel_name="share-a-script")
+    def test_a_message_without_a_script_in_the_share_channel_is_filed_as_picked(self):
+        handled, _, classifier, github = self.pick(
+            [self.message("2", content="Could the bot make a script that lists my railings?")],
+            {"2": "feature"}, channel_name="share-a-script")
         self.assertTrue(handled)
-        self.assertEqual(github.created, [])
+        self.assertEqual(classifier.classified, ["2"])
+        self.assertEqual(github.labels, [["enhancement", "discord"]])
 
 if __name__ == "__main__":
     unittest.main()

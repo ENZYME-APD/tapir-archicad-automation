@@ -119,6 +119,12 @@
 /* [ 34] */ "Unexpected issue while executing %T"
 /* [ 35] */ "no key yet"
 /* [ 36] */ "Run Script Shortcut %d: %T"
+/* [ 37] */ "Stop (Esc)"
+/* [ 38] */ "Esc to stop"
+/* [ 39] */ "Tapir scripts"
+/* [ 40] */ "(running)"
+/* [ 41] */ "Favourites"
+/* [ 42] */ "My scripts"
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
@@ -400,6 +406,7 @@
 /* [140] */ "To install"
 /* [141] */ "To uninstall"
 /* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
+/* [143] */ "Built-in before Tapir 2.2"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -473,15 +480,15 @@
 4    ""        VersionText
 }
 
-'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  410  28  "Tapir Palette"  {
-/* [  1] */ IconButton                 0   0  28  28    ID_TAPIR_LOGO_MINI noFrame
-/* [  2] */ UserControl               28   3 270  22    263
-/* [  3] */ IconButton               298   0  28  28    ID_RUN_BUTTON_ICON noFrame
-/* [  4] */ IconButton               326   0  28  28    ID_STAR_BUTTON_ICON noFrame
-/* [  5] */ IconButton               382   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
-/* [  6] */ IconButton               354   0  28  28    ID_EDIT_BUTTON_ICON noFrame
-/* [  7] */ UserItem                  28   3 270  22
-/* [  8] */ UserItem                 298   0  56  28
+'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  410  30  "Tapir Palette"  {
+/* [  1] */ IconButton                 0   1  28  28    ID_TAPIR_LOGO_MINI noFrame
+/* [  2] */ UserControl               28   0 270  30    263
+/* [  3] */ IconButton               298   1  28  28    ID_RUN_BUTTON_ICON noFrame
+/* [  4] */ IconButton               326   1  28  28    ID_STAR_BUTTON_ICON noFrame
+/* [  5] */ IconButton               382   1  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  6] */ IconButton               354   1  28  28    ID_EDIT_BUTTON_ICON noFrame
+/* [  7] */ UserItem                  28   0 270  30
+/* [  8] */ UserItem                 298   1  28  28
 }
 
 'DLGH' ID_PALETTE Tapir_Palette {
@@ -492,7 +499,7 @@
 5    "Script Manager"                  ScriptManagerButton
 6    ""        EditButton
 7    ""        ProgressText
-8    ""        ProgressRing
+8    ""        ProgressStop
 }
 
 'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
@@ -621,7 +628,7 @@
 4    ""        InputEdit
 }
 
-'GDLG' ID_SCRIPTUI_PALETTE Palette | leftCaption | close | grow   0   0  600  450  "Tapir Script UI"  {
+'GDLG' ID_SCRIPTUI_PALETTE Palette | topCaption | close | grow    0   0  600  450  "Tapir Script UI"  {
 /* [  1] */ Browser                     0   0  600  450
 }
 

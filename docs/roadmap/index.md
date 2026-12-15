@@ -28,6 +28,8 @@ The [API coverage](https://archicad-api.com/api-coverage/) page lists every func
 
 A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers' [community test runners](https://archicad-api.com/test/) do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.
 
+Rather write it yourself? [How Tapir works](https://archicad-api.com/dev/) shows where the code lives and what a pull request needs.
+
   1. **The pull request.** Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.
 
 ### It ships on a Monday

@@ -18,6 +18,17 @@ the base's copy and reports, naming the file and the row:
 and (e) a change to the docs the weekly release generates: docs/llms-full.txt, docs/commands/**
 and docs/limits/index.md.
 
+It also reports (f) a check that leans on the template (#4003): in every added or changed step of a
+check file, new ones included, a step that reads everything of a kind (READ_ALL: GetAttributesByType,
+GetDatabases, GetNavigatorItemTree, ...) told only the kind (KIND_PARAMS), so nothing the check made,
+and then saves or expects an item by its place after the first (`attributes[1]`), or a count of the
+template's attributes, viewpoints or map items (`len`); and a
+name of the international template or library (LOCALIZED_NAMES) in any step's parameters, and a
+library part saved by its place in GetAvailableLibraryParts. Another language's template has other attributes, maps and defaults, and its library
+other names: German Archicad failed such checks on main while the international one passed them. A
+check makes or sets what it relies on, and finds it by what it saved, by GUID or by type.
+python tools/check_guardrails.py --template-audit lists (f) for every check file as it is.
+
     python tools/check_guardrails.py --base <ref> [--head <ref>] [--approved]
     python tools/check_guardrails.py --compare <base.json> <head.json> [--any-change]
 
@@ -43,6 +54,32 @@ GATE_PATHS = re.compile (r'(^|\.)(version|languageCode|language)$')
 GATE_NAMES = ('acVersion', 'language', 'languageCode')
 VAR = re.compile (r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}')
 LABEL = 'check-change-approved'
+# Commands that answer everything of a kind the project has: what is in their answer beyond what the check
+# made comes from the template, which differs between Archicad languages (#4003).
+READ_ALL = frozenset ((
+    'GetAttributesByType', 'GetDatabases', 'GetNavigatorItemTree', 'GetAllElements', 'GetElementsByType',
+    'GetAllProperties', 'GetAllPropertyGroups', 'GetLayers', 'GetSurfaces', 'GetComposites',
+    'GetBuildingMaterials', 'GetFills', 'GetLineTypes', 'GetProfiles', 'GetPenTables', 'GetZoneCategories',
+    'GetLayerCombinations', 'GetModelViewOptions', 'GetStories', 'GetAttributeFolderStructure',
+    'API.GetAllElements', 'API.GetElementsByType', 'API.GetAttributesByType', 'API.GetNavigatorItemTree',
+    'API.GetStories', 'API.GetAllPropertyDefinitions', 'GetAvailableLibraryParts'))
+# Names of the international template and library that other languages' Archicad translates.
+LOCALIZED_NAMES = ('General GDL Object', 'Model Element', 'Archicad Layer', 'Archicad Library',
+                   'Embedded Library', 'Generic Wall', 'Generic Slab')
+# What a read-everything command is told: which kind (all of the template's), not which items.
+KIND_PARAMS = frozenset (('attributeType', 'attributeTypes', 'navigatorMapId', 'navigatorTreeId', 'elementType',
+                          'elementTypes', 'types', 'databaseTypes', 'type', 'filterByTypeId'))
+# Counting these is counting the template's: an empty project of another language has other attributes,
+# viewpoints and map items, but no model elements.
+COUNTED = frozenset (('GetAttributesByType', 'GetDatabases', 'GetNavigatorItemTree', 'GetAllProperties',
+                      'GetAllPropertyGroups', 'GetLayers', 'GetSurfaces', 'GetComposites', 'GetBuildingMaterials',
+                      'GetFills', 'GetLineTypes', 'GetProfiles', 'GetPenTables', 'GetZoneCategories',
+                      'GetLayerCombinations', 'GetModelViewOptions', 'GetAttributeFolderStructure',
+                      'API.GetAttributesByType', 'API.GetNavigatorItemTree', 'API.GetAllPropertyDefinitions'))
+BEYOND_FIRST = re.compile (r'^[A-Za-z0-9_.]*?\[([1-9][0-9]*)\]')
+# The loaded library's parts: which comes first differs between languages' libraries too (#4014).
+ANY_PLACE = frozenset (('GetAvailableLibraryParts',))
+ANY_INDEX = re.compile (r'^[A-Za-z0-9_.]*?\[[0-9]+\]')
 
 
 # --- reading a check ---------------------------------------------------------------------------
@@ -288,6 +325,48 @@ def read_at (ref, path):
         return 'unparsable'
 
 
+def relative_len (length):
+    """A len counted from a list the check saved earlier, `count(${before}) + 1`: it holds whatever the
+    template has."""
+    return isinstance (length, str) and re.search (r'\bcount\s*\(\s*\$\{', length) is not None
+
+
+def template_findings (name, before, after):
+    """(f): the steps of after that are new or changed since before (None: every step) and lean on the
+    template, each finding naming the file, the step and the row."""
+    findings = []
+    if not isinstance (after, dict):
+        return findings
+    old = {}
+    if isinstance (before, dict):
+        old = {step_key (k, i, s): json.dumps (s, sort_keys=True) for k, i, s in steps_of (before)}
+    for k, i, step in steps_of (after):
+        key = step_key (k, i, step)
+        if old.get (key) == json.dumps (step, sort_keys=True):
+            continue
+        params = step.get ('params') if isinstance (step.get ('params'), dict) else {}
+        if step.get ('command') in READ_ALL and set (params) <= KIND_PARAMS and not VAR.search (json.dumps (params)):
+            places = [('save ' + n, p) for n, p in (step.get ('save') or {}).items () if isinstance (p, str)]
+            places += [(where, rule) for where, rule in rows_of (step) if is_assertion (rule)]
+            for where, what in places:
+                path = what if isinstance (what, str) else (what.get ('path') if isinstance (what.get ('path'), str) else '')
+                saved = isinstance (what, str)
+                if BEYOND_FIRST.match (path or '') or (saved and step.get ('command') in ANY_PLACE and ANY_INDEX.match (path or '')):
+                    findings.append (f'{name}: {key} {where} ({path}): picks the template\'s item by its place; '
+                                     'save what the check made, or find it by GUID or type')
+                elif isinstance (what, dict) and 'len' in what and not relative_len (what['len']) and step.get ('command') in COUNTED:
+                    findings.append (f'{name}: {key} {where} ({path}): counts what the template has; count '
+                                     'what the check made')
+        # Only what the check sends: an expectation's label is the check's own text, and a refusal Tapir
+        # writes ("use the Model Element") is Tapir's English in every language.
+        text = json.dumps (step.get ('params'))
+        for word in LOCALIZED_NAMES:
+            if word in text:
+                findings.append (f'{name}: {key}: "{word}" is a name of the international template or library, '
+                                 'which other languages translate; use what the check made, a GUID or a type')
+    return findings
+
+
 def check_refs (base, head):
     """Findings of the change from the merge base of base and head to head."""
     merge_base = git ('merge-base', base, head).strip ()
@@ -299,6 +378,10 @@ def check_refs (base, head):
         for path in {old, new}:
             if GENERATED_DOCS.match (path):
                 findings.append (f'{path}: generated by the weekly release; change its generator or source instead')
+        if new.startswith (CHECKS) and new.endswith ('.json') and not status.startswith ('D'):
+            added = read_at (head, new)
+            if isinstance (added, dict):
+                findings.extend (template_findings (new, None if status.startswith ('A') else read_at (merge_base, old), added))
         if status.startswith ('A') or not old.startswith (CHECKS) or not old.endswith ('.json'):
             continue
         before = read_at (merge_base, old)
@@ -330,14 +413,24 @@ def main (argv=None):
     p.add_argument ('--approved', action='store_true', help=f'labelled {LABEL}: report, do not fail')
     p.add_argument ('--compare', nargs=2, metavar=('BASE_JSON', 'HEAD_JSON'))
     p.add_argument ('--any-change', action='store_true', help='with --compare: fail on any changed expectation')
+    p.add_argument ('--template-audit', action='store_true',
+                    help='list (f), the checks that lean on the template, for every check file as it is; never fails')
     args = p.parse_args (argv)
 
+    if args.template_audit:
+        import glob
+        found = []
+        for path in sorted (glob.glob (CHECKS + '*.json')):
+            found += template_findings (path, None, load (path))
+        print ('\n'.join (found) or 'No check leans on the template, as far as (f) can tell.')
+        print (f'\n{len (found)} finding(s) in {len ({f.split (":")[0] for f in found})} check file(s).')
+        return 0
     if args.compare:
         base, head = load (args.compare[0]), load (args.compare[1])
         if not isinstance (base, dict):
             print ('the base has no such check: nothing to compare')
             return 0
-        findings = compare (args.compare[1], base, head)
+        findings = compare (args.compare[1], base, head) + template_findings (args.compare[1], base, head)
         if args.any_change:
             findings += [f for f in changed_expectations (args.compare[1], base, head) if f not in findings]
     elif args.base:

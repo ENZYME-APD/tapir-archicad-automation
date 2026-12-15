@@ -13,21 +13,21 @@ name: API Coverage Issues
 #   - While fewer than API_COVERAGE_PARALLEL issues labelled api-coverage are
 #     open (repository variable, default 1), it opens one for the next open
 #     items (tools/api_coverage_issue.py chooses them: by header, the header
-#     with the most first, whole headers, at most six parts of about
-#     API_COVERAGE_BATCH items, repository variable, default 8) and starts the
+#     with the most first, whole headers, up to API_COVERAGE_BATCH items,
+#     repository variable, default 8, a larger header giving its first items and
+#     the rest to the next issues; never a header an open issue works on) and starts the
 #     issue bot (claude_issue_triage.yml) on it. Its items count as claimed on
 #     the coverage page while it is open.
 #   - The issue bot puts each item where a script looks for it (a field of the
 #     command that reads the thing, an optional parameter of the one that
 #     writes it, or a new command) with a check that proves it, in one pull
-#     request or one per part. The steward, the review, the testers' community
+#     request (never split into parts). The steward, the review, the testers' community
 #     test runners (the pull requests change archicad-addon/Sources/, so they
 #     get needs-test) and auto-merge carry them like any bot pull request. An
 #     item no command can use it leaves out, saying why on the issue.
 #   - It closes an issue once Tapir uses every item it names on main, or once
-#     all its pull requests are merged or closed (each part of a split counted
-#     once) and the coverage was made after the last merge, or when it opened
-#     nothing for two days. The items still unused are then written into its
+#     its pull requests are merged or closed and the coverage was made after
+#     the last merge, or when no pull request was opened for it in two days. The items still unused are then written into its
 #     body (<!-- api-coverage-left: ... -->) and listed in a comment for a
 #     person, who uses them or marks them in tools/api_coverage_rules.json;
 #     later issues skip them, so the loop never hands out an item twice. An
@@ -171,21 +171,15 @@ jobs:
             if [ -n "$left" ]; then
               prs=$(prsOf "$n")
               if [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" -gt 0 ]; then
-                echo "#$n: its pull requests are still open."; keep; continue
+                echo "#$n: its pull request is still open."; keep; continue
               fi
-              # Still on its way: a split whose parts are not all opened (each part
-              # counted once, as the issue bot does), or no pull request at all -
-              # unless nothing happened for two days: then what is left goes to a person.
-              planned=$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
-                --jq '.[] | select(.user.login == "github-actions[bot]") | .body' |
-                grep -oE 'claude-split-plan: parts=[0-9]+' | tail -n 1 | grep -oE '[0-9]+$' || true)
-              parts=$(jq "[.[].ref | capture(\"^claude/issue-$n-part(?<k>[0-9]+)-\") | .k] | unique | length" <<<"$prs")
-              if [ "$(jq length <<<"$prs")" -eq 0 ] || { [ -n "$planned" ] && [ "$parts" -lt "$planned" ] && [ "$parts" -lt 6 ]; }; then
-                last=$(jq -r --arg c "$created" '[$c] + [.[].closed_at // empty] | max' <<<"$prs")
-                if [ $(( now - $(epoch "$last") )) -lt 172800 ]; then
-                  echo "#$n: its pull requests are not all opened yet."; keep; continue
+              # Still on its way: no pull request yet - unless none came for two days:
+              # then the issue bot gave up, and what is left goes to a person.
+              if [ "$(jq length <<<"$prs")" -eq 0 ]; then
+                if [ $(( now - $(epoch "$created") )) -lt 172800 ]; then
+                  echo "#$n: no pull request opened yet."; keep; continue
                 fi
-                echo "#$n: no new pull request for two days - closing it with what is left."
+                echo "#$n: no pull request for two days - closing it with what is left."
               fi
               if ! covered "$prs"; then
                 echo "#$n: done, but the coverage was made before its last merge."; keep; continue

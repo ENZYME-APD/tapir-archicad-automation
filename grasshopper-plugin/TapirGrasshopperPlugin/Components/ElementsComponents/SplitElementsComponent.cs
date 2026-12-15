@@ -20,7 +20,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 "Split each given element in two along a line (the infinite line through its begin and end " +
                 "point, like Archicad's Split command). The original element keeps the part from its begin " +
                 "point to the line, a copy of it with every setting gets the rest. Supports straight walls " +
-                "without doors, windows or openings, straight unslanted single segment beams without holes or " +
+                "(each door and window stays on the part it lies in; not with Opening tool elements), straight unslanted single segment beams without holes or " +
                 "openings, and lines. One undo step.",
                 GroupNames.ElementModification)
         {

@@ -46,8 +46,9 @@ namespace TapirGrasshopperPlugin.Components.NavigatorComponents
                 "ReadOnlyDetails",
                 "The read-only state of each element, as a JSON object: the distant area shadow and fill " +
                 "settings Archicad copies from the other settings, the current plan connectivity, whether its " +
-                "window is opened, whether it is active, a source marker or in drawing mode, and its marker " +
-                "elements (beginMarkerElementId, middleMarkerElementId, endMarkerElementId).");
+                "window is opened, whether it is active, a source marker or in drawing mode, the database " +
+                "of its viewpoint (databaseId, as GetDatabases returns it) and its marker elements " +
+                "(beginMarkerElementId, middleMarkerElementId, endMarkerElementId).");
 
             OutErrorMessages(
                 "Error message of each element (empty when it was read).");

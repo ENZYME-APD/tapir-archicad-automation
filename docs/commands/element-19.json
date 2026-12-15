@@ -1,0 +1,1499 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 19,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "ModifyLabels",
+   "group": "Element Commands",
+   "version": "1.5.9",
+   "description": "Modifies Label elements based on the given parameters: the text and its style, the symbol label's style, the leader line, and the leader line's coordinates, which move or re-point the label.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "labelsWithDetails": {
+      "type": "array",
+      "description": "Array of Label elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The label's class (Text/Symbol) cannot be changed after creation. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line), which makes the label's text auto-width (word wrap off), as SetDetailsOfElements does, and on a multi-run label applies that style to every run; the other style fields leave the content as it is.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "text": {
+         "type": "string",
+         "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF."
+        },
+        "runs": {
+         "type": "array",
+         "items": {
+          "$ref": "#/TextRunDetails"
+         },
+         "minItems": 1
+        },
+        "style": {
+         "$ref": "#/TextStyleSettableDetails"
+        },
+        "symbolStyle": {
+         "$ref": "#/LabelSymbolStyleSettableDetails"
+        },
+        "leaderLine": {
+         "$ref": "#/LabelLeaderLineSettableDetails"
+        },
+        "textWay": {
+         "$ref": "#/LabelTextDirection",
+         "description": "The new text direction, for a Text or a Symbol label. Refused together with symbolStyle.textWay."
+        },
+        "begCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
+        },
+        "midCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new mid coordinate of the leader line (its break point). Given without endCoordinate, only the break point moves. A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
+        },
+        "endCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "labelsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "LabelsComponent",
+    "ModifyLabelsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyLabels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyLabels.py",
+    "description": "Creates a wall with a text label, then changes the label's text, frame and arrow with ModifyLabels, and moves it. Only the given fields change. A label is moved by giving its begCoordinate, midCoordinate and endCoordinate moved by the same offset; begCoordinate alone re-points the leader line, endCoordinate alone moves the text, and midCoordinate alone moves only the leader line's break point.",
+    "code": "\"\"\"Creates a wall with a text label, then changes the label's text, frame and arrow with ModifyLabels, and moves it.\n\nOnly the given fields change. A label is moved by giving its begCoordinate, midCoordinate and\nendCoordinate moved by the same offset; begCoordinate alone re-points the leader line, endCoordinate\nalone moves the text, and midCoordinate alone moves only the leader line's break point.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\nlabel = aclib.RunTapirCommand ('CreateLabels', {'labelsData': [{\n    'parentElementId': wall['elementId'],\n    'labelClass': 'Text',\n    'text': 'Wall'\n}]})['elements'][0]\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [label]})['detailsOfElements'][0]['details']\n\ndef Moved (coordinate):\n    return {'x': coordinate['x'] + 1.0, 'y': coordinate['y'] + 1.5}\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyLabels', {'labelsWithDetails': [{\n    'elementId': label['elementId'],\n    'text': 'Exterior wall',\n    'leaderLine': {'framed': True, 'arrowType': 'FullCircle', 'arrowVisible': True},\n    'begCoordinate': Moved (details['begCoordinate']),\n    'midCoordinate': Moved (details['midCoordinate']),\n    'endCoordinate': Moved (details['endCoordinate'])\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyLabels"
+  },
+  {
+   "name": "ModifyCurtainWalls",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "curtainWallsWithDetails": {
+      "type": "array",
+      "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "coordinates": {
+         "type": "array",
+         "description": "The new 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates is one straight segment, so the number of coordinates must be the current number of segments plus one: the segments can be moved and resized, but not added or removed (a curved segment becomes straight). Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed, because Archicad takes its reference line in the plane of the curtain wall; use RecreateCurtainWalls for a slanted one.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 2
+        },
+        "zCoordinate": {
+         "type": "number",
+         "description": "The new Z coordinate (absolute elevation) of the bottom of the curtain wall. The home story is derived from it unless floorIndex is given too. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one Archicad moves the plane by the base offset along the plane itself, so the item fails and nothing is changed; give a slanted one a new elevation with CreateCurtainWalls and it as templateElementId."
+        },
+        "floorIndex": {
+         "type": "integer",
+         "description": "The new home story index. On its own it moves the curtain wall to that story, keeping its bottom offset from the story; with zCoordinate it pins the story the bottom elevation is measured from."
+        },
+        "height": {
+         "type": "number",
+         "description": "The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed; use RecreateCurtainWalls for a slanted one.",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "flipped": {
+         "type": "boolean",
+         "description": "The new side of the reference line the curtain wall is on (API_CurtainWallType::flipped, the flipped value GetDetailsOfElements returns). Changing it mirrors the curtain wall to the other side of its reference line; the reference line itself stays where it is."
+        },
+        "offset": {
+         "type": "number",
+         "description": "The new offset of the panels from the reference line (API_CurtainWallType::offset, the offset value GetDetailsOfElements returns), e.g. 0.1 for 10 cm."
+        },
+        "nominalWidth": {
+         "type": "number",
+         "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
+         "minimum": 0.0,
+         "not": {
+          "enum": [
+           0.0
+          ]
+         }
+        },
+        "cornerFrame": {
+         "$ref": "#/CurtainWallFrameSettings",
+         "description": "The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
+        },
+        "boundaryFrame": {
+         "$ref": "#/CurtainWallFrameSettings",
+         "description": "The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
+        },
+        "zoneRel": {
+         "$ref": "#/WallZoneRelation",
+         "description": "The new relation of the curtain wall to the zones around it (API_CurtainWallType::zoneRel, the zoneRel value GetDetailsOfElements returns). SubtractFromZone needs Archicad 27 or later; on an older one the item fails."
+        },
+        "distanceInside": {
+         "type": "number",
+         "description": "The new distance of the theoretical inside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceInside, the distanceInside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceOutside moves by the opposite amount; given with distanceOutside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
+        },
+        "distanceOutside": {
+         "type": "number",
+         "description": "The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceInside moves by the opposite amount; given with distanceInside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
+        },
+        "primaryPattern": {
+         "$ref": "#/CurtainWallPattern",
+         "description": "The new column pattern: the sizes of the columns along the segments (the primary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it."
+        },
+        "secondaryPattern": {
+         "$ref": "#/CurtainWallPattern",
+         "description": "The new row pattern: the sizes of the rows from the bottom up (the secondary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it."
+        },
+        "cells": {
+         "type": "array",
+         "description": "Assignment of panel and frame classes to the cells of the pattern unit of every segment, as in CreateCurtainWalls. Without a pattern change, a cell not listed here keeps its current assignment; with one, it takes the assignment of the first current cell.",
+         "items": {
+          "$ref": "#/CurtainWallPatternCell"
+         }
+        },
+        "visibility": {
+         "$ref": "#/StoryVisibility",
+         "description": "The stories the curtain wall is shown on (API_CurtainWallType::visibility), as GetDetailsOfElements returns it; for example only showOnHome true shows it on its home story only. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also turns that off. The fields not given are false or 0. Confirmed live on Archicad 26 and 28 (#2529): showRelAbove 1 on a curtain wall in an empty project read back as 0, and the command then fails and names the visibility Archicad kept."
+        },
+        "isAutoOnStoryVisibility": {
+         "type": "boolean",
+         "description": "When true, Archicad recomputes 'visibility' automatically from the vertical extent of the curtain wall and ignores a visibility given together with it."
+        },
+        "displayOption": {
+         "$ref": "#/DisplayOption",
+         "description": "The floor plan display of the curtain wall (API_CurtainWallType::displayOption)."
+        },
+        "viewDepthLimitation": {
+         "$ref": "#/ViewDepthLimitation",
+         "description": "How far the curtain wall is shown on the floor plan (API_CurtainWallType::viewDepthLimitation)."
+        },
+        "cutProjectionMode": {
+         "$ref": "#/ElemProjectionMode",
+         "description": "Projection mode of the cut part of the curtain wall on the floor plan (API_CurtainWallType::cutProjectionMode)."
+        },
+        "uncutProjectionMode": {
+         "$ref": "#/ElemProjectionMode",
+         "description": "Projection mode of the uncut part (below the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::uncutProjectionMode)."
+        },
+        "overheadProjectionMode": {
+         "$ref": "#/ElemProjectionMode",
+         "description": "Projection mode of the overhead part (above the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::overheadProjectionMode)."
+        },
+        "pen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "The pen index of the curtain wall (API_CurtainWallType::pen)."
+        },
+        "frameCutLinePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLinePen). The frames only use it while useFrameTypesAttributes is false."
+        },
+        "frameCutLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLineType). The frames only use it while useFrameTypesAttributes is false."
+        },
+        "panelCutLinePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLinePen). The panels only use it while usePanelTypesAttributes is false."
+        },
+        "panelCutLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLineType). The panels only use it while usePanelTypesAttributes is false."
+        },
+        "useFrameTypesAttributes": {
+         "type": "boolean",
+         "description": "True makes the frames use the attributes of their frame types instead of frameCutLinePen and frameCutLineTypeId. Confirmed live on Archicad 26 and 28 (#2529): false written on a new curtain wall read back as true, and the command then fails with useFrameTypesAttributes not applied."
+        },
+        "usePanelTypesAttributes": {
+         "type": "boolean",
+         "description": "True makes the panels use the attributes of their panel types instead of panelCutLinePen and panelCutLineTypeId."
+        },
+        "belowViewLinePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLinePen)."
+        },
+        "belowViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLineType)."
+        },
+        "aboveViewLinePen": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 255,
+         "description": "Pen index of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLinePen)."
+        },
+        "aboveViewLineTypeId": {
+         "$ref": "#/AttributeId",
+         "description": "Line type of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLineType), for example a dashed one."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "curtainWallsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "CurtainWallsComponent",
+    "ModifyCurtainWallsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWalls.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWalls.py",
+    "description": "Creates a curtain wall, then makes it 4 m high with 1 m wide columns, flips it to the other side of its reference line, sets a 0.10 m panel offset, makes it reduce the area of the zones around it, gives its corner frames connection priority 12 and its boundary frames pen 5 for their cut lines with ModifyCurtainWalls. The curtain wall keeps its GUID, properties and classifications.",
+    "code": "\"\"\"Creates a curtain wall, then makes it 4 m high with 1 m wide columns, flips it to the other side of its reference line, sets a 0.10 m panel offset, makes it reduce the area of the zones around it, gives its corner frames connection priority 12 and its boundary frames pen 5 for their cut lines with ModifyCurtainWalls.\n\nThe curtain wall keeps its GUID, properties and classifications.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWalls', {'curtainWallsWithDetails': [{\n    'elementId': curtainWall['elementId'],\n    'height': 4.0,\n    'primaryPattern': {'sizes': [1.0], 'logic': 'FixedSizes'},\n    'flipped': True,\n    'offset': 0.1,\n    'zoneRel': 'ReduceArea',\n    'cornerFrame': {'connectionPriority': 12},\n    'boundaryFrame': {'cutLinePen': 5}\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWalls"
+  },
+  {
+   "name": "ModifyCurtainWallFrames",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "EXPERIMENTAL. Modifies single Curtain Wall Frames by their GUID: the frame contour (a1, a2, b1, b2), the frame class and the frame type. The frame element itself is changed, and read back to check that Archicad applied the change. A frame given its own contour or type without a classIndex is made a customized frame (GetDetailsOfElements reports its type as Custom) when Archicad does not keep the change on a frame of a class.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "framesWithDetails": {
+      "type": "array",
+      "description": "Curtain Wall Frames to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed. EXPERIMENTAL.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "frameId": {
+         "$ref": "#/ElementId"
+        },
+        "frameContour": {
+         "$ref": "#/CurtainWallFrameContourUpdate"
+        },
+        "classIndex": {
+         "type": "integer",
+         "description": "The frame class (classID) of the frame: 0 to 3 for the built-in classes, 4 and up for the frame classes of the owner curtain wall."
+        },
+        "type": {
+         "$ref": "#/CurtainWallFrameObjectType",
+         "description": "The object type of the frame (API_CWFrameObjectTypeID), which GetDetailsOfElements reads as objectType. Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "frameId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "framesWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyCurtainWallFramesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWallFrames.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallFrames.py",
+    "description": "EXPERIMENTAL: changes the contour and the type of the first frame of a new curtain wall with ModifyCurtainWallFrames. The frame is found by its GUID, which GetSubelementsOfHierarchicalElements returns.",
+    "code": "\"\"\"EXPERIMENTAL: changes the contour and the type of the first frame of a new curtain wall with ModifyCurtainWallFrames.\n\nThe frame is found by its GUID, which GetSubelementsOfHierarchicalElements returns.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\nsubelements = aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': [curtainWall]})\nframe = subelements['subelements'][0]['cWallFrames'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallFrames', {'framesWithDetails': [{\n    'frameId': frame['elementId'],\n    'frameContour': {'a1': 0.01, 'a2': 0.01, 'b1': 0.0, 'b2': 0.10},\n    'type': 'GDL'\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallFrames"
+  },
+  {
+   "name": "ModifyCurtainWallPanels",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type). ACAPI_Element_Change does not take a panel on its own, so the change is written through the memo of the owner curtain wall, and read back to check that Archicad applied it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "panelsWithDetails": {
+      "type": "array",
+      "description": "Curtain Wall Panels to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "panelId": {
+         "$ref": "#/ElementId"
+        },
+        "classIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "The panel class to assign, numbered as Archicad numbers them (as in the cells of CreateCurtainWalls): 1 is the first panel class of the owner curtain wall (as listed in its Curtain Wall Settings), 2 the second and so on. The panel takes the settings of the class: its thickness, surfaces, building material, cut line and panel type (generic or GDL object). GetDetailsOfElements returns the classIndex and className of a panel."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "panelId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "panelsWithDetails"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyCurtainWallPanelsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWallPanels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallPanels.py",
+    "description": "Assigns a panel class to the first panel of a new curtain wall with ModifyCurtainWallPanels, then reads its class back. The panel is found by its GUID, which GetSubelementsOfHierarchicalElements returns. classIndex 1 is the first panel class of the curtain wall, 2 the second and so on, as listed in its Curtain Wall Settings.",
+    "code": "\"\"\"Assigns a panel class to the first panel of a new curtain wall with ModifyCurtainWallPanels, then reads its class back.\n\nThe panel is found by its GUID, which GetSubelementsOfHierarchicalElements returns. classIndex 1 is the\nfirst panel class of the curtain wall, 2 the second and so on, as listed in its Curtain Wall Settings.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\nsubelements = aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': [curtainWall]})\npanel = subelements['subelements'][0]['cWallPanels'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallPanels', {'panelsWithDetails': [{\n    'panelId': panel['elementId'],\n    'classIndex': 1\n}]}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [panel]})['detailsOfElements'][0]['details']\nprint (details['classIndex'], details['className'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallPanels"
+  },
+  {
+   "name": "ModifyCurtainWallClasses",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner and edge surfaces of a panel class. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "curtainWallsWithClasses": {
+      "type": "array",
+      "description": "Curtain Walls whose class defaults to edit, with the classes to change. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall. Only the given classes and fields are changed. The frames and panels of a changed class take its new values; frames and panels whose settings were customized apart from their class are left as they are.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "frameClasses": {
+         "type": "array",
+         "description": "Custom frame classes to change, each picked by classIndex or className (when both are given they must name the same class).",
+         "items": {
+          "type": "object",
+          "properties": {
+           "classIndex": {
+            "type": "integer",
+            "minimum": 4,
+            "description": "The frame class to change: 4 is the first custom frame class of the curtain wall, 5 the second and so on (the classIndex of its frameClasses in GetDetailsOfElements). The built-in classes 0 to 3 have no class defaults here."
+           },
+           "className": {
+            "type": "string",
+            "description": "The name of the frame class to change, as the Curtain Wall Settings list it."
+           },
+           "frameContour": {
+            "type": "object",
+            "description": "The contour of the frames of the class. Only the given keys are changed. a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth.",
+            "properties": {
+             "a1": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour width inside."
+             },
+             "a2": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour width outside."
+             },
+             "b1": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour length inside."
+             },
+             "b2": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour length outside."
+             }
+            },
+            "additionalProperties": false
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "panelClasses": {
+         "type": "array",
+         "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class).",
+         "items": {
+          "type": "object",
+          "properties": {
+           "classIndex": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The panel class to change: 1 is the first panel class of the curtain wall, 2 the second and so on (the classIndex of its panelClasses in GetDetailsOfElements, and of a panel)."
+           },
+           "className": {
+            "type": "string",
+            "description": "The name of the panel class to change, as the Curtain Wall Settings list it."
+           },
+           "thickness": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "description": "The new thickness of the panels of the class (a 35 mm panel is 0.035)."
+           },
+           "outerSurfaceId": {
+            "$ref": "#/AttributeId",
+            "description": "The surface for the outer side of the panels; it overrides the surface of their building material."
+           },
+           "innerSurfaceId": {
+            "$ref": "#/AttributeId",
+            "description": "The surface for the inner side of the panels; it overrides the surface of their building material."
+           },
+           "edgeSurfaceId": {
+            "$ref": "#/AttributeId",
+            "description": "The surface for the edges of the panels; it overrides the surface of their building material."
+           }
+          },
+          "additionalProperties": false
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "curtainWallsWithClasses"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyCurtainWallClassesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWallClasses.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallClasses.py",
+    "description": "Edits the class defaults of a new curtain wall with ModifyCurtainWallClasses: a 60 mm wide first frame class and a 35 mm first panel class. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall; a class is picked by its classIndex or className. a1 and a2 of a frame contour are each half of the frame width. The frames and panels of a changed class take the new values.",
+    "code": "\"\"\"Edits the class defaults of a new curtain wall with ModifyCurtainWallClasses: a 60 mm wide first frame class and a 35 mm first panel class.\n\nGetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall; a class is picked by\nits classIndex or className. a1 and a2 of a frame contour are each half of the frame width. The frames\nand panels of a changed class take the new values.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [curtainWall]})['detailsOfElements'][0]['details']\nframeClasses = details.get ('frameClasses', [])\npanelClasses = details.get ('panelClasses', [])\n\nchange = {'elementId': curtainWall['elementId']}\nif frameClasses:\n    change['frameClasses'] = [{'classIndex': frameClasses[0]['classIndex'], 'frameContour': {'a1': 0.03, 'a2': 0.03}}]\nif panelClasses:\n    change['panelClasses'] = [{'className': panelClasses[0]['className'], 'thickness': 0.035}]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallClasses', {'curtainWallsWithClasses': [change]}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [curtainWall]})['detailsOfElements'][0]['details']\naclib.PrintJson ({'frameClasses': details.get ('frameClasses'), 'panelClasses': details.get ('panelClasses')})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallClasses"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "TextFrameShape": {
+   "type": "string",
+   "enum": [
+    "Rectangle",
+    "Circle",
+    "RoundedRectangle",
+    "Pill"
+   ],
+   "description": "Text frame shape. Standalone Text elements only support Rectangle. Available from Archicad 28; earlier versions ignore it and read it back as Rectangle."
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "CurtainWallPattern": {
+   "type": "object",
+   "description": "The column (primary) or row (secondary) pattern of a curtain wall segment: the sizes of the columns/rows of one pattern unit and how the unit is repeated along the segment.",
+   "properties": {
+    "sizes": {
+     "type": "array",
+     "description": "The sizes (widths of the columns or heights of the rows) of the pattern unit in meters, in order from the start of the segment or from the bottom. The unit is repeated to fill the segment.",
+     "items": {
+      "$ref": "#/CurtainWallPatternSize"
+     },
+     "minItems": 1
+    },
+    "logic": {
+     "$ref": "#/CurtainWallPatternLogic"
+    },
+    "origin": {
+     "$ref": "#/CurtainWallPatternOrigin"
+    },
+    "flexibleIndices": {
+     "type": "array",
+     "description": "Zero-based indices of the columns/rows of the pattern unit that 'BestDivision' may stretch. When omitted, all of them are flexible. Ignored by 'FixedSizes'.",
+     "items": {
+      "$ref": "#/CurtainWallFlexibleIndex"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "sizes"
+   ]
+  },
+  "CurtainWallPatternCell": {
+   "type": "object",
+   "description": "The panel and frame classes of one cell of the pattern unit of a curtain wall segment. Panel classes are numbered as Archicad numbers them: 0 is no panel (the cell is left empty), 1 is the first panel class of the curtain wall (as listed in the Curtain Wall Settings, from the favorite or the tool defaults), 2 the second and so on. Frame classes: 0 is no frame (the cell is merged with its neighbour), 1 the Division frame, 2 the Corner frame, 3 the Boundary frame, 4 the first custom frame class of the curtain wall, 5 the second and so on. Fields not given keep the default assignment of the cell.",
+   "properties": {
+    "columnIndex": {
+     "type": "integer",
+     "description": "Zero-based column of the cell within the pattern unit, counted from the start of the segment.",
+     "minimum": 0
+    },
+    "rowIndex": {
+     "type": "integer",
+     "description": "Zero-based row of the cell within the pattern unit, counted from the bottom.",
+     "minimum": 0
+    },
+    "panelClassIndex": {
+     "type": "integer",
+     "description": "The panel class of the cell. 0 leaves the cell without a panel (Archicad keeps a hidden 'deleted panel' subelement there). With a crossing frame it is the class of the left (or lower) half; see rightPanelClassIndex for the other half.",
+     "minimum": 0
+    },
+    "rightPanelClassIndex": {
+     "type": "integer",
+     "description": "The panel class of the right (or upper) half of a cell with a crossing frame. Defaults to panelClassIndex.",
+     "minimum": 0
+    },
+    "leftFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the frame on the left edge of the cell (the grid line at the start of the column).",
+     "minimum": 0
+    },
+    "bottomFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the frame on the bottom edge of the cell (the grid line at the bottom of the row).",
+     "minimum": 0
+    },
+    "crossingFrameType": {
+     "$ref": "#/CurtainWallCrossingFrameType"
+    },
+    "crossingFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the diagonal frame of the cell. Only used when crossingFrameType is not 'None'.",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "columnIndex",
+    "rowIndex"
+   ]
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DisplayOption": {
+   "type": "string",
+   "description": "Floor plan display option.",
+   "enum": [
+    "Standard",
+    "StandardWithAbstract",
+    "CutOnly",
+    "OutLinesOnly",
+    "AbstractAll",
+    "CutAll"
+   ]
+  },
+  "ViewDepthLimitation": {
+   "type": "string",
+   "description": "Floor plan view depth limitation.",
+   "enum": [
+    "ToFloorPlanRange",
+    "ToAbsoluteLimit",
+    "EntireElement"
+   ]
+  },
+  "ElemProjectionMode": {
+   "type": "string",
+   "description": "Floor plan projection mode of an element part (API_ElemProjectionModesID).",
+   "enum": [
+    "Symbolic",
+    "Projected",
+    "Hybrid"
+   ]
+  },
+  "CurtainWallPatternLogic": {
+   "type": "string",
+   "description": "How the pattern unit fills the segment: 'FixedSizes' keeps the given sizes and repeats the unit, which may leave a partial unit at the end (Archicad: Fixed Size); 'BestDivision' stretches the flexible columns/rows so that whole units fill the segment with the least stretching (Archicad: Best Division).",
+   "enum": [
+    "FixedSizes",
+    "BestDivision"
+   ]
+  },
+  "CurtainWallPatternOrigin": {
+   "type": "string",
+   "description": "Where the pattern unit is anchored on the segment: at its start, centered with a unit starting at the center, centered with a unit centered on the center, or at its end.",
+   "enum": [
+    "StartWithPattern",
+    "StartFromCenter",
+    "AlignToCenter",
+    "EndWithPattern"
+   ]
+  },
+  "CurtainWallCrossingFrameType": {
+   "type": "string",
+   "description": "The diagonal frame of a pattern cell: none, or from the bottom left to the top right corner, or from the top left to the bottom right corner.",
+   "enum": [
+    "None",
+    "FromBottomLeftToTopRight",
+    "FromTopLeftToBottomRight"
+   ]
+  },
+  "WallZoneRelation": {
+   "type": "string",
+   "enum": [
+    "Boundary",
+    "ReduceArea",
+    "None",
+    "SubtractFromZone"
+   ]
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "TextBoxAnchor": {
+   "type": "string",
+   "enum": [
+    "LeftTop",
+    "MiddleTop",
+    "RightTop",
+    "LeftMiddle",
+    "MiddleMiddle",
+    "RightMiddle",
+    "LeftBottom",
+    "MiddleBottom",
+    "RightBottom"
+   ],
+   "description": "Anchor point of the text box."
+  },
+  "LabelLeaderLineAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "Middle",
+    "Top",
+    "Bottom",
+    "Underlined"
+   ],
+   "description": "How the leader line connects to the label text."
+  },
+  "LabelTextDirection": {
+   "type": "string",
+   "enum": [
+    "Parallel",
+    "Horizontal",
+    "Vertical",
+    "General"
+   ],
+   "description": "Direction of a label's text (API_LabelType textWay), the same for Text and Symbol labels: 'Parallel' follows the labelled element, 'Horizontal' and 'Vertical' are fixed, 'General' is a custom angle (for a Text label style.angle, with style.fixedAngle keeping it when the element is rotated). The Archicad API offers no other direction for labels (it documents only these four), so there is no 'Perpendicular'."
+  },
+  "CurtainWallPatternSize": {
+   "type": "number",
+   "minimum": 0.0,
+   "not": {
+    "enum": [
+     0.0
+    ]
+   }
+  },
+  "CurtainWallFlexibleIndex": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "CurtainWallFrameContourUpdate": {
+   "type": "object",
+   "description": "The contour of the frame, as GetDetailsOfElements returns it. Only the given keys are changed.",
+   "properties": {
+    "a1": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour width inside."
+    },
+    "a2": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour width outside."
+    },
+    "b1": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour length inside."
+    },
+    "b2": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour length outside."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallFrameObjectType": {
+   "type": "string",
+   "description": "The object type of a curtain wall frame (API_CWFrameType::objectType, API_CWFrameObjectTypeID): how the frame is drawn.",
+   "enum": [
+    "Invisible",
+    "GDL",
+    "InvisibleConnectedTurning",
+    "InvisibleConnectedStill"
+   ]
+  },
+  "CurtainWallFrameSettings": {
+   "type": "object",
+   "description": "The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.",
+   "properties": {
+    "cutLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the cut lines of the frames on the floor plan (API_CWFrameType::cutLinePen)."
+    },
+    "cutLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the cut lines of the frames on the floor plan (API_CWFrameType::cutLineType)."
+    },
+    "useOwnSurface": {
+     "type": "boolean",
+     "description": "True when the frames use their own surface (surfaceId), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial)."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The building material of the frames (API_CWFrameType::buildingMaterial)."
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface written to the boundary frames but not one written to the corner frames: ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back (the corner frames kept none on Archicad 26, 28 and 30; see the limits page)."
+    },
+    "panelConnectionHole": {
+     "$ref": "#/CurtainWallFramePanelConnectionHoleUpdate"
+    },
+    "frameContour": {
+     "$ref": "#/CurtainWallFrameContourUpdate",
+     "description": "The contour of the frames: a1 and a2 are equal and add up to the frame width of the Frame Settings, b2 is the depth outside (h) and b1 + b2 the whole depth (b), in meters."
+    },
+    "angle": {
+     "type": "number",
+     "description": "The angle of the frames (API_CWFrameType::angle), as Archicad stores it; GetDetailsOfElements reads the same number back."
+    },
+    "objectType": {
+     "$ref": "#/CurtainWallFrameObjectType",
+     "description": "The object type of the frames: invisible, a GDL frame, or invisible and connected (turning or still)."
+    },
+    "connectionPriority": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 19,
+     "description": "The priority of the frames where they meet other frames in 3D, from 1 to 19 (API_CWFrameType::connPriority)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallFramePanelConnectionHoleUpdate": {
+   "type": "object",
+   "description": "The hole of a curtain wall frame the panels fit into, in meters. When written, only the given keys are changed.",
+   "properties": {
+    "d": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The depth of the panel connection hole (API_CWFrameType::d)."
+    },
+    "w": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The width of the panel connection hole (API_CWFrameType::w)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "StoryVisibility": {
+   "type": "object",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
+   "properties": {
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
+    },
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
+    },
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "TextRunDetails": {
+   "type": "object",
+   "description": "One monostyle run of text (API_RunType). Concatenating 'text' across all runs in order gives the full content; a newline character starts a new line.",
+   "properties": {
+    "text": {
+     "type": "string",
+     "description": "The run's text content. Windows-style CRLF (and bare CR) line endings are normalized to LF."
+    },
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index. Optional; defaults to the style's penIndex."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index. Optional; defaults to the style's fontIndex."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font for this run only, resolved like the style's fontName (and taking precedence over the run's fontIndex). Optional; defaults to the style's font. Read back as the name of the font the run's fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's bold."
+    },
+    "italic": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's italic."
+    },
+    "underline": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's underline."
+    },
+    "heightOverride": {
+     "type": "number",
+     "description": "Character height in mm for this run only. Optional; defaults to the style's height."
+    },
+    "effectStrikeout": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectStrikeout."
+    },
+    "effectSuperscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSuperscript."
+    },
+    "effectSubscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSubscript."
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectProtected."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ]
+  },
+  "TextStyleSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable style setting of a Text or a text-class Label (API_TextType). Shared by CreateTexts/CreateLabels ('style'), ModifyTexts/ModifyLabels ('style'), and the Get response.",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it and GetDetailsOfElements reports it in fontName, e.g. 'Arial'. Resolved to the font's index (exact match first, then case-insensitive); the command fails when no loaded font has the name. Takes precedence over fontIndex if both are given."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "justification": {
+     "$ref": "#/Justification"
+    },
+    "height": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "spacing": {
+     "type": "number",
+     "description": "Line spacing factor, between -10.0 and -1.0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation angle in radians."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Protected text (autotext reference)."
+    },
+    "widthFactor": {
+     "type": "number",
+     "description": "Width scale of the text, between 0.75 and 10.0."
+    },
+    "charSpaceFactor": {
+     "type": "number",
+     "description": "Character spacing scale, between 0.75 and 10.0."
+    },
+    "fixedSize": {
+     "type": "boolean",
+     "description": "Size does not depend on output scale."
+    },
+    "usedContour": {
+     "type": "boolean",
+     "description": "Draw the frame of the text block."
+    },
+    "usedFill": {
+     "type": "boolean",
+     "description": "Draw a solid fill behind the text block."
+    },
+    "contourPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's frame."
+    },
+    "fillPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's background fill."
+    },
+    "anchor": {
+     "$ref": "#/TextBoxAnchor"
+    },
+    "fixedAngle": {
+     "type": "boolean",
+     "description": "The rotation angle does not change when the element is rotated."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Offset of the frame/background fill from the text bounding box, in mm."
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "The text should always be readable (flips when viewed upside down)."
+    },
+    "textFrameShape": {
+     "$ref": "#/TextFrameShape"
+    },
+    "textFrameSizeFixed": {
+     "type": "boolean",
+     "description": "Use fixedWidth/fixedHeight instead of fitting the frame to the text box. Available from Archicad 28; earlier versions ignore it and read it back as false."
+    },
+    "textFrameFixedWidth": {
+     "type": "number",
+     "description": "Frame width in mm, when textFrameSizeFixed is true. Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    },
+    "textFrameFixedHeight": {
+     "type": "number",
+     "description": "Frame height in mm, when textFrameSizeFixed is true (ignored for Circle, which uses fixedWidth as diameter). Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelLeaderLineSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable leader-line/frame/arrow setting of a Label (top-level API_LabelType fields, shared by both Text and Symbol label classes). Shared by CreateLabels ('leaderLine'), ModifyLabels ('leaderLine'), and the Get response.",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index of the leader line."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type attribute of the leader line."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Padding between the Label's frame and its content, in mm."
+    },
+    "framed": {
+     "type": "boolean",
+     "description": "Put a frame around the content."
+    },
+    "hasLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the Label has a leader line (pointer line)."
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Only applies to text-class labels."
+    },
+    "leaderShape": {
+     "type": "string",
+     "enum": [
+      "Segmented",
+      "Splinear",
+      "SquareRoot"
+     ],
+     "description": "Shape of the leader line."
+    },
+    "squareRootAngle": {
+     "type": "number",
+     "description": "Angle in radians, used only when leaderShape is 'SquareRoot'. Valid range 1-179 degrees."
+    },
+    "arrowType": {
+     "$ref": "#/LabelArrowType"
+    },
+    "arrowVisible": {
+     "type": "boolean"
+    },
+    "arrowPenIndex": {
+     "type": "integer"
+    },
+    "arrowSize": {
+     "type": "number",
+     "description": "Arrow size in mm."
+    },
+    "hideWithBaseElem": {
+     "type": "boolean",
+     "description": "Hide the label together with its parent element."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelArrowType": {
+   "type": "string",
+   "description": "Arrow head shape for a Label's leader line.",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  },
+  "LabelSymbolStyleSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens, attributes, placement and size of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; CreateLabels and ModifyLabels read the label back and fail the item, naming the keys, when one of these reads back other than written, and ModifyLabels then puts the label back as it was). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
+   "properties": {
+    "textWay": {
+     "$ref": "#/LabelTextDirection",
+     "description": "The same setting as the label's own textWay, kept here for a Symbol label. Give it in one of the two places only."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it. On input resolved to the font's index like a Text style's fontName, taking precedence over fontIndex, and failing when no loaded font has the name; on read-back the name of the font fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "'Always Readable' toggle."
+    },
+    "nonBreaking": {
+     "type": "boolean",
+     "description": "'Wrap Text' turned off when true."
+    },
+    "textSize": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "useBackgroundFill": {
+     "type": "boolean"
+    },
+    "backgroundFillPenIndex": {
+     "type": "integer",
+     "description": "Effective only if useBackgroundFill is true."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean"
+    },
+    "pen": {
+     "type": "integer",
+     "description": "Pen of the label symbol's drawing (API_LabelType::u.symbol.pen); used unless useObjectPens is true."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the label symbol's lines (API_LabelType::u.symbol.ltypeInd); used unless useObjectLineTypes is true. Absent when the label has none."
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "Surface of the label symbol (API_LabelType::u.symbol.mat); used unless useObjectMaterials is true. Absent when the label has none."
+    },
+    "sectionFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill of the label symbol's cut parts (API_LabelType::u.symbol.sectFill); used unless useObjectSectionAttributes is true. Absent when the label has none."
+    },
+    "sectionFillPen": {
+     "type": "integer",
+     "description": "Pen of that fill (API_LabelType::u.symbol.sectFillPen)."
+    },
+    "sectionFillBackgroundPen": {
+     "type": "integer",
+     "description": "Background pen of that fill (API_LabelType::u.symbol.sectBGPen)."
+    },
+    "sectionContourPen": {
+     "type": "integer",
+     "description": "Contour pen of that fill (API_LabelType::u.symbol.sectContPen)."
+    },
+    "useObjectPens": {
+     "type": "boolean",
+     "description": "Use the pens defined in the label's library part instead of 'pen'."
+    },
+    "useObjectLineTypes": {
+     "type": "boolean",
+     "description": "Use the line types defined in the label's library part instead of 'lineTypeId'."
+    },
+    "useObjectMaterials": {
+     "type": "boolean",
+     "description": "Use the surfaces defined in the label's library part instead of 'surfaceId'."
+    },
+    "useObjectSectionAttributes": {
+     "type": "boolean",
+     "description": "Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'."
+    },
+    "reflected": {
+     "type": "boolean",
+     "description": "The label symbol is mirrored (API_LabelType::u.symbol.reflected)."
+    },
+    "useFixSize": {
+     "type": "boolean",
+     "description": "xRatio and yRatio hold the symbol's size itself, in metres, instead of factors of the library part's own A and B (API_LabelType::u.symbol.useXYFixSize)."
+    },
+    "fixPoint": {
+     "type": "integer",
+     "description": "0-based index of the symbol's hotspot kept fixed when it is resized (raw API_LabelType::u.symbol.fixPoint value, not 1-based). Archicad keeps it as given, and a later change of the label's symbol (its level, for one) may set it back to 0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation of the label symbol, in radians (API_LabelType::u.symbol.angle)."
+    },
+    "level": {
+     "type": "number",
+     "description": "Base height of the label symbol from its story's level, in metres (API_LabelType::u.symbol.level)."
+    },
+    "xRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its X direction (API_LabelType::u.symbol.xRatio): a factor of the library part's own A, or with useFixSize true the width itself, in metres."
+    },
+    "yRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres."
+    },
+    "offset": {
+     "$ref": "#/Coordinate2D",
+     "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has."
+    },
+    "useFixedAngle": {
+     "type": "boolean",
+     "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)."
+    },
+    "visibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values."
+    },
+    "isAutoOnStoryVisibility": {
+     "type": "boolean",
+     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was."
+    },
+    "lightIsOn": {
+     "type": "boolean",
+     "description": "The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was."
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

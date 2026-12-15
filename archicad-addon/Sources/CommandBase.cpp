@@ -3,6 +3,7 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "TapirPalette.hpp"
 #include "MissingIndices.hpp"
 
 #include <cmath>
@@ -135,6 +136,17 @@ bool ArchicadSchemaCommand::IsProcessWindowVisible () const
 
 GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
+    // The palette's spinner shows while the command runs and a moment after (#2193). Archicad runs the commands on
+    // the main thread (CommandBase::GetExecutionPolicy), one after the other; a command ExecuteCommands runs is
+    // called directly, not through here, so it shows no spinner of its own.
+    static int depth = 0;   // a command that calls another through Archicad keeps the outer one's spinner
+    if (!mCommand->ShowsSpinner () || depth > 0) {
+        return mCommand->Execute (parameters, processControl);
+    }
+    struct Spinner {
+        explicit Spinner (const GS::String& name) { ++depth; TapirPalette::BeginCommandSpinner (GS::UniString (name.ToCStr ())); }
+        ~Spinner () { TapirPalette::EndCommandSpinner (); --depth; }
+    } spinner (mCommand->GetName ());
     return mCommand->Execute (parameters, processControl);
 }
 
@@ -1785,13 +1797,21 @@ static bool ArrowTypeFromString (const GS::UniString& str, API_ArrowID& out)
     return false;
 }
 
+// A size of 0 and a pen of 0 are what Archicad stores for an arrowhead that was never set (a line
+// drawn without arrowheads); the commands that write an arrowhead refuse both, so they are left out
+// and the answer can be written back as it is (#4125).
 static GS::ObjectState CreateLineArrowObjectState (bool visible, API_ArrowID arrowType, double arrowSize, short arrowPen)
 {
-    return GS::ObjectState (
+    GS::ObjectState os (
         "visible", visible,
-        "type", ArrowTypeToString (arrowType),
-        "size", arrowSize,
-        "pen", arrowPen);
+        "type", ArrowTypeToString (arrowType));
+    if (arrowSize > 0.0) {
+        os.Add ("size", arrowSize);
+    }
+    if (arrowPen >= 1 && arrowPen <= 255) {
+        os.Add ("pen", arrowPen);
+    }
+    return os;
 }
 
 void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows)

@@ -1,0 +1,175 @@
+{
+  "title": "Curtain walls: ModifyCurtainWalls writes the panel connection hole of the corner and boundary frames (cornerFrame/boundaryFrame.panelConnectionHole) without frameContour in the same item, and keeps its depth d instead of setting it to 0 (#4115)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "create a two-segment curtain wall with a corner",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 1840.0, "y": 1840.0 },
+              { "x": 1846.0, "y": 1840.0 },
+              { "x": 1846.0, "y": 1843.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the corner and boundary frame holes and contours as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": {
+        "cd": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d",
+        "cw2": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.w",
+        "ca1": "detailsOfElements[0].details.cornerFrame.frameContour.a1",
+        "ca2": "detailsOfElements[0].details.cornerFrame.frameContour.a2",
+        "cb1": "detailsOfElements[0].details.cornerFrame.frameContour.b1",
+        "cb2": "detailsOfElements[0].details.cornerFrame.frameContour.b2",
+        "ba1": "detailsOfElements[0].details.boundaryFrame.frameContour.a1",
+        "bb1": "detailsOfElements[0].details.boundaryFrame.frameContour.b1"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "gt": 0, "name": "the corner frame hole has a depth" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.panelConnectionHole.d", "gt": 0, "name": "the boundary frame hole has a depth" }
+      ]
+    },
+    {
+      "id": "case 1 (works on main): the corner frame hole with the contour, as read",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "cornerFrame": {
+              "panelConnectionHole": { "d": "${cd}", "w": "${cw2}" },
+              "frameContour": { "a1": "${ca1}", "a2": "${ca2}", "b1": "${cb1}", "b2": "${cb2}" }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the hole with the contour is applied" }
+      ]
+    },
+    {
+      "id": "case 1 read back: the corner frame hole depth unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "approx": "${cd}", "name": "hole depth as read" }
+      ]
+    },
+    {
+      "id": "case 2 (works on main): the corner frame hole width alone, as read",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "panelConnectionHole": { "w": "${cw2}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the hole width alone is applied" }
+      ]
+    },
+    {
+      "id": "case 2 read back: the corner frame hole depth unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "approx": "${cd}", "name": "hole depth as read" },
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.w", "approx": "${cw2}", "name": "hole width as read" }
+      ]
+    },
+    {
+      "id": "case 3: the corner frame hole d and w alone, as read",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "panelConnectionHole": { "d": "${cd}", "w": "${cw2}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the hole read back is written back" }
+      ]
+    },
+    {
+      "id": "case 3 read back: the corner frame hole depth is not set to 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "approx": "${cd}", "name": "hole depth as read, not 0" },
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.w", "approx": "${cw2}", "name": "hole width as read" }
+      ]
+    },
+    {
+      "id": "case 4: the corner frame hole depth alone, 0.017",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "panelConnectionHole": { "d": 0.017 } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the hole depth alone is applied" }
+      ]
+    },
+    {
+      "id": "case 4 read back: hole depth 0.017, width and contour unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "approx": 0.017, "name": "hole depth is 0.017" },
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.w", "approx": "${cw2}", "name": "hole width unchanged" },
+        { "path": "detailsOfElements[0].details.cornerFrame.frameContour.a1", "approx": "${ca1}", "name": "contour a1 unchanged" },
+        { "path": "detailsOfElements[0].details.cornerFrame.frameContour.b1", "approx": "${cb1}", "name": "contour b1 unchanged" }
+      ]
+    },
+    {
+      "id": "case 5 (the reported case): the boundary frame hole d 0.017 and w 0.023 without the contour",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "panelConnectionHole": { "d": 0.017, "w": 0.023 } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the boundary frame hole is applied" }
+      ]
+    },
+    {
+      "id": "case 5 read back: boundary frame hole 0.017 x 0.023, contour unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFrame.panelConnectionHole.d", "approx": 0.017, "name": "boundary hole depth is 0.017" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.panelConnectionHole.w", "approx": 0.023, "name": "boundary hole width is 0.023" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.frameContour.a1", "approx": "${ba1}", "name": "boundary contour a1 unchanged" },
+        { "path": "detailsOfElements[0].details.boundaryFrame.frameContour.b1", "approx": "${bb1}", "name": "boundary contour b1 unchanged" },
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "approx": 0.017, "name": "corner hole depth still 0.017" }
+      ]
+    }
+  ]
+}

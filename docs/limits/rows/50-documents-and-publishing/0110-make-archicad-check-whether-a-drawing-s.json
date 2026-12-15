@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)",
+    "de": "Archicad prüfen lassen, ob sich die Quelle einer Zeichnung seit ihrer letzten Aktualisierung geändert hat (Status prüfen im Drawing Manager)",
+    "es": "Hacer que Archicad compruebe si el origen de un dibujo cambió desde su última actualización (Comprobar estado del Drawing Manager)",
+    "fr": "Faire vérifier par Archicad si la source d’un dessin a changé depuis sa dernière mise à jour (Vérifier l’état du Drawing Manager)",
+    "hi": "Archicad से जाँच करवाना कि drawing का source उसके पिछले update के बाद बदला या नहीं (Drawing Manager का Check Status)",
+    "it": "Far verificare ad Archicad se l’origine di un disegno è cambiata dall’ultimo aggiornamento (Verifica stato del Drawing Manager)",
+    "ja": "図面のソースが前回の更新以降に変わったかを Archicad に確認させる（Drawing Manager のステータス確認）",
+    "zh": "让 Archicad 检查图纸的来源自上次更新以来是否已更改（Drawing Manager 的检查状态）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "After changing a source view, call <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.",
+    "de": "Rufen Sie nach einer Änderung an einer Quellansicht <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a> für ihre Zeichnungen auf. Der <code>status</code>, den <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> liest, ist der zuletzt von Archicad ermittelte: Nach einer Aktualisierung bleibt er UpToDate, bis jemand im Drawing Manager Status prüfen drückt.",
+    "es": "Tras cambiar una vista de origen, llame a <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a> para sus dibujos. El <code>status</code> que lee <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> es el último que calculó Archicad: tras una actualización sigue en UpToDate hasta que alguien pulsa Comprobar estado en el Drawing Manager.",
+    "fr": "Après avoir modifié une vue source, appelez <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a> pour ses dessins. Le <code>status</code> que lit <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> est le dernier calculé par Archicad : après une mise à jour, il reste UpToDate jusqu’à ce que quelqu’un clique sur Vérifier l’état dans le Drawing Manager.",
+    "hi": "source view बदलने के बाद उसकी drawings के लिए <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a> चलाएँ। <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> जो <code>status</code> पढ़ता है वह वही है जो Archicad ने आख़िरी बार निकाला था: update के बाद वह UpToDate रहता है जब तक कोई Drawing Manager में Check Status न दबाए।",
+    "it": "Dopo aver modificato una vista di origine, chiama <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a> per i suoi disegni. Lo <code>status</code> letto da <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> è l’ultimo calcolato da Archicad: dopo un aggiornamento resta UpToDate finché qualcuno non preme Verifica stato nel Drawing Manager.",
+    "ja": "ソースビューを変更したら、その図面に対して <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a> を呼び出してください。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> が読む <code>status</code> は Archicad が最後に判定したもので、更新後は Drawing Manager でステータス確認が押されるまで UpToDate のままです。",
+    "zh": "更改来源视图后，请对其图纸调用 <a href=\"../archicad-addon/#UpdateDrawings\">UpdateDrawings</a>。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 读取的 <code>status</code> 是 Archicad 最后一次得出的状态：更新后它会一直保持 UpToDate，直到有人在 Drawing Manager 中按下检查状态。"
+  },
+  "evidence": "<code>ACAPI_Drawing_CheckDrawingStatus</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30; <code>APIDb_CheckDrawingStatusID</code> in <code>APIdefs_Database.h</code> of AC25&ndash;AC26) is the only status function, and it checks &ldquo;quickly (as seen on the Drawing Link Manager palette)&rdquo;: on AC29 it read UpToDate after its worksheet was changed by <code>CreateTexts</code>, also after the layouts were opened, until <code>UpdateDrawings</code> (#4048). No <code>ACAPI_Drawing_</code> function or <code>APIDb_</code> ID of AC25&ndash;AC30 checks the source again.",
+  "issues": [
+    4048
+  ]
+}

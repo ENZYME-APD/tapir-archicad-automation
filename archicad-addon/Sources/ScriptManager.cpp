@@ -961,7 +961,7 @@ static GS::UniString AuthorKey (const ScriptManager::Script& script)
 }
 
 // The codes of the filters, the items of the filter list and its pop-up. The sources of My scripts and the categories
-// of Get scripts are numbered from their first code; FilterGap is the empty item between the groups.
+// of both tabs are numbered from their first code; FilterGap is the empty item between the groups.
 static constexpr DGUserData FilterGap = 0;
 static constexpr DGUserData FilterAll = 1;
 static constexpr DGUserData FilterUpdates = 2;
@@ -969,8 +969,46 @@ static constexpr DGUserData FilterHidden = 3;
 static constexpr DGUserData FilterNew = 4;
 static constexpr DGUserData FilterNotInstalled = 5;
 static constexpr DGUserData FilterFavourites = 6;
+static constexpr DGUserData FilterWasBuiltIn = 7;
 static constexpr DGUserData FilterSourceFirst = 100;
 static constexpr DGUserData FilterCategoryFirst = 1000;
+
+// The marketplace scripts that every palette listed as built-in scripts until Tapir 2.1.0: builtin-scripts/ held them
+// from 5 November to 3 December 2026, when it went back to the hand-picked ones and these stayed in marketplace/ only.
+// Who updates from 2.1.0 or older finds them with Get scripts' filter of this name and installs the ones they used
+// (#4157: they were taken for lost). The list is closed; the filter can go once nobody updates from such a version.
+static const char* const WasBuiltInSlugs[] = {
+    "building-material-property-audit",
+    "bulk-view-renamer",
+    "classification-overview",
+    "copy-settings-to-selection",
+    "distribution-board-schedule",
+    "door-window-numbering-by-zone",
+    "drawing-status-report",
+    "electrical-plumbing-check",
+    "material-take-off",
+    "missing-library-parts",
+    "object-counter",
+    "place-symbols-in-rooms",
+    "property-value-exporter",
+    "room-finishes-schedule",
+    "run-lengths",
+    "sheet-index-export",
+    "story-setup",
+    "text-find-replace",
+    "wall-clearance",
+    "zone-area-check"
+};
+
+static bool WasBuiltIn (const GS::UniString& slug)
+{
+    for (const char* wasBuiltIn : WasBuiltInSlugs) {
+        if (slug == wasBuiltIn) {
+            return true;
+        }
+    }
+    return false;
+}
 
 // A script that came out in the last days is New on Get scripts.
 static constexpr int NewScriptDays = 30;
@@ -1822,6 +1860,10 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
             const UIndex source = static_cast<UIndex> (filter - FilterSourceFirst);
             return source < localSources.GetSize () && script.source == localSources[source];
         }
+        // The category of the script's own # /// tapir header, as on Get scripts; a script without one is in none.
+        if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
+            return script.info.category == CategoryKeys[filter - FilterCategoryFirst];
+        }
         return false;
     }
     const Script& script = scripts[index];
@@ -1833,6 +1875,9 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
     }
     if (filter == FilterNotInstalled) {
         return GetInstalled (script) == nullptr;
+    }
+    if (filter == FilterWasBuiltIn) {
+        return WasBuiltIn (script.slug);
     }
     if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
         return script.category == CategoryKeys[filter - FilterCategoryFirst];
@@ -1846,6 +1891,9 @@ DGUserData ScriptManager::GetSelectedFilter () const
         if (mineFilter == FilterSourceFirst) {
             const UIndex source = localSources.FindFirst (selectedSource);
             return source < localSources.GetSize () ? FilterSourceFirst + static_cast<DGUserData> (source) : FilterAll;
+        }
+        if (mineFilter == FilterCategoryFirst) {
+            return selectedMineCategory >= 0 ? FilterCategoryFirst + selectedMineCategory : FilterAll;
         }
         return mineFilter;
     }
@@ -1863,9 +1911,15 @@ void ScriptManager::SelectFilter (DGUserData filter)
     if (GetCurrentTab () == Tab::Mine) {
         if (filter >= FilterSourceFirst && filter < FilterCategoryFirst && static_cast<UIndex> (filter - FilterSourceFirst) < localSources.GetSize ()) {
             selectedSource = localSources[static_cast<UIndex> (filter - FilterSourceFirst)];
+            selectedMineCategory = -1;
             mineFilter = FilterSourceFirst;
+        } else if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
+            selectedSource = GS::EmptyUniString;
+            selectedMineCategory = static_cast<short> (filter - FilterCategoryFirst);
+            mineFilter = FilterCategoryFirst;
         } else {
             selectedSource = GS::EmptyUniString;
+            selectedMineCategory = -1;
             mineFilter = filter;
         }
         return;
@@ -1925,10 +1979,12 @@ void ScriptManager::RefreshTabTexts ()
     ApplyNarrowVisibility ();
 }
 
-// The filter list and its pop-up. My scripts: All my scripts, each source, then Favourites, Updates available and
-// Hidden. Get scripts: All categories, each category, then Favourites, New and Not installed. A filter without scripts on this tab with this
-// search is left out, except the selected one, so that it does not vanish while it is shown. Both are filled again
-// only when the filters they list change; otherwise only their counts change.
+// The filter list and its pop-up. My scripts: All my scripts, each source, then each category (which the Scripts tab
+// had until 2.1.0 and My scripts lost, #4157), then Favourites, Updates available and Hidden. Get scripts: All
+// categories, each category, then Favourites, New, Not installed and Built-in before Tapir 2.2 (WasBuiltInSlugs). A
+// filter without scripts on this tab with this search is left out, except the selected one, so that it does not
+// vanish while it is shown. Both are filled again only when the filters they list change; otherwise only their
+// counts change.
 void ScriptManager::RefreshFilterList ()
 {
     struct Filter {
@@ -1951,25 +2007,37 @@ void ScriptManager::RefreshFilterList ()
             filters.push_back (Filter { code, text, count });
         }
     };
+    // The empty item between two groups: none after a group that has no filter to show.
+    const auto addGap = [&] () {
+        if (filters.back ().code != FilterGap) {
+            filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        }
+    };
+    const auto addCategories = [&] () {
+        for (short category = 0; category < CategoryCount; ++category) {
+            addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
+        }
+    };
     const GS::UniString favouritesText = StarText (true) + " " + ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES);
     if (tab == Tab::Mine) {
         addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_MINE), true);
         for (UIndex i = 0; i < localSources.GetSize (); ++i) {
             addFilter (FilterSourceFirst + static_cast<DGUserData> (i), localSources[i], false);
         }
-        filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addGap ();
+        addCategories ();
+        addGap ();
         addFilter (FilterFavourites, favouritesText, false);
         addFilter (FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES), false);
         addFilter (FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN), false);
     } else {
         addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), true);
-        for (short category = 0; category < CategoryCount; ++category) {
-            addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
-        }
-        filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addCategories ();
+        addGap ();
         addFilter (FilterFavourites, favouritesText, false);
         addFilter (FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW), false);
         addFilter (FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED), false);
+        addFilter (FilterWasBuiltIn, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN), false);
     }
     if (filters.back ().code == FilterGap) {
         filters.pop_back ();   // nothing after the gap
