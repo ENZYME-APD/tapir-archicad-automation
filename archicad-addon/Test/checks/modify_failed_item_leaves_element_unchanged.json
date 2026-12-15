@@ -438,7 +438,7 @@
           {
             "elementId": { "guid": "${hatch}" },
             "fillOrientation": { "type": "Distorted", "origin": {"x": 3300.5, "y": 3160.25}, "matrix00": 0.0, "matrix10": 1.0, "matrix01": -1.0, "matrix11": 0.0 },
-            "fillId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}
+            "fillId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }
           }
         ]
       },
