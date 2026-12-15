@@ -829,15 +829,18 @@ API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS
     // ACAPI_Navigator_ModelViewOptions_Get leaves the guid empty on Archicad 28 to 30, so it is
     // asked from ACAPI_Navigator_ModelViewOptions_Search, which looks "by name or index". Which
     // key it uses differs between versions, so each is tried in turn: the index alone, the name
-    // as a UniString, then the name as a C string. Only an answer for the same index counts,
-    // as a name search may find another combination (#4163).
-    for (int attempt = 0; attempt < 3; ++attempt) {
+    // as a UniString, then the name as a C string, first with the index and then without it
+    // (index 0, the guid APINULLGuid, as the DevKit asks of a lookup by name: with an index set,
+    // Search may answer from the index as Get does, with no guid). Only an answer for the same
+    // index counts, as a name search may find another combination (#4163).
+    for (int attempt = 0; attempt < 5; ++attempt) {
         GS::UniString searchName = name;
         API_ModelViewOptions_Head searchHead = {};
-        searchHead.index = head.index;
-        if (attempt == 1) {
+        searchHead.index = (attempt < 3) ? head.index : 0;
+        searchHead.guid = APINULLGuid;
+        if (attempt == 1 || attempt == 3) {
             searchHead.uniStringNamePtr = &searchName;
-        } else if (attempt == 2) {
+        } else if (attempt == 2 || attempt == 4) {
             CHTruncate (name.ToCStr (CC_UTF8).Get (), searchHead.name, sizeof (searchHead.name));
         }
         if (ACAPI_Navigator_ModelViewOptions_Search (&searchHead) == NoError &&
