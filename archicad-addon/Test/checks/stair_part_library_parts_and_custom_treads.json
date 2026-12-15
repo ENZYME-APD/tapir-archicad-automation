@@ -1,0 +1,399 @@
+{
+  "title": "CreateStairs and ModifyStairs write the library parts of a stair's treads, risers and structures (libraryPartGuid), which GetDetailsOfElements reads back with isCustom and zOffset of the treads; Archicad keeps neither custom treads nor a tread offset on a new or an existing stair, so those items fail naming the fields, CreateStairs deletes the new stair and ModifyStairs puts the stair back (#3693)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a stair with Archicad's own tread, riser and structure library parts",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 3100.0,
+                "y": 3200.0
+              },
+              {
+                "x": 3106.0,
+                "y": 3200.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2
+          }
+        ]
+      },
+      "save": {
+        "t": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "read its library parts",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.treads[0].libraryPartGuid",
+          "exists": true,
+          "name": "tread library part"
+        },
+        {
+          "path": "detailsOfElements[0].details.risers[0].libraryPartGuid",
+          "exists": true,
+          "name": "riser library part"
+        },
+        {
+          "path": "detailsOfElements[0].details.structures[0].libraryPartGuid",
+          "exists": true,
+          "name": "structure library part"
+        },
+        {
+          "path": "detailsOfElements[0].details.treads[0].isCustom",
+          "eq": false,
+          "name": "treads not custom"
+        },
+        {
+          "path": "detailsOfElements[0].details.treads[0].zOffset",
+          "approx": 0.0,
+          "name": "no tread offset"
+        }
+      ],
+      "save": {
+        "tg": "detailsOfElements[0].details.treads[0].libraryPartGuid",
+        "rg": "detailsOfElements[0].details.risers[0].libraryPartGuid",
+        "sg": "detailsOfElements[0].details.structures[0].libraryPartGuid"
+      }
+    },
+    {
+      "id": "a stair with the library parts exchanged",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 3100.0,
+                "y": 3210.0
+              },
+              {
+                "x": 3106.0,
+                "y": 3210.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "treads": [
+              {
+                "role": "Run",
+                "libraryPartGuid": "${rg}"
+              }
+            ],
+            "risers": [
+              {
+                "role": "Run",
+                "libraryPartGuid": "${tg}"
+              }
+            ],
+            "structures": [
+              {
+                "role": "Run",
+                "side": "LeftSide",
+                "libraryPartGuid": "${tg}"
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "t2": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created: Archicad keeps them on a new stair"
+        }
+      ]
+    },
+    {
+      "id": "read the second stair",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.treads[0].libraryPartGuid",
+          "eq": "${rg}",
+          "name": "tread library part kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.risers[0].libraryPartGuid",
+          "eq": "${tg}",
+          "name": "riser library part kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.structures[0].libraryPartGuid",
+          "eq": "${tg}",
+          "name": "structure library part kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyStairs exchanges the library parts of the first stair",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${t}"
+            },
+            "treads": [
+              {
+                "role": "Landing",
+                "libraryPartGuid": "${rg}"
+              }
+            ],
+            "risers": [
+              {
+                "role": "Landing",
+                "libraryPartGuid": "${tg}"
+              }
+            ],
+            "structures": [
+              {
+                "role": "Run",
+                "side": "RightSide",
+                "libraryPartGuid": "${tg}"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "modified"
+        }
+      ]
+    },
+    {
+      "id": "read them back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.treads[1].libraryPartGuid",
+          "eq": "${rg}",
+          "name": "landing tread library part"
+        },
+        {
+          "path": "detailsOfElements[0].details.risers[1].libraryPartGuid",
+          "eq": "${tg}",
+          "name": "landing riser library part"
+        },
+        {
+          "path": "detailsOfElements[0].details.structures[1].libraryPartGuid",
+          "eq": "${tg}",
+          "name": "right side structure library part"
+        },
+        {
+          "path": "detailsOfElements[0].details.treads[0].libraryPartGuid",
+          "eq": "${tg}",
+          "name": "run tread untouched"
+        }
+      ]
+    },
+    {
+      "id": "CreateStairs with custom treads fails, naming it",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 3100.0,
+                "y": 3220.0
+              },
+              {
+                "x": 3106.0,
+                "y": 3220.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "treads": [
+              {
+                "role": "Run",
+                "isCustom": true
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "treads[Run].isCustom (read back false)",
+          "name": "Archicad did not keep custom treads on a new stair"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new stair is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "CreateStairs: a tread offset is not kept once the stair is created",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 3100.0,
+                "y": 3230.0
+              },
+              {
+                "x": 3106.0,
+                "y": 3230.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "treads": [
+              {
+                "role": "Run",
+                "zOffset": 0.05
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "treads[Run].zOffset",
+          "name": "zOffset named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new stair is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "ModifyStairs: custom treads and a tread offset on an existing stair are refused, by read-back",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${t}"
+            },
+            "treads": [
+              {
+                "role": "Run",
+                "isCustom": true,
+                "zOffset": 0.07
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "treads[Run].isCustom (read back false)",
+          "name": "isCustom named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "treads[Run].zOffset (read back 0)",
+          "name": "zOffset named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "It was put back as it was.",
+          "name": "the stair is put back"
+        }
+      ]
+    },
+    {
+      "id": "the stair reads back as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.treads[0].isCustom",
+          "eq": false,
+          "name": "old isCustom"
+        },
+        {
+          "path": "detailsOfElements[0].details.treads[0].zOffset",
+          "approx": 0.0,
+          "name": "old zOffset"
+        }
+      ]
+    }
+  ]
+}

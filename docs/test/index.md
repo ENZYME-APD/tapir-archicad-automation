@@ -27,6 +27,8 @@ It only works while Archicad is closed, and it never opens your own projects.
 
 **Good to know** The runner installs Tapir versions that are still being tested, built from public pull requests. If you can, use it under a Windows user of its own, not the one your live projects are open under.
 
+Where your test fits, from a pull request to its release, is on [How Tapir works](https://archicad-api.com/dev/#pr).
+
 ## Set it *up.*
 
 Three steps, once. After that, one double-click opens the runner.
@@ -71,7 +73,7 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 ### The list and the buttons
 
 - **The list** shows the changes (*pull requests*) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can't test; that's fine.
-- **Automatic testing:** every 15 minutes it tests what the developers marked for testing. Tick *Pause automatic testing* to stop that.
+- **Automatic testing:** every 15 minutes it tests what the developers marked for testing. Tick *Pause automatic testing* to stop that. Twice a day everything marked for testing is merged into one *Combined test build*, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.
 - **Test selected** tests the rows you clicked (hold Ctrl for several); **Test everything due** tests what is marked, now.
 - **Stop now** ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.
 - **Put my add-on back** restores your own Tapir after a test that was interrupted.
@@ -89,6 +91,8 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 - `skipped: no check files`: the change has no checks yet.
 - `skipped: already reported`: you already tested this exact version.
 - `tried AC30 WORKS` or `tried AC30 PROBLEM`: what someone found when they tried the change by hand.
+
+A change that passes goes out in the next Monday's release. The [Roadmap](https://archicad-api.com/roadmap/) shows what is coming, and [How fixes happen](https://archicad-api.com/community/#bots) follows a change from a report to a release.
 
 ## If something goes *wrong.*
 
@@ -115,7 +119,7 @@ Most problems are a question Archicad asks, which the runner can't answer for yo
 
 ### Updating
 
-When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.
+The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.
 
 ### Removing it
 

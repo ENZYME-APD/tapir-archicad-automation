@@ -188,6 +188,22 @@ static GS::ObjectState CreateFilterAndCutSettingsObjectState (const API_3DFilter
     return os;
 }
 
+// Compares what Set3DFilterAndCutSettings can change: its settings, the filter mode and the element types.
+static bool FilterAndCutSettingsEqual (const API_3DFilterAndCutSettings& a, const API_3DFilterAndCutSettings& b)
+{
+    for (const BoolSetting<API_3DFilterAndCutSettings>& setting : FilterAndCutBoolSettings) {
+        if (a.*(setting.field) != b.*(setting.field)) {
+            return false;
+        }
+    }
+    for (const ShortSetting<API_3DFilterAndCutSettings>& setting : FilterAndCutShortSettings) {
+        if (a.*(setting.field) != b.*(setting.field)) {
+            return false;
+        }
+    }
+    return a.filterMode == b.filterMode && a.elemTypeFilter == b.elemTypeFilter;
+}
+
 static GS::ObjectState CreatePlaceSettingsObjectState (const API_PlaceInfo& placeInfo)
 {
     GS::ObjectState os;
@@ -377,48 +393,11 @@ static GS::ObjectState CreateRequiresArchicad27Response ()
 // GetGridSettings / SetGridSettings
 // ---------------------------------------------------------------------------------------------
 
-static const char* ColorSchema = R"({
-                "type": "object",
-                "description": "A color with transparency, each component from 0 to 1. Archicad keeps 8 bits per component, so a value that is set is rounded to the nearest 1/255.",
-                "properties": {
-                    "red": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "green": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "blue": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "alpha": { "type": "number", "minimum": 0, "maximum": 1 }
-                },
-                "additionalProperties": false
-            })";
+
 
 static GS::UniString GetGridSettingsSchema (const GS::UniString& description)
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": ")") + description + R"(",
-        "properties": {
-            "spaceMainX": { "type": "number", "description": "The horizontal spacing of the main grid, in meters." },
-            "spaceMainY": { "type": "number", "description": "The vertical spacing of the main grid, in meters." },
-            "nLineMainX": { "type": "integer", "description": "The number of main horizontal grid lines." },
-            "nLineMainY": { "type": "integer", "description": "The number of main vertical grid lines." },
-            "gridSwitch": { "type": "boolean", "description": "Whether the grid is visible." },
-            "spaceAuxX": { "type": "number", "description": "The horizontal spacing of the auxiliary grid, in meters." },
-            "spaceAuxY": { "type": "number", "description": "The vertical spacing of the auxiliary grid, in meters." },
-            "nLineAuxX": { "type": "integer", "description": "The number of horizontal auxiliary grid lines." },
-            "nLineAuxY": { "type": "integer", "description": "The number of vertical auxiliary grid lines." },
-            "gridMode": { "type": "integer", "minimum": 0, "maximum": 2, "description": "0: none, 1: grid, 2: snap." },
-            "snapOffsX": { "type": "number", "description": "The horizontal offset of the snap grid, in meters." },
-            "snapOffsY": { "type": "number", "description": "The vertical offset of the snap grid, in meters." },
-            "snapStepX": { "type": "number", "description": "The horizontal spacing of the snap grid, in meters." },
-            "snapStepY": { "type": "number", "description": "The vertical spacing of the snap grid, in meters." },
-            "status": { "type": "integer", "description": "The status of the grid, as Archicad stores it." },
-            "gridAngle": { "type": "number", "description": "The rotation angle of the grid." },
-            "gridOffsX": { "type": "number", "description": "The X offset of the grid." },
-            "gridOffsY": { "type": "number", "description": "The Y offset of the grid." },
-            "gridOffsZ": { "type": "number", "description": "The Z offset of the grid." },
-            "backColor": )" + ColorSchema + R"(,
-            "gridColor": )" + ColorSchema + R"(
-        },
-        "additionalProperties": false
-    })";
+    return GS::UniString (R"({"$ref": "#/GridSettings", "description": ")") + description + R"("})";
 }
 
 static GS::UniString GetGridSettingsResponseSchema ()
@@ -565,31 +544,7 @@ GS::ObjectState SetGridSettingsCommand::Execute (const GS::ObjectState& paramete
 
 static GS::UniString GetFilterAndCutSettingsSchema (const GS::UniString& description)
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": ")") + description + R"(",
-        "properties": {
-            "firstStory3D": { "type": "integer", "description": "The first story shown." },
-            "lastStory3D": { "type": "integer", "description": "The last story shown." },
-            "allStories": { "type": "boolean", "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D." },
-            "trimToStoryRange": { "type": "boolean" },
-            "filterMode": { "type": "string", "enum": ["FilterByRules", "FilterBySelection", "FilterByMarqueeAndRules"] },
-            "elemTypeFilter": {
-                "type": "array",
-                "description": "Whether each element type is shown. On Set only the listed element types are changed.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": { "$ref": "#/ElementType" },
-                        "show": { "type": "boolean" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementType", "show"]
-                }
-            }
-        },
-        "additionalProperties": false
-    })";
+    return GS::UniString (R"({"$ref": "#/Filter3DSettings", "description": ")") + description + R"("})";
 }
 
 static GS::UniString GetFilterAndCutResponseSchema ()
@@ -652,7 +607,7 @@ GS::Optional<GS::UniString> Set3DFilterAndCutSettingsCommand::GetInputParameters
         "settings": )") + GetFilterAndCutSettingsSchema ("The settings to change, in the form Get3DFilterAndCutSettings returns. Only the given keys are changed.") + R"(,
         "rebuild": {
             "type": "boolean",
-            "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false."
+            "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. When no setting changes, the settings are left as they are and the 3D window, if it is the current window, is rebuilt and regenerated at once. Default: false."
         }
     },
     "additionalProperties": false,
@@ -685,6 +640,7 @@ GS::ObjectState Set3DFilterAndCutSettingsCommand::Execute (const GS::ObjectState
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the current 3D filter and cut settings.");
     }
+    const API_3DFilterAndCutSettings currentFilter = filter;
 
     SettingsInput input (settingsOs);
     input.Read (filter, FilterAndCutBoolSettings);
@@ -693,6 +649,23 @@ GS::ObjectState Set3DFilterAndCutSettingsCommand::Execute (const GS::ObjectState
     input.ReadElemTypeFilter (filter);
     if (input.Failed ()) {
         return CreateErrorResponse (APIERR_BADPARS, input.GetError ());
+    }
+
+    // ACAPI_View_Change3DImageSets takes the MEP routes out of the 3D model whenever it is called, also
+    // with no key or the same values, and a later rebuild does not bring them back (#4066). So it is
+    // called only when a setting changes; a rebuild asked for without one rebuilds the 3D window in full.
+    if (FilterAndCutSettingsEqual (filter, currentFilter)) {
+        if (mustConvert) {
+            API_WindowInfo windowInfo {};
+            if (ACAPI_Window_GetCurrentWindow (&windowInfo) == NoError && windowInfo.typeID == APIWind_3DModelID) {
+                bool regenerate = true;
+                err = ACAPI_View_Rebuild (&regenerate);
+                if (err != NoError) {
+                    return CreateErrorResponse (err, "The 3D filter and cut settings are unchanged, but rebuilding the 3D window failed.");
+                }
+            }
+        }
+        return GS::ObjectState ("settings", CreateFilterAndCutSettingsObjectState (currentFilter));
     }
 
     // ACAPI_View_Change3DImageSets hides the MEP elements in 3D, whatever else the map holds, even
@@ -843,43 +816,8 @@ GS::Optional<GS::UniString> SetPlaceSettingsCommand::GetRawResponseSchema () con
     "type": "object",
     "properties": {
         "placeInfo": {
-            "type": "object",
-            "description": "The place settings read back after the change. sunAngXY and sunAngZ are the sun position Archicad calculated for the place, date and time, in radians.",
-            "properties": {
-                "longitude": { "type": "number", "description": "Longitude in degrees." },
-                "latitude": { "type": "number", "description": "Latitude in degrees." },
-                "altitude": { "type": "number", "description": "Altitude in meters." },
-                "north": { "type": "number", "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like sunAngXY, which it turns by the same angle." },
-                "year": { "type": "integer" },
-                "month": { "type": "integer" },
-                "day": { "type": "integer" },
-                "hour": { "type": "integer" },
-                "minute": { "type": "integer" },
-                "second": { "type": "integer" },
-                "sumTime": { "type": "boolean" },
-                "timeZoneInMinutes": { "type": "integer" },
-                "timeZoneOffset": { "type": "integer" },
-                "sunAngXY": { "type": "number", "description": "The sun azimuth in radians, counted counterclockwise, not clockwise like a compass bearing: sunAngXY = north - the compass bearing of the sun (clockwise from geographic north, in radians), modulo 2 pi. CalculateSunPosition and GetSunSettings return it in degrees as azimuth." },
-                "sunAngZ": { "type": "number", "description": "The sun altitude in radians: its elevation above the horizon." }
-            },
-            "additionalProperties": false,
-            "required": [
-                "longitude",
-                "latitude",
-                "altitude",
-                "north",
-                "year",
-                "month",
-                "day",
-                "hour",
-                "minute",
-                "second",
-                "sumTime",
-                "timeZoneInMinutes",
-                "timeZoneOffset",
-                "sunAngXY",
-                "sunAngZ"
-            ]
+            "$ref": "#/PlaceInfo",
+            "description": "Read back after the change."
         }
     },
     "additionalProperties": false,

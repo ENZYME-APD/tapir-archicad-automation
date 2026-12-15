@@ -1,0 +1,390 @@
+{
+ "version": 1,
+ "groups": [
+  "Navigator Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 5,
+ "parts": 5,
+ "groupIndex": "https://archicad-api.com/commands/navigator.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreateAddOnViewpoints",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Creates add-on viewpoint roots, groups and leaf nodes in the Project Map, with their ID, name, view settings flags (leaf nodes only) and attached data (base64 encoded). A group or a leaf node is created in the given parent root or group. Returns the identifier of each new item, or an error for an item that could not be created. Roots and groups can't be created in a Teamwork project. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "viewpoints": {
+      "type": "array",
+      "description": "The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "itemType": {
+         "$ref": "#/AddOnViewpointType"
+        },
+        "parentViewpointId": {
+         "$ref": "#/AddOnViewpointId",
+         "description": "The root or group to create the item in. Required for a group or a leaf node, ignored for a root."
+        },
+        "displayId": {
+         "type": "string",
+         "description": "The ID shown for the item in the Project Map."
+        },
+        "displayName": {
+         "type": "string",
+         "description": "The name shown for the item in the Project Map."
+        },
+        "viewSettingsFlags": {
+         "type": "integer",
+         "description": "The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.",
+         "minimum": 0,
+         "maximum": 4294967295
+        },
+        "data": {
+         "type": "string",
+         "description": "Data to attach to the item, base64 encoded."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "itemType"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewpoints"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "viewpoints": {
+      "type": "array",
+      "description": "The identifier of each created item, in the order of the input, or an error for an item that could not be created.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/AddOnViewpointIdArrayItem"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewpoints"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAddOnViewpointsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateAddOnViewpoints.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateAddOnViewpoints.py",
+    "description": "Creates an add-on viewpoint root with a leaf node in it, using CreateAddOnViewpoints. The new items stay in the Project Map. Roots can't be created in a Teamwork project. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates an add-on viewpoint root with a leaf node in it, using CreateAddOnViewpoints.\n\nThe new items stay in the Project Map. Roots can't be created in a Teamwork project.\nRequires Archicad 27 or later.\n\"\"\"\nimport base64\nimport aclib\n\nroot = aclib.RunTapirCommand ('CreateAddOnViewpoints', {\n    'viewpoints': [{'itemType': 'Root', 'displayId': 'TAPIR', 'displayName': 'Tapir Example Root'}]\n})['viewpoints'][0]\naclib.PrintJson (root)\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAddOnViewpoints', {\n    'viewpoints': [{\n        'itemType': 'Leaf',\n        'parentViewpointId': root['viewpointId'],\n        'displayId': 'L1',\n        'displayName': 'Tapir Example Leaf',\n        'data': base64.b64encode (b'created by Tapir').decode ('ascii')\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAddOnViewpoints"
+  },
+  {
+   "name": "ChangeAddOnViewpoints",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Changes the ID, name, view settings flags or attached data (base64 encoded) of the given add-on viewpoint items; only the given fields are changed. Roots and groups can't be changed in a Teamwork project. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "viewpoints": {
+      "type": "array",
+      "description": "The add-on viewpoint items to change. Only the given fields are changed.",
+      "items": {
+       "$ref": "#/AddOnViewpointModificationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewpoints"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ChangeAddOnViewpointsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ChangeAddOnViewpoints.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeAddOnViewpoints.py",
+    "description": "Renames the first add-on viewpoint root with ChangeAddOnViewpoints, reads it back, then restores its name. Needs an add-on viewpoint. Roots can't be changed in a Teamwork project. Requires Archicad 27 or later.",
+    "code": "\"\"\"Renames the first add-on viewpoint root with ChangeAddOnViewpoints, reads it back, then restores its name.\n\nNeeds an add-on viewpoint. Roots can't be changed in a Teamwork project. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nroots = aclib.RunTapirCommand ('GetAddOnViewpointRoots')['viewpointIds']\nif not roots:\n    raise SystemExit ('No add-on viewpoint in the project.')\nroot = aclib.RunTapirCommand ('GetAddOnViewpoints', {'viewpointIds': roots[:1]})['viewpoints'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeAddOnViewpoints', {\n    'viewpoints': [{'viewpointId': root['viewpointId'], 'displayName': root['displayName'] + ' (Tapir)'}]\n}))\naclib.RunTapirCommand ('GetAddOnViewpoints', {'viewpointIds': roots[:1]})\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeAddOnViewpoints', {\n    'viewpoints': [{'viewpointId': root['viewpointId'], 'displayName': root['displayName']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeAddOnViewpoints"
+  },
+  {
+   "name": "ReorderNavigatorItems",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Reorders the children of a navigator item to match the given order. Works around MoveNavigatorItem being unable to reposition an item within its current parent, by bouncing it through a sibling folder, or through the parent's own parent when no sibling can host it (for example a folder with only views and clone folders).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "parentNavigatorItemId": {
+      "$ref": "#/NavigatorItemId",
+      "description": "The folder whose children should be reordered."
+     },
+     "orderedNavigatorItemIds": {
+      "type": "array",
+      "description": "The complete, desired order of every child of parentNavigatorItemId. Every current child must be listed.",
+      "items": {
+       "$ref": "#/NavigatorItemIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "parentNavigatorItemId",
+     "orderedNavigatorItemIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ReorderNavigatorItemsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ReorderNavigatorItems.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ReorderNavigatorItems.py",
+    "description": "Creates a View Map folder with two subfolders and swaps their order with ReorderNavigatorItems. Deletes the folders at the end.",
+    "code": "\"\"\"Creates a View Map folder with two subfolders and swaps their order with ReorderNavigatorItems.\n\nDeletes the folders at the end.\n\"\"\"\nimport aclib\n\nparent = aclib.RunTapirCommand ('CreateViewMapFolder', {'folderName': 'Tapir Example Folder'})\nfirst, second = [\n    aclib.RunTapirCommand ('CreateViewMapFolder', {'folderName': name, 'parentNavigatorItemId': parent['navigatorItemId']})\n    for name in ('Tapir A', 'Tapir B')\n]\n\naclib.PrintJson (aclib.RunTapirCommand ('ReorderNavigatorItems', {\n    'parentNavigatorItemId': parent['navigatorItemId'],\n    'orderedNavigatorItemIds': [\n        {'navigatorItemId': second['navigatorItemId']},\n        {'navigatorItemId': first['navigatorItemId']}\n    ]\n}))\n\n# A folder that is not empty cannot be deleted: delete the subfolders first.\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': first['navigatorItemId']}, {'navigatorItemId': second['navigatorItemId']}]\n})\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': parent['navigatorItemId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ReorderNavigatorItems"
+  }
+ ],
+ "schemaDefinitions": {
+  "AddOnViewpointType": {
+   "type": "string",
+   "description": "Whether to create a root, a group or a leaf node. Roots and groups can't be created in a Teamwork project.",
+   "enum": [
+    "Root",
+    "Group",
+    "Leaf"
+   ]
+  },
+  "AddOnViewpointModificationData": {
+   "type": "object",
+   "properties": {
+    "viewpointId": {
+     "$ref": "#/AddOnViewpointId"
+    },
+    "displayId": {
+     "type": "string",
+     "description": "The ID shown for the item in the Project Map."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The name shown for the item in the Project Map."
+    },
+    "viewSettingsFlags": {
+     "type": "integer",
+     "description": "The view settings flags of the item, as Archicad stores them (a bit field).",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "data": {
+     "type": "string",
+     "description": "Data to attach to the item, base64 encoded. It replaces the attached data; an empty string removes it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "viewpointId"
+   ]
+  },
+  "AddOnViewpointId": {
+   "type": "object",
+   "description": "The identifier of an add-on viewpoint item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AddOnViewpointIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "viewpointId": {
+     "$ref": "#/AddOnViewpointId",
+     "description": "The identifier of an add-on viewpoint item."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "viewpointId"
+   ],
+   "description": "A wrapper containing an add-on viewpoint identifier."
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "NavigatorItemIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId"
+   ]
+  },
+  "NavigatorItemId": {
+   "type": "object",
+   "description": "The identifier of a navigator item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  }
+ }
+}

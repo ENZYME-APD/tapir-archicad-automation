@@ -1,0 +1,102 @@
+{
+  "title": "SetLibraries loads a library folder the check makes itself in place of the local libraries, and GetLibraries' own answer, given back to SetLibraries as it is, sets the library list back to what it was (#4142)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "the libraries before",
+      "command": "GetLibraries",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "libs0": "libraries" },
+      "expect": [ { "path": "libraries", "exists": true } ]
+    },
+    {
+      "id": "wall for a favorite",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1420.0, "y": 1420.0 }, "endCoordinate": { "x": 1425.0, "y": 1420.0 },
+            "zCoordinate": 0, "height": 2.5, "structureType": "Basic", "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "favorite from the wall",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${wall}" }, "favorite": "Tapir check SetLibraries favorite" }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "favorite created" } ]
+    },
+    {
+      "id": "the library folder: the favorite exported to a path without an extension, which Archicad writes as a folder",
+      "command": "ExportFavorites",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "path": "${tmp}/TapirCheckSetLibraries4142",
+        "names": [ "Tapir check SetLibraries favorite" ],
+        "format": "prefs"
+      },
+      "expect": [ { "path": "success", "eq": true, "name": "folder written" } ]
+    },
+    {
+      "id": "set the new folder as the only local library",
+      "command": "SetLibraries",
+      "creates": false,
+      "timeout": 120,
+      "params": { "libraries": [ { "path": "${tmp}/TapirCheckSetLibraries4142" } ] },
+      "expect": [ { "path": "success", "eq": true } ]
+    },
+    {
+      "id": "the new folder is loaded as a local library",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "libraries[*].name", "contains": "TapirCheckSetLibraries4142", "name": "the folder is in the list" },
+        { "path": "libraries", "ne": "${libs0}", "name": "the list changed" }
+      ]
+    },
+    {
+      "id": "set the libraries GetLibraries returned before, given as they are",
+      "command": "SetLibraries",
+      "creates": false,
+      "timeout": 120,
+      "params": { "libraries": "${libs0}" },
+      "expect": [ { "path": "success", "eq": true } ]
+    },
+    {
+      "id": "the library list is the same as before",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "libraries", "eq": "${libs0}", "name": "the same libraries as before" } ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetLibraries",
+      "params": { "libraries": "${libs0}" }
+    },
+    {
+      "command": "DeleteFavorites",
+      "params": { "favorites": [ "Tapir check SetLibraries favorite" ] }
+    }
+  ]
+}

@@ -40,7 +40,8 @@
     'Check names first': 'पहले नाम जाँचें',
     'Graphisoft': 'Graphisoft',
     'Tapir or Graphisoft’s MCP?': 'Tapir या Graphisoft का MCP?',
-    'Either, or both: an AI app can use both servers at once and pick the one that has the command it needs.': 'कोई भी, या दोनों: एक AI app दोनों सर्वर एक साथ इस्तेमाल कर सकता है और वह चुनता है जिसमें ज़रूरी command है।',
+    'Either, or both. Graphisoft’s needs Archicad 30 and a Collaborate or Max subscription; Tapir’s is free in every Archicad version Tapir supports. An AI app can use both at once and pick the one with the command it needs.':
+        'कोई एक या दोनों। Graphisoft के MCP के लिए Archicad 30 और Collaborate या Max subscription चाहिए; Tapir वाला मुफ़्त है, हर उस Archicad version में जिसे Tapir support करता है। AI ऐप दोनों को एक साथ इस्तेमाल कर सकता है और वह चुन सकता है जिसमें ज़रूरी command हो।',
     'How they compare': 'दोनों की तुलना',
     'Apps': 'Apps',
     'Which AI app?': 'कौन सा AI app?',

@@ -260,6 +260,11 @@ div.teaser.dark .ctas { margin-top: 8px }
 .term .bar > span { min-width: 0; overflow-wrap: anywhere }
 /* Long lines wrap inside the box instead of scrolling sideways (#2723). */
 .term pre { margin: 0; padding: 18px; background: transparent; border-radius: 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 .8125rem/1.65 var(--mono); color: var(--cream) }
+.term.lines pre { padding: 12px 0 } /* code at a line (dev/): one row per line, numbered */
+.term.lines .ln-row { display: block; padding: 0 16px 0 calc(6ch + 16px); text-indent: -6ch; min-height: 1.65em }
+.term.lines .ln { display: inline-block; width: 6ch; padding-right: 2ch; box-sizing: border-box; text-align: right; text-indent: 0; color: var(--slate-light); user-select: none }
+.term.lines .bar a { color: inherit; text-underline-offset: 2px }
+.term.lines .code-block .ln-row:nth-child(-n+2) { padding-right: 80px } /* clear of the Copy button */
 .term .k { color: var(--ochre-light) } .term .s { color: var(--sage) } .term .c { color: var(--slate-light) } .term .o { color: var(--cream); font-weight: 700 }
 /* The copy button site.js adds to every code block. */
 .code-block { position: relative }
@@ -417,6 +422,12 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .ui-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-small) }
 .ui-icon svg { width: 16px; height: 16px }
 .ui-icon.on { background: var(--ochre); color: var(--charcoal) }
+/* The add-on's icons (archicad-addon/Sources/RFIX/Images): its green in the accent, its white in the surface;
+   on the pressed button the accent is the button, so the green part takes its text colour. */
+.ui-icon .paper { fill: var(--surface) }
+.ui-icon .acc { fill: var(--link); stroke: var(--link) }
+.ui-icon .acc-line { stroke: var(--link) }
+.ui-icon.on .acc { fill: currentColor; stroke: currentColor }
 .ui-pop {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border-strong);
     border-radius: var(--radius-small); white-space: nowrap }
@@ -913,7 +924,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
    one of the --pre-* and --copy-* properties of the mode blocks above; the command reference's
    highlight.js tokens use them too (archicad-addon/style.css). The hand-written code marks keywords .k,
    strings .s, comments .c, output .o, built-ins and function names .b and numbers .num.
-   No block shows line numbers; --pre-line-number is their colour if one ever does.
+   Only the code at a line (.term.lines) shows line numbers, in --pre-line-number.
    Contrast (WCAG 2) on #F7F8FA: text #111827 16.7:1, title bar #4B5563 7.1:1, keywords #0550AE 7.1:1,
    strings #116329 7.2:1, built-ins #6F42C1 6.1:1, numbers #953800 7.1:1, comments #57606A 6.0:1, line
    numbers #6B7280 4.55:1; the Copy button's #111827 on #FFFFFF 17.7:1. On #11161D: text #E6EAF0 15.0:1,
@@ -927,6 +938,7 @@ h1:lang(hi), h2:lang(hi), h3:lang(hi), h4:lang(hi) { line-height: 1.3 }
 @media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"], [data-theme="contrast"]) .term { border-color: var(--pre-border); box-shadow: var(--shadow-term) } }
 :root:root .term .bar { color: var(--pre-bar); border-bottom-color: var(--pre-line) }
 :root:root .term pre, :root:root .term .o { color: var(--pre-text) }
+:root:root .term.lines .ln { color: var(--pre-line-number) }
 :root:root .term .k { color: var(--pre-keyword) } :root:root .term .s { color: var(--pre-string) }
 :root:root .term .c { color: var(--pre-comment) } :root:root .term .b { color: var(--pre-builtin) }
 :root:root .term .num { color: var(--pre-number) }

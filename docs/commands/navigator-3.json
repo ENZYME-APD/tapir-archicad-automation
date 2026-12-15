@@ -1,0 +1,2364 @@
+{
+ "version": 1,
+ "groups": [
+  "Navigator Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 3,
+ "parts": 5,
+ "groupIndex": "https://archicad-api.com/commands/navigator.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "Set3DProjectionSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Sets a perspective or an axonometric projection for the 3D window. Every perspective parameter but sun is required: read a known good set with Get3DProjectionSettings and pass it back, with the values to change replaced. An axonometry changes only the values given: the projection type, the azimuth, the transformation matrix and the sun. The sun of either changes only the values given in it and is kept when sun is missing. The 3D window shows the change after a rebuild (RebuildView), e.g. before SaveCurrentWindowAsImage.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "perspective": {
+      "$ref": "#/PerspectiveProjectionParameters"
+     },
+     "axonometry": {
+      "type": "object",
+      "description": "Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.",
+      "properties": {
+       "projectionType": {
+        "$ref": "#/AxonometryProjectionType"
+       },
+       "azimuth": {
+        "type": "number",
+        "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
+       },
+       "transformationMatrix": {
+        "type": "array",
+        "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers), as Get3DProjectionSettings returns it. Its 3x3 part must be invertible.",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 12,
+        "maxItems": 12
+       },
+       "sun": {
+        "$ref": "#/ProjectionSunSettings",
+        "description": "The sun position of the axonometry. Only the values given change."
+       }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+     }
+    },
+    "additionalProperties": false,
+    "oneOf": [
+     {
+      "required": [
+       "perspective"
+      ]
+     },
+     {
+      "required": [
+       "axonometry"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "Set3DProjectionSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Set3DProjectionSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Set3DProjectionSettings.py",
+    "description": "Raises the camera of the 3D perspective by 1 m and puts its sun at 21 June 13:30, or turns the axonometry to isometric, with Set3DProjectionSettings. The sun of a projection only changes the values given in sun; the others are kept. Restores the original projection at the end.",
+    "code": "\"\"\"Raises the camera of the 3D perspective by 1 m and puts its sun at 21 June 13:30, or turns the axonometry to isometric, with Set3DProjectionSettings.\n\nThe sun of a projection only changes the values given in sun; the others are kept.\nRestores the original projection at the end.\n\"\"\"\nimport copy\nimport aclib\n\nsettings = aclib.RunTapirCommand ('Get3DProjectionSettings')\n\nif settings['isPersp']:\n    # Every perspective parameter but sun is required: pass back what was read, with the camera moved.\n    original = copy.deepcopy (settings['perspective'])\n    perspective = settings['perspective']\n    perspective['cameraPosition']['z'] += 1.0\n    perspective['sun'] = {'sunPositionOption': 'DateAndTime', 'month': 6, 'day': 21, 'hour': 13, 'minute': 30, 'second': 0}\n    aclib.PrintJson (aclib.RunTapirCommand ('Set3DProjectionSettings', {'perspective': perspective}))\n    aclib.PrintJson (aclib.RunTapirCommand ('Get3DProjectionSettings')['perspective']['sun'])\n    aclib.PrintJson (aclib.RunTapirCommand ('Set3DProjectionSettings', {'perspective': original}))\nelse:\n    # An axonometry changes only the given values.\n    aclib.PrintJson (aclib.RunTapirCommand ('Set3DProjectionSettings', {'axonometry': {'projectionType': 'Isometric'}}))\n    aclib.PrintJson (aclib.RunTapirCommand ('Set3DProjectionSettings', {'axonometry': settings['axonometric']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Set3DProjectionSettings"
+  },
+  {
+   "name": "GetCameras",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "cameraSets": {
+      "type": "array",
+      "description": "The Camera Sets (camera paths) of the project, each with its cameras.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "cameraSetElementId": {
+         "$ref": "#/ElementId"
+        },
+        "name": {
+         "type": "string",
+         "description": "The name of the Camera Set, as the navigator shows it."
+        },
+        "isActive": {
+         "type": "boolean",
+         "description": "True for the active Camera Set."
+        },
+        "activeCameraElementId": {
+         "$ref": "#/ElementId",
+         "description": "The current camera of the set. Missing when the set has none."
+        },
+        "showFrom": {
+         "type": "integer",
+         "description": "The index of the first camera of the path the animation shows (API_PersCamSetPars::showFrom). Read only: Archicad does not keep a value written through its API."
+        },
+        "showTo": {
+         "type": "integer",
+         "description": "The index of the last camera of the path the animation shows (API_PersCamSetPars::showTo). Read only: Archicad does not keep a value written through its API."
+        },
+        "cameras": {
+         "type": "array",
+         "description": "The cameras of the set, in the order of the path.",
+         "items": {
+          "type": "object",
+          "properties": {
+           "cameraElementId": {
+            "$ref": "#/ElementId"
+           },
+           "isActiveInPath": {
+            "type": "boolean",
+            "description": "True when the camera is active in the path of its Camera Set."
+           },
+           "pen": {
+            "type": "integer",
+            "description": "The pen index of the camera's symbol on the floor plan."
+           },
+           "waitFrames": {
+            "type": "integer",
+            "description": "The number of frames the animation of the path waits at this camera (API_PerspCamPars::waitFrames). CreateCameras and ModifyCameras take the same key."
+           },
+           "bezierLengthPrevious": {
+            "type": "number",
+            "description": "The length of the Bezier direction of the path towards the previous camera, in meters (API_PerspCamPars::lenPrev). It shapes the path when the Camera Set's path is a Bezier curve. Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+           },
+           "bezierLengthNext": {
+            "type": "number",
+            "description": "The length of the Bezier direction of the path towards the next camera, in meters (API_PerspCamPars::lenNext). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+           },
+           "bezierDirectionAngle": {
+            "type": "number",
+            "description": "The angle of the Bezier direction of the path at this camera, in radians (API_PerspCamPars::dirAng). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+           },
+           "perspective": {
+            "$ref": "#/PerspectiveProjectionParameters",
+            "description": "The perspective of the camera, in the shape Set3DProjectionSettings accepts as its perspective, so passing it there shows the camera's view in the 3D window."
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "cameraElementId",
+           "isActiveInPath",
+           "pen",
+           "waitFrames",
+           "bezierLengthPrevious",
+           "bezierLengthNext",
+           "bezierDirectionAngle",
+           "perspective"
+          ]
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "cameraSetElementId",
+        "name",
+        "isActive",
+        "showFrom",
+        "showTo",
+        "cameras"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "cameraSets"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCamerasComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetCameras.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetCameras.py",
+    "description": "Prints the Camera Sets of the project with their cameras with GetCameras, then shows the first camera's view in the 3D window with Set3DProjectionSettings.",
+    "code": "\"\"\"Prints the Camera Sets of the project with their cameras with GetCameras, then shows the first camera's view in the 3D window with Set3DProjectionSettings.\"\"\"\nimport aclib\n\nresponse = aclib.RunTapirCommand ('GetCameras')\naclib.PrintJson (response)\n\ncameras = [camera for cameraSet in response['cameraSets'] for camera in cameraSet['cameras']]\nif cameras:\n    aclib.RunTapirCommand ('Set3DProjectionSettings', {'perspective': cameras[0]['perspective']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCameras"
+  },
+  {
+   "name": "CreateCameraSets",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Creates empty Camera Sets (camera paths) with the given names, and makes one the active Camera Set when isActive is true. Returns their element ids, which GetCameras lists as cameraSetElementId. Delete them with DeleteElements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cameraSets": {
+      "type": "array",
+      "description": "The Camera Sets (camera paths) to create, each empty: cameras are added to them later.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "The name of the new Camera Set, as the navigator shows it.",
+         "minLength": 1
+        },
+        "isActive": {
+         "type": "boolean",
+         "description": "If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name"
+       ]
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "cameraSets"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors",
+      "description": "The element ids of the new Camera Sets, in the order of the input, or an error for each one that could not be created. GetCameras lists them as cameraSetElementId."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateCameraSetsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateCameraSets.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateCameraSets.py",
+    "description": "Creates an empty Camera Set (camera path) named \"Viewpoints\" with CreateCameraSets, makes it the active set, and lists the Camera Sets with GetCameras.",
+    "code": "\"\"\"Creates an empty Camera Set (camera path) named \"Viewpoints\" with CreateCameraSets, makes it the active set, and lists the Camera Sets with GetCameras.\"\"\"\nimport aclib\n\nresponse = aclib.RunTapirCommand ('CreateCameraSets', {\n    'cameraSets': [\n        {'name': 'Viewpoints', 'isActive': True}\n    ]\n})\naclib.PrintJson (response)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCameras'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCameraSets"
+  },
+  {
+   "name": "ModifyCameraSets",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Renames Camera Sets (camera paths) and makes one of them the active Camera Set (isActive true); the set active before is then no longer active. Values not given are kept.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cameraSets": {
+      "type": "array",
+      "description": "The Camera Sets to change, each with the values to change; the values not given are kept.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "cameraSetElementId": {
+         "$ref": "#/ElementId",
+         "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
+        },
+        "name": {
+         "type": "string",
+         "description": "The new name of the Camera Set, as the navigator shows it. Archicad refuses it through the API (APIERR_BADID from ACAPI_Element_ChangeParameters and ACAPI_Element_Change in Archicad 26, 29 and 30), and the item then fails.",
+         "minLength": 1
+        },
+        "isActive": {
+         "type": "boolean",
+         "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). Archicad 26, 29 and 30 keep neither (the flag answers APIERR_BADID, and the 3D projection reads no active Camera Set back), so the item fails, and the active flags and the 3D projection are put back as they were. false is refused: one set is always the active one, so make another set active instead."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "cameraSetElementId"
+       ]
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "cameraSets"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result for each Camera Set of the input, in its order."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyCameraSetsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ModifyCameraSets.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ModifyCameraSets.py",
+    "description": "Renames the first Camera Set GetCameras lists to \"Renderer views\" and makes it the active Camera Set with ModifyCameraSets.",
+    "code": "\"\"\"Renames the first Camera Set GetCameras lists to \"Renderer views\" and makes it the active Camera Set with ModifyCameraSets.\"\"\"\nimport aclib\n\ncameraSets = aclib.RunTapirCommand ('GetCameras')['cameraSets']\nif cameraSets:\n    response = aclib.RunTapirCommand ('ModifyCameraSets', {\n        'cameraSets': [\n            {\n                'cameraSetElementId': cameraSets[0]['cameraSetElementId'],\n                'name': 'Renderer views',\n                'isActive': True\n            }\n        ]\n    })\n    aclib.PrintJson (response)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCameraSets"
+  },
+  {
+   "name": "CreateCameras",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cameras": {
+      "type": "array",
+      "description": "The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "cameraSetElementId": {
+         "$ref": "#/ElementId",
+         "description": "The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it."
+        },
+        "cameraPosition": {
+         "$ref": "#/Coordinate3D",
+         "description": "The position of the camera; z is its height."
+        },
+        "targetPosition": {
+         "$ref": "#/Coordinate3D",
+         "description": "The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
+        },
+        "viewCone": {
+         "type": "number",
+         "description": "The view cone angle of the camera, in the units GetCameras returns it."
+        },
+        "rollAngle": {
+         "type": "number",
+         "description": "The roll angle of the camera, in the units GetCameras returns it."
+        },
+        "isTwoPointPersp": {
+         "type": "boolean",
+         "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created."
+        },
+        "sun": {
+         "$ref": "#/ProjectionSunSettings",
+         "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults."
+        },
+        "pen": {
+         "type": "integer",
+         "description": "The pen index of the camera's symbol on the floor plan.",
+         "minimum": 1,
+         "maximum": 255
+        },
+        "waitFrames": {
+         "type": "integer",
+         "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+         "minimum": 0,
+         "maximum": 32767
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "cameraSetElementId",
+        "cameraPosition",
+        "targetPosition"
+       ]
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "cameras"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors",
+      "description": "The element ids of the new cameras, in the order of the input, or an error for each one that could not be created. GetCameras lists them as cameraElementId."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateCamerasComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateCameras.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateCameras.py",
+    "description": "Creates a Camera Set named \"Viewpoints\" with CreateCameraSets and adds two perspective cameras to its path with CreateCameras, the second one a two-point perspective with the sun given by date and time; then lists the cameras with GetCameras.",
+    "code": "\"\"\"Creates a Camera Set named \"Viewpoints\" with CreateCameraSets and adds two perspective cameras to its path with CreateCameras, the second one a two-point perspective with the sun given by date and time; then lists the cameras with GetCameras.\"\"\"\nimport aclib\n\ncameraSet = aclib.RunTapirCommand ('CreateCameraSets', {\n    'cameraSets': [\n        {'name': 'Viewpoints', 'isActive': True}\n    ]\n})['elements'][0]['elementId']\n\nresponse = aclib.RunTapirCommand ('CreateCameras', {\n    'cameras': [\n        {\n            'cameraSetElementId': cameraSet,\n            'cameraPosition': {'x': -10.0, 'y': -10.0, 'z': 1.7},\n            'targetPosition': {'x': 0.0, 'y': 0.0, 'z': 1.5}\n        },\n        {\n            'cameraSetElementId': cameraSet,\n            'cameraPosition': {'x': 10.0, 'y': -10.0, 'z': 1.7},\n            'targetPosition': {'x': 0.0, 'y': 0.0, 'z': 1.5},\n            'isTwoPointPersp': True,\n            'sun': {'sunPositionOption': 'DateAndTime', 'year': 2026, 'month': 6, 'day': 21, 'hour': 14, 'minute': 0, 'second': 0},\n            'pen': 5\n        }\n    ]\n})\naclib.PrintJson (response)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCameras'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCameras"
+  },
+  {
+   "name": "ModifyCameras",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cameras": {
+      "type": "array",
+      "description": "The perspective cameras to change, each with the values to change; the values not given are kept. A camera keeps its element id, its Camera Set and its place in the path.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "cameraElementId": {
+         "$ref": "#/ElementId",
+         "description": "The camera, as GetCameras or CreateCameras returns it."
+        },
+        "cameraPosition": {
+         "$ref": "#/Coordinate3D",
+         "description": "The new position of the camera; z is its height. Archicad 26, 29 and 30 keep the camera's x and y (ACAPI_Element_ChangeParameters, with the azimuth and distance worked out from the positions; ACAPI_Element_Change answers APIERR_BADID for cameras), so a new x or y fails the item, and the camera is put back as it was."
+        },
+        "targetPosition": {
+         "$ref": "#/Coordinate3D",
+         "description": "The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions. Archicad 26, 29 and 30 keep the target's x and y, as for cameraPosition."
+        },
+        "viewCone": {
+         "type": "number",
+         "description": "The view cone angle of the camera, in the units GetCameras returns it."
+        },
+        "rollAngle": {
+         "type": "number",
+         "description": "The roll angle of the camera, in the units GetCameras returns it."
+        },
+        "isTwoPointPersp": {
+         "type": "boolean",
+         "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 do not change it, so the item fails and the camera is put back as it was."
+        },
+        "sun": {
+         "$ref": "#/ProjectionSunSettings",
+         "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others are kept."
+        },
+        "pen": {
+         "type": "integer",
+         "description": "The pen index of the camera's symbol on the floor plan.",
+         "minimum": 1,
+         "maximum": 255
+        },
+        "waitFrames": {
+         "type": "integer",
+         "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+         "minimum": 0,
+         "maximum": 32767
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "cameraElementId"
+       ]
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "cameras"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result for each camera of the input, in its order."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyCamerasComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ModifyCameras.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ModifyCameras.py",
+    "description": "Creates a Camera Set with a camera using CreateCameraSets and CreateCameras, then moves the camera and its target, makes it a two-point perspective with a new sun and pen, and lets the animation wait 12 frames at it, using ModifyCameras; the camera keeps its element id. Lists the cameras with GetCameras.",
+    "code": "\"\"\"Creates a Camera Set with a camera using CreateCameraSets and CreateCameras, then moves the camera and its target, makes it a two-point perspective with a new sun and pen, and lets the animation wait 12 frames at it, using ModifyCameras; the camera keeps its element id. Lists the cameras with GetCameras.\"\"\"\nimport aclib\n\ncameraSet = aclib.RunTapirCommand ('CreateCameraSets', {\n    'cameraSets': [\n        {'name': 'Viewpoints to modify'}\n    ]\n})['elements'][0]['elementId']\n\ncamera = aclib.RunTapirCommand ('CreateCameras', {\n    'cameras': [\n        {\n            'cameraSetElementId': cameraSet,\n            'cameraPosition': {'x': -10.0, 'y': -10.0, 'z': 1.7},\n            'targetPosition': {'x': 0.0, 'y': 0.0, 'z': 1.5}\n        }\n    ]\n})['elements'][0]['elementId']\n\nresponse = aclib.RunTapirCommand ('ModifyCameras', {\n    'cameras': [\n        {\n            'cameraElementId': camera,\n            'cameraPosition': {'x': 10.0, 'y': -10.0, 'z': 2.0},\n            'targetPosition': {'x': 0.0, 'y': 5.0, 'z': 1.5},\n            'isTwoPointPersp': True,\n            'sun': {'sunPositionOption': 'DateAndTime', 'year': 2026, 'month': 12, 'day': 21, 'hour': 10, 'minute': 0, 'second': 0},\n            'pen': 3,\n            'waitFrames': 12\n        }\n    ]\n})\naclib.PrintJson (response)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCameras'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCameras"
+  },
+  {
+   "name": "Get3DStyles",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the names of the 3D styles of the project and the name of the current one, which the 3D window uses.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "styleNames": {
+      "type": "array",
+      "description": "The names of the 3D styles of the project.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "currentStyleName": {
+      "type": "string",
+      "description": "The name of the current 3D style, the one the 3D window uses."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "styleNames",
+     "currentStyleName"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DStylesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DStyles.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DStyles.py",
+    "description": "Lists the 3D styles of the project and the current one with Get3DStyles.",
+    "code": "\"\"\"Lists the 3D styles of the project and the current one with Get3DStyles.\"\"\"\nimport aclib\n\nstyles = aclib.RunTapirCommand ('Get3DStyles')\n\nfor name in styles['styleNames']:\n    print ('*' if name == styles['currentStyleName'] else ' ', name)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DStyles"
+  },
+  {
+   "name": "SetCurrent3DStyle",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Meant to make the given 3D style, one of the names Get3DStyles returns, the current one. Not available yet: it checks the name, then refuses, because Archicad's API function for it crashes Archicad.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "styleName": {
+      "type": "string",
+      "description": "The name of an existing 3D style, as Get3DStyles returns it.",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "styleName"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetCurrent3DStyleComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetCurrent3DStyle.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetCurrent3DStyle.py",
+    "description": "SetCurrent3DStyle is meant to make one of the 3D styles Get3DStyles lists the current one. It is not available yet: Archicad's API function for it crashes Archicad, so the command checks the name, then refuses.",
+    "code": "\"\"\"SetCurrent3DStyle is meant to make one of the 3D styles Get3DStyles lists the current one. It is not available\nyet: Archicad's API function for it crashes Archicad, so the command checks the name, then refuses.\n\"\"\"\nimport aclib\n\nstyles = aclib.RunTapirCommand ('Get3DStyles')\naclib.PrintJson (aclib.RunTapirCommand ('SetCurrent3DStyle', {'styleName': styles['currentStyleName']}))\n\n# A name that is not a 3D style fails with its own error.\naclib.PrintJson (aclib.RunTapirCommand ('SetCurrent3DStyle', {'styleName': 'No such 3D style'}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetCurrent3DStyle"
+  },
+  {
+   "name": "StoreViewSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Stores the current view settings (action Store) and puts them back later (action Restore), for example before and after a script that changes the view. The two must be called in pairs and cannot be stacked. Restoring may rebuild the view. Archicad does not document which settings it stores, and Restore does not bring back the zoom or the Partial Structure Display of the window (seen in Archicad 29): a script that changes them reads them first (GetView2DTransformations, GetStructureDisplay) and sets them back itself (SetZoom, SetStructureDisplay).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused. Restore does not bring back the zoom or the Partial Structure Display of the window.",
+      "enum": [
+       "Store",
+       "Restore"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "StoreViewSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/StoreViewSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/StoreViewSettings.py",
+    "description": "StoreViewSettings stores the current view settings (action Store) and puts them back (action Restore), for example around a script that changes the view. The two come in pairs and cannot be stacked: a second Store before a Restore fails. Restore does not bring back the zoom or the Partial Structure Display of the window: a script that changes them sets them back itself with SetZoom and SetStructureDisplay.",
+    "code": "\"\"\"StoreViewSettings stores the current view settings (action Store) and puts them back (action Restore), for\nexample around a script that changes the view. The two come in pairs and cannot be stacked: a second Store\nbefore a Restore fails. Restore does not bring back the zoom or the Partial Structure Display of the window:\na script that changes them sets them back itself with SetZoom and SetStructureDisplay.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('StoreViewSettings', {'action': 'Store'}))\naclib.PrintJson (aclib.RunTapirCommand ('StoreViewSettings', {'action': 'Store'}))\n\n# ... change the view here, for example with SetCurrent3DStyle or ActivateLayerCombination ...\n\naclib.PrintJson (aclib.RunTapirCommand ('StoreViewSettings', {'action': 'Restore'}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#StoreViewSettings"
+  },
+  {
+   "name": "ShowElementsIn3D",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Opens the 3D window on the given elements, as Show Selection in 3D does: they become the selection and only they are shown. Without elements it shows every element, as Show All in 3D does.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to show in 3D. They become the selection, replacing the current one. Missing or empty: every element is shown, as Show All in 3D does."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "ShowElementsIn3DComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ShowElementsIn3D.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ShowElementsIn3D.py",
+    "description": "Opens the 3D window on the first three walls of the project with ShowElementsIn3D, as Show Selection in 3D does. Needs at least one Wall. The walls become the selection.",
+    "code": "\"\"\"Opens the 3D window on the first three walls of the project with ShowElementsIn3D, as Show Selection in 3D does.\n\nNeeds at least one Wall. The walls become the selection.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('ShowElementsIn3D', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ShowElementsIn3D"
+  },
+  {
+   "name": "GetDocumentFrom3DDefaults",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the defaults a newly created 3D Document starts with: name, reference ID, vectorial hatching and sun shadows, transparency, connection to the model, surfaces, boundary contours and the uniform cut, uncut, shadow and hidden edge attributes.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of a new 3D Document."
+     },
+     "refId": {
+      "type": "string",
+      "description": "The reference ID of a new 3D Document."
+     },
+     "vect3DHatching": {
+      "type": "boolean",
+      "description": "Vectorial 3D hatching."
+     },
+     "vectSunShadow": {
+      "type": "boolean",
+      "description": "Vectorial sun shadows."
+     },
+     "mustBeTransparent": {
+      "type": "boolean",
+      "description": "Transparency of the model."
+     },
+     "intPlanConn": {
+      "$ref": "#/Document3DPlanConnection"
+     },
+     "materialFrom3D": {
+      "type": "boolean",
+      "description": "Use the surfaces of the 3D model; when false, cMater is used for every element."
+     },
+     "contureOff": {
+      "type": "boolean",
+      "description": "Contours off."
+     },
+     "cMater": {
+      "type": "integer",
+      "description": "The index of the uniform surface (material), used when materialFrom3D is false."
+     },
+     "boundaryDisplay": {
+      "$ref": "#/Document3DBoundaryDisplay"
+     },
+     "boundaryPen": {
+      "type": "integer",
+      "description": "The pen of the boundary contours, used with OverrideContours."
+     },
+     "boundaryLineType": {
+      "type": "integer",
+      "description": "The index of the line type of the boundary contours, used with OverrideContours."
+     },
+     "attributeOptions": {
+      "$ref": "#/Document3DAttributeOptions"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "refId",
+     "vect3DHatching",
+     "vectSunShadow",
+     "mustBeTransparent",
+     "materialFrom3D",
+     "contureOff",
+     "cMater",
+     "boundaryPen",
+     "boundaryLineType",
+     "attributeOptions"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDocumentFrom3DDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetDocumentFrom3DDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetDocumentFrom3DDefaults.py",
+    "description": "Prints the defaults a new 3D Document starts with, using GetDocumentFrom3DDefaults.",
+    "code": "\"\"\"Prints the defaults a new 3D Document starts with, using GetDocumentFrom3DDefaults.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDocumentFrom3DDefaults'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDocumentFrom3DDefaults"
+  },
+  {
+   "name": "SetDocumentFrom3DDefaults",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Sets the defaults a newly created 3D Document starts with. Only the given fields are changed; existing 3D Documents are not affected. The fields are the ones returned by GetDocumentFrom3DDefaults.",
+   "inputSchema": {
+    "type": "object",
+    "description": "Only the given fields are changed, the rest keep their current default.",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of a new 3D Document."
+     },
+     "refId": {
+      "type": "string",
+      "description": "The reference ID of a new 3D Document."
+     },
+     "vect3DHatching": {
+      "type": "boolean",
+      "description": "Vectorial 3D hatching."
+     },
+     "vectSunShadow": {
+      "type": "boolean",
+      "description": "Vectorial sun shadows."
+     },
+     "mustBeTransparent": {
+      "type": "boolean",
+      "description": "Transparency of the model."
+     },
+     "intPlanConn": {
+      "$ref": "#/Document3DPlanConnection"
+     },
+     "materialFrom3D": {
+      "type": "boolean",
+      "description": "Use the surfaces of the 3D model; when false, cMater is used for every element."
+     },
+     "contureOff": {
+      "type": "boolean",
+      "description": "Contours off."
+     },
+     "cMater": {
+      "type": "integer",
+      "description": "The index of the uniform surface (material), used when materialFrom3D is false."
+     },
+     "boundaryDisplay": {
+      "$ref": "#/Document3DBoundaryDisplay"
+     },
+     "boundaryPen": {
+      "type": "integer",
+      "description": "The pen of the boundary contours, used with OverrideContours."
+     },
+     "boundaryLineType": {
+      "type": "integer",
+      "description": "The index of the line type of the boundary contours, used with OverrideContours."
+     },
+     "attributeOptions": {
+      "$ref": "#/Document3DAttributeOptions"
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetDocumentFrom3DDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetDocumentFrom3DDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetDocumentFrom3DDefaults.py",
+    "description": "Turns on vectorial sun shadows for new 3D Documents with SetDocumentFrom3DDefaults, then restores the defaults. Existing 3D Documents are not changed.",
+    "code": "\"\"\"Turns on vectorial sun shadows for new 3D Documents with SetDocumentFrom3DDefaults, then restores the defaults.\n\nExisting 3D Documents are not changed.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetDocumentFrom3DDefaults')\n\n# Only the given fields change.\naclib.PrintJson (aclib.RunTapirCommand ('SetDocumentFrom3DDefaults', {'vectSunShadow': True}))\naclib.RunTapirCommand ('GetDocumentFrom3DDefaults')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetDocumentFrom3DDefaults', original))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetDocumentFrom3DDefaults"
+  },
+  {
+   "name": "Get3DWindowSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the 3D window settings: the pixel size of the 3D window and the zoom (scale and displacement) of its projection.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "hSize": {
+      "type": "integer",
+      "description": "The horizontal size of the 3D window in pixels."
+     },
+     "vSize": {
+      "type": "integer",
+      "description": "The vertical size of the 3D window in pixels."
+     },
+     "zoomScaleX": {
+      "type": "number",
+      "description": "The horizontal zoom scale of the 3D projection."
+     },
+     "zoomScaleY": {
+      "type": "number",
+      "description": "The vertical zoom scale of the 3D projection."
+     },
+     "zoomDispX": {
+      "type": "number",
+      "description": "The horizontal displacement (pan) of the 3D projection."
+     },
+     "zoomDispY": {
+      "type": "number",
+      "description": "The vertical displacement (pan) of the 3D projection."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hSize",
+     "vSize",
+     "zoomScaleX",
+     "zoomScaleY",
+     "zoomDispX",
+     "zoomDispY"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DWindowSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DWindowSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DWindowSettings.py",
+    "description": "Prints the pixel size and the zoom of the 3D window with Get3DWindowSettings.",
+    "code": "\"\"\"Prints the pixel size and the zoom of the 3D window with Get3DWindowSettings.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DWindowSettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DWindowSettings"
+  },
+  {
+   "name": "Set3DWindowSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept. Returns the settings read back after the change, and an error naming each given value Archicad did not keep. Archicad resets the zoom of a resized window after the command has answered (Archicad 25 to 30), so a call that changes the size and gives a zoom is refused without changing anything: set the zoom in a call of its own after the resize. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hSize": {
+      "type": "integer",
+      "description": "The horizontal size of the 3D window in pixels.",
+      "minimum": 1,
+      "maximum": 32767
+     },
+     "vSize": {
+      "type": "integer",
+      "description": "The vertical size of the 3D window in pixels.",
+      "minimum": 1,
+      "maximum": 32767
+     },
+     "zoomScaleX": {
+      "type": "number",
+      "description": "The horizontal zoom scale of the 3D projection.",
+      "minimum": 0,
+      "not": {
+       "enum": [
+        0
+       ]
+      }
+     },
+     "zoomScaleY": {
+      "type": "number",
+      "description": "The vertical zoom scale of the 3D projection.",
+      "minimum": 0,
+      "not": {
+       "enum": [
+        0
+       ]
+      }
+     },
+     "zoomDispX": {
+      "type": "number",
+      "description": "The horizontal displacement (pan) of the 3D projection."
+     },
+     "zoomDispY": {
+      "type": "number",
+      "description": "The vertical displacement (pan) of the 3D projection."
+     }
+    },
+    "additionalProperties": false,
+    "minProperties": 1,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "hSize": {
+      "type": "integer",
+      "description": "The horizontal size of the 3D window in pixels."
+     },
+     "vSize": {
+      "type": "integer",
+      "description": "The vertical size of the 3D window in pixels."
+     },
+     "zoomScaleX": {
+      "type": "number",
+      "description": "The horizontal zoom scale of the 3D projection."
+     },
+     "zoomScaleY": {
+      "type": "number",
+      "description": "The vertical zoom scale of the 3D projection."
+     },
+     "zoomDispX": {
+      "type": "number",
+      "description": "The horizontal displacement (pan) of the 3D projection."
+     },
+     "zoomDispY": {
+      "type": "number",
+      "description": "The vertical displacement (pan) of the 3D projection."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hSize",
+     "vSize",
+     "zoomScaleX",
+     "zoomScaleY",
+     "zoomDispX",
+     "zoomDispY"
+    ]
+   },
+   "grasshopperComponents": [
+    "Set3DWindowSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Set3DWindowSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Set3DWindowSettings.py",
+    "description": "Sets the 3D window to 800 x 600 pixels with Set3DWindowSettings, then restores its original size and zoom.",
+    "code": "\"\"\"Sets the 3D window to 800 x 600 pixels with Set3DWindowSettings, then restores its original size and zoom.\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('Get3DWindowSettings')\n\n# The values not given are kept; the response holds the settings read back.\naclib.PrintJson (aclib.RunTapirCommand ('Set3DWindowSettings', {'hSize': 800, 'vSize': 600}))\n\n# Archicad resets the zoom after a resize, so the size and the zoom are put back in two calls.\naclib.PrintJson (aclib.RunTapirCommand ('Set3DWindowSettings', {'hSize': original['hSize'], 'vSize': original['vSize']}))\naclib.PrintJson (aclib.RunTapirCommand ('Set3DWindowSettings', {k: original[k] for k in ('zoomScaleX', 'zoomScaleY', 'zoomDispX', 'zoomDispY')}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Set3DWindowSettings"
+  },
+  {
+   "name": "Get3DDocumentSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the settings of a 3D Document, given by its navigator item: the element and story filter, the 3D cut, the projection, the window and zoom, the uniform cut and uncut surface attributes, the source and the boundary contours, with the field names of API_DocumentFrom3DType.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemId": {
+      "$ref": "#/NavigatorItemId",
+      "description": "The navigator item of the 3D Document, from the Project Map or the View Map."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemId"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "settings": {
+      "$ref": "#/Document3DSettings",
+      "description": "The settings of the 3D Document, with the field names of API_DocumentFrom3DType."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "settings"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DDocumentSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DDocumentSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DDocumentSettings.py",
+    "description": "Prints the settings of the first 3D Document of the Project Map with Get3DDocumentSettings. Needs at least one 3D Document.",
+    "code": "\"\"\"Prints the settings of the first 3D Document of the Project Map with Get3DDocumentSettings.\n\nNeeds at least one 3D Document.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\ndocuments = [item for item in AllItems (projectMap) if item['type'] == 'DocumentFrom3DItem']\nif not documents:\n    raise SystemExit ('No 3D Document in the Project Map.')\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DDocumentSettings', {'navigatorItemId': documents[0]['navigatorItemId']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DDocumentSettings"
+  },
+  {
+   "name": "Set3DDocumentSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Changes the given settings of a 3D Document, given by its navigator item, in the form Get3DDocumentSettings returns; the settings not given are kept. Returns the settings read back after the change.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemId": {
+      "$ref": "#/NavigatorItemId",
+      "description": "The navigator item of the 3D Document, from the Project Map or the View Map."
+     },
+     "settings": {
+      "$ref": "#/Document3DSettings",
+      "description": "The settings to change, in the form Get3DDocumentSettings returns. Only the given keys are changed; arrays other than elemTypeFilter are replaced."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemId",
+     "settings"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "settings": {
+      "$ref": "#/Document3DSettings",
+      "description": "The settings of the 3D Document, with the field names of API_DocumentFrom3DType."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "settings"
+    ]
+   },
+   "grasshopperComponents": [
+    "Set3DDocumentSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Set3DDocumentSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Set3DDocumentSettings.py",
+    "description": "Switches the transparency of the first 3D Document with Set3DDocumentSettings, then restores it. Needs at least one 3D Document.",
+    "code": "\"\"\"Switches the transparency of the first 3D Document with Set3DDocumentSettings, then restores it.\n\nNeeds at least one 3D Document.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\ndocuments = [item for item in AllItems (projectMap) if item['type'] == 'DocumentFrom3DItem']\nif not documents:\n    raise SystemExit ('No 3D Document in the Project Map.')\nnavigatorItemId = documents[0]['navigatorItemId']\n\nsettings = aclib.RunTapirCommand ('Get3DDocumentSettings', {'navigatorItemId': navigatorItemId})['settings']\n\n# Only the given keys change; the response holds the settings read back.\naclib.PrintJson (aclib.RunTapirCommand ('Set3DDocumentSettings', {\n    'navigatorItemId': navigatorItemId,\n    'settings': {'transparency': not settings['transparency']}\n}))\n\naclib.PrintJson (aclib.RunTapirCommand ('Set3DDocumentSettings', {\n    'navigatorItemId': navigatorItemId,\n    'settings': {'transparency': settings['transparency']}\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Set3DDocumentSettings"
+  },
+  {
+   "name": "Get3DFilterAndCutSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the 'Filter and Cut Elements in 3D' settings of the 3D window: the stories shown, the filter mode and which element types are shown. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": null,
+   "grasshopperComponents": [
+    "Get3DFilterAndCutSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DFilterAndCutSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DFilterAndCutSettings.py",
+    "description": "Prints the 'Filter and Cut Elements in 3D' settings of the 3D window with Get3DFilterAndCutSettings. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the 'Filter and Cut Elements in 3D' settings of the 3D window with Get3DFilterAndCutSettings.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DFilterAndCutSettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DFilterAndCutSettings"
+  },
+  {
+   "name": "Set3DFilterAndCutSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Changes the 'Filter and Cut Elements in 3D' settings of the 3D window; only the given fields and the listed element types change. Returns the settings read back after the change. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "settings": {
+      "$ref": "#/Filter3DSettings",
+      "description": "The settings to change, in the form Get3DFilterAndCutSettings returns. Only the given keys are changed."
+     },
+     "rebuild": {
+      "type": "boolean",
+      "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "settings"
+    ]
+   },
+   "outputSchema": null,
+   "grasshopperComponents": [
+    "Set3DFilterAndCutSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Set3DFilterAndCutSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Set3DFilterAndCutSettings.py",
+    "description": "Hides the walls in the 3D window with Set3DFilterAndCutSettings, then restores the original filter. Requires Archicad 27 or later.",
+    "code": "\"\"\"Hides the walls in the 3D window with Set3DFilterAndCutSettings, then restores the original filter.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('Get3DFilterAndCutSettings')['settings']\n\n# Only the listed element types change.\naclib.PrintJson (aclib.RunTapirCommand ('Set3DFilterAndCutSettings', {\n    'settings': {'elemTypeFilter': [{'elementType': 'Wall', 'show': False}]},\n    'rebuild': True\n}))\n\naclib.PrintJson (aclib.RunTapirCommand ('Set3DFilterAndCutSettings', {'settings': original, 'rebuild': True}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Set3DFilterAndCutSettings"
+  },
+  {
+   "name": "GetGridSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the grid and snap grid settings of the database of the current window, and which database that is. Each database has its own grid settings. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": null,
+   "grasshopperComponents": [
+    "GetGridSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetGridSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetGridSettings.py",
+    "description": "Prints the grid and snap grid settings of the current window's database with GetGridSettings. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the grid and snap grid settings of the current window's database with GetGridSettings.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGridSettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGridSettings"
+  },
+  {
+   "name": "SetGridSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Changes the grid and snap grid settings of the database of the current window; only the given fields change. Returns the settings read back after the change. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "settings": {
+      "$ref": "#/GridSettings",
+      "description": "The grid settings to change, in the form GetGridSettings returns. Only the given keys are changed; a color may give only some of its components."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "settings"
+    ]
+   },
+   "outputSchema": null,
+   "grasshopperComponents": [
+    "SetGridSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetGridSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetGridSettings.py",
+    "description": "Shows the grid with a 1 m main spacing in the current window with SetGridSettings, then restores the original grid. Each database has its own grid settings. Requires Archicad 27 or later.",
+    "code": "\"\"\"Shows the grid with a 1 m main spacing in the current window with SetGridSettings, then restores the original grid.\n\nEach database has its own grid settings. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetGridSettings')['settings']\n\n# Only the given fields change.\naclib.PrintJson (aclib.RunTapirCommand ('SetGridSettings', {\n    'settings': {'gridSwitch': True, 'spaceMainX': 1.0, 'spaceMainY': 1.0}\n}))\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGridSettings', {'settings': original}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGridSettings"
+  },
+  {
+   "name": "FitInWindow",
+   "group": "Navigator Commands",
+   "version": "1.3.1",
+   "description": "Zooms to the given elements or fits everything in the window.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "FitInWindowComponent",
+    "ZoomToElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/FitInWindow.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/FitInWindow.py",
+    "description": "Zooms the current window to the walls of the project with FitInWindow, then fits everything in the window.",
+    "code": "\"\"\"Zooms the current window to the walls of the project with FitInWindow, then fits everything in the window.\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements']\nif walls:\n    aclib.PrintJson (aclib.RunTapirCommand ('FitInWindow', {'elements': walls}))\n\n# Without elements, everything is fitted in the window.\naclib.PrintJson (aclib.RunTapirCommand ('FitInWindow'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#FitInWindow"
+  },
+  {
+   "name": "ZoomToElements",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Zooms the current window, 2D or 3D, to the given elements: selects them, zooms to the selection and restores the previous selection unless keepSelection is false. Fails when none of the elements could be selected, e.g. all of them are on another story or on a hidden layer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "keepSelection": {
+      "type": "boolean",
+      "description": "Restore the selection the window had before the command (default). With false the given elements stay selected."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "ZoomToElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ZoomToElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ZoomToElements.py",
+    "description": "Zooms the current window to the first three walls with ZoomToElements, keeping the selection as it was. Needs at least one Wall on the current story.",
+    "code": "\"\"\"Zooms the current window to the first three walls with ZoomToElements, keeping the selection as it was.\n\nNeeds at least one Wall on the current story.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['OnActualFloor']})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall on the current story.')\n\naclib.PrintJson (aclib.RunTapirCommand ('ZoomToElements', {'elements': walls, 'keepSelection': True}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ZoomToElements"
+  },
+  {
+   "name": "SetZoom",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Zooms the current 2D window to the given box in model coordinates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "zoomBox": {
+      "$ref": "#/Zoom",
+      "description": "The area to zoom the current 2D window to, in model coordinates (meters). The window keeps its aspect ratio, so the shown area may be larger than the box. The rotation of the window is kept as it is; in a rotated window the whole box is shown, so the shown area is larger than the box."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "zoomBox"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetZoomComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetZoom.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetZoom.py",
+    "description": "Zooms the current 2D window to the middle of the area it shows now, with SetZoom. Run it with a floor plan, section, worksheet or layout window in front.",
+    "code": "\"\"\"Zooms the current 2D window to the middle of the area it shows now, with SetZoom.\n\nRun it with a floor plan, section, worksheet or layout window in front.\n\"\"\"\nimport aclib\n\n# Without parameters GetView2DTransformations returns the zoom of the current window.\nzoom = aclib.RunTapirCommand ('GetView2DTransformations')['transformations'][0]['zoom']\nwidth = zoom['xMax'] - zoom['xMin']\nheight = zoom['yMax'] - zoom['yMin']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetZoom', {\n    'zoomBox': {\n        'xMin': zoom['xMin'] + width / 4,\n        'yMin': zoom['yMin'] + height / 4,\n        'xMax': zoom['xMax'] - width / 4,\n        'yMax': zoom['yMax'] - height / 4\n    }\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetZoom"
+  },
+  {
+   "name": "ResetZoom",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Steps back in the zoom history of the current window, like Archicad's Zoom Back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "numberOfStepsBack": {
+      "type": "integer",
+      "description": "The number of steps to go back in the zoom history of the current window, like Archicad's Zoom Back. The default is 1.",
+      "minimum": 1,
+      "maximum": 32767
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "ResetZoomComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/ResetZoom.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ResetZoom.py",
+    "description": "Fits everything in the current window, then steps back to the previous zoom with ResetZoom, like Zoom Back.",
+    "code": "\"\"\"Fits everything in the current window, then steps back to the previous zoom with ResetZoom, like Zoom Back.\"\"\"\nimport aclib\n\naclib.RunTapirCommand ('FitInWindow')\n\naclib.PrintJson (aclib.RunTapirCommand ('ResetZoom', {'numberOfStepsBack': 1}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ResetZoom"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Filter3DSettings": {
+   "type": "object",
+   "description": "The element and story filter settings of the 3D window.",
+   "properties": {
+    "firstStory3D": {
+     "type": "integer",
+     "description": "The first story shown."
+    },
+    "lastStory3D": {
+     "type": "integer",
+     "description": "The last story shown."
+    },
+    "allStories": {
+     "type": "boolean",
+     "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D."
+    },
+    "trimToStoryRange": {
+     "type": "boolean"
+    },
+    "filterMode": {
+     "$ref": "#/Filter3DMode"
+    },
+    "elemTypeFilter": {
+     "type": "array",
+     "description": "Whether each element type is shown. On Set only the listed element types are changed.",
+     "items": {
+      "$ref": "#/ElementTypeVisibility"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "GridSettings": {
+   "type": "object",
+   "description": "The project grid settings. Each field and each color component can be changed independently.",
+   "properties": {
+    "spaceMainX": {
+     "type": "number",
+     "description": "The horizontal spacing of the main grid, in meters."
+    },
+    "spaceMainY": {
+     "type": "number",
+     "description": "The vertical spacing of the main grid, in meters."
+    },
+    "nLineMainX": {
+     "type": "integer",
+     "description": "The number of main horizontal grid lines."
+    },
+    "nLineMainY": {
+     "type": "integer",
+     "description": "The number of main vertical grid lines."
+    },
+    "gridSwitch": {
+     "type": "boolean",
+     "description": "Whether the grid is visible."
+    },
+    "spaceAuxX": {
+     "type": "number",
+     "description": "The horizontal spacing of the auxiliary grid, in meters."
+    },
+    "spaceAuxY": {
+     "type": "number",
+     "description": "The vertical spacing of the auxiliary grid, in meters."
+    },
+    "nLineAuxX": {
+     "type": "integer",
+     "description": "The number of horizontal auxiliary grid lines."
+    },
+    "nLineAuxY": {
+     "type": "integer",
+     "description": "The number of vertical auxiliary grid lines."
+    },
+    "gridMode": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2,
+     "description": "0: none, 1: grid, 2: snap."
+    },
+    "snapOffsX": {
+     "type": "number",
+     "description": "The horizontal offset of the snap grid, in meters."
+    },
+    "snapOffsY": {
+     "type": "number",
+     "description": "The vertical offset of the snap grid, in meters."
+    },
+    "snapStepX": {
+     "type": "number",
+     "description": "The horizontal spacing of the snap grid, in meters."
+    },
+    "snapStepY": {
+     "type": "number",
+     "description": "The vertical spacing of the snap grid, in meters."
+    },
+    "status": {
+     "type": "integer",
+     "description": "The status of the grid, as Archicad stores it."
+    },
+    "gridAngle": {
+     "type": "number",
+     "description": "The rotation angle of the grid."
+    },
+    "gridOffsX": {
+     "type": "number",
+     "description": "The X offset of the grid."
+    },
+    "gridOffsY": {
+     "type": "number",
+     "description": "The Y offset of the grid."
+    },
+    "gridOffsZ": {
+     "type": "number",
+     "description": "The Z offset of the grid."
+    },
+    "backColor": {
+     "$ref": "#/GridColor"
+    },
+    "gridColor": {
+     "$ref": "#/GridColor"
+    }
+   },
+   "additionalProperties": false
+  },
+  "GridColor": {
+   "type": "object",
+   "description": "A color with transparency, each component from 0 to 1. Archicad keeps 8 bits per component, so a value that is set is rounded to the nearest 1/255.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "alpha": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false
+  },
+  "Filter3DMode": {
+   "type": "string",
+   "enum": [
+    "FilterByRules",
+    "FilterBySelection",
+    "FilterByMarqueeAndRules"
+   ],
+   "description": "How the elements shown in a 3D view or a 3D Document are selected (API_3DFilterModeID)."
+  },
+  "ElementTypeVisibility": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "show": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "show"
+   ],
+   "description": "Whether one element type is shown in the 3D window."
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "AxonometryProjectionType": {
+   "type": "string",
+   "description": "The projection type of an axonometric 3D projection, the projMod of the Archicad API. Archicad works out the transformation matrix of every type but Custom from the type and the azimuth. XY is the top view and Bottom the view from below. YZ and XZ are both the side view (an elevation), looking from the azimuth. Frontal, Monometric, Isometric and Dimetric are the predefined axonometries, and FrontalBottom, MonometricBottom, IsometricBottom and DimetricBottom the same seen from below; an Isometric at azimuth 270 is the isometric from the south-east (X axis at -30 degrees, Y at 30, Z at 90). Custom keeps the transformation matrix as given. Parallel cannot be set: Archicad makes it Custom.",
+   "enum": [
+    "YZ",
+    "XZ",
+    "XY",
+    "Frontal",
+    "Monometric",
+    "Isometric",
+    "Dimetric",
+    "Bottom",
+    "FrontalBottom",
+    "MonometricBottom",
+    "IsometricBottom",
+    "DimetricBottom",
+    "Parallel",
+    "Custom",
+    "Unknown"
+   ]
+  },
+  "PerspectiveProjectionParameters": {
+   "type": "object",
+   "description": "The parameters of a perspective projection of the 3D window.",
+   "properties": {
+    "cameraPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The position of the camera."
+    },
+    "targetPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The position of the target point the camera looks at."
+    },
+    "distance": {
+     "type": "number",
+     "description": "The distance between the camera and the target."
+    },
+    "azimuth": {
+     "type": "number",
+     "description": "The azimuth of the camera in degrees: the direction from the target to the camera, counterclockwise from the X axis. Archicad works it out from the camera and target positions, so a set value is replaced by that."
+    },
+    "viewCone": {
+     "type": "number",
+     "description": "The view cone angle of the camera in degrees."
+    },
+    "rollAngle": {
+     "type": "number",
+     "description": "The roll angle of the camera."
+    },
+    "isTwoPointPersp": {
+     "type": "boolean",
+     "description": "True for a two-point perspective (vertical edges stay vertical)."
+    },
+    "sun": {
+     "$ref": "#/ProjectionSunSettings",
+     "description": "The sun position of the perspective. Get3DProjectionSettings always returns it; Set3DProjectionSettings changes only the values given and keeps the current sun when it is missing."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cameraPosition",
+    "targetPosition",
+    "distance",
+    "azimuth",
+    "viewCone",
+    "rollAngle",
+    "isTwoPointPersp"
+   ]
+  },
+  "ProjectionSunSettings": {
+   "type": "object",
+   "description": "The sun position of a 3D projection, the Sun Position of the 3D Projection Settings dialog (API_SunAngleSettings). Each perspective and axonometry has its own, independent of the project's date and time (SetSunSettings). The 3D shading and shadows of the projection come from it.",
+   "properties": {
+    "sunPositionOption": {
+     "type": "string",
+     "description": "Angles: the sun is at sunAzimuth and sunAltitude. DateAndTime: Archicad calculates the sun from the project location and the date and time given here.",
+     "enum": [
+      "Angles",
+      "DateAndTime"
+     ]
+    },
+    "sunAzimuth": {
+     "type": "number",
+     "description": "The azimuth of the sun, used when sunPositionOption is Angles. In the same units Get3DProjectionSettings returns it."
+    },
+    "sunAltitude": {
+     "type": "number",
+     "description": "The altitude of the sun, used when sunPositionOption is Angles. In the same units Get3DProjectionSettings returns it."
+    },
+    "year": {
+     "type": "integer",
+     "description": "Used when sunPositionOption is DateAndTime. 0 when no date is set.",
+     "minimum": 0,
+     "maximum": 9999
+    },
+    "month": {
+     "type": "integer",
+     "description": "Used when sunPositionOption is DateAndTime. 0 when no date is set.",
+     "minimum": 0,
+     "maximum": 12
+    },
+    "day": {
+     "type": "integer",
+     "description": "Used when sunPositionOption is DateAndTime. 0 when no date is set.",
+     "minimum": 0,
+     "maximum": 31
+    },
+    "hour": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 23
+    },
+    "minute": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "second": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "summerTime": {
+     "type": "boolean",
+     "description": "True when the time is daylight saving time."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "Document3DCutSettings": {
+   "type": "object",
+   "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
+   "properties": {
+    "isCutPlanes": {
+     "type": "boolean"
+    },
+    "useCustom": {
+     "type": "boolean"
+    },
+    "customPen": {
+     "type": "integer"
+    },
+    "customMater": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "The surface of the cut. Missing when there is none."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Document3DWindowSettings": {
+   "type": "object",
+   "description": "API_3DWindowInfo of the 3D Document.",
+   "properties": {
+    "setWindowSize": {
+     "type": "boolean"
+    },
+    "hSize": {
+     "type": "integer"
+    },
+    "vSize": {
+     "type": "integer"
+    },
+    "setZoom": {
+     "type": "boolean"
+    },
+    "zoomScaleX": {
+     "type": "number"
+    },
+    "zoomScaleY": {
+     "type": "number"
+    },
+    "zoomDispX": {
+     "type": "number"
+    },
+    "zoomDispY": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false
+  },
+  "Document3DDrawRectangle": {
+   "type": "object",
+   "properties": {
+    "left": {
+     "type": "number"
+    },
+    "top": {
+     "type": "number"
+    },
+    "right": {
+     "type": "number"
+    },
+    "bottom": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "description": "The drawing rectangle of a 3D Document."
+  },
+  "Document3DAttributeSettings": {
+   "type": "object",
+   "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
+   "properties": {
+    "shouldUseUniformCutAttributes": {
+     "type": "boolean"
+    },
+    "uniformLineType": {
+     "type": "integer"
+    },
+    "uniformFillPen": {
+     "type": "integer"
+    },
+    "uniformFillBkgPen": {
+     "type": "integer"
+    },
+    "shouldUseUncutSurfaceFill": {
+     "type": "boolean"
+    },
+    "fillCutSurfacesWith": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "uncutSurfaceFillType": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "uncutSurfaceBkgPen": {
+     "type": "integer"
+    },
+    "shouldUseElemPen": {
+     "type": "boolean"
+    },
+    "elemPen": {
+     "type": "integer"
+    },
+    "shadFillPen": {
+     "type": "integer"
+    },
+    "shadFill": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "A fill. Missing when there is none."
+    },
+    "shadFillBkgPen": {
+     "type": "integer"
+    },
+    "shadContPen": {
+     "type": "integer"
+    },
+    "hiddenEdgeVisibility": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "hiddenEdgeLineType": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "A line type. Missing when there is none."
+    },
+    "hiddenEdgeLinePen": {
+     "type": "integer"
+    },
+    "onCutPlaneVisibility": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "Document3DSkeletonOptions": {
+   "type": "object",
+   "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
+   "properties": {
+    "viewSrc": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "floorIdx": {
+     "type": "integer"
+    },
+    "cutHeight": {
+     "type": "number"
+    },
+    "floorOffset": {
+     "type": "integer"
+    },
+    "cutOffset": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false
+  },
+  "Document3DSource": {
+   "type": "string",
+   "enum": [
+    "DDD",
+    "FloorPlan"
+   ],
+   "description": "Whether the 3D Document comes from the 3D window or from the floor plan."
+  },
+  "Document3DSettings": {
+   "type": "object",
+   "description": "The settings of a 3D Document on Archicad 26 and later, using API_DocumentFrom3DType field names.",
+   "properties": {
+    "filterAndCutSettings": {
+     "$ref": "#/Document3DFilterAndCutSettings"
+    },
+    "cutSetting": {
+     "$ref": "#/Document3DCutSettings"
+    },
+    "cutaway3D": {
+     "type": "boolean"
+    },
+    "projectionSetting": {
+     "$ref": "#/Document3DProjectionSetting"
+    },
+    "floorPlanRotationOrigo": {
+     "$ref": "#/Coordinate2D"
+    },
+    "window3DInfo": {
+     "$ref": "#/Document3DWindowSettings"
+    },
+    "hiddenLineType": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "A line type. Missing when there is none."
+    },
+    "hiddenLineLen": {
+     "type": "integer"
+    },
+    "effects3D": {
+     "type": "integer"
+    },
+    "drawRect": {
+     "$ref": "#/Document3DDrawRectangle"
+    },
+    "attributeOptions": {
+     "$ref": "#/Document3DAttributeSettings"
+    },
+    "currPlanConn": {
+     "$ref": "#/Document3DPlanConnection"
+    },
+    "intPlanConn": {
+     "$ref": "#/Document3DPlanConnection"
+    },
+    "materialFrom3D": {
+     "type": "boolean"
+    },
+    "docSrc": {
+     "$ref": "#/Document3DSource"
+    },
+    "skeletonOptions": {
+     "$ref": "#/Document3DSkeletonOptions"
+    },
+    "boundaryDisplay": {
+     "$ref": "#/Document3DBoundaryDisplay"
+    },
+    "boundaryPen": {
+     "type": "integer"
+    },
+    "boundaryLineType": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "A line type. Missing when there is none."
+    },
+    "transparency": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false
+  },
+  "Document3DFilterAndCutSettings": {
+   "type": "object",
+   "description": "Which elements and stories the 3D Document shows (API_3DFilterAndCutSettings). The marquee filter is not included.",
+   "properties": {
+    "firstStory3D": {
+     "type": "integer",
+     "description": "The first story shown."
+    },
+    "lastStory3D": {
+     "type": "integer",
+     "description": "The last story shown."
+    },
+    "allStories": {
+     "type": "boolean",
+     "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D."
+    },
+    "trimToStoryRange": {
+     "type": "boolean"
+    },
+    "filterMode": {
+     "$ref": "#/Filter3DMode"
+    },
+    "elemTypeFilter": {
+     "type": "array",
+     "description": "Whether each element type is shown. On Set only the listed element types are changed.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "elementType": {
+        "$ref": "#/ElementType"
+       },
+       "show": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "elementType",
+       "show"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "Document3DProjectionSetting": {
+   "type": "object",
+   "description": "The projection of the 3D Document (API_3DProjectionInfo). persp is present when isPersp is true, axono otherwise. Changing isPersp starts the new projection from zero, give persp or axono with it.",
+   "properties": {
+    "isPersp": {
+     "type": "boolean"
+    },
+    "camGuid": {
+     "$ref": "#/ElementIdArrayItem",
+     "description": "The Camera the projection comes from. Missing when there is none."
+    },
+    "actCamSet": {
+     "$ref": "#/ElementIdArrayItem",
+     "description": "The active Camera Set. Missing when there is none."
+    },
+    "persp": {
+     "type": "object",
+     "properties": {
+      "pos": {
+       "$ref": "#/Coordinate2D",
+       "description": "The position of the camera."
+      },
+      "target": {
+       "$ref": "#/Coordinate2D",
+       "description": "The position of the target."
+      },
+      "isTwoPointPersp": {
+       "type": "boolean"
+      },
+      "cameraZ": {
+       "type": "number"
+      },
+      "targetZ": {
+       "type": "number"
+      },
+      "distance": {
+       "type": "number"
+      },
+      "azimuth": {
+       "type": "number"
+      },
+      "viewCone": {
+       "type": "number"
+      },
+      "rollAngle": {
+       "type": "number"
+      }
+     },
+     "additionalProperties": false
+    },
+    "axono": {
+     "type": "object",
+     "properties": {
+      "tranmat": {
+       "type": "array",
+       "description": "The 3x4 transformation matrix, row by row.",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 12,
+       "maxItems": 12
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "NavigatorItemId": {
+   "type": "object",
+   "description": "The identifier of a navigator item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Zoom": {
+   "type": "object",
+   "description": "A rectangular zoom box in model coordinates.",
+   "properties": {
+    "xMin": {
+     "type": "number",
+     "description": "The minimum X value of the zoom box."
+    },
+    "yMin": {
+     "type": "number",
+     "description": "The minimum Y value of the zoom box."
+    },
+    "xMax": {
+     "type": "number",
+     "description": "The maximum X value of the zoom box."
+    },
+    "yMax": {
+     "type": "number",
+     "description": "The maximum Y value of the zoom box."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "xMax",
+    "yMax"
+   ]
+  },
+  "Document3DPlanConnection": {
+   "type": "string",
+   "description": "The connection of the 3D Document to the model.",
+   "enum": [
+    "Online",
+    "Offline",
+    "Drawing"
+   ]
+  },
+  "Document3DBoundaryDisplay": {
+   "type": "string",
+   "description": "How the boundary contours are displayed.",
+   "enum": [
+    "UncutContours",
+    "NoContours",
+    "OverrideContours"
+   ]
+  },
+  "Document3DAttributeOptions": {
+   "type": "object",
+   "description": "The uniform attribute options (cut and uncut surfaces, shading, hidden edges).",
+   "properties": {
+    "shouldUseUniformCutAttributes": {
+     "type": "boolean",
+     "description": "Use uniform attributes on the cut surfaces."
+    },
+    "uniformLineType": {
+     "type": "integer",
+     "description": "The index of the uniform line type of the cut surfaces."
+    },
+    "uniformFillPen": {
+     "type": "integer",
+     "description": "The uniform fill pen of the cut surfaces."
+    },
+    "uniformFillBkgPen": {
+     "type": "integer",
+     "description": "The uniform fill background pen of the cut surfaces."
+    },
+    "shouldUseUncutSurfaceFill": {
+     "type": "boolean",
+     "description": "Fill the uncut surfaces."
+    },
+    "uncutSurfaceBkgPen": {
+     "type": "integer",
+     "description": "The background pen of the uncut surfaces."
+    },
+    "shouldUseElemPen": {
+     "type": "boolean",
+     "description": "Use a uniform pen for the element contours."
+    },
+    "elemPen": {
+     "type": "integer",
+     "description": "The uniform pen of the element contours."
+    },
+    "shadFillPen": {
+     "type": "integer",
+     "description": "The pen of the shadow fill."
+    },
+    "shadFill": {
+     "type": "integer",
+     "description": "The index of the shadow fill."
+    },
+    "shadFillBkgPen": {
+     "type": "integer",
+     "description": "The background pen of the shadow fill."
+    },
+    "shadContPen": {
+     "type": "integer",
+     "description": "The pen of the shadow contours."
+    },
+    "hiddenEdgeLineType": {
+     "type": "integer",
+     "description": "The index of the line type of the hidden edges."
+    },
+    "hiddenEdgeLinePen": {
+     "type": "integer",
+     "description": "The pen of the hidden edges."
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

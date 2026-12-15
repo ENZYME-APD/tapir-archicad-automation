@@ -1,0 +1,21 @@
+{
+    "_comment": "Field coverage rules of drawings and fills; see README.md in this folder.",
+    "notNeeded": [
+        {
+            "struct": "API_DrawingType",
+            "paths": [
+                "linkUId"
+            ],
+            "reason": "an unused link id: the DevKit says it is not used",
+            "note": "APIdefs_Elements.h, API_DrawingType: linkUId 'Not used yet.' (AC27 to AC30), 'unique ID of link associated with drawing (not used yet)' (AC25, AC26)."
+        },
+        {
+            "struct": "API_HatchType",
+            "paths": [
+                "hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        }
+    ]
+}

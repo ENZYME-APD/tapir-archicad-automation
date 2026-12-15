@@ -1,0 +1,2934 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 5,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetQuantitiesOfElements",
+   "group": "Element Commands",
+   "version": "1.7.2",
+   "description": "Gets the quantities of the given elements calculated by Archicad (volumes, surfaces, lengths etc.), together with the volume and projected area per building material (one item per skin of composite and complex profile elements, one item for basic elements). Supported types: Wall, Column, Beam, Slab, Roof, Shell, Morph, Zone, ColumnSegment, BeamSegment, Stair. Use the optional minOpeningSize parameter to control the conditional values, and calculateInOneCall to calculate the elements of each type in one Archicad call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "minOpeningSize": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. A wall with an opening whose conditional surfaces Archicad does not change by it gets an error item that says so. Archicad ignores it (seen in Archicad 26 and 28 German, 29 international and 30 international and German): the conditional surfaces follow the project's calculation rules. Default value is 0, so every opening is subtracted."
+     },
+     "calculateInOneCall": {
+      "type": "boolean",
+      "description": "Optional. When true, Archicad calculates the quantities of all the supported elements of one type in one call (one call per element type, because Archicad only calculates elements of the same type together) instead of one call per element, which can be faster for many elements. The output has the same format. If the call of a type fails, every element of that type gets the same error. Default value is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "quantitiesOfElements": {
+      "type": "array",
+      "description": "The quantities of the elements, in the order of the given elements. Lengths are in meters, areas in square meters and volumes in cubic meters.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ElementQuantityDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "quantitiesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetQuantitiesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetQuantitiesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetQuantitiesOfElements.py",
+    "description": "Reads the quantities Archicad calculates (volumes, surfaces, lengths ...) of the first walls with GetQuantitiesOfElements. Openings smaller than 0.5 m2 are not subtracted. Needs at least one Wall.",
+    "code": "\"\"\"Reads the quantities Archicad calculates (volumes, surfaces, lengths ...) of the first walls with GetQuantitiesOfElements.\n\nOpenings smaller than 0.5 m2 are not subtracted. Needs at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetQuantitiesOfElements', {\n    'elements': walls,\n    'minOpeningSize': 0.5\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetQuantitiesOfElements"
+  },
+  {
+   "name": "TriangulatePolygonsOfElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons instead, given by the 3D coordinates of their vertices. The output is aligned with the input array of elements; an element of another type gets an error item.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "convex": {
+      "type": "boolean",
+      "description": "Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. Default value is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "triangulations": {
+      "type": "array",
+      "description": "The triangulation of the polygon of each element, aligned with the input: its triangles (or with convex: true its convex polygons), or an error (for example for an element type that has no polygon).",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementTriangulation"
+        },
+        {
+         "$ref": "#/ElementConvexPolygons"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "triangulations"
+    ]
+   },
+   "grasshopperComponents": [
+    "TriangulatePolygonsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/TriangulatePolygonsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/TriangulatePolygonsOfElements.py",
+    "description": "Triangulates the plan polygon of the first slabs with TriangulatePolygonsOfElements. Needs at least one Slab.",
+    "code": "\"\"\"Triangulates the plan polygon of the first slabs with TriangulatePolygonsOfElements.\n\nNeeds at least one Slab.\n\"\"\"\nimport aclib\n\nslabs = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Slab'})['elements'][:3]\nif not slabs:\n    raise SystemExit ('No slab in the project.')\n\ntriangulations = aclib.RunTapirCommand ('TriangulatePolygonsOfElements', {'elements': slabs})['triangulations']\nfor slab, triangulation in zip (slabs, triangulations):\n    print ('{}: {} triangles'.format (slab['elementId']['guid'], len (triangulation.get ('triangles', []))))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#TriangulatePolygonsOfElements"
+  },
+  {
+   "name": "GetTextureCoordinates",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the texture coordinates (u, v) of the faces of the 3D model of the given elements: per solid body, per face, at the first vertex of the face. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "textureCoordinates": {
+      "type": "array",
+      "description": "The texture coordinates of each element, aligned with the input: per solid body of its 3D model, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementTextureCoordinates"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "textureCoordinates"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetTextureCoordinatesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetTextureCoordinates.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetTextureCoordinates.py",
+    "description": "Reads the texture coordinates (u, v) of the faces of a wall's 3D model with GetTextureCoordinates. Needs at least one Wall.",
+    "code": "\"\"\"Reads the texture coordinates (u, v) of the faces of a wall's 3D model with GetTextureCoordinates.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetTextureCoordinates', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetTextureCoordinates"
+  },
+  {
+   "name": "GetSurfaceTypesOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric API_SurfaceTypeID value; 0 (not specified) for the polygons of a window, door or other GDL-based element, which have no surface type. The model is generated with separate components in a temporary sight, so the 3D window is not changed, and from the floor plan when a section, elevation or other 2D window is active. The output is aligned with the input array of elements. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "surfaceTypes": {
+      "type": "array",
+      "description": "The polygons of the 3D model of each element with their surface types, aligned with the input, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ElementSurfaceTypes"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "surfaceTypes"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSurfaceTypesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSurfaceTypesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSurfaceTypesOfElements.py",
+    "description": "Reads the surface type of every polygon of a wall's 3D model with GetSurfaceTypesOfElements. Needs at least one Wall. Requires Archicad 28 or later.",
+    "code": "\"\"\"Reads the surface type of every polygon of a wall's 3D model with GetSurfaceTypesOfElements.\n\nNeeds at least one Wall. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSurfaceTypesOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSurfaceTypesOfElements"
+  },
+  {
+   "name": "Get3DModelCounts",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Gets the number of components of each type (bodies, polygons, polygon edges, edges, vertices, normal vectors, materials and lights) in the 3D model Archicad currently holds. Bodies, materials and lights are counted with ACAPI_ModelAccess_GetNum; the polygons, polygon edges, edges, vertices and normal vectors, which that function refuses to count, are summed over the bodies. A type that cannot be counted gets an error item. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "counts": {
+      "type": "array",
+      "description": "The number of components of each type in the 3D model Archicad currently holds, one item per type, or an error for a type that could not be counted.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/Model3DCount"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "counts"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DModelCountsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/Get3DModelCounts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/Get3DModelCounts.py",
+    "description": "Prints how many bodies, polygons, edges, vertices etc. the current 3D model has, with Get3DModelCounts. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints how many bodies, polygons, edges, vertices etc. the current 3D model has, with Get3DModelCounts.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\ncounts = aclib.RunTapirCommand ('Get3DModelCounts', {})['counts']\nfor item in counts:\n    print ('{}: {}'.format (item.get ('componentType'), item.get ('count')))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DModelCounts"
+  },
+  {
+   "name": "DeleteUserDataOfElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Deletes the user data this add-on stored on the given elements. Archicad keeps the user data of an element per add-on, so the data of other add-ons is left as it is. All deletions are one undo step. The output has one execution result per element, aligned with the input array of elements. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that exists gets wouldDelete.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/DeletionExecutionResults",
+      "description": "One result per element, aligned with the input. On a dry run an element that exists gets wouldDelete; Archicad can still refuse to delete its user data."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteUserDataOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/DeleteUserDataOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/DeleteUserDataOfElements.py",
+    "description": "Deletes the user data the Tapir Add-On stored on a wall with DeleteUserDataOfElements. The user data of other add-ons is kept. Needs at least one Wall.",
+    "code": "\"\"\"Deletes the user data the Tapir Add-On stored on a wall with DeleteUserDataOfElements.\n\nThe user data of other add-ons is kept. Needs at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteUserDataOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteUserDataOfElements"
+  },
+  {
+   "name": "GetSurfaceQuantitiesOfElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the exposed surface areas of the given elements calculated by Archicad: for each element one item per surface attribute and building material pair with the area that is not covered by the covering elements (for example the wall area behind a slab is taken off the wall's surface). The covering elements are the optional coverElements; by default every construction element of the project. The output is aligned with the input array of elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to get the surface quantities of."
+     },
+     "coverElements": {
+      "$ref": "#/Elements",
+      "description": "Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "surfaceQuantitiesOfElements": {
+      "type": "array",
+      "description": "The surface quantities of the elements, in the order of the given elements. Areas are in square meters.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ElementSurfaceQuantities"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "surfaceQuantitiesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSurfaceQuantitiesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSurfaceQuantitiesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSurfaceQuantitiesOfElements.py",
+    "description": "Reads the exposed surface areas of the first walls, with the slabs as covering elements, with GetSurfaceQuantitiesOfElements. Needs at least one Wall. Without coverElements every construction element covers the surfaces.",
+    "code": "\"\"\"Reads the exposed surface areas of the first walls, with the slabs as covering elements, with GetSurfaceQuantitiesOfElements.\n\nNeeds at least one Wall. Without coverElements every construction element covers the surfaces.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\nslabs = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Slab'})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSurfaceQuantitiesOfElements', {\n    'elements': walls,\n    'coverElements': slabs\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSurfaceQuantitiesOfElements"
+  },
+  {
+   "name": "GetSubelementsOfHierarchicalElements",
+   "group": "Element Commands",
+   "version": "1.0.6",
+   "description": "Gets the subelements of the given hierarchical elements. From Archicad 28 the subelements of external hierarchical elements (for example MEP elements or elements of other add-ons) are returned as externalSubelements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "subelements": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "description": "Subelements grouped by type.",
+       "properties": {
+        "cWallSegments": {
+         "$ref": "#/Elements"
+        },
+        "cWallFrames": {
+         "$ref": "#/Elements"
+        },
+        "cWallPanels": {
+         "$ref": "#/Elements"
+        },
+        "cWallJunctions": {
+         "$ref": "#/Elements"
+        },
+        "cWallAccessories": {
+         "$ref": "#/Elements"
+        },
+        "stairRisers": {
+         "$ref": "#/Elements"
+        },
+        "stairTreads": {
+         "$ref": "#/Elements"
+        },
+        "stairStructures": {
+         "$ref": "#/Elements"
+        },
+        "railingNodes": {
+         "$ref": "#/Elements"
+        },
+        "railingSegments": {
+         "$ref": "#/Elements"
+        },
+        "railingPosts": {
+         "$ref": "#/Elements"
+        },
+        "railingRailEnds": {
+         "$ref": "#/Elements"
+        },
+        "railingRailConnections": {
+         "$ref": "#/Elements"
+        },
+        "railingHandrailEnds": {
+         "$ref": "#/Elements"
+        },
+        "railingHandrailConnections": {
+         "$ref": "#/Elements"
+        },
+        "railingToprailEnds": {
+         "$ref": "#/Elements"
+        },
+        "railingToprailConnections": {
+         "$ref": "#/Elements"
+        },
+        "railingRails": {
+         "$ref": "#/Elements"
+        },
+        "railingToprails": {
+         "$ref": "#/Elements"
+        },
+        "railingHandrails": {
+         "$ref": "#/Elements"
+        },
+        "railingPatterns": {
+         "$ref": "#/Elements"
+        },
+        "railingInnerPosts": {
+         "$ref": "#/Elements"
+        },
+        "railingPanels": {
+         "$ref": "#/Elements"
+        },
+        "railingBalusterSets": {
+         "$ref": "#/Elements"
+        },
+        "railingBalusters": {
+         "$ref": "#/Elements"
+        },
+        "beamSegments": {
+         "$ref": "#/Elements"
+        },
+        "columnSegments": {
+         "$ref": "#/Elements"
+        },
+        "externalSubelements": {
+         "$ref": "#/Elements",
+         "description": "The subelements of an external hierarchical element (for example an MEP element or an element of another add-on). Available from Archicad 28."
+        }
+       },
+       "additionalProperties": false,
+       "required": []
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "subelements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSubelementsOfHierarchicalElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSubelementsOfHierarchicalElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSubelementsOfHierarchicalElements.py",
+    "description": "Lists the subelements (segments, frames, panels, treads, posts ...) of the curtain walls, stairs and railings with GetSubelementsOfHierarchicalElements. Needs at least one Curtain Wall, Stair or Railing.",
+    "code": "\"\"\"Lists the subelements (segments, frames, panels, treads, posts ...) of the curtain walls, stairs and railings with GetSubelementsOfHierarchicalElements.\n\nNeeds at least one Curtain Wall, Stair or Railing.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['CurtainWall', 'Stair', 'Railing']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\nif not elements:\n    raise SystemExit ('No curtain wall, stair or railing in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': elements[:3]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSubelementsOfHierarchicalElements"
+  },
+  {
+   "name": "GetRailingSegmentPatterns",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Gets the pattern of each segment of the given railings, telling the entry apart from its instances: the entry is the segment's pattern settings (distribution, panel, baluster set with its spacing, baluster and inner post) that Archicad generates the pattern from, the instances are the RailingPattern, RailingPanel, RailingBalusterSet and RailingInnerPost subelements it generated for the segment, whose own settings GetDetailsOfElements reads. Read only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The railings to read."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "railings": {
+      "type": "array",
+      "description": "One item per given element, in the order of the input. An element that is not a railing, or whose segments cannot be read, is represented by an error object.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/RailingSegmentPatternsResult"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "railings"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetRailingSegmentPatternsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetRailingSegmentPatterns.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRailingSegmentPatterns.py",
+    "description": "Prints the pattern entry of each segment of the first railing of the project with GetRailingSegmentPatterns, and the pattern instances Archicad generated for it. The entry is the segment's pattern settings (its distribution and its panel, baluster set and inner post settings); the instances are subelements, whose own settings GetDetailsOfElements reads. Needs a railing.",
+    "code": "\"\"\"Prints the pattern entry of each segment of the first railing of the project with GetRailingSegmentPatterns,\nand the pattern instances Archicad generated for it.\n\nThe entry is the segment's pattern settings (its distribution and its panel, baluster set and inner post\nsettings); the instances are subelements, whose own settings GetDetailsOfElements reads. Needs a railing.\n\"\"\"\nimport aclib\n\nrailings = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Railing'})['elements']\nif not railings:\n    raise SystemExit ('No railing in the project.')\n\nresult = aclib.RunTapirCommand ('GetRailingSegmentPatterns', {'elements': railings[:1]})\naclib.PrintJson (result)\n\nfor segment in result['railings'][0].get ('segments', []):\n    spacing = segment['entry']['balusterSet']['distribution']\n    print ('segment {}: baluster distribution {} (length {}), {} pattern instance(s)'.format (\n        segment['segmentIndex'], spacing['type'], spacing['length'], len (segment['instances']['patterns'])))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRailingSegmentPatterns"
+  },
+  {
+   "name": "GetHierarchicalElementOwners",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the owner of each given element in its hierarchical element: the root (e.g. the Curtain Wall, Stair or Railing of a frame, tread or post) or the immediate parent. Also returns whether the given element is a main element, a subelement or not part of a hierarchical element.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements whose owners are looked up, e.g. Curtain Wall frames or panels, Stair treads or Railing posts."
+     },
+     "ownerMode": {
+      "$ref": "#/HierarchicalOwnerMode",
+      "description": "root by default."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "owners": {
+      "type": "array",
+      "description": "The owner of each element, aligned with the input.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/HierarchicalElementOwner"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "owners"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetHierarchicalElementOwnersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetHierarchicalElementOwners.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetHierarchicalElementOwners.py",
+    "description": "Finds the curtain wall each curtain wall frame belongs to with GetHierarchicalElementOwners. Needs at least one Curtain Wall.",
+    "code": "\"\"\"Finds the curtain wall each curtain wall frame belongs to with GetHierarchicalElementOwners.\n\nNeeds at least one Curtain Wall.\n\"\"\"\nimport aclib\n\ncurtainWalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'CurtainWall'})['elements'][:1]\nif not curtainWalls:\n    raise SystemExit ('No curtain wall in the project.')\n\nsubelements = aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': curtainWalls})['subelements']\nframes = subelements[0].get ('cWallFrames', [])[:3]\n\naclib.PrintJson (aclib.RunTapirCommand ('GetHierarchicalElementOwners', {\n    'elements': frames,\n    'ownerMode': 'root'\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetHierarchicalElementOwners"
+  },
+  {
+   "name": "GetElementFieldDefinitions",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "The element type whose fields are listed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementType"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "structName": {
+      "type": "string",
+      "description": "The C++ struct of the element type in the Archicad API, e.g. API_AngleDimensionType."
+     },
+     "fields": {
+      "type": "array",
+      "description": "Every field GetElementFields reads and SetElementFields writes for this element type.",
+      "items": {
+       "$ref": "#/ElementFieldDefinition"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "structName",
+     "fields"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementFieldDefinitionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementFieldDefinitions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFieldDefinitions.py",
+    "description": "Lists the fields GetElementFields and SetElementFields know for angle dimensions, with their types. Needs nothing in the project.",
+    "code": "\"\"\"Lists the fields GetElementFields and SetElementFields know for angle dimensions, with their types.\n\nNeeds nothing in the project.\n\"\"\"\nimport aclib\n\ndefinitions = aclib.RunTapirCommand ('GetElementFieldDefinitions', {'elementType': 'AngleDimension'})\nprint (definitions['structName'], len (definitions['fields']), 'fields')\naclib.PrintJson (definitions['fields'][:10])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementFieldDefinitions"
+  },
+  {
+   "name": "GetElementFields",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "fields": {
+      "type": "array",
+      "description": "The paths of the fields to read (see GetElementFieldDefinitions), e.g. [\"note.noteFont\", \"note.frame\"]. Every field of the element is read when it is left out. A path the element type does not have is listed in the element's missingFields.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elementFields": {
+      "type": "array",
+      "description": "The fields of each element, aligned with the input.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ElementFieldValues"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementFields"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFields.py",
+    "description": "Reads the text settings of the first angle dimension with GetElementFields. Needs at least one Angle Dimension.",
+    "code": "\"\"\"Reads the text settings of the first angle dimension with GetElementFields.\n\nNeeds at least one Angle Dimension.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'AngleDimension'})['elements'][:1]\nif not dimensions:\n    raise SystemExit ('No angle dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementFields', {\n    'elements': dimensions,\n    'fields': ['note.noteFont', 'note.noteSize', 'note.frame', 'note.opaque', 'textPos']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementFields"
+  },
+  {
+   "name": "SetElementFields",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithFields": {
+      "type": "array",
+      "description": "The elements to change and the fields to write to each.",
+      "items": {
+       "$ref": "#/ElementFieldsUpdate"
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithFields"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per element, aligned with the input. An element whose fields Archicad did not all keep fails with the fields and the values Archicad kept; the other fields of that element are changed. On a dry run, a successful result has wouldChange with the oldValue and newValue of the given fields."
+     },
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetElementFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetElementFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetElementFields.py",
+    "description": "Frames the text of the first angle dimension and gives it an opaque background with SetElementFields. Needs at least one Angle Dimension.",
+    "code": "\"\"\"Frames the text of the first angle dimension and gives it an opaque background with SetElementFields.\n\nNeeds at least one Angle Dimension.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'AngleDimension'})['elements'][:1]\nif not dimensions:\n    raise SystemExit ('No angle dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetElementFields', {\n    'elementsWithFields': [{\n        'elementId': dimensions[0]['elementId'],\n        'fields': {'note.frame': True, 'note.opaque': True}\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetElementFields"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "ElementFieldValue": {
+   "description": "The value of a field of an element's struct in the Archicad API, by the field's kind (see GetElementFieldDefinitions): a number, an integer, a boolean or a string, or for an optional pen or attribute (kinds OverriddenPen and OverriddenAttribute) an object with hasValue and value.",
+   "anyOf": [
+    {
+     "type": [
+      "number",
+      "integer",
+      "boolean",
+      "string"
+     ]
+    },
+    {
+     "$ref": "#/ElementFieldOptionalValue"
+    }
+   ]
+  },
+  "ElementFieldOptionalValue": {
+   "type": "object",
+   "description": "An optional pen or attribute of an element's struct (API_OverriddenPen or API_OverriddenAttribute in the Archicad API, e.g. cutFillPen or refMat of a wall, leftMaterial of a beam segment): value is used only when hasValue is true; otherwise the element uses its own setting (e.g. the pen or the surface of its building material). In SetElementFields and SetFieldsOfElementDefaults a member left out keeps its value, and a value given without hasValue sets hasValue to true.",
+   "properties": {
+    "hasValue": {
+     "type": "boolean",
+     "description": "Whether value replaces the element's own setting."
+    },
+    "value": {
+     "type": "integer",
+     "description": "The pen index (OverriddenPen) or the attribute index (OverriddenAttribute, e.g. of a surface). It means nothing while hasValue is false."
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1
+  },
+  "WouldDeleteExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would delete it.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldDelete": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldDelete"
+   ]
+  },
+  "DeletionExecutionResult": {
+   "type": "object",
+   "description": "The result of a deletion for one target. On a dry run a target that passed every check gets wouldDelete instead of being deleted.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldDeleteExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "DeletionExecutionResults": {
+   "type": "array",
+   "description": "A list of deletion results.",
+   "items": {
+    "$ref": "#/DeletionExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "ElementFieldDefinition": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string",
+     "description": "The field's path in the struct, as in C++: e.g. note.noteFont, u.planeRoof.angle or defHandrailEnd[0].x."
+    },
+    "type": {
+     "$ref": "#/ElementFieldJsonType"
+    },
+    "kind": {
+     "$ref": "#/ElementFieldKind"
+    },
+    "size": {
+     "type": "integer",
+     "description": "The size of the field in bytes (for a string, the room in bytes including the closing zero; for a UniStringPointer, the size of the pointer)."
+    },
+    "readOnly": {
+     "type": "boolean",
+     "description": "True for the owners and counts that Archicad computes, and for the fields that choose the shape of an element (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, also in the default structures of a stair such as structure[0][0].structType, a wall's type: changing one without the data of the other shape made Archicad 29 quit), and for the fields of placed elements Archicad refuses whatever their value: the library part (libInd) of Objects, Lamps, Windows, Doors, Skylights, Zones and symbol Labels, which ChangeLibraryPartOfElements changes, and the leader line fields of the notes of a Level Dimension (note1/note2 useLeaderLine, anchorAtTextEnd, begC, midC, endC). SetElementFields refuses them, giving readOnlyReason; SetFieldsOfElementDefaults refuses only the first group (owners, counts and shape selectors)."
+    },
+    "readOnlyReason": {
+     "type": "string",
+     "description": "Why the field is read-only; only given for a read-only field."
+    },
+    "variant": {
+     "type": "string",
+     "description": "For a field in a union, the member it is in, e.g. u.revolvedShell, u.planeRoof or structure[0][1].data.monolith. Only the member the element uses holds values (a roof's roofClass, a shell's shellClass, a label's labelClass, a stair structure's structType, the structType of that default structure of a stair): GetElementFields leaves the others out and SetElementFields refuses them."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "type",
+    "kind",
+    "size",
+    "readOnly"
+   ],
+   "description": "The definition and metadata of an element field."
+  },
+  "ElementFieldValues": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "structName": {
+     "type": "string",
+     "description": "The C++ struct of the element in the Archicad API."
+    },
+    "fields": {
+     "type": "object",
+     "description": "The value of each field, by its path.",
+     "additionalProperties": {
+      "$ref": "#/ElementFieldValue"
+     }
+    },
+    "missingFields": {
+     "type": "array",
+     "description": "The asked paths this element type does not have.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "inactiveFields": {
+     "type": "array",
+     "description": "The asked paths in a member of a union this element does not use (see variant in GetElementFieldDefinitions), e.g. u.revolvedShell fields of an extruded shell: their bytes hold another member's values, so they are not read. Without the fields input, these are simply left out.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "structName",
+    "fields"
+   ],
+   "description": "The field values returned for one element."
+  },
+  "ElementFieldsUpdate": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "fields": {
+     "type": "object",
+     "description": "The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {\"note.noteFont\": 3, \"note.frame\": true, \"note.contentUStr\": \"A\"}, or {\"refMat\": {\"hasValue\": true, \"value\": 12}} for a wall. Only these fields change: they are written with ACAPI_Element_Change and a mask of exactly their bytes, then read back.",
+     "additionalProperties": {
+      "$ref": "#/ElementFieldValue"
+     },
+     "minProperties": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "fields"
+   ],
+   "description": "Field changes for one element."
+  },
+  "ElementFieldKind": {
+   "type": "string",
+   "enum": [
+    "Real",
+    "Bool",
+    "SignedInt",
+    "UnsignedInt",
+    "CString",
+    "UString",
+    "AttributeIndex",
+    "Guid",
+    "OverriddenPen",
+    "OverriddenAttribute",
+    "UniStringPointer"
+   ],
+   "description": "The C++ kind of the field: an enum is a SignedInt, an AttributeIndex is the index of an attribute (pen tables excepted, pens are plain integers). OverriddenPen and OverriddenAttribute are the optional pens and attributes of the API (API_OverriddenPen, API_OverriddenAttribute, e.g. cutFillPen and refMat of a wall), read and written as an object with hasValue and value. A UniStringPointer is a GS::UniString* through which Archicad passes a text (e.g. note.contentUStr, the text of a dimension note): it is read and written as a string, the commands pointing it to a string of their own."
+  },
+  "ElementFieldJsonType": {
+   "type": "string",
+   "enum": [
+    "number",
+    "boolean",
+    "integer",
+    "string",
+    "object"
+   ],
+   "description": "The JSON type of the field's value: object for an OverriddenPen or OverriddenAttribute (see ElementFieldOptionalValue)."
+  },
+  "ElementComponentQuantities": {
+   "type": "object",
+   "properties": {
+    "buildingMaterialId": {
+     "$ref": "#/AttributeIdArrayItem"
+    },
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the skin."
+    },
+    "projectedArea": {
+     "type": "number",
+     "description": "Projected area of the skin. Archicad reports 0 when the legacy intersection and surface calculation is turned on in the Project Preferences."
+    },
+    "isCore": {
+     "type": "boolean",
+     "description": "The skin is marked as core."
+    },
+    "isFinish": {
+     "type": "boolean",
+     "description": "The skin is marked as finish."
+    },
+    "subElementId": {
+     "$ref": "#/ElementId",
+     "description": "The sub-element (for example a column or beam segment) the skin belongs to. Present only when Archicad attaches the skin to a sub-element."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "buildingMaterialId",
+    "volume",
+    "projectedArea",
+    "isCore",
+    "isFinish"
+   ],
+   "description": "The quantities of an element component."
+  },
+  "Model3DComponentType": {
+   "type": "string",
+   "description": "The component type: the API_3DTypeID enumerator name without its API_ prefix and ID suffix.",
+   "enum": [
+    "Body",
+    "Pgon",
+    "Pedg",
+    "Edge",
+    "Vert",
+    "Vect",
+    "Umat",
+    "Lght"
+   ]
+  },
+  "ElementSurfaceTypes": {
+   "type": "object",
+   "properties": {
+    "polygons": {
+     "type": "array",
+     "description": "Every polygon of every body of the element's 3D model, generated with separate components. Empty when the element has no 3D model.",
+     "items": {
+      "$ref": "#/ElementSurfaceType"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygons"
+   ],
+   "description": "The surface assignments returned for one element."
+  },
+  "ElementSurfaceType": {
+   "type": "object",
+   "properties": {
+    "bodyIndex": {
+     "type": "integer",
+     "description": "The index of the body in the element, starting from 0."
+    },
+    "polygonIndex": {
+     "type": "integer",
+     "description": "The index of the polygon in the body, starting from 0."
+    },
+    "polygonId": {
+     "type": "integer",
+     "description": "The identifier of the polygon in the 3D model (ModelerAPI::Polygon::GetPolygonId)."
+    },
+    "surfaceType": {
+     "type": "integer",
+     "description": "The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it. 0 (APISurfaceType_NotSpecified) for a polygon Archicad has no surface type for: surface types exist only for beams, columns, slabs, walls, shells and roofs, so every polygon of a window, door or other GDL-based element has 0."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bodyIndex",
+    "polygonIndex",
+    "polygonId",
+    "surfaceType"
+   ],
+   "description": "A surface assignment on an element polygon."
+  },
+  "BodyTextureCoordinates": {
+   "type": "object",
+   "properties": {
+    "polygons": {
+     "type": "array",
+     "description": "One item per face of the body, in Archicad's order: the texture coordinates at the first vertex of the face, or an error.",
+     "items": {
+      "oneOf": [
+       {
+        "$ref": "#/TextureCoordinate"
+       },
+       {
+        "$ref": "#/ErrorItem"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygons"
+   ]
+  },
+  "TextureCoordinate": {
+   "type": "object",
+   "properties": {
+    "point": {
+     "$ref": "#/Coordinate3D",
+     "description": "The first vertex of the face, in world coordinates."
+    },
+    "u": {
+     "type": "number",
+     "description": "The u texture coordinate at the point."
+    },
+    "v": {
+     "type": "number",
+     "description": "The v texture coordinate at the point."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "point",
+    "u",
+    "v"
+   ]
+  },
+  "ConvexPolygon": {
+   "type": "object",
+   "properties": {
+    "vertices": {
+     "type": "array",
+     "description": "The 3D world coordinates of the vertices of the convex polygon, in order.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     },
+     "minItems": 3
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertices"
+   ]
+  },
+  "LibPartUnId": {
+   "type": "object",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "LibPartDetails": {
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "parentUnID": {
+     "$ref": "#/LibPartUnId"
+    },
+    "ownUnID": {
+     "$ref": "#/LibPartUnId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "parentUnID",
+    "ownUnID"
+   ]
+  },
+  "RailingComponentOwnerElementId": {
+   "$ref": "#/ElementId",
+   "description": "The element that owns this railing component (the owner field of its API_Railing*Type struct), for example the RailingNode of a post, the RailingSegment of a top rail or the RailingBalusterSet of a baluster; ownerElementType gives its type. Left out when the component has no owner."
+  },
+  "RailingComponentSymbolId": {
+   "$ref": "#/Guid",
+   "description": "Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty."
+  },
+  "RailingComponentLibPart": {
+   "$ref": "#/LibPartDetails",
+   "description": "The library part the component is placed from: its name and unique IDs. Left out when Archicad reports no library part for the component or the library part is not in the loaded libraries."
+  },
+  "RailingVerticalPosition": {
+   "type": "object",
+   "description": "Between which rails of the segment a railing component stands (API_RailingVerticalPosData).",
+   "properties": {
+    "bottomRailIndex": {
+     "type": "integer",
+     "description": "The index of the rail at the bottom of the component (API_RailingVerticalPosData::bottomRailIndex)."
+    },
+    "topRailIndex": {
+     "type": "integer",
+     "description": "The index of the rail at the top of the component (API_RailingVerticalPosData::topRailIndex)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bottomRailIndex",
+    "topRailIndex"
+   ]
+  },
+  "RailingHorizontalPosition": {
+   "type": "object",
+   "description": "Where along its pattern a railing component stands (API_RailingHorizontalPosData).",
+   "properties": {
+    "position": {
+     "type": "number",
+     "description": "The position of the component along the pattern (API_RailingHorizontalPosData::position)."
+    },
+    "isStretchable": {
+     "type": "boolean",
+     "description": "True when the position stretches with the length of the pattern (API_RailingHorizontalPosData::isStretchable)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "position",
+    "isStretchable"
+   ]
+  },
+  "RailingFrame": {
+   "type": "object",
+   "description": "The boundaries of a railing panel or baluster set within its pattern (API_RailingFrameData).",
+   "properties": {
+    "lateralOffset": {
+     "type": "number",
+     "description": "The sideways offset of the frame from the segment (API_RailingFrameData::yOffset)."
+    },
+    "topOffset": {
+     "type": "number",
+     "description": "The offset of the top of the frame (API_RailingFrameData::zTopOffset)."
+    },
+    "bottomOffset": {
+     "type": "number",
+     "description": "The offset of the bottom of the frame (API_RailingFrameData::zBottomOffset)."
+    },
+    "beginOffset": {
+     "type": "number",
+     "description": "The offset of the beginning of the frame (API_RailingFrameData::xBeginOffset)."
+    },
+    "endOffset": {
+     "type": "number",
+     "description": "The offset of the end of the frame (API_RailingFrameData::xEndOffset)."
+    },
+    "placeIndex": {
+     "type": "integer",
+     "description": "The index of the place of the frame in its pattern (API_RailingFrameData::placeIndex)."
+    },
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPosition"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "lateralOffset",
+    "topOffset",
+    "bottomOffset",
+    "beginOffset",
+    "endOffset",
+    "placeIndex",
+    "verticalPosition"
+   ]
+  },
+  "RailingSegmentPatternsResult": {
+   "type": "object",
+   "properties": {
+    "segments": {
+     "type": "array",
+     "description": "The segments of the railing, in the order of GetDetailsOfElements' segments.",
+     "items": {
+      "$ref": "#/RailingSegmentPattern"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "segments"
+   ],
+   "description": "The segment patterns returned for one railing."
+  },
+  "RailingSegmentPattern": {
+   "type": "object",
+   "properties": {
+    "segmentIndex": {
+     "type": "integer",
+     "description": "The index of the segment in the railing, from 0, as in GetDetailsOfElements' segments."
+    },
+    "segmentId": {
+     "$ref": "#/ElementId",
+     "description": "The RailingSegment subelement."
+    },
+    "entry": {
+     "$ref": "#/RailingPatternEntry"
+    },
+    "instances": {
+     "$ref": "#/RailingPatternInstances"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "segmentIndex",
+    "segmentId",
+    "entry",
+    "instances"
+   ],
+   "description": "The pattern and generated instances of one railing segment."
+  },
+  "RailingPatternInstances": {
+   "type": "object",
+   "description": "The subelements Archicad generated for this segment from its entry. Their own settings are read with GetDetailsOfElements.",
+   "properties": {
+    "patterns": {
+     "$ref": "#/Elements",
+     "description": "The RailingPattern subelements the segment owns."
+    },
+    "panels": {
+     "$ref": "#/Elements",
+     "description": "The RailingPanel subelements owned by the segment or by one of its patterns."
+    },
+    "balusterSets": {
+     "$ref": "#/Elements",
+     "description": "The RailingBalusterSet subelements owned by the segment or by one of its patterns."
+    },
+    "innerPosts": {
+     "$ref": "#/Elements",
+     "description": "The RailingInnerPost subelements owned by the segment or by one of its patterns."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "patterns",
+    "panels",
+    "balusterSets",
+    "innerPosts"
+   ]
+  },
+  "RailingDistributionType": {
+   "type": "string",
+   "description": "The distribution method (API_DistribTypeID): a number of Divisions, a fixed PatternLength, or the BestDivisionByLength (equal divisions no longer than length).",
+   "enum": [
+    "Divisions",
+    "PatternLength",
+    "BestDivisionByLength"
+   ]
+  },
+  "RailingDistributionAlignment": {
+   "type": "string",
+   "description": "How the repetitions are aligned (API_PatternAlignID).",
+   "enum": [
+    "StartWithPattern",
+    "StartFromCenter",
+    "CenterAligned",
+    "EndWithPattern"
+   ]
+  },
+  "RailingDistribution": {
+   "type": "object",
+   "description": "How a railing pattern or baluster set is repeated along its segment (API_RailingDistributionData).",
+   "properties": {
+    "type": {
+     "$ref": "#/RailingDistributionType"
+    },
+    "alignment": {
+     "$ref": "#/RailingDistributionAlignment"
+    },
+    "length": {
+     "type": "number",
+     "description": "The length of one repetition (API_RailingDistributionData::length)."
+    },
+    "patternAmount": {
+     "type": "integer",
+     "description": "The number of repetitions (API_RailingDistributionData::patternAmount)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "alignment",
+    "length",
+    "patternAmount"
+   ]
+  },
+  "RailingInnerPostDetails": {
+   "type": "object",
+   "description": "The details of an inner post of a railing pattern (RailingInnerPost, API_RailingInnerPostType).",
+   "properties": {
+    "ownerElementId": {
+     "$ref": "#/RailingComponentOwnerElementId"
+    },
+    "ownerElementType": {
+     "$ref": "#/ElementType"
+    },
+    "symbolId": {
+     "$ref": "#/RailingComponentSymbolId"
+    },
+    "libPart": {
+     "$ref": "#/RailingComponentLibPart"
+    },
+    "doublePostOffset": {
+     "type": "number",
+     "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+    },
+    "postCount": {
+     "type": "integer",
+     "description": "The number of posts in this inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+    },
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPosition"
+    },
+    "horizontalPosition": {
+     "$ref": "#/RailingHorizontalPosition"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "doublePostOffset",
+    "postCount",
+    "verticalPosition",
+    "horizontalPosition"
+   ]
+  },
+  "RailingBalusterDetails": {
+   "type": "object",
+   "description": "The details of a baluster of a baluster set (RailingBaluster, API_RailingBalusterType).",
+   "properties": {
+    "ownerElementId": {
+     "$ref": "#/RailingComponentOwnerElementId"
+    },
+    "ownerElementType": {
+     "$ref": "#/ElementType"
+    },
+    "symbolId": {
+     "$ref": "#/RailingComponentSymbolId"
+    },
+    "libPart": {
+     "$ref": "#/RailingComponentLibPart"
+    },
+    "horizontalPosition": {
+     "$ref": "#/RailingHorizontalPosition"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "horizontalPosition"
+   ]
+  },
+  "RailingBalusterSetDetails": {
+   "type": "object",
+   "description": "The details of a baluster set of a railing pattern (RailingBalusterSet, API_RailingBalusterSetType). Its balusters are separate subelements (RailingBaluster).",
+   "properties": {
+    "ownerElementId": {
+     "$ref": "#/RailingComponentOwnerElementId"
+    },
+    "ownerElementType": {
+     "$ref": "#/ElementType"
+    },
+    "frame": {
+     "$ref": "#/RailingFrame"
+    },
+    "distribution": {
+     "$ref": "#/RailingDistribution"
+    },
+    "balusterCount": {
+     "type": "integer",
+     "description": "The number of balusters in the set (API_RailingBalusterSetType::nBalusters)."
+    },
+    "baluster": {
+     "$ref": "#/RailingBalusterDetails",
+     "description": "The baluster model of the set (API_RailingBalusterSetType::defBaluster), which Archicad makes the set's balusters from. GetDetailsOfElements returns it for a RailingBalusterSet; ModifyRailings changes it with segments[].balusterSets[].baluster."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "frame",
+    "distribution",
+    "balusterCount"
+   ]
+  },
+  "RailingPanelDetails": {
+   "type": "object",
+   "description": "The details of a railing panel (RailingPanel, API_RailingPanelType).",
+   "properties": {
+    "ownerElementId": {
+     "$ref": "#/RailingComponentOwnerElementId"
+    },
+    "ownerElementType": {
+     "$ref": "#/ElementType"
+    },
+    "symbolId": {
+     "$ref": "#/RailingComponentSymbolId"
+    },
+    "libPart": {
+     "$ref": "#/RailingComponentLibPart"
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "True when the panel is shown (API_RailingPanelType::visible)."
+    },
+    "frame": {
+     "$ref": "#/RailingFrame"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "visible",
+    "frame"
+   ]
+  },
+  "RailingPatternEntry": {
+   "type": "object",
+   "description": "The pattern entry of a railing segment (API_RailingSegmentType::defPattern): the settings Archicad generates the segment's RailingPattern, RailingPanel, RailingBalusterSet and RailingInnerPost subelements (the instances) from. The components in it are settings, not placed elements, so they have no owner; libPart is the library part their symbolId names (its main GUID), when it is loaded.",
+   "properties": {
+    "distribution": {
+     "$ref": "#/RailingDistribution",
+     "description": "How the pattern is repeated along the segment (API_RailingPatternType::distribution)."
+    },
+    "panelCount": {
+     "type": "integer",
+     "description": "The number of panels in the pattern (API_RailingPatternType::nPanels)."
+    },
+    "balusterSetCount": {
+     "type": "integer",
+     "description": "The number of baluster sets in the pattern (API_RailingPatternType::nBalusterSets)."
+    },
+    "innerPostCount": {
+     "type": "integer",
+     "description": "The number of inner posts in the pattern (API_RailingPatternType::nInnerPosts)."
+    },
+    "panel": {
+     "$ref": "#/RailingPanelDetails",
+     "description": "The panel settings of the pattern (defPanel)."
+    },
+    "balusterSet": {
+     "$ref": "#/RailingBalusterSetDetails",
+     "description": "The baluster set settings of the pattern (defBalusterSet); its distribution is the baluster spacing."
+    },
+    "baluster": {
+     "$ref": "#/RailingBalusterDetails",
+     "description": "The baluster settings of the pattern's baluster set (defBalusterSet.defBaluster)."
+    },
+    "innerPost": {
+     "$ref": "#/RailingInnerPostDetails",
+     "description": "The inner post settings of the pattern (defInnerPost)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "distribution",
+    "panelCount",
+    "balusterSetCount",
+    "innerPostCount",
+    "panel",
+    "balusterSet",
+    "baluster",
+    "innerPost"
+   ]
+  },
+  "WallQuantities": {
+   "type": "object",
+   "description": "Quantities of a Wall element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the wall."
+    },
+    "volumeConditional": {
+     "type": "number",
+     "description": "Conditional net volume of the wall (openings smaller than minOpeningSize are not subtracted)."
+    },
+    "grossVolume": {
+     "type": "number",
+     "description": "Gross volume of the wall (openings not subtracted)."
+    },
+    "referenceSideSurface": {
+     "type": "number",
+     "description": "Net surface on the reference line side."
+    },
+    "oppositeSideSurface": {
+     "type": "number",
+     "description": "Net surface on the side opposite to the reference line."
+    },
+    "edgeSurface": {
+     "type": "number",
+     "description": "Surface of the edges of the wall."
+    },
+    "referenceSideSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional surface on the reference line side."
+    },
+    "oppositeSideSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional surface on the side opposite to the reference line."
+    },
+    "grossReferenceSideSurface": {
+     "type": "number",
+     "description": "Gross surface on the reference line side."
+    },
+    "grossOppositeSideSurface": {
+     "type": "number",
+     "description": "Gross surface on the side opposite to the reference line."
+    },
+    "length": {
+     "type": "number",
+     "description": "Average of the lengths on the two sides of the wall."
+    },
+    "referenceSideLength": {
+     "type": "number",
+     "description": "Length on the reference line side."
+    },
+    "oppositeSideLength": {
+     "type": "number",
+     "description": "Length on the side opposite to the reference line."
+    },
+    "centerLength": {
+     "type": "number",
+     "description": "Length of the wall at its center."
+    },
+    "referenceLineLength": {
+     "type": "number",
+     "description": "Length of the reference line."
+    },
+    "minHeight": {
+     "type": "number",
+     "description": "Minimum height of the wall."
+    },
+    "maxHeight": {
+     "type": "number",
+     "description": "Maximum height of the wall."
+    },
+    "area": {
+     "type": "number",
+     "description": "Floor plan area of the wall."
+    },
+    "perimeter": {
+     "type": "number",
+     "description": "Floor plan perimeter of the wall."
+    },
+    "windowsSurface": {
+     "type": "number",
+     "description": "Surface of the windows in the wall."
+    },
+    "doorsSurface": {
+     "type": "number",
+     "description": "Surface of the doors in the wall."
+    },
+    "emptyOpeningsSurface": {
+     "type": "number",
+     "description": "Surface of the empty openings in the wall."
+    },
+    "emptyOpeningsVolume": {
+     "type": "number",
+     "description": "Volume of the empty openings in the wall."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "volumeConditional",
+    "grossVolume",
+    "referenceSideSurface",
+    "oppositeSideSurface",
+    "edgeSurface",
+    "referenceSideSurfaceConditional",
+    "oppositeSideSurfaceConditional",
+    "grossReferenceSideSurface",
+    "grossOppositeSideSurface",
+    "length",
+    "referenceSideLength",
+    "oppositeSideLength",
+    "centerLength",
+    "referenceLineLength",
+    "minHeight",
+    "maxHeight",
+    "area",
+    "perimeter",
+    "windowsSurface",
+    "doorsSurface",
+    "emptyOpeningsSurface",
+    "emptyOpeningsVolume"
+   ]
+  },
+  "ColumnQuantities": {
+   "type": "object",
+   "description": "Quantities of a Column element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "coreVolume": {
+     "type": "number",
+     "description": "Net volume of the column core."
+    },
+    "veneerVolume": {
+     "type": "number",
+     "description": "Net volume of the column veneer."
+    },
+    "coreGrossVolume": {
+     "type": "number",
+     "description": "Gross volume of the column core."
+    },
+    "veneerGrossVolume": {
+     "type": "number",
+     "description": "Gross volume of the column veneer."
+    },
+    "coreSurface": {
+     "type": "number",
+     "description": "Net side surface of the column core."
+    },
+    "veneerSurface": {
+     "type": "number",
+     "description": "Net side surface of the column veneer."
+    },
+    "coreGrossSurface": {
+     "type": "number",
+     "description": "Gross side surface of the column core."
+    },
+    "veneerGrossSurface": {
+     "type": "number",
+     "description": "Gross side surface of the column veneer."
+    },
+    "area": {
+     "type": "number",
+     "description": "Floor plan area of the column."
+    },
+    "perimeter": {
+     "type": "number",
+     "description": "Floor plan perimeter of the column."
+    },
+    "minHeight": {
+     "type": "number",
+     "description": "Minimum height of the column."
+    },
+    "maxHeight": {
+     "type": "number",
+     "description": "Maximum height of the column."
+    },
+    "crossSectionAreaCutBegin": {
+     "type": "number",
+     "description": "Area of the cross section at the beginning of the column."
+    },
+    "crossSectionAreaCutEnd": {
+     "type": "number",
+     "description": "Area of the cross section at the end of the column."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coreVolume",
+    "veneerVolume",
+    "coreGrossVolume",
+    "veneerGrossVolume",
+    "coreSurface",
+    "veneerSurface",
+    "coreGrossSurface",
+    "veneerGrossSurface",
+    "area",
+    "perimeter",
+    "minHeight",
+    "maxHeight",
+    "crossSectionAreaCutBegin",
+    "crossSectionAreaCutEnd"
+   ]
+  },
+  "BeamQuantities": {
+   "type": "object",
+   "description": "Quantities of a Beam element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the beam."
+    },
+    "volumeConditional": {
+     "type": "number",
+     "description": "Conditional net volume of the beam."
+    },
+    "holesVolume": {
+     "type": "number",
+     "description": "Total volume of the holes in the beam."
+    },
+    "area": {
+     "type": "number",
+     "description": "Floor plan area of the beam."
+    },
+    "leftLength": {
+     "type": "number",
+     "description": "Length on the left side of the reference line."
+    },
+    "rightLength": {
+     "type": "number",
+     "description": "Length on the right side of the reference line."
+    },
+    "topSurface": {
+     "type": "number",
+     "description": "Surface of the top of the beam."
+    },
+    "bottomSurface": {
+     "type": "number",
+     "description": "Surface of the bottom of the beam."
+    },
+    "leftSurface": {
+     "type": "number",
+     "description": "Side surface on the left side of the reference line."
+    },
+    "rightSurface": {
+     "type": "number",
+     "description": "Side surface on the right side of the reference line."
+    },
+    "endSurface": {
+     "type": "number",
+     "description": "Surface of both ends of the beam."
+    },
+    "holesSurface": {
+     "type": "number",
+     "description": "Total surface of the holes in the beam."
+    },
+    "holesEdgeSurface": {
+     "type": "number",
+     "description": "Total surface of the hole edges in the beam."
+    },
+    "holesNumber": {
+     "type": "integer",
+     "description": "Number of holes in the beam."
+    },
+    "crossSectionAreaCutBegin": {
+     "type": "number",
+     "description": "Area of the cross section at the beginning of the beam."
+    },
+    "crossSectionAreaCutEnd": {
+     "type": "number",
+     "description": "Area of the cross section at the end of the beam."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "volumeConditional",
+    "holesVolume",
+    "area",
+    "leftLength",
+    "rightLength",
+    "topSurface",
+    "bottomSurface",
+    "leftSurface",
+    "rightSurface",
+    "endSurface",
+    "holesSurface",
+    "holesEdgeSurface",
+    "holesNumber",
+    "crossSectionAreaCutBegin",
+    "crossSectionAreaCutEnd"
+   ]
+  },
+  "SlabQuantities": {
+   "type": "object",
+   "description": "Quantities of a Slab element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the slab."
+    },
+    "volumeConditional": {
+     "type": "number",
+     "description": "Conditional net volume of the slab."
+    },
+    "grossVolume": {
+     "type": "number",
+     "description": "Gross volume of the slab."
+    },
+    "topSurface": {
+     "type": "number",
+     "description": "Net top surface of the slab."
+    },
+    "bottomSurface": {
+     "type": "number",
+     "description": "Net bottom surface of the slab."
+    },
+    "edgeSurface": {
+     "type": "number",
+     "description": "Net surface of the edges of the slab."
+    },
+    "topSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional top surface of the slab."
+    },
+    "bottomSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional bottom surface of the slab."
+    },
+    "grossTopSurface": {
+     "type": "number",
+     "description": "Gross top surface of the slab."
+    },
+    "grossBottomSurface": {
+     "type": "number",
+     "description": "Gross bottom surface of the slab."
+    },
+    "grossEdgeSurface": {
+     "type": "number",
+     "description": "Gross surface of the edges of the slab."
+    },
+    "perimeter": {
+     "type": "number",
+     "description": "Perimeter of the slab."
+    },
+    "holesSurface": {
+     "type": "number",
+     "description": "Total area of the holes in the slab."
+    },
+    "holesPerimeter": {
+     "type": "number",
+     "description": "Total perimeter of the holes in the slab."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "volumeConditional",
+    "grossVolume",
+    "topSurface",
+    "bottomSurface",
+    "edgeSurface",
+    "topSurfaceConditional",
+    "bottomSurfaceConditional",
+    "grossTopSurface",
+    "grossBottomSurface",
+    "grossEdgeSurface",
+    "perimeter",
+    "holesSurface",
+    "holesPerimeter"
+   ]
+  },
+  "RoofQuantities": {
+   "type": "object",
+   "description": "Quantities of a Roof element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the roof."
+    },
+    "volumeConditional": {
+     "type": "number",
+     "description": "Conditional net volume of the roof."
+    },
+    "grossVolume": {
+     "type": "number",
+     "description": "Gross volume of the roof."
+    },
+    "topSurface": {
+     "type": "number",
+     "description": "Net top surface of the roof."
+    },
+    "bottomSurface": {
+     "type": "number",
+     "description": "Net bottom surface of the roof."
+    },
+    "edgeSurface": {
+     "type": "number",
+     "description": "Net surface of the edges of the roof."
+    },
+    "topSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional top surface of the roof."
+    },
+    "bottomSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional bottom surface of the roof."
+    },
+    "grossTopSurface": {
+     "type": "number",
+     "description": "Gross top surface of the roof."
+    },
+    "grossBottomSurface": {
+     "type": "number",
+     "description": "Gross bottom surface of the roof."
+    },
+    "grossEdgeSurface": {
+     "type": "number",
+     "description": "Gross surface of the edges of the roof."
+    },
+    "contourArea": {
+     "type": "number",
+     "description": "Area of the roof contour polygon."
+    },
+    "perimeter": {
+     "type": "number",
+     "description": "Perimeter of the roof."
+    },
+    "holesSurface": {
+     "type": "number",
+     "description": "Total area of the holes in the roof."
+    },
+    "holesPerimeter": {
+     "type": "number",
+     "description": "Total perimeter of the holes in the roof."
+    },
+    "openingsSurface": {
+     "type": "number",
+     "description": "Total surface of the roof openings."
+    },
+    "ridgesLength": {
+     "type": "number",
+     "description": "Length of the ridge edges (divided by 2, as Archicad reports it)."
+    },
+    "valleysLength": {
+     "type": "number",
+     "description": "Length of the valley edges (divided by 2, as Archicad reports it)."
+    },
+    "hipsLength": {
+     "type": "number",
+     "description": "Length of the hip edges (divided by 2, as Archicad reports it)."
+    },
+    "gablesLength": {
+     "type": "number",
+     "description": "Length of the gable edges."
+    },
+    "eavesLength": {
+     "type": "number",
+     "description": "Length of the eave edges."
+    },
+    "peaksLength": {
+     "type": "number",
+     "description": "Length of the peak edges."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "volumeConditional",
+    "grossVolume",
+    "topSurface",
+    "bottomSurface",
+    "edgeSurface",
+    "topSurfaceConditional",
+    "bottomSurfaceConditional",
+    "grossTopSurface",
+    "grossBottomSurface",
+    "grossEdgeSurface",
+    "contourArea",
+    "perimeter",
+    "holesSurface",
+    "holesPerimeter",
+    "openingsSurface",
+    "ridgesLength",
+    "valleysLength",
+    "hipsLength",
+    "gablesLength",
+    "eavesLength",
+    "peaksLength"
+   ]
+  },
+  "ShellQuantities": {
+   "type": "object",
+   "description": "Quantities of a Shell element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the shell."
+    },
+    "volumeConditional": {
+     "type": "number",
+     "description": "Conditional net volume of the shell."
+    },
+    "grossVolume": {
+     "type": "number",
+     "description": "Gross volume of the shell."
+    },
+    "referenceSurface": {
+     "type": "number",
+     "description": "Net area of the reference surface."
+    },
+    "oppositeSurface": {
+     "type": "number",
+     "description": "Net area of the surface opposite to the reference."
+    },
+    "edgeSurface": {
+     "type": "number",
+     "description": "Total area of the edges."
+    },
+    "referenceSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional area of the reference surface."
+    },
+    "oppositeSurfaceConditional": {
+     "type": "number",
+     "description": "Conditional area of the opposite surface."
+    },
+    "grossReferenceSurface": {
+     "type": "number",
+     "description": "Gross area of the reference surface."
+    },
+    "grossOppositeSurface": {
+     "type": "number",
+     "description": "Gross area of the opposite surface."
+    },
+    "grossEdgeSurface": {
+     "type": "number",
+     "description": "Gross area of the edges."
+    },
+    "perimeter": {
+     "type": "number",
+     "description": "Perimeter of the contour polygon."
+    },
+    "holesSurface": {
+     "type": "number",
+     "description": "Total area of the holes."
+    },
+    "holesPerimeter": {
+     "type": "number",
+     "description": "Total perimeter of the holes."
+    },
+    "floorPlanArea": {
+     "type": "number",
+     "description": "Projected floor plan area of the contour polygon."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "volumeConditional",
+    "grossVolume",
+    "referenceSurface",
+    "oppositeSurface",
+    "edgeSurface",
+    "referenceSurfaceConditional",
+    "oppositeSurfaceConditional",
+    "grossReferenceSurface",
+    "grossOppositeSurface",
+    "grossEdgeSurface",
+    "perimeter",
+    "holesSurface",
+    "holesPerimeter",
+    "floorPlanArea"
+   ]
+  },
+  "MorphQuantities": {
+   "type": "object",
+   "description": "Quantities of a Morph element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the body."
+    },
+    "surface": {
+     "type": "number",
+     "description": "Net area of the body surface."
+    },
+    "floorPlanArea": {
+     "type": "number",
+     "description": "Net area of the floor plan projection."
+    },
+    "floorPlanPerimeter": {
+     "type": "number",
+     "description": "Perimeter of the floor plan projection."
+    },
+    "height": {
+     "type": "number",
+     "description": "Height of the morph."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "surface",
+    "floorPlanArea",
+    "floorPlanPerimeter",
+    "height"
+   ]
+  },
+  "ZoneQuantities": {
+   "type": "object",
+   "description": "Quantities of a Zone element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "area": {
+     "type": "number",
+     "description": "Measured area of the zone."
+    },
+    "netArea": {
+     "type": "number",
+     "description": "Net area of the zone."
+    },
+    "calculatedArea": {
+     "type": "number",
+     "description": "Calculated area of the zone (after reductions)."
+    },
+    "perimeter": {
+     "type": "number",
+     "description": "Perimeter of the zone."
+    },
+    "netPerimeter": {
+     "type": "number",
+     "description": "Net perimeter of the zone."
+    },
+    "volume": {
+     "type": "number",
+     "description": "Volume of the zone."
+    },
+    "height": {
+     "type": "number",
+     "description": "Height of the zone."
+    },
+    "wallsPerimeter": {
+     "type": "number",
+     "description": "Length of the perimeter walls."
+    },
+    "wallsSurface": {
+     "type": "number",
+     "description": "Surface of the perimeter walls."
+    },
+    "doorsSurface": {
+     "type": "number",
+     "description": "Surface of the doors in the zone."
+    },
+    "windowsSurface": {
+     "type": "number",
+     "description": "Surface of the windows in the zone."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "area",
+    "netArea",
+    "calculatedArea",
+    "perimeter",
+    "netPerimeter",
+    "volume",
+    "height",
+    "wallsPerimeter",
+    "wallsSurface",
+    "doorsSurface",
+    "windowsSurface"
+   ]
+  },
+  "ColumnSegmentQuantities": {
+   "type": "object",
+   "description": "Quantities of a ColumnSegment element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the column segment."
+    },
+    "grossVolume": {
+     "type": "number",
+     "description": "Gross volume of the column segment."
+    },
+    "coreVolume": {
+     "type": "number",
+     "description": "Net volume of the segment core."
+    },
+    "coreGrossVolume": {
+     "type": "number",
+     "description": "Gross volume of the segment core."
+    },
+    "veneerVolume": {
+     "type": "number",
+     "description": "Net volume of the segment veneer."
+    },
+    "veneerGrossVolume": {
+     "type": "number",
+     "description": "Gross volume of the segment veneer."
+    },
+    "coreSurface": {
+     "type": "number",
+     "description": "Net surface of the segment core."
+    },
+    "veneerSideSurface": {
+     "type": "number",
+     "description": "Side surface of the segment veneer."
+    },
+    "length": {
+     "type": "number",
+     "description": "Length of the column segment."
+    },
+    "area": {
+     "type": "number",
+     "description": "Area of the column segment."
+    },
+    "height": {
+     "type": "number",
+     "description": "Height of the column segment."
+    },
+    "minHeight": {
+     "type": "number",
+     "description": "Minimum height of the column segment."
+    },
+    "maxHeight": {
+     "type": "number",
+     "description": "Maximum height of the column segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "grossVolume",
+    "coreVolume",
+    "coreGrossVolume",
+    "veneerVolume",
+    "veneerGrossVolume",
+    "coreSurface",
+    "veneerSideSurface",
+    "length",
+    "area",
+    "height",
+    "minHeight",
+    "maxHeight"
+   ]
+  },
+  "BeamSegmentQuantities": {
+   "type": "object",
+   "description": "Quantities of a BeamSegment element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "volume": {
+     "type": "number",
+     "description": "Net volume of the beam segment."
+    },
+    "holesVolume": {
+     "type": "number",
+     "description": "Total volume of the holes in the beam segment."
+    },
+    "length": {
+     "type": "number",
+     "description": "Length of the beam segment."
+    },
+    "leftLength": {
+     "type": "number",
+     "description": "Length on the left side."
+    },
+    "rightLength": {
+     "type": "number",
+     "description": "Length on the right side."
+    },
+    "topSurface": {
+     "type": "number",
+     "description": "Surface of the top of the beam segment."
+    },
+    "bottomSurface": {
+     "type": "number",
+     "description": "Surface of the bottom of the beam segment."
+    },
+    "leftSurface": {
+     "type": "number",
+     "description": "Surface of the left side of the beam segment."
+    },
+    "rightSurface": {
+     "type": "number",
+     "description": "Surface of the right side of the beam segment."
+    },
+    "endSurface": {
+     "type": "number",
+     "description": "Surface of the ends of the beam segment."
+    },
+    "holesSurface": {
+     "type": "number",
+     "description": "Total surface of the holes in the beam segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volume",
+    "holesVolume",
+    "length",
+    "leftLength",
+    "rightLength",
+    "topSurface",
+    "bottomSurface",
+    "leftSurface",
+    "rightSurface",
+    "endSurface",
+    "holesSurface"
+   ]
+  },
+  "StairQuantities": {
+   "type": "object",
+   "description": "Quantities of a Stair element, as calculated by Archicad. Lengths in meters, areas in square meters, volumes in cubic meters.",
+   "properties": {
+    "area": {
+     "type": "number",
+     "description": "The front surface area of the stair, as Archicad calls it: on a straight flight its length times its width."
+    },
+    "volume": {
+     "type": "number",
+     "description": "Volume of the stair."
+    },
+    "height": {
+     "type": "number",
+     "description": "Height of the stair."
+    },
+    "walkingLineLength": {
+     "type": "number",
+     "description": "Length of the walking line."
+    },
+    "gradient": {
+     "type": "number",
+     "description": "Inclination angle of the stair, in radians."
+    },
+    "numberOfRisers": {
+     "type": "integer",
+     "description": "Number of risers."
+    },
+    "numberOfTreads": {
+     "type": "integer",
+     "description": "Number of treads."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "area",
+    "volume",
+    "height",
+    "walkingLineLength",
+    "gradient",
+    "numberOfRisers",
+    "numberOfTreads"
+   ]
+  },
+  "ElementQuantities": {
+   "description": "The type-specific quantities of an element. The fields depend on the type of the element.",
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/WallQuantities"
+    },
+    {
+     "$ref": "#/ColumnQuantities"
+    },
+    {
+     "$ref": "#/BeamQuantities"
+    },
+    {
+     "$ref": "#/SlabQuantities"
+    },
+    {
+     "$ref": "#/RoofQuantities"
+    },
+    {
+     "$ref": "#/ShellQuantities"
+    },
+    {
+     "$ref": "#/MorphQuantities"
+    },
+    {
+     "$ref": "#/ZoneQuantities"
+    },
+    {
+     "$ref": "#/ColumnSegmentQuantities"
+    },
+    {
+     "$ref": "#/BeamSegmentQuantities"
+    },
+    {
+     "$ref": "#/StairQuantities"
+    }
+   ]
+  },
+  "HierarchicalOwnerMode": {
+   "type": "string",
+   "enum": [
+    "root",
+    "parent"
+   ],
+   "description": "root: the root of the hierarchical element tree, e.g. the Curtain Wall, Stair or Railing. parent: the immediate parent, which may itself be a subelement."
+  },
+  "HierarchicalElementOwner": {
+   "type": "object",
+   "properties": {
+    "ownerElementId": {
+     "$ref": "#/ElementId",
+     "description": "The owner element. For a main element (e.g. a Curtain Wall) or an element that is not part of a hierarchical element, Archicad returns the input element itself."
+    },
+    "hierarchicalElementType": {
+     "type": "string",
+     "enum": [
+      "MainElement",
+      "ChildElement",
+      "SingleElement"
+     ],
+     "description": "The classification of the input element (not of its owner): MainElement is the main element of a hierarchical element (e.g. a Curtain Wall, Stair or Railing), ChildElement is a subelement of one (e.g. a frame or a tread), SingleElement is not part of a hierarchical element."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "ownerElementId",
+    "hierarchicalElementType"
+   ]
+  },
+  "ElementSurfaceQuantities": {
+   "type": "object",
+   "properties": {
+    "surfaces": {
+     "type": "array",
+     "description": "The surfaces of the element as Archicad reports them: one item per surface attribute and building material pair of the element, so an element has as many items as it has distinct pairs (a basic wall with three different surfaces reports three items). Empty when Archicad reports no surface for the element, for example for an element without a 3D model.",
+     "items": {
+      "$ref": "#/ElementSurfaceQuantity"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "surfaces"
+   ]
+  },
+  "ElementTriangulation": {
+   "type": "object",
+   "properties": {
+    "triangles": {
+     "type": "array",
+     "description": "The triangles covering the polygon of the element, holes excluded, as Archicad triangulates it.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "vertices": {
+        "type": "array",
+        "description": "The 2D coordinates of the three vertices of the triangle.",
+        "items": {
+         "$ref": "#/Coordinate2D"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "vertices"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "triangles"
+   ]
+  },
+  "ElementSurfaceQuantity": {
+   "type": "object",
+   "properties": {
+    "surfaceId": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "The surface (material) attribute of the surface. Left out when the surface is not a project attribute, for example one defined by a GDL script."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "The building material of the part of the element the surface belongs to."
+    },
+    "exposedArea": {
+     "type": "number",
+     "description": "The area of the surface that is not covered by any of the covering elements, in square meters."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "buildingMaterialId",
+    "exposedArea"
+   ]
+  },
+  "ElementConvexPolygons": {
+   "type": "object",
+   "properties": {
+    "convexPolygons": {
+     "type": "array",
+     "description": "With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).",
+     "items": {
+      "$ref": "#/ConvexPolygon"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "convexPolygons"
+   ]
+  },
+  "Model3DCount": {
+   "type": "object",
+   "properties": {
+    "componentType": {
+     "$ref": "#/Model3DComponentType"
+    },
+    "count": {
+     "type": "integer",
+     "description": "The number of components of this type."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "componentType",
+    "count"
+   ]
+  },
+  "ElementTextureCoordinates": {
+   "type": "object",
+   "properties": {
+    "bodies": {
+     "type": "array",
+     "description": "The solid bodies of the element's own 3D model, in Archicad's order, or an error for a body without texture information. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).",
+     "items": {
+      "oneOf": [
+       {
+        "$ref": "#/BodyTextureCoordinates"
+       },
+       {
+        "$ref": "#/ErrorItem"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bodies"
+   ]
+  },
+  "ElementQuantityDetails": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/ElementType"
+    },
+    "quantities": {
+     "$ref": "#/ElementQuantities"
+    },
+    "composites": {
+     "type": "array",
+     "description": "The quantities per building material, in the order Archicad reports them: one item for each skin of a composite or complex profile element, and a single item for a basic element. Empty for Zones and Morphs, for which Archicad reports no skins.",
+     "items": {
+      "$ref": "#/ElementComponentQuantities"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "quantities",
+    "composites"
+   ]
+  }
+ }
+}

@@ -1,0 +1,2375 @@
+{
+ "version": 1,
+ "groups": [
+  "Navigator Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 2,
+ "parts": 5,
+ "groupIndex": "https://archicad-api.com/commands/navigator.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetModelViewOptionDetails",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the settings stored in model view option combinations (Document > Model View > Model View Options), all of them or the ones given by id or by name: the model view options in the fields of GetViewOptions, and the options library parts add to the combination (gdlOptions) with their GDL parameter values. Read-only: the Archicad API has no function to change, rename or create a stored combination; SetViewOptions changes the options of the current window. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "modelViewOptions": {
+      "type": "array",
+      "description": "The model view option combinations to read, each given by id or by name. When omitted, every combination of the project is returned.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "modelViewOptionId": {
+         "$ref": "#/ModelViewOptionId",
+         "description": "The identifier of the model view option combination (see FindModelViewOption)."
+        },
+        "name": {
+         "type": "string",
+         "description": "The name of the model view option combination, as shown in Document > Model View > Model View Options."
+        }
+       },
+       "additionalProperties": false,
+       "oneOf": [
+        {
+         "required": [
+          "modelViewOptionId"
+         ]
+        },
+        {
+         "required": [
+          "name"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "modelViewOptionDetails": {
+      "type": "array",
+      "description": "The settings of each model view option combination, in the order of the input, or in the order of the project when no input is given.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/ModelViewOptionDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "modelViewOptionDetails"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetModelViewOptionDetailsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetModelViewOptionDetails.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetModelViewOptionDetails.py",
+    "description": "Prints the settings of the first named model view option combination with GetModelViewOptionDetails, then lists the library part options of every combination. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the settings of the first named model view option combination with GetModelViewOptionDetails, then lists the library part options of every combination.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\n# Archicad may list a combination without a name once the view options of a window changed.\nnames = [modelViewOption['name'] for modelViewOption in aclib.RunTapirCommand ('GetModelViewOptions')['modelViewOptions'] if modelViewOption['name']]\nif not names:\n    raise SystemExit ('No model view option combination in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetModelViewOptionDetails', {\n    'modelViewOptions': [{'name': names[0]}]\n}))\n\nfor details in aclib.RunTapirCommand ('GetModelViewOptionDetails')['modelViewOptionDetails']:\n    if 'error' in details:\n        continue\n    print (details['name'], [gdlOption['name'] for gdlOption in details['gdlOptions']])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetModelViewOptionDetails"
+  },
+  {
+   "name": "GetViewOptions",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "modelViewOptionIndex": {
+      "type": "integer",
+      "description": "The index of the model view option combination the window applies, 0 when its options are not a stored combination (Custom). It is the index FindModelViewOption and GetModelViewOptionDetails return, which is not always the position in the list of GetModelViewOptions."
+     },
+     "modelViewOptionName": {
+      "type": "string",
+      "description": "The name of that combination, empty when there is none. Archicad may renumber the combinations when the view options of a window change, so look the index up by this name (FindModelViewOption) before switching back to it with SetViewOptions."
+     },
+     "viewOptions": {
+      "$ref": "#/ViewOptions"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "modelViewOptionIndex",
+     "modelViewOptionName",
+     "viewOptions"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetViewOptionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetViewOptions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetViewOptions.py",
+    "description": "Prints the model view options and on-screen view options of the current plan window with GetViewOptions.",
+    "code": "\"\"\"Prints the model view options and on-screen view options of the current plan window with GetViewOptions.\"\"\"\nimport aclib\n\nviewOptions = aclib.RunTapirCommand ('GetViewOptions')\nprint ('Model view option combination index:', viewOptions['modelViewOptionIndex'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetViewOptions"
+  },
+  {
+   "name": "SetViewOptions",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options. With an index, the model view options stored in the combination apply. The options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the fields Archicad kept stay changed. Archicad 29 does not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way, so such a change is reported as not kept; GetViewOptions reads them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "modelViewOptionIndex": {
+      "type": "integer",
+      "description": "Switches the window to the model view option combination with this index, as GetViewOptions, FindModelViewOption and GetModelViewOptionDetails return it. Archicad then applies the model view options stored in the combination: viewOptions.modelViewOptions are not applied together with an index, viewOptions.onScreenViewOptions are. Archicad may renumber the combinations when the view options of a window change, so look the index up by name with FindModelViewOption right before switching.",
+      "minimum": 1
+     },
+     "viewOptions": {
+      "$ref": "#/ViewOptionsUpdate"
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": null,
+   "grasshopperComponents": [
+    "SetViewOptionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetViewOptions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetViewOptions.py",
+    "description": "Switches the fill handles of the current plan window with SetViewOptions, then restores the original options. Run it with a floor plan, section or elevation window in front.",
+    "code": "\"\"\"Switches the fill handles of the current plan window with SetViewOptions, then restores the original options.\n\nRun it with a floor plan, section or elevation window in front.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetViewOptions')\nshowFillHandles = original['viewOptions']['onScreenViewOptions']['showFillHandles']\n\n# Only the given option changes, the others keep their value.\naclib.PrintJson (aclib.RunTapirCommand ('SetViewOptions', {\n    'viewOptions': {'onScreenViewOptions': {'showFillHandles': not showFillHandles}}\n}))\naclib.RunTapirCommand ('GetViewOptions')\n\n# Restore the original options. Archicad may renumber the model view option combinations when a\n# window is switched to one, so the original combination is looked up by its name.\nif original['modelViewOptionName']:\n    combination = aclib.RunTapirCommand ('FindModelViewOption', {'name': original['modelViewOptionName']})\n    aclib.PrintJson (aclib.RunTapirCommand ('SetViewOptions', {\n        'modelViewOptionIndex': combination['index'],\n        'viewOptions': {'onScreenViewOptions': original['viewOptions']['onScreenViewOptions']}\n    }))\nelse:\n    aclib.PrintJson (aclib.RunTapirCommand ('SetViewOptions', {\n        'viewOptions': original['viewOptions']\n    }))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetViewOptions"
+  },
+  {
+   "name": "GetViewSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Gets the view settings of navigator items, including a view's own (custom) layer states",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemIds": {
+      "$ref": "#/NavigatorItemIds"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "viewSettings": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ViewSettingsOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewSettings"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetViewSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetViewSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetViewSettings.py",
+    "description": "Prints the view settings (layer combination, scale, pen set, ...) of the View Map views with GetViewSettings.",
+    "code": "\"\"\"Prints the view settings (layer combination, scale, pen set, ...) of the View Map views with GetViewSettings.\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nviewMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'PublicViewMap'})['navigatorItemTree']\nviews = [item for item in AllItems (viewMap) if item['type'] != 'FolderItem']\nif not views:\n    raise SystemExit ('No view in the View Map.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetViewSettings', {\n    'navigatorItemIds': [{'navigatorItemId': view['navigatorItemId']} for view in views]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetViewSettings"
+  },
+  {
+   "name": "SetViewSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Sets the view settings of navigator items",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemIdsWithViewSettings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "navigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "viewSettings": {
+         "$ref": "#/ViewSettings"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "navigatorItemId",
+        "viewSettings"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemIdsWithViewSettings"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetViewSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetViewSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetViewSettings.py",
+    "description": "Changes the Partial Structure Display of the first View Map view with SetViewSettings, then restores it. Needs a View Map view that stores a structure display.",
+    "code": "\"\"\"Changes the Partial Structure Display of the first View Map view with SetViewSettings, then restores it.\n\nNeeds a View Map view that stores a structure display.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nviewMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'PublicViewMap'})['navigatorItemTree']\nviews = [{'navigatorItemId': item['navigatorItemId']} for item in AllItems (viewMap) if item['type'] != 'FolderItem']\nif not views:\n    raise SystemExit ('No view in the View Map.')\nviewSettings = aclib.RunTapirCommand ('GetViewSettings', {'navigatorItemIds': views})['viewSettings']\n\ncandidates = [(view, settings) for view, settings in zip (views, viewSettings) if 'structureDisplay' in settings]\nif not candidates:\n    raise SystemExit ('No View Map view with a structure display.')\nview, settings = candidates[0]\n\nnewDisplay = 'CoreOnly' if settings['structureDisplay'] != 'CoreOnly' else 'EntireStructure'\naclib.PrintJson (aclib.RunTapirCommand ('SetViewSettings', {\n    'navigatorItemIdsWithViewSettings': [{\n        'navigatorItemId': view['navigatorItemId'],\n        'viewSettings': {'structureDisplay': newDisplay}\n    }]\n}))\naclib.RunTapirCommand ('GetViewSettings', {'navigatorItemIds': [view]})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetViewSettings', {\n    'navigatorItemIdsWithViewSettings': [{\n        'navigatorItemId': view['navigatorItemId'],\n        'viewSettings': {'structureDisplay': settings['structureDisplay']}\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetViewSettings"
+  },
+  {
+   "name": "GetActiveGraphicalOverrideCombination",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Gets the graphic override combination applied to the current window, with its id and name. The response is empty when no combination is applied. This is the combination of the window itself, not the one stored in a saved view (see GetViewSettings). Available from Archicad 30.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "description": "The graphic override combination applied to the current window. Empty when the current window has no combination applied.",
+    "properties": {
+     "combinationId": {
+      "$ref": "#/GraphicOverrideCombinationId",
+      "description": "The identifier of the graphic override combination."
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the graphic override combination. Missing when the combination cannot be read, e.g. it was deleted."
+     }
+    },
+    "additionalProperties": false
+   },
+   "grasshopperComponents": [
+    "GetActiveGraphicalOverrideCombinationComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetActiveGraphicalOverrideCombination.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetActiveGraphicalOverrideCombination.py",
+    "description": "Prints the graphic override combination applied to the current window with GetActiveGraphicalOverrideCombination. The response is empty when no combination is applied. Requires Archicad 30 or later.",
+    "code": "\"\"\"Prints the graphic override combination applied to the current window with GetActiveGraphicalOverrideCombination.\n\nThe response is empty when no combination is applied. Requires Archicad 30 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetActiveGraphicalOverrideCombination'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetActiveGraphicalOverrideCombination"
+  },
+  {
+   "name": "SetActiveGraphicalOverrideCombination",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "description": "The graphic override combination to apply, given by id or by name.",
+    "properties": {
+     "combinationId": {
+      "$ref": "#/GraphicOverrideCombinationId",
+      "description": "The identifier of the graphic override combination, as returned by GetActiveGraphicalOverrideCombination."
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations."
+     }
+    },
+    "additionalProperties": false,
+    "oneOf": [
+     {
+      "required": [
+       "combinationId"
+      ]
+     },
+     {
+      "required": [
+       "name"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetActiveGraphicalOverrideCombinationComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetActiveGraphicalOverrideCombination.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetActiveGraphicalOverrideCombination.py",
+    "description": "Applies 'No Overrides' to the current window with SetActiveGraphicalOverrideCombination, then restores the previous combination. Run it with a model window in front. Requires Archicad 30 or later.",
+    "code": "\"\"\"Applies 'No Overrides' to the current window with SetActiveGraphicalOverrideCombination, then restores the previous combination.\n\nRun it with a model window in front. Requires Archicad 30 or later.\n\"\"\"\nimport aclib\n\nprevious = aclib.RunTapirCommand ('GetActiveGraphicalOverrideCombination')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetActiveGraphicalOverrideCombination', {'name': 'No Overrides'}))\naclib.RunTapirCommand ('GetActiveGraphicalOverrideCombination')\n\nif 'combinationId' in previous:\n    aclib.PrintJson (aclib.RunTapirCommand ('SetActiveGraphicalOverrideCombination', {'combinationId': previous['combinationId']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetActiveGraphicalOverrideCombination"
+  },
+  {
+   "name": "GetRenovationFilters",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the renovation filters of the project, and the one the current window uses (Document > Renovation > Renovation Filter). A renovationFilterId has the same shape as the renovationFilterGuid of GetViewSettings and SetViewSettings, so a filter listed here can be set on saved views too.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "renovationFilters": {
+      "type": "array",
+      "description": "Every renovation filter of the project.",
+      "items": {
+       "$ref": "#/RenovationFilterDetails"
+      }
+     },
+     "activeRenovationFilterId": {
+      "$ref": "#/GuidId",
+      "description": "Identifier of the renovation filter of the current window. Absent when the current window has none or it could not be read."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "renovationFilters"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetRenovationFiltersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetRenovationFilters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetRenovationFilters.py",
+    "description": "Lists the renovation filters of the project and the one the current window uses, with GetRenovationFilters.",
+    "code": "\"\"\"Lists the renovation filters of the project and the one the current window uses, with GetRenovationFilters.\"\"\"\nimport aclib\n\nresponse = aclib.RunTapirCommand ('GetRenovationFilters')\nactiveGuid = response.get ('activeRenovationFilterId', {}).get ('guid')\n\nfor renovationFilter in response['renovationFilters']:\n    marker = '*' if renovationFilter['renovationFilterId']['guid'] == activeGuid else ' '\n    print (marker, renovationFilter['name'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRenovationFilters"
+  },
+  {
+   "name": "SetActiveRenovationFilter",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Sets the renovation filter of the current window (Document > Renovation > Renovation Filter), given by its renovationFilterId from GetRenovationFilters or by its name. Saved views keep their own filter: change that with SetViewSettings. A section, elevation, interior elevation or 3D document that is not set to Auto-rebuild Model is refused, because Archicad would ask about it in a dialog a JSON command cannot answer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "renovationFilterId": {
+      "$ref": "#/GuidId",
+      "description": "Identifier of the renovation filter, as listed by GetRenovationFilters. Takes precedence over name when both are given."
+     },
+     "name": {
+      "type": "string",
+      "description": "Name of the renovation filter. An exact match wins over a case-insensitive one.",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+     {
+      "required": [
+       "renovationFilterId"
+      ]
+     },
+     {
+      "required": [
+       "name"
+      ]
+     }
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetActiveRenovationFilterComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetActiveRenovationFilter.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetActiveRenovationFilter.py",
+    "description": "Sets the first renovation filter on the current window with SetActiveRenovationFilter, then restores the original one.",
+    "code": "\"\"\"Sets the first renovation filter on the current window with SetActiveRenovationFilter, then restores the original one.\"\"\"\nimport aclib\n\nresponse = aclib.RunTapirCommand ('GetRenovationFilters')\nrenovationFilters = response['renovationFilters']\nif not renovationFilters:\n    raise SystemExit ('No renovation filter in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetActiveRenovationFilter', {'name': renovationFilters[0]['name']}))\n\nif 'activeRenovationFilterId' in response:\n    aclib.PrintJson (aclib.RunTapirCommand ('SetActiveRenovationFilter', {'renovationFilterId': response['activeRenovationFilterId']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetActiveRenovationFilter"
+  },
+  {
+   "name": "GetGhostStorySettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the Trace & Reference ghost story settings of the floor plan: whether it is on, whether one story, the story above or the one below is shown, which story, its color and the element types shown in it.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "description": "Whether the ghost story (Trace & Reference) is shown on the floor plan."
+     },
+     "showOne": {
+      "type": "boolean",
+      "description": "Whether the story at storyIndex is the ghost story."
+     },
+     "showAbove": {
+      "type": "boolean",
+      "description": "Whether the story above the current one is the ghost story."
+     },
+     "showBelow": {
+      "type": "boolean",
+      "description": "Whether the story below the current one is the ghost story."
+     },
+     "storyIndex": {
+      "type": "integer",
+      "description": "The index of the ghost story, as GetStories reports it. Meaningful when showOne is true."
+     },
+     "ghostColor": {
+      "$ref": "#/ColorRGB",
+      "description": "The color the ghost story is drawn in."
+     },
+     "filter": {
+      "type": "array",
+      "description": "The element types shown in the ghost story. Types without a Tapir element type name (for example MEP or external ones) are left out, so passing this list to SetGhostStorySettings hides them.",
+      "items": {
+       "$ref": "#/ElementType"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "on",
+     "showOne",
+     "showAbove",
+     "showBelow",
+     "storyIndex",
+     "ghostColor",
+     "filter"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetGhostStorySettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetGhostStorySettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetGhostStorySettings.py",
+    "description": "Prints the Trace & Reference ghost story settings of the floor plan with GetGhostStorySettings.",
+    "code": "\"\"\"Prints the Trace & Reference ghost story settings of the floor plan with GetGhostStorySettings.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGhostStorySettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGhostStorySettings"
+  },
+  {
+   "name": "SetGhostStorySettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Sets the Trace & Reference ghost story settings of the floor plan through its ghost record, which is created when the floor plan has none. Every field is optional; the ones left out keep their value, and without a story choice the current reference is kept.",
+   "inputSchema": {
+    "type": "object",
+    "description": "Every field is optional; the ones left out keep their current value. A story choice (showOne, showAbove or showBelow true) replaces the current reference, whatever it is; without one the reference is kept, also when it is another view (a section, an elevation, a worksheet).",
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "description": "Show (true) or hide (false) the ghost story on the floor plan."
+     },
+     "showOne": {
+      "type": "boolean",
+      "description": "Show the story at storyIndex as the ghost story."
+     },
+     "showAbove": {
+      "type": "boolean",
+      "description": "Show the story above the current one as the ghost story."
+     },
+     "showBelow": {
+      "type": "boolean",
+      "description": "Show the story below the current one as the ghost story."
+     },
+     "storyIndex": {
+      "type": "integer",
+      "description": "The index of the story to show when showOne is true, as GetStories reports it."
+     },
+     "ghostColor": {
+      "$ref": "#/ColorRGB",
+      "description": "The color to draw the ghost story in."
+     },
+     "filter": {
+      "type": "array",
+      "description": "The element types to show in the ghost story; the others are hidden.",
+      "items": {
+       "$ref": "#/ElementType"
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetGhostStorySettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetGhostStorySettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetGhostStorySettings.py",
+    "description": "Shows the story below as a red ghost story with walls and slabs only, using SetGhostStorySettings. Restores the original settings at the end.",
+    "code": "\"\"\"Shows the story below as a red ghost story with walls and slabs only, using SetGhostStorySettings.\n\nRestores the original settings at the end.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetGhostStorySettings')\n\n# The fields left out keep their value.\naclib.PrintJson (aclib.RunTapirCommand ('SetGhostStorySettings', {\n    'on': True,\n    'showBelow': True,\n    'ghostColor': {'red': 1.0, 'green': 0.6, 'blue': 0.6},\n    'filter': ['Wall', 'Slab']\n}))\naclib.RunTapirCommand ('GetGhostStorySettings')\n\n# What GetGhostStorySettings returns is valid input.\naclib.PrintJson (aclib.RunTapirCommand ('SetGhostStorySettings', original))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGhostStorySettings"
+  },
+  {
+   "name": "GetStructureDisplay",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the Partial Structure Display (EntireStructure, CoreOnly, WithoutFinishes or StructureOnly) of the current window, and whether it is the 3D window. This is the setting of the window itself, not the one stored in a saved view (see GetViewSettings). Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "description": "The Partial Structure Display of the current window.",
+    "properties": {
+     "structureDisplay": {
+      "$ref": "#/PartialStructureDisplay"
+     },
+     "is3D": {
+      "type": "boolean",
+      "description": "True when the setting belongs to the 3D window."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "structureDisplay",
+     "is3D"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetStructureDisplayComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetStructureDisplay.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetStructureDisplay.py",
+    "description": "Prints the Partial Structure Display of the current window with GetStructureDisplay. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the Partial Structure Display of the current window with GetStructureDisplay.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetStructureDisplay'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetStructureDisplay"
+  },
+  {
+   "name": "SetStructureDisplay",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Sets the Partial Structure Display (EntireStructure, CoreOnly, WithoutFinishes or StructureOnly) of the current window, e.g. the floor plan, a section or the 3D window. The change cannot be undone. The saved view is not changed (see SetViewSettings for that). Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "structureDisplay": {
+      "$ref": "#/PartialStructureDisplay"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "structureDisplay"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetStructureDisplayComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetStructureDisplay.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetStructureDisplay.py",
+    "description": "Shows only the core of the structures in the current window with SetStructureDisplay, then restores the original display. Requires Archicad 27 or later.",
+    "code": "\"\"\"Shows only the core of the structures in the current window with SetStructureDisplay, then restores the original display.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetStructureDisplay')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetStructureDisplay', {'structureDisplay': 'CoreOnly'}))\naclib.RunTapirCommand ('GetStructureDisplay')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetStructureDisplay', {'structureDisplay': original['structureDisplay']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetStructureDisplay"
+  },
+  {
+   "name": "GetView2DTransformations",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Get the zoom and rotation of 2D windows. For a View Map view that saves its zoom (as SetViewRotation makes it do) it returns the zoom and rotation the view is saved with, like GetViewSettings; for any other navigator item, and for databases, the current zoom and rotation of the database behind it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemIds": {
+      "$ref": "#/NavigatorItemIds"
+     },
+     "databases": {
+      "$ref": "#/Databases"
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "transformations": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ViewTransformationsOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "transformations"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetView2DTransformationsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetView2DTransformations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetView2DTransformations.py",
+    "description": "Prints the zoom and the rotation of every story of the project with GetView2DTransformations.",
+    "code": "\"\"\"Prints the zoom and the rotation of every story of the project with GetView2DTransformations.\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\nstories = [item for item in AllItems (projectMap) if item['type'] == 'StoryItem']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetView2DTransformations', {\n    'navigatorItemIds': [{'navigatorItemId': story['navigatorItemId']} for story in stories]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetView2DTransformations"
+  },
+  {
+   "name": "SetViewRotation",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Set the rotation angle of 2D views via their floor plan database.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemIdsWithRotation": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "navigatorItemId": {
+         "$ref": "#/NavigatorItemId"
+        },
+        "rotation": {
+         "type": "number",
+         "description": "View rotation angle in radians."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "navigatorItemId",
+        "rotation"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemIdsWithRotation"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetViewRotationComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/SetViewRotation.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetViewRotation.py",
+    "description": "Creates a View Map view of the first story, rotates it by 30 degrees with SetViewRotation and reads the rotation back. Deletes the view and its folder at the end.",
+    "code": "\"\"\"Creates a View Map view of the first story, rotates it by 30 degrees with SetViewRotation and reads the rotation back.\n\nDeletes the view and its folder at the end.\n\"\"\"\nimport math\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\nstory = next (item for item in AllItems (projectMap) if item['type'] == 'StoryItem')\n\nfolder = aclib.RunTapirCommand ('CreateViewMapFolder', {'folderName': 'Tapir Example Folder'})\nview = aclib.RunTapirCommand ('CreateViewsInViewMap', {\n    'viewsData': [{\n        'navigatorItemId': story['navigatorItemId'],\n        'parentNavigatorItemId': folder['navigatorItemId'],\n        'name': 'Tapir Rotated View'\n    }]\n})['navigatorItems'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('SetViewRotation', {\n    'navigatorItemIdsWithRotation': [{'navigatorItemId': view['navigatorItemId'], 'rotation': math.radians (30)}]\n}))\naclib.RunTapirCommand ('GetView2DTransformations', {'navigatorItemIds': [{'navigatorItemId': view['navigatorItemId']}]})\n\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': view['navigatorItemId']}]})\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': folder['navigatorItemId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetViewRotation"
+  },
+  {
+   "name": "CloneProjectMapItemToViewMap",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Clones Project Map viewpoints into a specified View Map folder.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "viewsData": {
+      "type": "array",
+      "description": "Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "navigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view)."
+        },
+        "parentNavigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "navigatorItemId",
+        "parentNavigatorItemId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItems": {
+      "type": "array",
+      "items": {
+       "$ref": "#/NavigatorItemIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItems"
+    ]
+   },
+   "grasshopperComponents": [
+    "CloneProjectMapItemToViewMapComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CloneProjectMapItemToViewMap.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CloneProjectMapItemToViewMap.py",
+    "description": "Clones the first story of the Project Map into a new View Map folder with CloneProjectMapItemToViewMap. Deletes the clone and the folder at the end.",
+    "code": "\"\"\"Clones the first story of the Project Map into a new View Map folder with CloneProjectMapItemToViewMap.\n\nDeletes the clone and the folder at the end.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\nstory = next (item for item in AllItems (projectMap) if item['type'] == 'StoryItem')\n\n# A clone must go into a View Map folder, not to the View Map root.\nfolder = aclib.RunTapirCommand ('CreateViewMapFolder', {'folderName': 'Tapir Example Folder'})\nclones = aclib.RunTapirCommand ('CloneProjectMapItemToViewMap', {\n    'viewsData': [{'navigatorItemId': story['navigatorItemId'], 'parentNavigatorItemId': folder['navigatorItemId']}]\n})['navigatorItems']\naclib.PrintJson (clones)\n\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [c for c in clones if 'navigatorItemId' in c]})\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': folder['navigatorItemId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CloneProjectMapItemToViewMap"
+  },
+  {
+   "name": "CreateViewsInViewMap",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Creates independent (non-clone) navigator views in a specified View Map folder, by copying database and settings from source items.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "viewsData": {
+      "type": "array",
+      "description": "Array of views to create as independent (non-clone) items in the View Map.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "navigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "Source navigator item whose database and settings are copied: a Project Map item, or a View Map view (e.g. a story view). A View Map view is created from its Project Map source (sourceNavigatorItemId in GetNavigatorItemTree), then gets the view's own view settings, name and ID."
+        },
+        "parentNavigatorItemId": {
+         "$ref": "#/NavigatorItemId",
+         "description": "View Map folder to place the new view in. Required - the underlying Archicad API used to create the item leaves it undeletable and unmovable afterwards when it is attached directly to the View Map root, so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target."
+        },
+        "name": {
+         "type": "string",
+         "description": "Name for the new view. Optional; defaults to the source item name."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "navigatorItemId",
+        "parentNavigatorItemId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItems": {
+      "type": "array",
+      "items": {
+       "$ref": "#/NavigatorItemIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItems"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateViewsInViewMapComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateViewsInViewMap.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateViewsInViewMap.py",
+    "description": "Creates an independent View Map view of the first story in a new folder with CreateViewsInViewMap. Deletes the view and the folder at the end.",
+    "code": "\"\"\"Creates an independent View Map view of the first story in a new folder with CreateViewsInViewMap.\n\nDeletes the view and the folder at the end.\n\"\"\"\nimport aclib\n\ndef AllItems (item):\n    for child in item.get ('children', []):\n        yield child['navigatorItem']\n        yield from AllItems (child['navigatorItem'])\n\nprojectMap = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'ProjectMap'})['navigatorItemTree']\nstory = next (item for item in AllItems (projectMap) if item['type'] == 'StoryItem')\n\n# A new view must go into a View Map folder, not to the View Map root.\nfolder = aclib.RunTapirCommand ('CreateViewMapFolder', {'folderName': 'Tapir Example Folder'})\nviews = aclib.RunTapirCommand ('CreateViewsInViewMap', {\n    'viewsData': [{\n        'navigatorItemId': story['navigatorItemId'],\n        'parentNavigatorItemId': folder['navigatorItemId'],\n        'name': 'Tapir Example View'\n    }]\n})['navigatorItems']\naclib.PrintJson (views)\n\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [v for v in views if 'navigatorItemId' in v]})\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': folder['navigatorItemId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateViewsInViewMap"
+  },
+  {
+   "name": "CreateViewMapFolder",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Creates a new folder in the View Map.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "folderName": {
+      "type": "string",
+      "description": "Name of the new folder to create in the View Map."
+     },
+     "parentNavigatorItemId": {
+      "$ref": "#/NavigatorItemId",
+      "description": "Navigator item ID of the parent View Map folder. Optional; defaults to the View Map root."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "folderName"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "navigatorItemId": {
+      "$ref": "#/NavigatorItemId"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "navigatorItemId"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateViewMapFolderComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/CreateViewMapFolder.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateViewMapFolder.py",
+    "description": "Creates a folder at the root of the View Map with CreateViewMapFolder, then deletes it again.",
+    "code": "\"\"\"Creates a folder at the root of the View Map with CreateViewMapFolder, then deletes it again.\"\"\"\nimport aclib\n\nfolder = aclib.RunTapirCommand ('CreateViewMapFolder', {'folderName': 'Tapir Example Folder'})\naclib.PrintJson (folder)\n\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': folder['navigatorItemId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateViewMapFolder"
+  },
+  {
+   "name": "Set3DCutPlanes",
+   "group": "Navigator Commands",
+   "version": "1.3.1",
+   "description": "Sets the 3D cut planes (pa*x + pb*y + pc*z = pd, cutting away the side the normal points to), with the pen and surface of their cut faces, and turns 3D Cutaway on. An empty cutPlanes array switches the 3D cut off.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cutPlanes": {
+      "type": "array",
+      "description": "The cut planes, replacing the current ones. Each cuts away the side of its plane that its normal vector (pa, pb, pc) points to; several planes cut away the union of those sides. Setting planes also turns 3D Cutaway on (off and on again when it is on), which puts them in force in the 3D window. An empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId keeps those of the current plane in its place, or of the last current plane; where there is none, or it is pen 0 or no surface (which draws black), it takes customPen and customSurfaceId.",
+      "items": {
+       "$ref": "#/CutPlane"
+      }
+     },
+     "useCustom": {
+      "type": "boolean",
+      "description": "The Custom setting of the cut faces, kept for the 3D Cutting Planes settings; in the Archicad 29 3D window the cut faces take each plane's cutSurfaceId either way. Left unchanged when omitted."
+     },
+     "customPen": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 255,
+      "description": "The pen of the cut edges when useCustom is true. Left unchanged when omitted."
+     },
+     "customSurfaceId": {
+      "$ref": "#/AttributeId",
+      "description": "The surface of the cut faces when useCustom is true. Left unchanged when omitted."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "cutPlanes"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "Set3DCutPlanesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Set3DCutPlanes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Set3DCutPlanes.py",
+    "description": "Sets one 3D cut plane with Set3DCutPlanes, then restores the original 3D cut. An empty cutPlanes array switches the 3D cut off.",
+    "code": "\"\"\"Sets one 3D cut plane with Set3DCutPlanes, then restores the original 3D cut.\n\nAn empty cutPlanes array switches the 3D cut off.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('Get3DCutPlanes')\n\naclib.PrintJson (aclib.RunTapirCommand ('Set3DCutPlanes', {\n    'cutPlanes': [{'pa': 1.0, 'pb': 0.0, 'pc': 0.0, 'pd': 10.0}]\n}))\n\naclib.PrintJson (aclib.RunTapirCommand ('Set3DCutPlanes', {\n    'cutPlanes': original['cutPlanes'] if original['isCutPlanes'] else []\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Set3DCutPlanes"
+  },
+  {
+   "name": "Get3DCutPlanes",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets whether the 3D cut planes are on, the cut planes (pa, pb, pc, pd) of the 3D window with the pen and surface of their cut faces, and the custom cut pen and surface, in the form accepted by Set3DCutPlanes.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isCutPlanes": {
+      "type": "boolean",
+      "description": "Whether the 3D cut planes are switched on."
+     },
+     "useCustom": {
+      "type": "boolean",
+      "description": "Whether the cut faces of the elements take customPen and customSurfaceId."
+     },
+     "customPen": {
+      "type": "integer",
+      "description": "The pen of the cut edges when useCustom is true. Missing when it is no valid pen (0)."
+     },
+     "customSurfaceId": {
+      "$ref": "#/AttributeId",
+      "description": "The surface of the cut faces when useCustom is true. Missing when it is no surface attribute."
+     },
+     "cutPlanes": {
+      "type": "array",
+      "description": "The cut planes, in the form accepted by Set3DCutPlanes: pa*x + pb*y + pc*z = pd, pd in meters.",
+      "items": {
+       "$ref": "#/CutPlane"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isCutPlanes",
+     "useCustom",
+     "cutPlanes"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DCutPlanesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DCutPlanes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DCutPlanes.py",
+    "description": "Prints whether the 3D cut is on and the cut planes of the 3D window with Get3DCutPlanes.",
+    "code": "\"\"\"Prints whether the 3D cut is on and the cut planes of the 3D window with Get3DCutPlanes.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DCutPlanes'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DCutPlanes"
+  },
+  {
+   "name": "Get3DStyleDetails",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the settings of 3D styles by name (an empty name or no names means the current 3D style): rendering engine, model type, monochrome and background colors, contours, shadows and hatching. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "names": {
+      "type": "array",
+      "description": "The names of the 3D styles. An empty name means the current 3D style. When omitted, the current 3D style is returned.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "styles": {
+      "type": "array",
+      "description": "The details of the 3D styles, in the order of the input names.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/Style3DDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "styles"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DStyleDetailsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DStyleDetails.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DStyleDetails.py",
+    "description": "Prints the settings of the current 3D style and of every other 3D style with Get3DStyleDetails. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the settings of the current 3D style and of every other 3D style with Get3DStyleDetails.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\n# Without names the current 3D style is returned.\naclib.PrintJson (aclib.RunTapirCommand ('Get3DStyleDetails'))\n\nstyleNames = aclib.RunTapirCommand ('Get3DStyles')['styleNames']\naclib.PrintJson (aclib.RunTapirCommand ('Get3DStyleDetails', {'names': styleNames}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DStyleDetails"
+  },
+  {
+   "name": "Create3DStyles",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Creates 3D styles. Each new style starts from the current 3D style and differs from it only in the given fields. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "styles": {
+      "type": "array",
+      "description": "The 3D styles to create. Each starts from the current 3D style; only the given fields differ from it.",
+      "items": {
+       "$ref": "#/Style3DDetails"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "styles"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "Create3DStylesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Create3DStyles.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Create3DStyles.py",
+    "description": "Creates a white monochrome 3D style with black contours, based on the current style, with Create3DStyles. The new style stays in the project. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a white monochrome 3D style with black contours, based on the current style, with Create3DStyles.\n\nThe new style stays in the project. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('Create3DStyles', {\n    'styles': [{\n        'name': 'Tapir White Model',\n        'monochromeEnabled': True,\n        'monochromeSurfaceColor': {'red': 1.0, 'green': 1.0, 'blue': 1.0},\n        'monochromeContourColor': {'red': 0.0, 'green': 0.0, 'blue': 0.0}\n    }]\n}))\naclib.RunTapirCommand ('Get3DStyleDetails', {'names': ['Tapir White Model']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Create3DStyles"
+  },
+  {
+   "name": "Change3DStyles",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Changes the given fields of existing 3D styles, identified by name. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "styles": {
+      "type": "array",
+      "description": "The 3D styles to change, identified by their name. Only the given fields change.",
+      "items": {
+       "$ref": "#/Style3DDetails"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "styles"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "Change3DStylesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Change3DStyles.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Change3DStyles.py",
+    "description": "Makes the contours of the current 3D style thicker with Change3DStyles, then restores them. Requires Archicad 27 or later.",
+    "code": "\"\"\"Makes the contours of the current 3D style thicker with Change3DStyles, then restores them.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nstyle = aclib.RunTapirCommand ('Get3DStyleDetails')['styles'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('Change3DStyles', {\n    'styles': [{'name': style['name'], 'contourThickness': style['contourThickness'] + 1}]\n}))\naclib.RunTapirCommand ('Get3DStyleDetails', {'names': [style['name']]})\n\naclib.PrintJson (aclib.RunTapirCommand ('Change3DStyles', {\n    'styles': [{'name': style['name'], 'contourThickness': style['contourThickness']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Change3DStyles"
+  },
+  {
+   "name": "Get3DProjectionSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isPersp": {
+      "type": "boolean",
+      "description": "True for a perspective projection, false for an axonometric one."
+     },
+     "cameraElementId": {
+      "$ref": "#/ElementId",
+      "description": "The Camera element the projection was set from. Missing when the projection does not come from a camera."
+     },
+     "activeCameraSetElementId": {
+      "$ref": "#/ElementId",
+      "description": "The active Camera Set element. Missing when there is none."
+     },
+     "perspective": {
+      "$ref": "#/PerspectiveProjectionParameters",
+      "description": "The perspective parameters. Present only when isPersp is true."
+     },
+     "axonometric": {
+      "$ref": "#/AxonometricProjectionParameters",
+      "description": "Present only when isPersp is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isPersp"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DProjectionSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DProjectionSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DProjectionSettings.py",
+    "description": "Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.",
+    "code": "\"\"\"Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DProjectionSettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DProjectionSettings"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GuidId": {
+   "type": "object",
+   "description": "Identifier.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ModelViewOptionId": {
+   "type": "object",
+   "description": "The identifier of the model view option combination.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AxonometricProjectionParameters": {
+   "type": "object",
+   "description": "The parameters of an axonometric projection.",
+   "properties": {
+    "projectionType": {
+     "$ref": "#/AxonometryProjectionType"
+    },
+    "azimuth": {
+     "type": "number",
+     "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
+    },
+    "transformationMatrix": {
+     "type": "array",
+     "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers).",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "sun": {
+     "$ref": "#/ProjectionSunSettings",
+     "description": "The sun position of the axonometry."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectionType",
+    "azimuth",
+    "transformationMatrix",
+    "sun"
+   ]
+  },
+  "ModelViewOptionDetails": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The index of the model view option combination, the one SetViewOptions takes as modelViewOptionIndex."
+    },
+    "modelViewOptionId": {
+     "$ref": "#/ModelViewOptionId",
+     "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name then."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the model view option combination."
+    },
+    "modelViewOptions": {
+     "$ref": "#/ModelViewOptions",
+     "description": "The fields of API_ModelViewOptions stored in the combination, with the curtainWall, stair and railing parts as nested objects: the same fields as viewOptions.modelViewOptions of GetViewOptions. Values are the numeric API constants; attribute indices are plain integers."
+    },
+    "gdlOptions": {
+     "type": "array",
+     "description": "The model view options that library parts add to the combination (the library part settings of the Model View Options dialog, e.g. of doors, windows and objects), with their GDL parameter values.",
+     "items": {
+      "$ref": "#/ModelViewOptionGDLOption"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "name",
+    "modelViewOptions",
+    "gdlOptions"
+   ],
+   "description": "The settings returned for a model view option combination."
+  },
+  "ModelViewOptionGDLOption": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the option set, e.g. the name of the library global settings part."
+    },
+    "guid": {
+     "$ref": "#/ModelViewOptionGDLOptionId"
+    },
+    "supersetGuid": {
+     "type": "object",
+     "description": "The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.",
+     "properties": {
+      "guid": {
+       "$ref": "#/Guid"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "guid"
+     ]
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The GDL parameters of the option set with their values in this combination.",
+     "items": {
+      "$ref": "#/StoredGDLParameter"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "guid",
+    "parameters"
+   ],
+   "description": "A GDL option set in a model view option combination."
+  },
+  "ModelViewOptionGDLOptionId": {
+   "type": "object",
+   "description": "The unique id of the option set.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ModelViewOptions": {
+   "type": "object",
+   "description": "Fields of API_ModelViewOptions, with the curtainWall, stair and railing parts as nested objects.",
+   "properties": {
+    "railing": {
+     "$ref": "#/RailingModelViewOptions"
+    }
+   },
+   "additionalProperties": true
+  },
+  "ViewOptions": {
+   "type": "object",
+   "description": "The model view options and the on-screen view options, every field by its API_ViewOptions name. Values are the numeric API constants; attribute indices are plain integers.",
+   "properties": {
+    "modelViewOptions": {
+     "$ref": "#/ModelViewOptions"
+    },
+    "onScreenViewOptions": {
+     "type": "object",
+     "description": "Fields of API_OnScreenViewOptions.",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "modelViewOptions",
+    "onScreenViewOptions"
+   ]
+  },
+  "ViewOptionsUpdate": {
+   "type": "object",
+   "description": "The fields to change, named as in the response of GetViewOptions. Fields not given keep their current value. Without an index, the window then uses Custom model view options (index 0), also when only on-screen view options are given. To keep the combination, give its index as well. The options are read back, and a given field Archicad did not keep fails the call with the value it kept.",
+   "properties": {
+    "modelViewOptions": {
+     "$ref": "#/ModelViewOptions",
+     "description": "The model view options to change. In railing, the ones left out keep their value; Archicad 29 does not keep the railing2DDisplayComp* fields, which SetViewOptions then reports."
+    },
+    "onScreenViewOptions": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": false
+  },
+  "RailingModelViewOptions": {
+   "type": "object",
+   "description": "The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad 29 does not keep the railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions, so SetViewOptions reports such a change as not kept.",
+   "properties": {
+    "railing3DDetailLevel": {
+     "type": "integer",
+     "description": "The detail level of railings in the 3D display, the numeric API constant."
+    },
+    "railing2DDisplayCompPosts": {
+     "type": "boolean",
+     "description": "Whether the posts are shown in the floor plan."
+    },
+    "railing2DDisplayCompTopRail": {
+     "type": "boolean",
+     "description": "Whether the top rails are shown in the floor plan."
+    },
+    "railing2DDisplayCompHandrails": {
+     "type": "boolean",
+     "description": "Whether the handrails are shown in the floor plan."
+    },
+    "railing2DDisplayCompRails": {
+     "type": "boolean",
+     "description": "Whether the rails are shown in the floor plan."
+    },
+    "railing2DDisplayCompInnerPosts": {
+     "type": "boolean",
+     "description": "Whether the inner posts are shown in the floor plan."
+    },
+    "railing2DDisplayCompBalusters": {
+     "type": "boolean",
+     "description": "Whether the balusters are shown in the floor plan."
+    },
+    "railing2DDisplayCompPanels": {
+     "type": "boolean",
+     "description": "Whether the panels are shown in the floor plan."
+    },
+    "railingSchemeSurfaceIndex": {
+     "type": "integer",
+     "description": "The index of the surface used by the schematic 3D display."
+    },
+    "railingSchemeCutLineIndex": {
+     "type": "integer",
+     "description": "The index of the line type of the cut lines of the schematic 3D display."
+    },
+    "railingSchemeCutLinePenIndex": {
+     "type": "integer",
+     "description": "The pen of the cut lines of the schematic 3D display."
+    },
+    "railingSchemeUncutLineIndex": {
+     "type": "integer",
+     "description": "The index of the line type of the uncut lines of the schematic 3D display."
+    },
+    "railingSchemeUncutLinePenIndex": {
+     "type": "integer",
+     "description": "The pen of the uncut lines of the schematic 3D display."
+    }
+   },
+   "additionalProperties": false
+  },
+  "RenovationFilterDetails": {
+   "type": "object",
+   "properties": {
+    "renovationFilterId": {
+     "$ref": "#/GuidId",
+     "description": "Identifier of the renovation filter. The same identifier is the renovationFilterGuid of GetViewSettings and SetViewSettings."
+    },
+    "name": {
+     "type": "string",
+     "description": "Name of the renovation filter."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "renovationFilterId",
+    "name"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "AxonometryProjectionType": {
+   "type": "string",
+   "description": "The projection type of an axonometric 3D projection, the projMod of the Archicad API. Archicad works out the transformation matrix of every type but Custom from the type and the azimuth. XY is the top view and Bottom the view from below. YZ and XZ are both the side view (an elevation), looking from the azimuth. Frontal, Monometric, Isometric and Dimetric are the predefined axonometries, and FrontalBottom, MonometricBottom, IsometricBottom and DimetricBottom the same seen from below; an Isometric at azimuth 270 is the isometric from the south-east (X axis at -30 degrees, Y at 30, Z at 90). Custom keeps the transformation matrix as given. Parallel cannot be set: Archicad makes it Custom.",
+   "enum": [
+    "YZ",
+    "XZ",
+    "XY",
+    "Frontal",
+    "Monometric",
+    "Isometric",
+    "Dimetric",
+    "Bottom",
+    "FrontalBottom",
+    "MonometricBottom",
+    "IsometricBottom",
+    "DimetricBottom",
+    "Parallel",
+    "Custom",
+    "Unknown"
+   ]
+  },
+  "PerspectiveProjectionParameters": {
+   "type": "object",
+   "description": "The parameters of a perspective projection of the 3D window.",
+   "properties": {
+    "cameraPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The position of the camera."
+    },
+    "targetPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The position of the target point the camera looks at."
+    },
+    "distance": {
+     "type": "number",
+     "description": "The distance between the camera and the target."
+    },
+    "azimuth": {
+     "type": "number",
+     "description": "The azimuth of the camera in degrees: the direction from the target to the camera, counterclockwise from the X axis. Archicad works it out from the camera and target positions, so a set value is replaced by that."
+    },
+    "viewCone": {
+     "type": "number",
+     "description": "The view cone angle of the camera in degrees."
+    },
+    "rollAngle": {
+     "type": "number",
+     "description": "The roll angle of the camera."
+    },
+    "isTwoPointPersp": {
+     "type": "boolean",
+     "description": "True for a two-point perspective (vertical edges stay vertical)."
+    },
+    "sun": {
+     "$ref": "#/ProjectionSunSettings",
+     "description": "The sun position of the perspective. Get3DProjectionSettings always returns it; Set3DProjectionSettings changes only the values given and keeps the current sun when it is missing."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cameraPosition",
+    "targetPosition",
+    "distance",
+    "azimuth",
+    "viewCone",
+    "rollAngle",
+    "isTwoPointPersp"
+   ]
+  },
+  "ProjectionSunSettings": {
+   "type": "object",
+   "description": "The sun position of a 3D projection, the Sun Position of the 3D Projection Settings dialog (API_SunAngleSettings). Each perspective and axonometry has its own, independent of the project's date and time (SetSunSettings). The 3D shading and shadows of the projection come from it.",
+   "properties": {
+    "sunPositionOption": {
+     "type": "string",
+     "description": "Angles: the sun is at sunAzimuth and sunAltitude. DateAndTime: Archicad calculates the sun from the project location and the date and time given here.",
+     "enum": [
+      "Angles",
+      "DateAndTime"
+     ]
+    },
+    "sunAzimuth": {
+     "type": "number",
+     "description": "The azimuth of the sun, used when sunPositionOption is Angles. In the same units Get3DProjectionSettings returns it."
+    },
+    "sunAltitude": {
+     "type": "number",
+     "description": "The altitude of the sun, used when sunPositionOption is Angles. In the same units Get3DProjectionSettings returns it."
+    },
+    "year": {
+     "type": "integer",
+     "description": "Used when sunPositionOption is DateAndTime. 0 when no date is set.",
+     "minimum": 0,
+     "maximum": 9999
+    },
+    "month": {
+     "type": "integer",
+     "description": "Used when sunPositionOption is DateAndTime. 0 when no date is set.",
+     "minimum": 0,
+     "maximum": 12
+    },
+    "day": {
+     "type": "integer",
+     "description": "Used when sunPositionOption is DateAndTime. 0 when no date is set.",
+     "minimum": 0,
+     "maximum": 31
+    },
+    "hour": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 23
+    },
+    "minute": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "second": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 59
+    },
+    "summerTime": {
+     "type": "boolean",
+     "description": "True when the time is daylight saving time."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ColorRGB": {
+   "type": "object",
+   "description": "RGB color.",
+   "properties": {
+    "red": {
+     "type": "number",
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "green": {
+     "type": "number",
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blue": {
+     "type": "number",
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "red",
+    "green",
+    "blue"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "StoredGDLParameter": {
+   "type": "object",
+   "description": "A GDL parameter as it is stored with a marker or a Favorite, read without a parameter interface (so without isLocked and possibleValues).",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The display name of the parameter."
+    },
+    "index": {
+     "type": "integer",
+     "description": "The index of the parameter."
+    },
+    "type": {
+     "type": "string",
+     "description": "The type of the parameter."
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of array (in case of array value)."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of array (in case of array value)."
+    },
+    "value": {
+     "description": "The value of the parameter."
+    },
+    "valueDescription": {
+     "type": "string",
+     "description": "The value description for numeric parameter."
+    },
+    "itemDescriptions": {
+     "type": "array",
+     "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "flags": {
+     "type": "array",
+     "description": "The flags of the parameter.",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Hidden",
+       "HiddenFromScript",
+       "Disabled",
+       "Child",
+       "Unique",
+       "Fixed",
+       "BoldName",
+       "Open"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "displayName",
+    "index",
+    "type",
+    "flags"
+   ]
+  },
+  "NavigatorItemIds": {
+   "type": "array",
+   "description": "A list of navigator item identifiers.",
+   "items": {
+    "$ref": "#/NavigatorItemIdArrayItem"
+   }
+  },
+  "NavigatorItemIdOrError": {
+   "type": "object",
+   "description": "A propertyId or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/NavigatorItemIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "NavigatorItemIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId"
+   ]
+  },
+  "NavigatorItemId": {
+   "type": "object",
+   "description": "The identifier of a navigator item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Databases": {
+   "type": "array",
+   "description": "A list of Archicad databases.",
+   "items": {
+    "$ref": "#/DatabaseIdArrayItem"
+   }
+  },
+  "DatabaseIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "databaseId"
+   ]
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ViewSettings": {
+   "type": "object",
+   "description": "The settings of a navigator view",
+   "properties": {
+    "modelViewOptions": {
+     "type": "string",
+     "description": "The name of the model view options. If empty, the view has custom model view options."
+    },
+    "layerCombination": {
+     "type": "string",
+     "description": "The name of the layer combination. If empty, the view has custom layer combination. SetViewSettings reads the view back and fails the item when Archicad did not apply the name given: it keeps the old one when no layer combination of the project has the name, and its API can't switch a view from a layer combination to custom layers (an empty name)."
+    },
+    "customLayers": {
+     "type": "array",
+     "description": "The view's own layer settings (Archicad 27 and later): the layer states the view stores when it stores its layers (saveFlags.layers) under no layer combination name, as the View Settings dialog's \"Get Current Window's Settings\" stores them. GetViewSettings returns every layer of the set, ordered by layer index, and omits the field when the view stores no custom layers. Archicad's API can't change them (nor switch a view from a layer combination to custom layers), so SetViewSettings accepts customLayers only when each field given is the state the view already stores (so GetViewSettings' answer can be given back), and otherwise fails the item and writes nothing. To change the layers a view shows, give it a layerCombination.",
+     "items": {
+      "$ref": "#/ViewLayerState"
+     }
+    },
+    "dimensionStyle": {
+     "type": "string",
+     "description": "The name of the dimension style (a dimension standard of Options > Project Preferences > Dimensions, as GetDimensionStandards lists them). If empty, the view has custom dimension style. GetViewSettings returns the name the view stores as it is: Archicad does not check it against the project's dimension standards, so it can name one that GetDimensionStandards does not list, e.g. a standard that was renamed or deleted after the view was saved. It is valid data only when saveFlags.dimensions is true; otherwise the view does not store dimension settings and the name may be a leftover. Use FindDimensionStandard to tell whether the name exists in the project (it fails when it does not)."
+    },
+    "penSetName": {
+     "type": "string",
+     "description": "The name of the pen set. If empty, the view has custom pen set."
+    },
+    "graphicOverrideCombination": {
+     "type": "string",
+     "description": "The name of the graphic override combination. If empty, the view has custom graphic override combination."
+    },
+    "drawingScale": {
+     "type": "integer",
+     "description": "The drawing scale stored on the view, if enabled (see saveFlags.drawingScale). Giving it to SetViewSettings also turns saveFlags.drawingScale on, unless that flag is given explicitly."
+    },
+    "saveZoom": {
+     "type": "boolean",
+     "description": "Whether the zoom box is stored in the view. The same flag as saveFlags.zoom, kept for compatibility; in SetViewSettings saveFlags.zoom wins when both are given."
+    },
+    "ignoreSavedZoom": {
+     "type": "boolean",
+     "description": "Whether changing to the view should ignore its stored zoom."
+    },
+    "zoom": {
+     "$ref": "#/Zoom",
+     "description": "Stored zoom box. Used only when saveZoom is true. Giving it to SetViewSettings also turns saveFlags.zoom on, unless that flag is given explicitly."
+    },
+    "saveFlags": {
+     "type": "object",
+     "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom.",
+     "properties": {
+      "zoom": {
+       "type": "boolean",
+       "description": "Whether the zoom box is stored in the view."
+      },
+      "displayOptions": {
+       "type": "boolean",
+       "description": "Whether the model view options are stored in the view (named by modelViewOptions, custom if that is empty)."
+      },
+      "layers": {
+       "type": "boolean",
+       "description": "Whether the layer settings are stored in the view (named by layerCombination, custom if that is empty)."
+      },
+      "drawingScale": {
+       "type": "boolean",
+       "description": "Whether the drawing scale is stored in the view."
+      },
+      "dimensions": {
+       "type": "boolean",
+       "description": "Whether the dimension settings are stored in the view (named by dimensionStyle, custom if that is empty). When false, dimensionStyle is not valid data."
+      },
+      "penSet": {
+       "type": "boolean",
+       "description": "Whether the pen set is stored in the view (named by penSetName, custom if that is empty)."
+      },
+      "structureDisplay": {
+       "type": "boolean",
+       "description": "Whether the structure display mode is stored in the view."
+      }
+     },
+     "additionalProperties": false,
+     "required": []
+    },
+    "rotation": {
+     "type": "number",
+     "description": "View rotation angle in radians, derived from transformationMatrix. Archicad keeps the rotation only together with a stored zoom, so giving it to SetViewSettings also turns saveFlags.zoom on, as SetViewRotation does: a view that stores no zoom and is given no zoom gets the extent of its elements as zoom box. With saveFlags.zoom (or saveZoom) given as false, rotation 0 without a translation (the transformation of a view that stores no zoom) writes no zoom, and any other rotation or translation fails the item, writing nothing; the item also fails when the view stores no zoom, none is given and it has no elements."
+    },
+    "transformationMatrix": {
+     "type": "array",
+     "description": "The full 2D transformation of the view that rotation is derived from: the 3x4 matrix row by row (12 numbers), in the layout Get3DProjectionSettings uses. Its translation is at indices 3 and 7. Read via GetViewSettings; SetViewSettings ignores it, use rotation or SetViewRotation to change the rotation and translation to change the translation.",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "translation": {
+     "type": "object",
+     "description": "SetViewSettings only: the translation part of the view transformation (indices 3 and 7 of transformationMatrix), so that view coordinates = rotation applied to model coordinates + translation. rotation leaves the translation as it is; without this field the translation is not changed. {x: 0, y: 0} clears it. Like rotation, it is kept only together with a stored zoom and turns saveFlags.zoom on the same way. Never returned by GetViewSettings (read it from transformationMatrix).",
+     "properties": {
+      "x": {
+       "type": "number"
+      },
+      "y": {
+       "type": "number"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "x",
+      "y"
+     ]
+    },
+    "structureDisplay": {
+     "type": "string",
+     "description": "Structure display mode. One of EntireStructure, CoreOnly, WithoutFinishes, StructureOnly.",
+     "enum": [
+      "EntireStructure",
+      "CoreOnly",
+      "WithoutFinishes",
+      "StructureOnly"
+     ]
+    },
+    "renovationFilterGuid": {
+     "$ref": "#/GuidId",
+     "description": "Identifier of the renovation filter applied to the view."
+    },
+    "renovationFilterName": {
+     "type": "string",
+     "description": "Name of the renovation filter applied to the view (GetRenovationFilters lists them). GetViewSettings returns it together with renovationFilterGuid when the name could be resolved. SetViewSettings sets the filter by this name (an exact match first, else a case-insensitive one); a name the project has no filter for, or one that names another filter than a renovationFilterGuid given with it, fails the item and nothing of it is written."
+    },
+    "d3styleName": {
+     "type": "string",
+     "description": "Name of the 3D style. Empty if not set."
+    },
+    "renderingSceneName": {
+     "type": "string",
+     "description": "Name of the rendering scene. Empty if not set."
+    },
+    "usePhotoRendering": {
+     "type": "boolean",
+     "description": "Whether photo rendering is used for this view."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "ViewLayerState": {
+   "type": "object",
+   "description": "The state of one layer in a view's own (custom) layer settings. GetViewSettings returns every field; SetViewSettings checks only the fields given.",
+   "properties": {
+    "attributeId": {
+     "description": "The identifier of the Layer attribute.",
+     "$ref": "#/AttributeId"
+    },
+    "isHidden": {
+     "type": "boolean",
+     "description": "Whether the layer is hidden in the view."
+    },
+    "isLocked": {
+     "type": "boolean",
+     "description": "Whether the layer is locked in the view."
+    },
+    "isWireframe": {
+     "type": "boolean",
+     "description": "Whether the layer's elements are forced to wireframe in the view's 3D."
+    },
+    "intersectionGroupNr": {
+     "type": "integer",
+     "description": "Intersection group of the layer in the view. Elements on layers having the same group will be intersected."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "ViewSettingsOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/ViewSettings"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ViewTransformations": {
+   "type": "object",
+   "properties": {
+    "zoom": {
+     "$ref": "#/Zoom",
+     "description": "The current zoom parameters. In a rotated window (rotation is not 0) the box is in the window's own rotated frame, as Archicad stores it, not in model coordinates."
+    },
+    "rotation": {
+     "type": "number",
+     "description": "The orientation in radian."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "zoom",
+    "rotation"
+   ]
+  },
+  "ViewTransformationsOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/ViewTransformations"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "Zoom": {
+   "type": "object",
+   "description": "A rectangular zoom box in model coordinates.",
+   "properties": {
+    "xMin": {
+     "type": "number",
+     "description": "The minimum X value of the zoom box."
+    },
+    "yMin": {
+     "type": "number",
+     "description": "The minimum Y value of the zoom box."
+    },
+    "xMax": {
+     "type": "number",
+     "description": "The maximum X value of the zoom box."
+    },
+    "yMax": {
+     "type": "number",
+     "description": "The maximum Y value of the zoom box."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xMin",
+    "yMin",
+    "xMax",
+    "yMax"
+   ]
+  },
+  "GraphicOverrideCombinationId": {
+   "type": "object",
+   "description": "The identifier of a graphic override combination.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "PartialStructureDisplay": {
+   "type": "string",
+   "description": "The Partial Structure Display mode of the current window.",
+   "enum": [
+    "EntireStructure",
+    "CoreOnly",
+    "WithoutFinishes",
+    "StructureOnly"
+   ]
+  },
+  "CutPlane": {
+   "type": "object",
+   "description": "A 3D cut plane: the points where pa*x + pb*y + pc*z = pd. The side its normal vector (pa, pb, pc) points to is cut away.",
+   "properties": {
+    "pa": {
+     "type": "number",
+     "description": "Coefficient of x in the plane equation. The x coordinate of the normal vector of the plane."
+    },
+    "pb": {
+     "type": "number",
+     "description": "Coefficient of y in the plane equation. The y coordinate of the normal vector of the plane."
+    },
+    "pc": {
+     "type": "number",
+     "description": "Coefficient of z in the plane equation. The z coordinate of the normal vector of the plane."
+    },
+    "pd": {
+     "type": "number",
+     "description": "The right-hand side of the plane equation, in meters: with a unit normal vector, the distance of the plane from the origin along the normal vector. A plane at y = 2 cutting away y > 2 is pa 0, pb 1, pc 0, pd 2."
+    },
+    "cutPen": {
+     "type": "integer",
+     "description": "The pen of the edges cut by this plane, from 1 to 255. Get3DCutPlanes leaves it out when the plane has no valid pen (pen 0, set by earlier versions of Set3DCutPlanes)."
+    },
+    "cutSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface the 3D window draws the faces cut by this plane with. Get3DCutPlanes leaves it out when the plane has no surface attribute (surface 0 draws them black)."
+    }
+   },
+   "required": [
+    "pa",
+    "pb",
+    "pc",
+    "pd"
+   ],
+   "additionalProperties": false
+  },
+  "Style3DDetails": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the 3D style, unique within the project."
+    },
+    "engineId": {
+     "type": "integer",
+     "description": "The id of the 3D rendering engine (API_3DStyle.engineId)."
+    },
+    "model3D": {
+     "type": "integer",
+     "description": "The 3D model type: Block, Wireframe, Hidden Line or Shading, as the integer value of API_3DModelTypeID."
+    },
+    "transparency": {
+     "type": "boolean",
+     "description": "Transparency in shading."
+    },
+    "monochromeEnabled": {
+     "type": "boolean",
+     "description": "The model is shown in monochrome colors."
+    },
+    "monochromeSurfaceColor": {
+     "$ref": "#/ColorRGB",
+     "description": "The surface color of the monochrome model."
+    },
+    "monochromeContourColor": {
+     "$ref": "#/ColorRGB",
+     "description": "The contour color of the monochrome model."
+    },
+    "backgroundAsInRendering": {
+     "type": "boolean",
+     "description": "The background is the same as in the rendering settings."
+    },
+    "chainBackgroundColors": {
+     "type": "boolean",
+     "description": "The sky and the ground background colors are chained."
+    },
+    "backgroundSkyColor": {
+     "$ref": "#/ColorRGB",
+     "description": "The sky color of the background (API_3DStyle.bkgSkyColor)."
+    },
+    "backgroundColor": {
+     "$ref": "#/ColorRGB",
+     "description": "The (ground) color of the background (API_3DStyle.backGroundRGB)."
+    },
+    "shadingContours": {
+     "type": "integer",
+     "description": "The contours in shaded mode, as the integer value of API_ShadingContoursID."
+    },
+    "vectorialSunShadow": {
+     "type": "integer",
+     "description": "The vectorial sun shadow options, as the integer value of API_VectorShadowID."
+    },
+    "vectorialHatching": {
+     "type": "boolean",
+     "description": "Vectorial 3D hatching is on."
+    },
+    "contourThickness": {
+     "type": "integer",
+     "description": "The thickness of the contours, in pixels."
+    },
+    "silhouetteThickness": {
+     "type": "integer",
+     "description": "The thickness of the silhouettes, in pixels."
+    },
+    "vectorialHatchingThickness": {
+     "type": "integer",
+     "description": "The thickness of the vectorial hatching, in pixels."
+    },
+    "shadowContourThickness": {
+     "type": "integer",
+     "description": "The thickness of the shadow contours, in pixels."
+    },
+    "castShadowPercent": {
+     "type": "integer",
+     "description": "The intensity of the cast shadows, in percent."
+    },
+    "shadingPercent": {
+     "type": "integer",
+     "description": "The intensity of the shading, in percent."
+    },
+    "shadowElevation": {
+     "type": "number",
+     "description": "The elevation of the shadow plane, used by the one level vectorial sun shadow options."
+    },
+    "show3DHotSpotsOnly": {
+     "type": "boolean",
+     "description": "Only the 3D hotspots are shown."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  }
+ }
+}

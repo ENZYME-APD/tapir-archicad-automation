@@ -23,6 +23,8 @@ From download to your first script in about ten minutes. Steps 1 to 4 need no pr
 
 Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.
 
+No *Tapir* menu after a restart, or the installer blocked? [Troubleshooting](https://archicad-api.com/help/) walks through the checks.
+
 ### Uninstall or remove Tapir
 
 Close Archicad, run the installer again, select the Archicad versions and click *Uninstall*. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).

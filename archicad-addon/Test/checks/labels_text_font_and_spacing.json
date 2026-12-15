@@ -1,0 +1,64 @@
+{
+  "title": "Font and line spacing of a Text label (u.text.font, u.text.spacing) through 'style' in CreateLabels and ModifyLabels, read back by GetDetailsOfElements (#3672)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "two loaded fonts",
+      "command": "GetFontsByName",
+      "creates": false,
+      "params": { "fontNames": [ "Arial", "Times New Roman" ] },
+      "save": { "f1": "fonts[0].fontIndex", "f2": "fonts[1].fontIndex" },
+      "expect": [
+        { "path": "fonts[0].fontIndex", "gt": 0, "name": "Arial is loaded" },
+        { "path": "fonts[1].fontIndex", "gt": 0, "name": "Times New Roman is loaded" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "[text label of two lines with a font and a line spacing]",
+      "command": "CreateLabels",
+      "stopOnFail": true,
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir label\nfont and spacing", "textWay": "General",
+            "style": { "fontIndex": "${f1}", "spacing": -1.5 },
+            "begCoordinate": { "x": 1900, "y": 1900 }, "midCoordinate": { "x": 1901, "y": 1901 }, "endCoordinate": { "x": 1903, "y": 1901 } }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text label created" }
+      ]
+    },
+    {
+      "id": "read the new label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.fontIndex", "eq": "${f1}", "name": "created: font (u.text.font)" },
+        { "path": "detailsOfElements[0].details.style.spacing", "approx": -1.5, "tol": 0.001, "name": "created: line spacing (u.text.spacing)" }
+      ]
+    },
+    {
+      "id": "[another font and line spacing]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "style": { "fontIndex": "${f2}", "spacing": -2.0 } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "style changed" }
+      ]
+    },
+    {
+      "id": "read the modified label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.fontIndex", "eq": "${f2}", "name": "modified: font" },
+        { "path": "detailsOfElements[0].details.style.spacing", "approx": -2.0, "tol": 0.001, "name": "modified: line spacing" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir label\nfont and spacing", "name": "text kept" }
+      ]
+    }
+  ]
+}

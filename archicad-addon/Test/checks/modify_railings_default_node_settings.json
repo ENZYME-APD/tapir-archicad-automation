@@ -1,0 +1,417 @@
+{
+  "title": "ModifyRailings sets the post and connection offsets, the visible post count and the top rail connection model of a railing's default node, and GetDetailsOfElements reads them back (#3669)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 680.0,
+                "y": 640.0
+              },
+              {
+                "x": 684.0,
+                "y": 640.0
+              },
+              {
+                "x": 684.0,
+                "y": 643.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "r": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing created"
+        }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the settings and the top rail connection model of the default node",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.connectionType",
+          "exists": true,
+          "name": "top rail connection model of the default node"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.postOffset",
+          "exists": true,
+          "name": "postOffset of the default node"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.visiblePostNum",
+          "exists": true,
+          "name": "visiblePostNum of the default node"
+        }
+      ]
+    },
+    {
+      "id": "first values: the default node's settings and top rail connection model",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultNode": {
+              "postOffset": 0.07,
+              "elevation": 0.11,
+              "tiltedPost": true,
+              "autoConnectionOffset": false,
+              "connectionOffset": 0.033,
+              "endingOffset": 0.044,
+              "visiblePostNum": 3,
+              "toprailConnection": {
+                "connectionType": "GooseneckRailConnection",
+                "baseConnection": "Tangential",
+                "railEndOffset": 0.013,
+                "railEndFillet": 0.017,
+                "firstExtrusionLength": 0.071,
+                "secondExtrusionLength": 0.093,
+                "horizontalFillet": 0.023,
+                "gooseneckFillet": 0.029,
+                "gooseneckOffset": 0.031,
+                "verticalBottomFillet": 0.037
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the default node's settings and top rail connection model"
+        }
+      ]
+    },
+    {
+      "id": "read the first values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultNode.postOffset",
+          "approx": 0.07,
+          "name": "default node postOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.elevation",
+          "approx": 0.11,
+          "name": "default node elevation"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.tiltedPost",
+          "eq": true,
+          "name": "default node tiltedPost"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.autoConnectionOffset",
+          "eq": false,
+          "name": "default node autoConnectionOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.connectionOffset",
+          "approx": 0.033,
+          "name": "default node connectionOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.endingOffset",
+          "approx": 0.044,
+          "name": "default node endingOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.visiblePostNum",
+          "eq": 3,
+          "name": "default node visiblePostNum"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.connectionType",
+          "eq": "GooseneckRailConnection",
+          "name": "default node top rail connection connectionType"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.baseConnection",
+          "eq": "Tangential",
+          "name": "default node top rail connection baseConnection"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.railEndOffset",
+          "approx": 0.013,
+          "name": "default node top rail connection railEndOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.railEndFillet",
+          "approx": 0.017,
+          "name": "default node top rail connection railEndFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength",
+          "approx": 0.071,
+          "name": "default node top rail connection firstExtrusionLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.secondExtrusionLength",
+          "approx": 0.093,
+          "name": "default node top rail connection secondExtrusionLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.horizontalFillet",
+          "approx": 0.023,
+          "name": "default node top rail connection horizontalFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.gooseneckFillet",
+          "approx": 0.029,
+          "name": "default node top rail connection gooseneckFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.gooseneckOffset",
+          "approx": 0.031,
+          "name": "default node top rail connection gooseneckOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.verticalBottomFillet",
+          "approx": 0.037,
+          "name": "default node top rail connection verticalBottomFillet"
+        }
+      ]
+    },
+    {
+      "id": "second values",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultNode": {
+              "postOffset": 0.05,
+              "elevation": 0.09,
+              "tiltedPost": false,
+              "autoConnectionOffset": true,
+              "connectionOffset": 0.027,
+              "endingOffset": 0.038,
+              "visiblePostNum": 1,
+              "toprailConnection": {
+                "connectionType": "DirectRailConnection",
+                "baseConnection": "Horizontal",
+                "railEndOffset": 0.019,
+                "railEndFillet": 0.011,
+                "firstExtrusionLength": 0.077,
+                "secondExtrusionLength": 0.061,
+                "horizontalFillet": 0.019,
+                "gooseneckFillet": 0.043,
+                "gooseneckOffset": 0.047,
+                "verticalBottomFillet": 0.053
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values"
+        }
+      ]
+    },
+    {
+      "id": "read the second values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultNode.postOffset",
+          "approx": 0.05,
+          "name": "default node changed postOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.elevation",
+          "approx": 0.09,
+          "name": "default node changed elevation"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.tiltedPost",
+          "eq": false,
+          "name": "default node changed tiltedPost"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.autoConnectionOffset",
+          "eq": true,
+          "name": "default node changed autoConnectionOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.connectionOffset",
+          "approx": 0.027,
+          "name": "default node changed connectionOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.endingOffset",
+          "approx": 0.038,
+          "name": "default node changed endingOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.visiblePostNum",
+          "eq": 1,
+          "name": "default node changed visiblePostNum"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.connectionType",
+          "eq": "DirectRailConnection",
+          "name": "default node top rail connection changed connectionType"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.baseConnection",
+          "eq": "Horizontal",
+          "name": "default node top rail connection changed baseConnection"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.railEndOffset",
+          "approx": 0.019,
+          "name": "default node top rail connection changed railEndOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.railEndFillet",
+          "approx": 0.011,
+          "name": "default node top rail connection changed railEndFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.firstExtrusionLength",
+          "approx": 0.077,
+          "name": "default node top rail connection changed firstExtrusionLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.secondExtrusionLength",
+          "approx": 0.061,
+          "name": "default node top rail connection changed secondExtrusionLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.horizontalFillet",
+          "approx": 0.019,
+          "name": "default node top rail connection changed horizontalFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.gooseneckFillet",
+          "approx": 0.043,
+          "name": "default node top rail connection changed gooseneckFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.gooseneckOffset",
+          "approx": 0.047,
+          "name": "default node top rail connection changed gooseneckOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.verticalBottomFillet",
+          "approx": 0.053,
+          "name": "default node top rail connection changed verticalBottomFillet"
+        }
+      ]
+    },
+    {
+      "id": "Archicad does not keep the directFillet of a connection model",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultNode": {
+              "toprailConnection": {
+                "directFillet": 0.012
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "Archicad does not keep the directFillet of a connection model"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of the top rail connection model of the default node is",
+          "name": "the error names directFillet"
+        }
+      ]
+    },
+    {
+      "id": "directFillet keeps its old value",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.directFillet",
+          "approx": 0.0,
+          "name": "directFillet of the top rail connection model unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailConnection.connectionType",
+          "eq": "DirectRailConnection",
+          "name": "connection type unchanged"
+        }
+      ]
+    }
+  ]
+}

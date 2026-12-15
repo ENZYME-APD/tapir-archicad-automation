@@ -50,13 +50,14 @@ def executable(app: Path) -> Path | None:
 def find_archicads(root: str = GRAPHISOFT_FOLDER) -> list[dict]:
     """Installed Archicads, newest first: version, executable and a stock template."""
     found = []
-    for folder in Path(root).glob("Archicad *"):
+    for folder in sorted(Path(root).glob("Archicad *")):
         match = re.fullmatch(r"Archicad (\d+)(?: .+)?", folder.name)  # "Archicad 29 INT": the language is in the name
         exe = next(filter(None, map(executable, sorted(folder.glob("*.app")))), None)
         if not match or exe is None:
             continue
-        found.append({"version": match.group(1), "archicadExe": str(exe), "blankTemplate": rw.stock_template(folder)})
-    return sorted(found, key=lambda a: -int(a["version"]))
+        found.append({"version": match.group(1), "archicadExe": str(exe), "blankTemplate": rw.stock_template(folder),
+                      "language": rw.language_in(folder.name)})
+    return rw.one_per_version_and_language(found)
 
 
 def app_of(exe: str | Path) -> Path:
@@ -94,10 +95,13 @@ class Preferences:
                        check=True, capture_output=True, timeout=60)
 
 
-def manager_domain(prefs: Preferences, version: str) -> str | None:
+def manager_domain(prefs: Preferences, version: str, language: str = "") -> str | None:
     """The preferences domain with this Archicad version's Add-On Manager (the one with the longest add-on
-    list, if several). Not 'com.graphisoft.startup-ARM.AC-ARM 29.0.0 INT v1', which the start-up writes."""
+    list, if several). Not 'com.graphisoft.startup-ARM.AC-ARM 29.0.0 INT v1', which the start-up writes.
+    With a language ("GER"), only that language's: one version in two languages has a domain for each."""
     names = [d for d in prefs.domains() if re.fullmatch(rf"com\.graphisoft\.AC[^ .]* {version}\..*", d)]
+    if language:
+        names = [d for d in names if language.lower() in d.lower().split()]
     managers = {d: prefs.read(d).get(MANAGER) for d in names}
     managers = {d: m for d, m in managers.items() if isinstance(m, dict)}
     return max(managers, key=lambda d: len(managers[d].get("Include", {})), default=None)
@@ -117,17 +121,19 @@ class AddOnList:
     same as runner_windows.AddOnList, with the preferences in place of the registry. The backup is a file,
     so a list left changed by a crash or a power cut is put back the next time the runner starts."""
 
-    def __init__(self, version: str, addons_folder: Path, prefs: Preferences | None = None, folder: Path | None = None):
+    def __init__(self, version: str, addons_folder: Path, prefs: Preferences | None = None, folder: Path | None = None,
+                 language: str = ""):
         self.version = str(version)
+        self.language = str(language or "").upper()
         self.addons_folder = Path(addons_folder)  # the Archicad's own Add-Ons folder, which it loads everything from
         self.prefs = prefs or Preferences()
-        self.backup_file = (folder or state_dir()) / f"addon-list-backup-AC{self.version}.json"
+        self.backup_file = (folder or state_dir()) / f"addon-list-backup-AC{self.version}{'-' + self.language if self.language else ''}.json"
 
     def manager(self) -> tuple[str, dict]:
         """The preferences domain and its Add-On Manager settings."""
-        domain = manager_domain(self.prefs, self.version)
+        domain = manager_domain(self.prefs, self.version, self.language)
         if domain is None:
-            raise RuntimeError(rw.no_manager(self.version))
+            raise RuntimeError(rw.no_manager(f"{self.version} {self.language}".strip()))
         return domain, self.prefs.read(domain)[MANAGER]
 
     def folder_tapirs(self, disabled: set[Path]) -> list[Path]:
@@ -184,13 +190,15 @@ class AddOnList:
 
 
 def addon_list(ac: dict) -> AddOnList:
-    return AddOnList(str(ac["version"]), app_of(ac["archicadExe"]).parent / "Add-Ons")
+    return AddOnList(str(ac["version"]), app_of(ac["archicadExe"]).parent / "Add-Ons",
+                     language=str(ac.get("language") or ""))
 
 
 def kept_original(addon: Path, version: str) -> Path:
     """Where the tester's own add-on waits while a test build takes its place (with 'addonFile'): outside
-    the Add-Ons folder, where Archicad would load it next to the build."""
-    return state_dir() / "originals" / f"AC{version}" / addon.name
+    the Add-Ons folder, where Archicad would load it next to the build. version: the entry's ac_id ("30",
+    or "30 GER" for one of two languages of a version), so each keeps its own."""
+    return state_dir() / "originals" / f"AC{str(version).replace(' ', '-')}" / addon.name
 
 
 def addon_version(addon: Path) -> str | None:  # twin: tapir_installer.ReadAddOnVersionMac

@@ -1,0 +1,2209 @@
+{
+ "version": 1,
+ "groups": [
+  "Attribute Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 1,
+ "parts": 8,
+ "groupIndex": "https://archicad-api.com/commands/attribute.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetAttributesByType",
+   "group": "Attribute Commands",
+   "version": "1.1.3",
+   "description": "Returns the details of every attribute of the given type, including the path of the attribute folder holding it (Archicad 26 and newer). From Archicad 30 an attribute that Archicad keeps a creation record of also carries creationInfo: how (method), from where (source), by whom and when it was created.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeType": {
+      "$ref": "#/AttributeType"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeType"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/AttributeHeadersOrError"
+   },
+   "grasshopperComponents": [
+    "GetAttributesByTypeComponent",
+    "PolylinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetAttributesByType.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetAttributesByType.py",
+    "description": "Lists the index, folder and name of every Layer of the project with GetAttributesByType.",
+    "code": "\"\"\"Lists the index, folder and name of every Layer of the project with GetAttributesByType.\"\"\"\nimport aclib\n\nlayers = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Layer'})['attributes']\n\nfor layer in layers:\n    print (layer['index'], '/'.join (layer.get ('folderPath', [])), layer['name'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAttributesByType"
+  },
+  {
+   "name": "GetAttributeIndexes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Reports for each given attribute type how many attributes there are, the first valid and the highest index in use, and the free indexes between them (for example those of deleted attributes). Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeTypes": {
+      "type": "array",
+      "description": "The attribute types to report the indexes of.",
+      "items": {
+       "$ref": "#/AttributeType"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeTypes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "oneOf": [
+     {
+      "$ref": "#/AttributeIndexSummary"
+     },
+     {
+      "$ref": "#/ErrorItem"
+     }
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAttributeIndexesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetAttributeIndexes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetAttributeIndexes.py",
+    "description": "Prints how the indexes of a few attribute types are used, with GetAttributeIndexes. For each type: the number of attributes, the first valid and the highest index, and how many indexes between them are free (for example those of deleted attributes). Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints how the indexes of a few attribute types are used, with GetAttributeIndexes.\n\nFor each type: the number of attributes, the first valid and the highest index, and how many indexes\nbetween them are free (for example those of deleted attributes). Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nresult = aclib.RunTapirCommand ('GetAttributeIndexes', {\n    'attributeTypes': ['Layer', 'Fill', 'Line', 'Surface', 'BuildingMaterial']\n})\n\nfor item in result['attributeIndexes']:\n    if 'error' in item:\n        continue\n    print ('{}: {} attributes, indexes {}..{}, {} free'.format (\n        item['attributeType'], item['count'], item.get ('firstIndex'), item.get ('lastIndex'), len (item['freeIndexes'])))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAttributeIndexes"
+  },
+  {
+   "name": "GetAttributesFromProject",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Reads the attributes of the given types from another project or template file without opening it, for example to compare them with the attributes of the open project. Nothing is imported into the open project. The names are the legacy 8-bit names, so non-ASCII characters may not come through. Archicad does not read Layer, Surface, BuildingMaterial and MEPSystem attributes from a file that is not open: these types get an error item instead of an empty list. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectFilePath": {
+      "type": "string",
+      "description": "The absolute path of the project or template file (for example .pln or .tpl) to read the attributes from.",
+      "minLength": 1
+     },
+     "attributeTypes": {
+      "type": "array",
+      "description": "The attribute types to read. Layer, Surface, BuildingMaterial and MEPSystem cannot be read from a file that is not open; they get an error item.",
+      "items": {
+       "$ref": "#/AttributeType"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectFilePath",
+     "attributeTypes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "oneOf": [
+     {
+      "$ref": "#/ProjectAttributes"
+     },
+     {
+      "$ref": "#/ErrorItem"
+     }
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAttributesFromProjectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetAttributesFromProject.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetAttributesFromProject.py",
+    "description": "Reads the line types and fills of another project or template file with GetAttributesFromProject, without opening it. Set the TAPIR_ATTRIBUTE_SOURCE environment variable to the absolute path of a .pln or .tpl file. Nothing is imported into the open project. Requires Archicad 27 or later.",
+    "code": "\"\"\"Reads the line types and fills of another project or template file with GetAttributesFromProject, without opening it.\n\nSet the TAPIR_ATTRIBUTE_SOURCE environment variable to the absolute path of a .pln or .tpl file.\nNothing is imported into the open project. Requires Archicad 27 or later.\n\"\"\"\nimport os\nimport aclib\n\nprojectFilePath = os.environ.get ('TAPIR_ATTRIBUTE_SOURCE', '')\nif not os.path.isfile (projectFilePath):\n    raise SystemExit ('Set TAPIR_ATTRIBUTE_SOURCE to the path of a project or template file.')\n\nresult = aclib.RunTapirCommand ('GetAttributesFromProject', {\n    'projectFilePath': projectFilePath,\n    'attributeTypes': ['Line', 'Fill']\n})\n\nfor typeResult in result['attributesByType']:\n    if 'attributes' in typeResult:\n        print (typeResult['attributeType'], [attribute['name'] for attribute in typeResult['attributes']])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAttributesFromProject"
+  },
+  {
+   "name": "DeleteAttributes",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Deletes the given attributes. Returns an execution result for each input item. With dryRun true nothing is deleted: the response has dryRun set to true, and each attribute that passes the checks made before deleting (valid attribute type, attribute exists) gets wouldDelete.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributesToDelete": {
+      "type": "array",
+      "description": "Array of attributes to delete.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "attributeType": {
+         "$ref": "#/AttributeType"
+        },
+        "attributeId": {
+         "$ref": "#/AttributeIdArrayItem"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "attributeType",
+        "attributeId"
+       ]
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributesToDelete"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/DeletionExecutionResults",
+      "description": "One result for each input attribute, in the order of the input. On a dry run an attribute that passes the checks made before deleting (valid attributeType, attribute found) gets wouldDelete; Archicad can still refuse to delete an attribute that passes them."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/DeleteAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DeleteAttributes.py",
+    "description": "Creates a temporary Layer and deletes it again with DeleteAttributes, first as a dry run that deletes nothing.",
+    "code": "\"\"\"Creates a temporary Layer and deletes it again with DeleteAttributes, first as a dry run that deletes nothing.\"\"\"\nimport aclib\n\nlayerId = aclib.RunTapirCommand ('CreateLayers', {\n    'layerDataArray': [{'name': 'Tapir Example Layer To Delete'}]\n})['attributeIds'][0]\nif 'error' in layerId:\n    raise SystemExit ('Could not create the layer: ' + layerId['error']['message'])\n\nparameters = {\n    'attributesToDelete': [{'attributeType': 'Layer', 'attributeId': layerId}]\n}\naclib.PrintJson (aclib.RunTapirCommand ('DeleteAttributes', dict (parameters, dryRun = True)))\naclib.PrintJson (aclib.RunTapirCommand ('DeleteAttributes', parameters))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteAttributes"
+  },
+  {
+   "name": "ImportAttributesFromProject",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Imports Line, Fill, ZoneCategory, PenTable, OperationProfile, Composite, Profile and LayerCombination attributes from another project or template file into the open project, with their complete definition (symbol and percent fills included), like Append or Overwrite by name in Archicad's Attribute Manager. The lines and fills a composite or profile uses are matched by name; its building materials and surfaces, and the layers of a layer combination, keep their index only with referencesByIndex, since Archicad does not read these types from a closed file. An attribute with a reference that cannot be mapped is not imported. A new attribute gets a new guid: Archicad does not hand out the guids stored in the source file. An attribute whose name already exists is skipped, or overwritten in place with overwriteExisting. dryRun reports what would happen without changing anything. The names are the legacy 8-bit names of the source file. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectFilePath": {
+      "type": "string",
+      "description": "The absolute path of the project or template file (for example .pln or .tpl) to import the attributes from.",
+      "minLength": 1
+     },
+     "attributeTypes": {
+      "type": "array",
+      "description": "The attribute types to import, in this order. Line, Fill, ZoneCategory, PenTable, OperationProfile, Composite, Profile and LayerCombination can be imported. Layer, Surface, BuildingMaterial and MEPSystem fail with an error item: Archicad does not read them from a closed file. A Composite, Profile or LayerCombination refers to other attributes, see referencesByIndex; list Line and Fill before them to import the lines and fills they use.",
+      "items": {
+       "$ref": "#/AttributeType"
+      },
+      "minItems": 1
+     },
+     "attributeNames": {
+      "type": "array",
+      "description": "Import only the attributes with these names. All attributes of the given types are imported when it is omitted.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "overwriteExisting": {
+      "type": "boolean",
+      "description": "What happens to an attribute whose name already exists in the open project. false (default): it is skipped and the existing attribute is kept. true: the existing attribute is overwritten with the imported definition and keeps its index and guid."
+     },
+     "dryRun": {
+      "type": "boolean",
+      "description": "If true, nothing is changed: the response reports what an import would do."
+     },
+     "referencesByIndex": {
+      "type": "boolean",
+      "description": "How the BuildingMaterial, Surface and Layer references of an imported Composite, Profile or LayerCombination are mapped. Archicad does not read these attributes from a closed file, so their names are unknown and they cannot be matched by name. false (default): an attribute with such a reference is not imported (result failed). true: the reference keeps its index and refers to the attribute with that index in the open project, which is right only when both files share these attributes at the same indexes, for example because they come from the same template. Line and Fill references are always matched by name."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectFilePath",
+     "attributeTypes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "oneOf": [
+     {
+      "$ref": "#/ImportedAttributesByType"
+     },
+     {
+      "$ref": "#/ErrorItem"
+     }
+    ]
+   },
+   "grasshopperComponents": [
+    "ImportAttributesFromProjectComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/ImportAttributesFromProject.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ImportAttributesFromProject.py",
+    "description": "Imports the line types of another project or template file with ImportAttributesFromProject, first as a dry run. Set the TAPIR_ATTRIBUTE_SOURCE environment variable to the absolute path of a .pln or .tpl file. Line types whose name already exists in the open project are kept as they are; the others are added. The dry run also shows how the composites of the file would map their line types and building materials. Requires Archicad 27 or later.",
+    "code": "\"\"\"Imports the line types of another project or template file with ImportAttributesFromProject, first as a dry run.\n\nSet the TAPIR_ATTRIBUTE_SOURCE environment variable to the absolute path of a .pln or .tpl file.\nLine types whose name already exists in the open project are kept as they are; the others are added.\nThe dry run also shows how the composites of the file would map their line types and building materials.\nRequires Archicad 27 or later.\n\"\"\"\nimport os\nimport aclib\n\nprojectFilePath = os.environ.get ('TAPIR_ATTRIBUTE_SOURCE', '')\nif not os.path.isfile (projectFilePath):\n    raise SystemExit ('Set TAPIR_ATTRIBUTE_SOURCE to the path of a project or template file.')\n\nparameters = {\n    'projectFilePath': projectFilePath,\n    'attributeTypes': ['Line'],\n    'overwriteExisting': False\n}\n\n# Building materials keep their index only with referencesByIndex, so without it a composite that\n# uses one is reported as failed, with its references.\naclib.PrintJson (aclib.RunTapirCommand ('ImportAttributesFromProject', dict (parameters, attributeTypes = ['Line', 'Composite'], dryRun = True)))\naclib.PrintJson (aclib.RunTapirCommand ('ImportAttributesFromProject', parameters))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ImportAttributesFromProject"
+  },
+  {
+   "name": "GetUsedAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Gets how many attributes of each type are in use (layers, lines, fills, composites, surfaces, ...), as Archicad reports them for the usedAttributes JSON query: the counts in usedAttributes, the report as text in raw. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "description": "How many attributes of each type are in use, as Archicad reports them for the usedAttributes JSON query.",
+    "properties": {
+     "usedAttributes": {
+      "type": "object",
+      "description": "The number of attributes in use per attribute type. The keys are the attribute types of Tapir (Layer, Line, Fill, Composite, Surface, LayerCombination, ZoneCategory, Profile, MEPSystem, OperationProfile, BuildingMaterial) where they exist, otherwise Archicad's own names (e.g. City, DimStand, MarkupStyle, GraphicOverride). Archicad lists only the types it found in use. Missing when the report could not be read.",
+      "additionalProperties": {
+       "type": "integer"
+      }
+     },
+     "raw": {
+      "type": "string",
+      "description": "The report as Archicad wrote it, e.g. 'Layer: 16, LineType: 9, Fill: 17'."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "raw"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetUsedAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetUsedAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetUsedAttributes.py",
+    "description": "Gets the attributes in use in the project with GetUsedAttributes. Requires Archicad 27 or later.",
+    "code": "\"\"\"Gets the attributes in use in the project with GetUsedAttributes.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetUsedAttributes'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetUsedAttributes"
+  },
+  {
+   "name": "ConsolidateLines",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Runs the Line Consolidation menu command of Archicad on the current window, as the menu does, and reports whether it ran together with what Archicad answered. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResult": {
+      "$ref": "#/ExecutionResult"
+     },
+     "result": {
+      "type": "string",
+      "description": "What Archicad answered for the JSON query, as it came. Present when the query ran. The Archicad API does not document its content; it may report a failure of the menu command even though the query itself ran."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResult"
+    ]
+   },
+   "grasshopperComponents": [
+    "ConsolidateLinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/ConsolidateLines.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ConsolidateLines.py",
+    "description": "Runs Archicad's Line Consolidation on the current window with ConsolidateLines. Changes the lines of the current window and may show Archicad's dialog. Requires Archicad 27 or later.",
+    "code": "\"\"\"Runs Archicad's Line Consolidation on the current window with ConsolidateLines.\n\nChanges the lines of the current window and may show Archicad's dialog. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('ConsolidateLines'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ConsolidateLines"
+  },
+  {
+   "name": "ConsolidateFills",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Runs the Fill Consolidation menu command of Archicad on the current window, as the menu does, and reports whether it ran together with what Archicad answered. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResult": {
+      "$ref": "#/ExecutionResult"
+     },
+     "result": {
+      "type": "string",
+      "description": "What Archicad answered for the JSON query, as it came. Present when the query ran. The Archicad API does not document its content; it may report a failure of the menu command even though the query itself ran."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResult"
+    ]
+   },
+   "grasshopperComponents": [
+    "ConsolidateFillsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/ConsolidateFills.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ConsolidateFills.py",
+    "description": "Runs Archicad's Fill Consolidation on the current window with ConsolidateFills. Changes the fills of the current window and may show Archicad's dialog. Requires Archicad 27 or later.",
+    "code": "\"\"\"Runs Archicad's Fill Consolidation on the current window with ConsolidateFills.\n\nChanges the fills of the current window and may show Archicad's dialog. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('ConsolidateFills'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ConsolidateFills"
+  },
+  {
+   "name": "CreateAttributeFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Creates attribute folders, each given by attribute type and path (the folder names from the root folder down). Missing parent folders are created too; a folder that already exists is kept and reported as success. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeFolders": {
+      "$ref": "#/AttributeFolders"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeFolders"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAttributeFoldersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/CreateAttributeFolders.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/CreateAttributeFolders.py",
+    "description": "Creates the Layer folder 'Tapir Example/Subfolder' with CreateAttributeFolders. The missing parent folder is created too. Requires Archicad 26 or later.",
+    "code": "\"\"\"Creates the Layer folder 'Tapir Example/Subfolder' with CreateAttributeFolders.\n\nThe missing parent folder is created too. Requires Archicad 26 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAttributeFolders', {\n    'attributeFolders': [{'attributeType': 'Layer', 'path': ['Tapir Example', 'Subfolder']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAttributeFolders"
+  },
+  {
+   "name": "DeleteAttributeFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Deletes attribute folders, each given by attribute type and path, together with all the subfolders and deletable attributes they contain (a folder holding an attribute that cannot be deleted is kept). The root folder cannot be deleted. With dryRun true nothing is deleted: the response has dryRun set to true, and each folder that exists and is not the root folder gets wouldDelete. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeFolders": {
+      "$ref": "#/AttributeFolders"
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeFolders"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/DeletionExecutionResults",
+      "description": "One result for each input folder, in the order of the input. On a dry run a folder that is not the root folder and exists gets wouldDelete; Archicad can still refuse to delete a folder that passes these checks."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteAttributeFoldersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/DeleteAttributeFolders.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DeleteAttributeFolders.py",
+    "description": "Creates a temporary Layer folder and deletes it again with DeleteAttributeFolders. Requires Archicad 26 or later.",
+    "code": "\"\"\"Creates a temporary Layer folder and deletes it again with DeleteAttributeFolders.\n\nRequires Archicad 26 or later.\n\"\"\"\nimport aclib\n\nfolder = {'attributeType': 'Layer', 'path': ['Tapir Example Folder To Delete']}\n\naclib.RunTapirCommand ('CreateAttributeFolders', {'attributeFolders': [folder]})\naclib.PrintJson (aclib.RunTapirCommand ('DeleteAttributeFolders', {'attributeFolders': [folder]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteAttributeFolders"
+  },
+  {
+   "name": "RenameAttributeFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Renames attribute folders, each given by attribute type and path, to the given new names. The root folder cannot be renamed. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeFolders": {
+      "type": "array",
+      "description": "The folders to rename, each given by attribute type and path together with its new name.",
+      "items": {
+       "$ref": "#/AttributeFolderRename"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeFolders"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "RenameAttributeFoldersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/RenameAttributeFolders.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/RenameAttributeFolders.py",
+    "description": "Creates a temporary Layer folder, renames it with RenameAttributeFolders, then deletes it. Requires Archicad 26 or later.",
+    "code": "\"\"\"Creates a temporary Layer folder, renames it with RenameAttributeFolders, then deletes it.\n\nRequires Archicad 26 or later.\n\"\"\"\nimport aclib\n\naclib.RunTapirCommand ('CreateAttributeFolders', {\n    'attributeFolders': [{'attributeType': 'Layer', 'path': ['Tapir Example Folder']}]\n})\n\naclib.PrintJson (aclib.RunTapirCommand ('RenameAttributeFolders', {\n    'attributeFolders': [{'attributeType': 'Layer', 'path': ['Tapir Example Folder'], 'newName': 'Tapir Renamed Folder'}]\n}))\n\naclib.RunTapirCommand ('DeleteAttributeFolders', {\n    'attributeFolders': [{'attributeType': 'Layer', 'path': ['Tapir Renamed Folder']}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RenameAttributeFolders"
+  },
+  {
+   "name": "MoveAttributesAndFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Moves attributes and attribute folders (with their contents) into the target folder, which must be of the same attribute type; an empty target path is the root folder. Returns one execution result per attribute and per folder; an attribute or folder that is already directly in the target folder counts as moved. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeIds": {
+      "$ref": "#/AttributeIds",
+      "description": "The attributes to move. They must have the attribute type of the target folder."
+     },
+     "attributeFolders": {
+      "$ref": "#/AttributeFolders",
+      "description": "The folders to move, with their contents. They must have the attribute type of the target folder."
+     },
+     "targetFolder": {
+      "$ref": "#/AttributeFolder",
+      "description": "The folder to move the attributes and folders into. An empty path is the root folder."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "targetFolder"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeExecutionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per item of attributeIds, in the same order."
+     },
+     "folderExecutionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per item of attributeFolders, in the same order."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeExecutionResults",
+     "folderExecutionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "MoveAttributesAndFoldersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/MoveAttributesAndFolders.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/MoveAttributesAndFolders.py",
+    "description": "Creates a temporary Layer and Layer folder, moves the layer into the folder with MoveAttributesAndFolders. Deleting the folder at the end deletes the layer in it too. Requires Archicad 26 or later.",
+    "code": "\"\"\"Creates a temporary Layer and Layer folder, moves the layer into the folder with MoveAttributesAndFolders.\n\nDeleting the folder at the end deletes the layer in it too. Requires Archicad 26 or later.\n\"\"\"\nimport aclib\n\nfolder = {'attributeType': 'Layer', 'path': ['Tapir Example Folder']}\naclib.RunTapirCommand ('CreateAttributeFolders', {'attributeFolders': [folder]})\nlayerId = aclib.RunTapirCommand ('CreateLayers', {\n    'layerDataArray': [{'name': 'Tapir Example Layer To Move'}]\n})['attributeIds'][0]\nif 'error' in layerId:\n    raise SystemExit ('Could not create the layer: ' + layerId['error']['message'])\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveAttributesAndFolders', {\n    'attributeIds': [layerId],\n    'targetFolder': folder\n}))\n\naclib.RunTapirCommand ('DeleteAttributeFolders', {'attributeFolders': [folder]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveAttributesAndFolders"
+  },
+  {
+   "name": "ReindexLayers",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Moves layers to new indices. Archicad cannot renumber an attribute, so each layer is recreated at its new index (free indices below it are filled with temporary layers, which are deleted again), gets the old layer's state in every layer combination, and then every element of the old layer is moved to it, in the floor plan and in every view and layout database, with the tool defaults on that layer. Only when the old layer is empty everywhere is it deleted, and the new layer gets its name, flags and folder. If an element cannot be moved (it is locked, not reserved in Teamwork, or comes from a hotlinked module), that layer is left as it was. The new layer has a new attribute id; Favorites that use the layer are not updated. Archicad keeps the shown, locked and wireframe state of a layer per open window: the new layer gets the old one's state in the current window and in every layer combination, and starts shown and unlocked in the other open windows. The model elements that sections, elevations, interior elevations and 3D documents show of the layer come back on the new layer when those views are rebuilt (listed as viewsToRebuild). dryRun lists the elements and tool defaults on each layer without changing anything. The whole call is one undo step. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "layers": {
+      "type": "array",
+      "description": "The layers to move to a new index, handled in the given order.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "attributeId": {
+         "$ref": "#/AttributeId",
+         "description": "The layer to move."
+        },
+        "newIndex": {
+         "type": "integer",
+         "description": "The index the layer gets. It must not be used by another layer. Index 1 (the Archicad Layer) cannot be used or moved.",
+         "minimum": 2
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "attributeId",
+        "newIndex"
+       ]
+      }
+     },
+     "dryRun": {
+      "type": "boolean",
+      "description": "Only list what would change (the elements on each layer, the tools whose default layer it is, the elements that block the move) without changing anything. The default is false."
+     },
+     "maxPlaceholders": {
+      "type": "integer",
+      "description": "Every free index below newIndex is filled with a temporary layer first (about 20 ms each), so a newIndex far above the highest index in use takes long. A layer that needs more temporary layers than this is not moved. The default is 1000.",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "layers"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "layers": {
+      "type": "array",
+      "description": "One item per requested layer, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "attributeId": {
+           "$ref": "#/AttributeId",
+           "description": "The layer at its new index. Archicad cannot renumber an attribute in place, so this is a new attribute with a new id; with dryRun it is the layer's current id."
+          },
+          "oldIndex": {
+           "type": "integer"
+          },
+          "newIndex": {
+           "type": "integer"
+          },
+          "elements": {
+           "$ref": "#/Elements",
+           "description": "The elements on the layer, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout. Moved to the new layer unless dryRun is true. The model elements that sections, elevations, interior elevations and 3D documents show are not listed (see viewsToRebuild)."
+          },
+          "blockedElements": {
+           "$ref": "#/Elements",
+           "description": "Only with dryRun: elements on the layer that cannot be moved, because they come from a hotlinked module. Without dryRun such a layer is not moved."
+          },
+          "toolDefaults": {
+           "type": "array",
+           "description": "The element types whose tool default is on this layer. They are set to the new layer unless dryRun is true.",
+           "items": {
+            "$ref": "#/ElementType"
+           }
+          },
+          "placeholders": {
+           "type": "integer",
+           "description": "The number of temporary layers needed for the free indices below newIndex."
+          },
+          "warnings": {
+           "type": "array",
+           "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder. With dryRun, also the view and layout databases that were not read, by name: one Archicad reports as not existing yet (a view never opened or generated, such as in a new project) holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, and its elements are missing from elements. Without dryRun such a database stops the move with an error that names it, since deleting the old layer would delete its elements there.",
+           "items": {
+            "type": "string"
+           }
+          },
+          "viewsToRebuild": {
+           "$ref": "#/Databases",
+           "description": "The sections, elevations, interior elevations and 3D documents that show elements of the layer. The model elements they show are deleted with the old layer and come back on the new layer when the view is rebuilt: Archicad does that when the view is opened, unless it is set to be rebuilt manually. To rebuild one at once, call ChangeWindow with its databaseId and then RebuildCurrentDatabase."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "attributeId",
+          "oldIndex",
+          "newIndex",
+          "elements",
+          "toolDefaults",
+          "placeholders",
+          "viewsToRebuild"
+         ]
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "layers"
+    ]
+   },
+   "grasshopperComponents": [
+    "ReindexLayersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/ReindexLayers.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ReindexLayers.py",
+    "description": "Creates a temporary Layer and moves it to the next free index with ReindexLayers, first as a dry run. The layer gets a new attribute id at its new index; the script deletes it at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary Layer and moves it to the next free index with ReindexLayers, first as a dry run.\n\nThe layer gets a new attribute id at its new index; the script deletes it at the end. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nname = 'Tapir Example Layer To Reindex'\nlayerId = aclib.RunTapirCommand ('CreateLayers', {'layerDataArray': [{'name': name}]})['attributeIds'][0]\nif 'error' in layerId:\n    raise SystemExit ('Could not create the layer: ' + layerId['error']['message'])\n\nlayers = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Layer'})['attributes']\nnewIndex = int (max (layer['index'] for layer in layers)) + 1\n\nparameters = {'layers': [{'attributeId': layerId['attributeId'], 'newIndex': newIndex}]}\naclib.PrintJson (aclib.RunTapirCommand ('ReindexLayers', dict (parameters, dryRun = True)))\naclib.PrintJson (aclib.RunTapirCommand ('ReindexLayers', parameters))\n\nlayers = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Layer'})['attributes']\naclib.RunTapirCommand ('DeleteAttributes', {\n    'attributesToDelete': [{'attributeType': 'Layer', 'attributeId': {'attributeId': layer['attributeId']}} for layer in layers if layer['name'] == name]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ReindexLayers"
+  },
+  {
+   "name": "ReindexAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Moves fills, line types, surfaces, building materials and zone categories to new indices, the way ReindexLayers moves layers. Archicad cannot renumber an attribute, so the attribute is recreated at its new index (free indices below it are filled with temporary attributes, which are deleted again) and every reference to the old index is rewritten to the new one: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, the memo data of roofs, slabs, meshes, morphs, curtain walls, beams, columns, stairs and interior elevations, the tool defaults, the Favorites (with their sub-elements: a curtain wall's frame and panel classes, a stair's structures), the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules. Only then is the old attribute deleted. The new attribute has a new attribute id (Archicad does not keep a given id); its name, definition and attribute folder are the old ones. Elements on a hidden or locked layer cannot be changed, so their layers are shown and unlocked for the move and put back afterwards (in the current window, as Archicad keeps these flags per window). If an element still cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not moved. Elements from hotlinked modules cannot be changed and are listed; their module file has to be reindexed on its own. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the old index (Archicad does not take them from ACAPI_Favorite_Change, so such Favorites are left as they are and named in the warnings). dryRun lists every reference without changing anything. The whole call is one undo step. Pens, layers (see ReindexLayers) and the other attribute types are not supported. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeType": {
+      "$ref": "#/ReindexableAttributeType"
+     },
+     "attributes": {
+      "type": "array",
+      "description": "The attributes to move to a new index, handled in the given order.",
+      "items": {
+       "$ref": "#/AttributeReindexData"
+      }
+     },
+     "dryRun": {
+      "type": "boolean",
+      "description": "Only list every reference to each attribute (elements, tool defaults, Favorites, other attributes, graphic override rules, elements from hotlinked modules) without changing anything. The default is false."
+     },
+     "maxPlaceholders": {
+      "type": "integer",
+      "description": "Every free index below newIndex is filled with a temporary attribute first, so a newIndex far above the highest index in use takes long. An attribute that needs more temporary attributes than this is not moved. The default is 1000.",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeType",
+     "attributes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "attributes": {
+      "type": "array",
+      "description": "One item per requested attribute, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/AttributeReindexResult"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributes"
+    ]
+   },
+   "grasshopperComponents": [
+    "ReindexAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/ReindexAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ReindexAttributes.py",
+    "description": "Creates a temporary Line type and moves it to the next free index with ReindexAttributes, first as a dry run. The line type gets a new attribute id at its new index; the script deletes it at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary Line type and moves it to the next free index with ReindexAttributes, first as a dry run.\n\nThe line type gets a new attribute id at its new index; the script deletes it at the end. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nname = 'Tapir Example Line To Reindex'\nlineId = aclib.RunTapirCommand ('CreateLines', {'lineDataArray': [{'name': name}]})['attributeIds'][0]\nif 'error' in lineId:\n    raise SystemExit ('Could not create the line type: ' + lineId['error']['message'])\n\nlines = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Line'})['attributes']\nnewIndex = int (max (line['index'] for line in lines)) + 1\n\nparameters = {\n    'attributeType': 'Line',\n    'attributes': [{'attributeId': lineId['attributeId'], 'newIndex': newIndex}]\n}\naclib.PrintJson (aclib.RunTapirCommand ('ReindexAttributes', dict (parameters, dryRun = True)))\naclib.PrintJson (aclib.RunTapirCommand ('ReindexAttributes', parameters))\n\nlines = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Line'})['attributes']\naclib.RunTapirCommand ('DeleteAttributes', {\n    'attributesToDelete': [{'attributeType': 'Line', 'attributeId': {'attributeId': line['attributeId']}} for line in lines if line['name'] == name]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ReindexAttributes"
+  },
+  {
+   "name": "DeleteAndReplaceAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Deletes fills, line types, surfaces, building materials, profiles, zone categories or layers and replaces each by another attribute of the same type wherever it was used, like Delete and Replace in the Attribute Manager. Every reference is rewritten to the replacement, the way ReindexAttributes rewrites them: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, their memo data, the tool defaults, the Favorites, the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules. A profile is replaced where a wall or a column or beam segment uses the profile structure, and in the Profile parameters of library part based elements; a zone category in zones. A layer is emptied instead, since deleting a layer deletes its elements: every element on it, in the floor plan and in every view and layout, is moved to the replacement layer (as ReindexLayers moves them), then the tool defaults and Favorites on it, and the layer is deleted only once it is empty. The Archicad Layer cannot be deleted, a layer with elements from a hotlinked module is not deleted, and if an element cannot be moved or Archicad does not delete the layer, everything is put back. The sections, elevations, interior elevations and 3D documents that show elements of the deleted layer are listed in viewsToRebuild. Elements on a hidden or locked layer are changed too: their layers are shown and unlocked for the change and put back afterwards (in the current window; for a layer, also in each view and layout that holds one of its elements, as the Layout Book keeps its own layer settings). If an element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not deleted; for a layer, the error names why for the first elements and the view or layout each is in. Elements from hotlinked modules cannot be changed and are listed. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the deleted attribute (named in the warnings). If a tool default, Favorite, attribute or rule cannot be rewritten to the replacement, it keeps a copy of the deleted attribute with its name and a new attribute id, named in the warnings. The whole call is one undo step. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each attribute that passes the checks gets wouldDelete and lists every reference a real run would rewrite (elements, tool defaults, Favorites, other attributes, graphic override rules, elements from hotlinked modules). Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeType": {
+      "$ref": "#/ReplaceableAttributeType"
+     },
+     "attributes": {
+      "type": "array",
+      "description": "The attributes to delete, each with the attribute that takes its place, handled in the given order.",
+      "items": {
+       "$ref": "#/DeleteAndReplaceAttributeData"
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeType",
+     "attributes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "attributes": {
+      "type": "array",
+      "description": "One item per requested attribute, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/AttributeReplacementResult"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributes"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteAndReplaceAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/DeleteAndReplaceAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DeleteAndReplaceAttributes.py",
+    "description": "Creates two temporary Line types and deletes the first with DeleteAndReplaceAttributes, replaced by the second, first as a dry run. The script deletes the second line type at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates two temporary Line types and deletes the first with DeleteAndReplaceAttributes, replaced by the second, first as a dry run.\n\nThe script deletes the second line type at the end. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nlineIds = aclib.RunTapirCommand ('CreateLines', {'lineDataArray': [\n    {'name': 'Tapir Example Line To Delete'},\n    {'name': 'Tapir Example Replacement Line'}\n]})['attributeIds']\nfor lineId in lineIds:\n    if 'error' in lineId:\n        raise SystemExit ('Could not create the line type: ' + lineId['error']['message'])\ntoDelete, replacement = lineIds\n\nparameters = {\n    'attributeType': 'Line',\n    'attributes': [{'attributeId': toDelete['attributeId'], 'replacementAttributeId': replacement['attributeId']}]\n}\naclib.PrintJson (aclib.RunTapirCommand ('DeleteAndReplaceAttributes', dict (parameters, dryRun = True)))\naclib.PrintJson (aclib.RunTapirCommand ('DeleteAndReplaceAttributes', parameters))\n\naclib.RunTapirCommand ('DeleteAttributes', {\n    'attributesToDelete': [{'attributeType': 'Line', 'attributeId': replacement}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteAndReplaceAttributes"
+  },
+  {
+   "name": "GetUnusedAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Lists the unused layers, fills, surfaces, building materials, composites, profiles, line types, pen tables and zone categories (index, id and name), for the given types or all of them. The Archicad API has no function that tells which attributes are unused (only how many per type), so every reference is collected: the elements of the floor plan and of every view and layout (hotlinked ones too), with their library part parameters and memo data, the tool defaults, the Favorites, the other attributes (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules, the way ReindexAttributes finds them; for layers the layer of each element, tool default and Favorite; for composites and profiles the walls, slabs, roofs, shells, column and beam segments whose structure type uses them; for pen tables the current pen table and the drawings set to a pen table of their own. An attribute that only an unused attribute refers to counts as used. Indices typed into GDL scripts and the pen tables saved with views are not found. Each type also reports Archicad's own count of the attributes in use (archicadUsedCount, see GetUsedAttributes), so a difference shows. Read only. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "types": {
+      "type": "array",
+      "description": "The attribute types to check. All of them when omitted.",
+      "items": {
+       "$ref": "#/AttributeUsageType"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeTypes": {
+      "type": "array",
+      "description": "One item per checked attribute type, in the order layer, fill, surface, buildingMaterial, composite, profile, lineType, penTable, zoneCategory.",
+      "items": {
+       "$ref": "#/UnusedAttributeTypeSummary"
+      }
+     },
+     "archicadReport": {
+      "type": "string",
+      "description": "Archicad's usedAttributes report as it came, e.g. 'Layer: 16, LineType: 9, Fill: 17'. Missing when the query failed."
+     },
+     "warnings": {
+      "type": "array",
+      "description": "What could not be checked. Missing when everything was checked.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeTypes"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetUnusedAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetUnusedAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetUnusedAttributes.py",
+    "description": "Lists the unused fills, line types and surfaces of the project with GetUnusedAttributes, and how many of each type Archicad itself counts as used. Leave out 'types' to check every attribute type. Nothing is changed. Requires Archicad 27 or later.",
+    "code": "\"\"\"Lists the unused fills, line types and surfaces of the project with GetUnusedAttributes, and how many of each type Archicad itself counts as used.\n\nLeave out 'types' to check every attribute type. Nothing is changed. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nresult = aclib.RunTapirCommand ('GetUnusedAttributes', {'types': ['fill', 'lineType', 'surface']})\naclib.PrintJson (result)\n\nfor attributeType in result['attributeTypes']:\n    names = [attribute['name'] for attribute in attributeType['unusedAttributes']]\n    print (f\"{attributeType['type']}: {len (names)} of {attributeType['attributeCount']} unused, Archicad counts {attributeType.get ('archicadUsedCount', '?')} as used\")\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetUnusedAttributes"
+  },
+  {
+   "name": "GetMissingAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Lists the references of placed elements to layers, fills, surfaces, building materials, composites, profiles, line types, pen tables and zone categories that do not exist in the project, for the given types or all of them, and of the tool defaults, Favorites, graphic override rules, Model View Options combinations and attributes: the structured counterpart of the missing attributes report of Archicad's GDL palette. Every element of the floor plan and of every view and layout (hotlinked ones too) is checked, and so is every tool default and Favorite (with its sub-elements): its layer, its attribute fields and memo data as ReindexAttributes finds them, its composite or profile when its structure type uses one, a drawing's own pen table, and its library part parameters of attribute types; of every graphic override rule the line type, fill and surface it overrides with; of every Model View Options combination the surfaces and line types of the stair and railing schemes and the library part settings' GDL parameters of attribute types; of every composite the building materials of its skins and the line types of its separators, of every building material its cut fill and cut surface, of every surface the fill of its vectorial hatching, of every MEP system its fill, center line type and surfaces, and of every profile the building material, surface or fill of each skin and its contour, cut end and edge line types. The sources input limits the check to elements, tool defaults, Favorites, graphic override rules, Model View Options or attributes. Each item names the source; for an element the element (and the element it is part of, for a curtain wall frame, a column segment, ...) and the story or view it sits on, for a tool default the tool, for a Favorite its name and tool, for a graphic override rule its guid and name, for a Model View Options combination its guid and name (and the library part option set), for an attribute its type, guid and name; then the attribute type, the missing index and the field or GDL parameter that holds it. Index 0 counts as no attribute. Read only. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeTypes": {
+      "type": "array",
+      "description": "The attribute types to check. All of them when omitted.",
+      "items": {
+       "$ref": "#/AttributeUsageType"
+      },
+      "minItems": 1
+     },
+     "sources": {
+      "type": "array",
+      "description": "What to check: the placed elements (element), the tool default settings (toolDefault), the Favorites (favorite), the graphic override rules (overrideRule), the Model View Options combinations (modelViewOption) and the attributes that refer to other attributes (attribute: composites, building materials, surfaces, MEP systems and profiles). All of them when omitted.",
+      "items": {
+       "$ref": "#/MissingAttributeSource"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "missingAttributes": {
+      "type": "array",
+      "description": "One item per reference to an attribute index that has no attribute in the project: first the placed elements in the order they were found (the floor plan first, then the views and layouts), then the tool defaults, then the Favorites, then the graphic override rules, then the Model View Options combinations, then the attributes that refer to other attributes.",
+      "items": {
+       "$ref": "#/MissingAttribute"
+      }
+     },
+     "checkedElementCount": {
+      "type": "integer",
+      "description": "The number of placed elements checked; 0 when the elements were not checked."
+     },
+     "checkedToolDefaultCount": {
+      "type": "integer",
+      "description": "The number of tool defaults checked. Missing when the tool defaults were not checked."
+     },
+     "checkedFavoriteCount": {
+      "type": "integer",
+      "description": "The number of Favorites checked. Missing when the Favorites were not checked."
+     },
+     "checkedOverrideRuleCount": {
+      "type": "integer",
+      "description": "The number of graphic override rules checked. Missing when the rules were not checked or could not be listed."
+     },
+     "checkedModelViewOptionCount": {
+      "type": "integer",
+      "description": "The number of Model View Options combinations checked. Missing when they were not checked."
+     },
+     "checkedAttributeCount": {
+      "type": "integer",
+      "description": "The number of composites, building materials, surfaces, MEP systems and profiles checked for references to other attributes. Missing when they were not checked."
+     },
+     "warnings": {
+      "type": "array",
+      "description": "What could not be checked. Missing when everything was checked.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "missingAttributes",
+     "checkedElementCount"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMissingAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetMissingAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetMissingAttributes.py",
+    "description": "Lists the references of placed elements, tool defaults, Favorites, graphic override rules, Model View Options and attributes to attributes that are not in the project with GetMissingAttributes, one line per reference, like the missing attributes report of the GDL palette. Leave out 'attributeTypes' to check every attribute type, and 'sources' to check elements, tool defaults, Favorites, graphic override rules, Model View Options and the attributes that refer to other attributes (composites, building materials, surfaces, MEP systems, profiles). Nothing is changed. Requires Archicad 27 or later.",
+    "code": "\"\"\"Lists the references of placed elements, tool defaults, Favorites, graphic override rules, Model View Options and attributes to attributes that are not in the project with GetMissingAttributes, one line per reference, like the missing attributes report of the GDL palette.\n\nLeave out 'attributeTypes' to check every attribute type, and 'sources' to check elements, tool defaults, Favorites, graphic override rules, Model View Options and the attributes that refer to other attributes (composites, building materials, surfaces, MEP systems, profiles). Nothing is changed. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nresult = aclib.RunTapirCommand ('GetMissingAttributes', {})\naclib.PrintJson (result)\n\nprint (f\"{len (result['missingAttributes'])} missing references in {result['checkedElementCount']} elements, \"\n       f\"{result.get ('checkedToolDefaultCount', 0)} tool defaults, {result.get ('checkedFavoriteCount', 0)} Favorites, \"\n       f\"{result.get ('checkedOverrideRuleCount', 0)} graphic override rules, \"\n       f\"{result.get ('checkedModelViewOptionCount', 0)} Model View Options combinations \"\n       f\"and {result.get ('checkedAttributeCount', 0)} attributes\")\nfor missing in result['missingAttributes']:\n    usedBy = missing.get ('field') or missing.get ('gdlParameter')\n    if missing['source'] == 'element':\n        where = missing.get ('storyName') or missing.get ('databaseName') or missing['databaseType']\n        what = f\"{missing['elementType']} {missing['elementId']['guid']} | {where}\"\n    elif missing['source'] == 'favorite':\n        what = f\"Favorite '{missing['favoriteName']}' ({missing['elementType']})\"\n    elif missing['source'] == 'overrideRule':\n        what = f\"Graphic override rule '{missing['overrideRuleName']}'\"\n    elif missing['source'] == 'modelViewOption':\n        what = f\"Model View Options '{missing['modelViewOptionName']}'\"\n        if 'gdlOptionsName' in missing:\n            what += f\" ({missing['gdlOptionsName']})\"\n    elif missing['source'] == 'attribute':\n        what = f\"{missing['ownerAttributeType']} '{missing['ownerAttributeName']}'\"\n    else:\n        what = f\"Tool default of {missing['elementType']}\"\n    print (f\"{what} | {missing['attributeType']} {missing['index']} ({usedBy})\")\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMissingAttributes"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeType": {
+   "type": "string",
+   "description": "The type of an attribute.",
+   "enum": [
+    "Layer",
+    "Line",
+    "Fill",
+    "Composite",
+    "Surface",
+    "LayerCombination",
+    "ZoneCategory",
+    "Profile",
+    "PenTable",
+    "MEPSystem",
+    "OperationProfile",
+    "BuildingMaterial"
+   ]
+  },
+  "AttributeIds": {
+   "type": "array",
+   "description": "A list of attributes.",
+   "items": {
+    "$ref": "#/AttributeIdArrayItem"
+   }
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeFolder": {
+   "type": "object",
+   "description": "An attribute folder, identified by the type of the attributes it holds and its path from the root folder of that type. Attribute folders exist from Archicad 26.",
+   "properties": {
+    "attributeType": {
+     "$ref": "#/AttributeType"
+    },
+    "path": {
+     "type": "array",
+     "description": "The names of the folders from the root folder down to this folder, the root folder itself not included. An empty array is the root folder.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeType",
+    "path"
+   ]
+  },
+  "AttributeFolders": {
+   "type": "array",
+   "description": "A list of attribute folders.",
+   "items": {
+    "$ref": "#/AttributeFolder"
+   }
+  },
+  "AttributeUsageType": {
+   "type": "string",
+   "enum": [
+    "layer",
+    "fill",
+    "surface",
+    "buildingMaterial",
+    "composite",
+    "profile",
+    "lineType",
+    "penTable",
+    "zoneCategory"
+   ]
+  },
+  "AttributeReplacementResult": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The deleted attribute (with dryRun, the attribute that would be deleted)."
+    },
+    "replacementAttributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute that took its place."
+    },
+    "wouldDelete": {
+     "type": "boolean",
+     "enum": [
+      true
+     ],
+     "description": "Only on a dry run: the attribute and its replacement passed the checks, and a real run would delete the attribute and rewrite the references listed here to the replacement."
+    },
+    "elements": {
+     "$ref": "#/Elements",
+     "description": "The elements that referred to the deleted attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (column and beam segments, side surfaces, roof levels, morph faces, cutting planes). They refer to the replacement now, unless dryRun is true."
+    },
+    "hotlinkElements": {
+     "$ref": "#/Elements",
+     "description": "Elements from hotlinked modules that refer to the deleted attribute. They cannot be changed; replace the attribute in their module file."
+    },
+    "toolDefaults": {
+     "type": "array",
+     "description": "The element types whose tool default referred to the deleted attribute. Rewritten unless dryRun is true.",
+     "items": {
+      "$ref": "#/ElementType"
+     }
+    },
+    "favorites": {
+     "type": "array",
+     "description": "The names of the Favorites that referred to the deleted attribute. Rewritten unless dryRun is true.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "attributes": {
+     "type": "array",
+     "description": "The other attributes that referred to the deleted attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.",
+     "items": {
+      "$ref": "#/AffectedAttribute"
+     }
+    },
+    "overrideRules": {
+     "type": "array",
+     "description": "The names of the graphic override rules that referred to the deleted attribute. Rewritten unless dryRun is true.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "layersShown": {
+     "type": "array",
+     "description": "The hidden or locked layers of the elements that were shown and unlocked for the change and put back afterwards. Not present with dryRun, nor for Layer.",
+     "items": {
+      "$ref": "#/AttributeIdArrayItem"
+     }
+    },
+    "viewsToRebuild": {
+     "$ref": "#/Databases",
+     "description": "Only for Layer: the sections, elevations, interior elevations and 3D documents that show elements of the deleted layer. The model elements they show are deleted with the layer and come back on the replacement layer when the view is rebuilt: Archicad does that when the view is opened, unless it is set to be rebuilt manually. To rebuild one at once, call ChangeWindow with its databaseId and then RebuildCurrentDatabase."
+    },
+    "warnings": {
+     "type": "array",
+     "description": "What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer, and, with dryRun, the view and layout databases that were not read, by name (one Archicad reports as not existing yet, such as a view of a new project never opened, holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, while without dryRun it stops the deletion with an error that names it).",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId",
+    "replacementAttributeId",
+    "elements",
+    "hotlinkElements",
+    "toolDefaults",
+    "favorites",
+    "attributes",
+    "overrideRules"
+   ],
+   "description": "The result of replacing one attribute and its references."
+  },
+  "AffectedAttribute": {
+   "type": "object",
+   "properties": {
+    "attributeType": {
+     "type": "string"
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    },
+    "name": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeType",
+    "attributeId",
+    "name"
+   ],
+   "description": "An attribute affected by an attribute replacement."
+  },
+  "AttributeReindexResult": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute at its new index. Archicad cannot renumber an attribute in place, so this is a new attribute with a new id; with dryRun it is the attribute's current id."
+    },
+    "oldIndex": {
+     "type": "integer"
+    },
+    "newIndex": {
+     "type": "integer"
+    },
+    "placeholders": {
+     "type": "integer",
+     "description": "The number of temporary attributes needed for the free indices below newIndex."
+    },
+    "elements": {
+     "$ref": "#/Elements",
+     "description": "The elements that refer to the attribute, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout: in their own fields, their library part parameters or their memo data (side surfaces, roof levels, morph faces, cutting planes). Rewritten to the new index unless dryRun is true."
+    },
+    "hotlinkElements": {
+     "$ref": "#/Elements",
+     "description": "Elements from hotlinked modules that refer to the attribute. They cannot be changed and keep the old index until their module file is reindexed."
+    },
+    "toolDefaults": {
+     "type": "array",
+     "description": "The element types whose tool default refers to the attribute. Rewritten unless dryRun is true.",
+     "items": {
+      "$ref": "#/ElementType"
+     }
+    },
+    "favorites": {
+     "type": "array",
+     "description": "The names of the Favorites that refer to the attribute. Rewritten unless dryRun is true.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "attributes": {
+     "type": "array",
+     "description": "The other attributes that refer to the attribute: composites (skins and separators), building materials (cut fill, cut surface), surfaces (hatching fill), MEP systems (fill) and profiles (skins and edges). Rewritten unless dryRun is true.",
+     "items": {
+      "$ref": "#/AffectedAttribute"
+     }
+    },
+    "overrideRules": {
+     "type": "array",
+     "description": "The names of the graphic override rules that refer to the attribute. Rewritten unless dryRun is true.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "layersShown": {
+     "type": "array",
+     "description": "The hidden or locked layers of the elements that were shown and unlocked for the move and put back afterwards. Not present with dryRun.",
+     "items": {
+      "$ref": "#/AttributeIdArrayItem"
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "description": "What keeps the old index or did not work after the attribute was moved: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written, the name or the attribute folder.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId",
+    "oldIndex",
+    "newIndex",
+    "placeholders",
+    "elements",
+    "hotlinkElements",
+    "toolDefaults",
+    "favorites",
+    "attributes",
+    "overrideRules"
+   ],
+   "description": "The result of moving one attribute to another index."
+  },
+  "DeleteAndReplaceAttributeData": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute to delete."
+    },
+    "replacementAttributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute of the same type that replaces it wherever it is used. It must be another attribute than the one to delete."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId",
+    "replacementAttributeId"
+   ],
+   "description": "An attribute to delete and its replacement."
+  },
+  "ReplaceableAttributeType": {
+   "type": "string",
+   "enum": [
+    "Fill",
+    "Line",
+    "Surface",
+    "BuildingMaterial",
+    "Profile",
+    "ZoneCategory",
+    "Layer"
+   ],
+   "description": "The type of the attributes to delete and of their replacements."
+  },
+  "AttributeIndexSummary": {
+   "type": "object",
+   "properties": {
+    "attributeIndexes": {
+     "type": "array",
+     "description": "One item per requested attribute type, in the order of attributeTypes.",
+     "items": {
+      "type": "object",
+      "oneOf": [
+       {
+        "$ref": "#/AttributeTypeIndexes"
+       },
+       {
+        "$ref": "#/ErrorItem"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeIndexes"
+   ]
+  },
+  "AttributeTypeIndexes": {
+   "type": "object",
+   "properties": {
+    "attributeType": {
+     "$ref": "#/AttributeType"
+    },
+    "count": {
+     "type": "integer",
+     "description": "The number of attributes of the type."
+    },
+    "firstIndex": {
+     "type": "integer",
+     "description": "The index of the first valid attribute of the type, as Archicad reports it. Left out when the type has no attribute."
+    },
+    "lastIndex": {
+     "type": "integer",
+     "description": "The highest index in use. Left out when the type has no attribute."
+    },
+    "freeIndexes": {
+     "type": "array",
+     "description": "The indexes between firstIndex and lastIndex that no attribute uses, for example those of deleted attributes, in ascending order. Archicad 29 gives a new Layer the lowest free index.",
+     "items": {
+      "type": "integer"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeType",
+    "count",
+    "freeIndexes"
+   ]
+  },
+  "MissingAttribute": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "$ref": "#/MissingAttributeSource",
+     "description": "What refers to the missing attribute: a placed element, the default settings of a tool, a Favorite, a graphic override rule, a Model View Options combination, or another attribute."
+    },
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "The placed element. Only for source element."
+    },
+    "elementType": {
+     "type": "string",
+     "description": "The element's type, as GetElementsByType names it: for a tool default or a Favorite the type of its tool. Missing for a graphic override rule, a Model View Options combination and an attribute."
+    },
+    "overrideRuleId": {
+     "type": "object",
+     "description": "The graphic override rule. Only for source overrideRule.",
+     "properties": {
+      "guid": {
+       "$ref": "#/Guid"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "guid"
+     ]
+    },
+    "overrideRuleName": {
+     "type": "string",
+     "description": "The name of the graphic override rule. Only for source overrideRule."
+    },
+    "modelViewOptionId": {
+     "$ref": "#/ModelViewOptionId",
+     "description": "The Model View Options combination, the id GetModelViewOptionDetails returns. Only for source modelViewOption."
+    },
+    "modelViewOptionName": {
+     "type": "string",
+     "description": "The name of the Model View Options combination. Only for source modelViewOption."
+    },
+    "gdlOptionsName": {
+     "type": "string",
+     "description": "When the reference is a GDL parameter of the library part settings of a Model View Options combination, the name of that option set (the gdlOptions name GetModelViewOptionDetails returns). Missing otherwise."
+    },
+    "ownerAttributeType": {
+     "type": "string",
+     "enum": [
+      "composite",
+      "buildingMaterial",
+      "surface",
+      "mepSystem",
+      "profile"
+     ],
+     "description": "The type of the attribute that refers to the missing one. Only for source attribute."
+    },
+    "ownerAttributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute that refers to the missing one. Only for source attribute."
+    },
+    "ownerAttributeName": {
+     "type": "string",
+     "description": "The name of that attribute. Only for source attribute."
+    },
+    "favoriteName": {
+     "type": "string",
+     "description": "The name of the Favorite. Only for source favorite."
+    },
+    "subElementType": {
+     "type": "string",
+     "description": "When the reference is in a sub-element the Favorite keeps apart (e.g. a stair's structure), the type of that sub-element. Missing otherwise."
+    },
+    "parentElementId": {
+     "$ref": "#/ElementId",
+     "description": "The element this one is part of (the curtain wall of a frame, the column of a segment, ...). Missing for an element that is not part of another one."
+    },
+    "parentElementType": {
+     "type": "string"
+    },
+    "databaseId": {
+     "$ref": "#/DatabaseId",
+     "description": "The database the element is in, the same id GetDatabases returns. Only for source element."
+    },
+    "databaseType": {
+     "type": "string",
+     "description": "The type of that database, e.g. FloorPlan, Worksheet, Details, Section, Layout. Only for source element."
+    },
+    "storyIndex": {
+     "type": "integer",
+     "description": "The element's home story. Only for elements of the floor plan."
+    },
+    "storyName": {
+     "type": "string",
+     "description": "The name of that story. Only for elements of the floor plan."
+    },
+    "databaseName": {
+     "type": "string",
+     "description": "The name of the view or layout (e.g. the worksheet) the element is in. Missing for the floor plan."
+    },
+    "databaseReference": {
+     "type": "string",
+     "description": "The reference id of that view or layout. Missing when it has none."
+    },
+    "inHotlinkedModule": {
+     "type": "boolean",
+     "description": "True when the element comes from a hotlinked module: it has to be fixed in the module's file. Missing otherwise."
+    },
+    "attributeType": {
+     "$ref": "#/AttributeUsageType"
+    },
+    "index": {
+     "type": "integer",
+     "description": "The attribute index the element, tool default, Favorite, graphic override rule, Model View Options combination or attribute refers to, which no attribute of attributeType has."
+    },
+    "field": {
+     "type": "string",
+     "description": "The element's setting that holds the index, named as in the Archicad API (e.g. layer, contLtype, cWallFrameDefaults.material); for a graphic override rule lineType, fillOverride or surfaceOverride; for a Model View Options combination the field as GetModelViewOptionDetails names it (e.g. stair.stairSchemeSurfaceIndex); for an attribute the field as GetComposites, GetBuildingMaterials, GetSurfaces, GetMEPSystems or GetProfiles names it (e.g. skins[0].buildingMaterialId, cutFillIndex). Missing when gdlParameter is given."
+    },
+    "gdlParameter": {
+     "type": "string",
+     "description": "The library part parameter that holds the index, with the cell for an array parameter (e.g. gs_frame_mat, matArray[2][1]). Missing when field is given."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "source",
+    "attributeType",
+    "index"
+   ]
+  },
+  "MissingAttributeSource": {
+   "type": "string",
+   "enum": [
+    "element",
+    "toolDefault",
+    "favorite",
+    "overrideRule",
+    "modelViewOption",
+    "attribute"
+   ]
+  },
+  "UnusedAttributeTypeSummary": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "layer",
+      "fill",
+      "surface",
+      "buildingMaterial",
+      "composite",
+      "profile",
+      "lineType",
+      "penTable",
+      "zoneCategory"
+     ]
+    },
+    "unusedAttributes": {
+     "type": "array",
+     "description": "The attributes of this type that no reference found by the command points at.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "attributeId": {
+        "$ref": "#/AttributeId"
+       },
+       "index": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "attributeId",
+       "index",
+       "name"
+      ]
+     }
+    },
+    "attributeCount": {
+     "type": "integer",
+     "description": "The number of attributes of this type in the project."
+    },
+    "usedCount": {
+     "type": "integer",
+     "description": "attributeCount minus the unused ones."
+    },
+    "archicadUsedCount": {
+     "type": "integer",
+     "description": "The number of attributes of this type in use as Archicad itself counts them, from the usedAttributes JSON query (see GetUsedAttributes). When it differs from usedCount, Archicad counts references this command does not see, or the other way round, so check the list before deleting. Missing when Archicad's report does not name the type."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "unusedAttributes",
+    "attributeCount",
+    "usedCount"
+   ]
+  },
+  "ImportedAttributesByType": {
+   "type": "object",
+   "properties": {
+    "attributesByType": {
+     "type": "array",
+     "description": "One item per requested attribute type, in the order of attributeTypes.",
+     "items": {
+      "type": "object",
+      "oneOf": [
+       {
+        "$ref": "#/AttributeImportTypeResult"
+       },
+       {
+        "$ref": "#/ErrorItem"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributesByType"
+   ]
+  },
+  "AttributeImportTypeResult": {
+   "type": "object",
+   "properties": {
+    "attributeType": {
+     "$ref": "#/AttributeType"
+    },
+    "attributes": {
+     "type": "array",
+     "description": "One item per imported (or, with dryRun, importable) attribute of the source file.",
+     "items": {
+      "$ref": "#/ImportedAttribute"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeType",
+    "attributes"
+   ]
+  },
+  "ImportedAttribute": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the attribute in the source file."
+    },
+    "sourceIndex": {
+     "type": "integer",
+     "description": "The index of the attribute in the source file. Archicad hands out a new guid for the attributes of another file on every read, so they are identified by name and index."
+    },
+    "result": {
+     "type": "string",
+     "enum": [
+      "created",
+      "overwritten",
+      "skipped",
+      "failed"
+     ],
+     "description": "created: new in the open project. overwritten: an attribute of the same name was overwritten. skipped: an attribute of the same name exists and overwriteExisting is false. failed: see error, for example a reference that cannot be mapped. With dryRun the result is what an import would do."
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute in the open project. Missing when it was not created (failed, or created with dryRun)."
+    },
+    "references": {
+     "type": "array",
+     "description": "For a Composite, Profile or LayerCombination that is created or overwritten (or would be, with dryRun): the attributes it refers to, each once, and how they were mapped to the open project.",
+     "items": {
+      "$ref": "#/ImportedAttributeReference"
+     }
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "sourceIndex",
+    "result"
+   ],
+   "description": "An attribute imported from another project."
+  },
+  "ImportedAttributeReferenceType": {
+   "type": "string",
+   "enum": [
+    "Line",
+    "Fill",
+    "BuildingMaterial",
+    "Surface",
+    "Layer"
+   ],
+   "description": "The type of the attribute referred to."
+  },
+  "ReindexableAttributeType": {
+   "type": "string",
+   "enum": [
+    "Fill",
+    "Line",
+    "Surface",
+    "BuildingMaterial",
+    "ZoneCategory"
+   ],
+   "description": "The type of the attributes to move. Layers are moved by ReindexLayers; pens and the other attribute types cannot be moved."
+  },
+  "AttributeReindexData": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute to move."
+    },
+    "newIndex": {
+     "type": "integer",
+     "description": "The index the attribute gets. It must not be used by another attribute of the type.",
+     "minimum": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId",
+    "newIndex"
+   ],
+   "description": "An attribute and the index to move it to."
+  },
+  "ImportedAttributeReference": {
+   "type": "object",
+   "properties": {
+    "attributeType": {
+     "$ref": "#/ImportedAttributeReferenceType"
+    },
+    "sourceIndex": {
+     "type": "integer",
+     "description": "Its index in the source file."
+    },
+    "sourceName": {
+     "type": "string",
+     "description": "Its name in the source file. Only for Line and Fill: Archicad does not read the other types from a closed file."
+    },
+    "mappedBy": {
+     "type": "string",
+     "enum": [
+      "name",
+      "index",
+      "none"
+     ],
+     "description": "name: an attribute of the open project with the same name. index: the attribute of the open project with the same index (referencesByIndex). none: not mapped, so the attribute was not imported."
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The attribute of the open project referred to after the import. Missing when not mapped, or when it is created by the same dry run."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeType",
+    "sourceIndex",
+    "mappedBy"
+   ],
+   "description": "A reference from an imported attribute to another attribute."
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ModelViewOptionId": {
+   "type": "object",
+   "description": "The identifier of the model view option combination.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "WouldDeleteExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would delete it.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldDelete": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldDelete"
+   ]
+  },
+  "DeletionExecutionResult": {
+   "type": "object",
+   "description": "The result of a deletion for one target. On a dry run a target that passed every check gets wouldDelete instead of being deleted.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldDeleteExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "DeletionExecutionResults": {
+   "type": "array",
+   "description": "A list of deletion results.",
+   "items": {
+    "$ref": "#/DeletionExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "Databases": {
+   "type": "array",
+   "description": "A list of Archicad databases.",
+   "items": {
+    "$ref": "#/DatabaseIdArrayItem"
+   }
+  },
+  "DatabaseIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "databaseId": {
+     "$ref": "#/DatabaseId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "databaseId"
+   ]
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeHeaders": {
+   "type": "array",
+   "description": "Details of attributes.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "attributeId": {
+      "$ref": "#/AttributeId"
+     },
+     "index": {
+      "type": "number",
+      "description": "Index of the attribute."
+     },
+     "name": {
+      "type": "string",
+      "description": "Name of the attribute."
+     },
+     "folderPath": {
+      "type": "array",
+      "description": "The names of the attribute folders from the root folder of the attribute type down to the folder holding the attribute, the root folder itself not included. An empty array is the root folder. Attribute folders exist from Archicad 26, so before that the array is always empty. GetAttributesByType always returns it; GetAttributesFromProject, which reads another file, does not.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "modificationTime": {
+      "type": "integer",
+      "description": "The last modification time of the attribute, in seconds since 1970-01-01 00:00:00 UTC (a GSTime), the same stamp the Attribute Manager writes as ModiTime into its XML export."
+     },
+     "creationInfo": {
+      "$ref": "#/AttributeCreationInfo"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeId",
+     "index",
+     "name",
+     "modificationTime"
+    ]
+   }
+  },
+  "AttributeCreationInfo": {
+   "type": "object",
+   "description": "How, from where, by whom and when the attribute was created. Available from Archicad 30, and only for an attribute Archicad keeps a creation record of: legacy or imported attributes may have none, and then the field is left out. Any of the texts may be empty.",
+   "properties": {
+    "method": {
+     "$ref": "#/AttributeCreationMethod"
+    },
+    "methodDescription": {
+     "type": "string",
+     "description": "Human-readable description of the creation method."
+    },
+    "source": {
+     "type": "string",
+     "description": "Human-readable origin, for example the name of the file or Add-On the attribute came from."
+    },
+    "creatorUserName": {
+     "type": "string",
+     "description": "The Teamwork user name, or the OS login name in a solo project, at the time of creation."
+    },
+    "creationTime": {
+     "type": "integer",
+     "description": "The creation time of the attribute, in seconds since 1970-01-01 00:00:00 UTC (a GSTime), the same scale as modificationTime."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "method",
+    "methodDescription",
+    "source",
+    "creatorUserName",
+    "creationTime"
+   ]
+  },
+  "AttributeHeadersWrapper": {
+   "type": "object",
+   "description": "The response of the GetAttributesByType command.",
+   "properties": {
+    "attributes": {
+     "$ref": "#/AttributeHeaders"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributes"
+   ]
+  },
+  "AttributeHeadersOrError": {
+   "type": "object",
+   "description": "The response of the GetAttributesByType command or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/AttributeHeadersWrapper"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "AttributeCreationMethod": {
+   "type": "string",
+   "description": "The creation method or workflow: AddOn (created by an Add-On), Merge (merging files), Paste (pasting from another file), New (created by the user through the UI), Import (an attribute file, IFC, DWG/DXF or another supported format), Explode (exploding a PDF or DWG), Duplicate (duplicating an attribute), Hotlink (a hotlinked file), XRef (a file attached in the Xref manager), Library (a library part), LibraryMaster (generated from GDL) or Unspecified.",
+   "enum": [
+    "AddOn",
+    "Merge",
+    "Paste",
+    "New",
+    "Import",
+    "Explode",
+    "Duplicate",
+    "Hotlink",
+    "XRef",
+    "Library",
+    "LibraryMaster",
+    "Unspecified"
+   ]
+  },
+  "AttributeFolderRename": {
+   "type": "object",
+   "properties": {
+    "attributeType": {
+     "$ref": "#/AttributeType"
+    },
+    "path": {
+     "type": "array",
+     "description": "The names of the folders from the root folder down to the folder to rename, the root folder itself not included.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "newName": {
+     "type": "string",
+     "description": "The new name of the folder."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeType",
+    "path",
+    "newName"
+   ]
+  },
+  "ProjectAttributes": {
+   "type": "object",
+   "properties": {
+    "attributesByType": {
+     "type": "array",
+     "description": "One item per requested attribute type, in the order of attributeTypes.",
+     "items": {
+      "type": "object",
+      "oneOf": [
+       {
+        "$ref": "#/ProjectAttributesByType"
+       },
+       {
+        "$ref": "#/ErrorItem"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributesByType"
+   ]
+  },
+  "ProjectAttributesByType": {
+   "type": "object",
+   "properties": {
+    "attributeType": {
+     "$ref": "#/AttributeType"
+    },
+    "attributes": {
+     "$ref": "#/AttributeHeaders"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeType",
+    "attributes"
+   ]
+  }
+ }
+}

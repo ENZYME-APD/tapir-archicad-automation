@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface",
+    "de": "Einer Paneelklasse einer Fassade, deren Paneele Bibliothekselemente sind, eine äußere, innere oder Kanten-Oberfläche geben",
+    "es": "Dar a una clase de panel de muro cortina cuyos paneles son objetos de biblioteca una superficie exterior, interior o de canto",
+    "fr": "Donner une surface extérieure, intérieure ou de chant à une classe de panneau de mur-rideau dont les panneaux sont des objets de bibliothèque",
+    "hi": "ऐसी कर्टन वॉल पैनल क्लास को बाहरी, भीतरी या किनारे की सतह देना जिसके पैनल लाइब्रेरी पार्ट ऑब्जेक्ट हैं",
+    "it": "Dare a una classe di pannelli di facciata continua i cui pannelli sono oggetti di libreria una superficie esterna, interna o di bordo",
+    "ja": "パネルがライブラリ部品オブジェクトであるカーテンウォールのパネルクラスに、外側・内側・エッジの表面を設定する",
+    "zh": "为面板是库部件对象的幕墙面板类设置外侧、内侧或边缘表面"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the surfaces in the curtain wall panel settings in Archicad. <a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.",
+    "de": "Legen Sie die Oberflächen in den Paneel-Einstellungen der Fassade in Archicad fest. <a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> antwortet mit einem Fehler, der die nicht behaltene Oberfläche nennt, und setzt die Fassade zurück, wie sie war; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> erkennt eine solche Klasse an <code>hasLibraryPart</code>.",
+    "es": "Defina las superficies en la configuración de paneles del muro cortina en Archicad. <a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> responde con un error que nombra la superficie que Archicad no conservó y deja el muro cortina como estaba; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reconoce esa clase por su <code>hasLibraryPart</code>.",
+    "fr": "Définissez les surfaces dans les réglages des panneaux du mur-rideau dans Archicad. <a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> répond par une erreur qui nomme la surface qu'Archicad n'a pas gardée et remet le mur-rideau tel qu'il était ; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reconnaît une telle classe à son <code>hasLibraryPart</code>.",
+    "hi": "Archicad में कर्टन वॉल की पैनल सेटिंग्स में सतहें सेट करें। <a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> एक त्रुटि देता है जो उस सतह का नाम बताती है जिसे Archicad ने नहीं रखा, और कर्टन वॉल को पहले जैसा कर देता है; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> ऐसी क्लास को उसके <code>hasLibraryPart</code> से पहचानता है।",
+    "it": "Impostate le superfici nelle impostazioni dei pannelli della facciata continua in Archicad. <a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> risponde con un errore che nomina la superficie che Archicad non ha mantenuto e rimette la facciata continua com'era; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> riconosce una tale classe dal suo <code>hasLibraryPart</code>.",
+    "ja": "Archicad のカーテンウォールのパネル設定で表面を設定してください。<a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> は Archicad が保持しなかった表面を示すエラーを返し、カーテンウォールを元の状態に戻します。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> はそのようなクラスを <code>hasLibraryPart</code> で示します。",
+    "zh": "请在 Archicad 的幕墙面板设置中设置表面。<a href=\"../archicad-addon/#ModifyCurtainWallClasses\">ModifyCurtainWallClasses</a> 会返回一个错误，指出 Archicad 未保留的表面，并将幕墙恢复原样；<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 通过 <code>hasLibraryPart</code> 标明这样的类。"
+  },
+  "evidence": "Both panel classes of the Archicad 30 INT template have <code>objectType</code> <code>APICWPaObjectType_GDL</code> (<code>API_CWPanelType</code>, <code>APIdefs_Elements.h</code>, AC25&ndash;AC30). Archicad keeps none of <code>outerSurfaceMaterial</code>, <code>innerSurfaceMaterial</code> and <code>cutSurfaceMaterial</code> of such a class in <code>cWallPanelDefaults</code> after <code>ACAPI_Element_Change</code> with <code>APIMemoMask_CWallPanelClasses</code> or with <code>APIMemoMask_All</code>, or after <code>ACAPI_Element_ChangeParameters</code> with the memo, nor on one of its panels after <code>ACAPI_Element_Change</code> of the <code>API_CurtainWallPanelID</code> element with the <code>outerSurfaceMaterial</code> mask bit, and it keeps the class <code>objectType</code> when it is set to <code>APICWPaObjectType_Generic</code>; the class <code>thickness</code> is written (Archicad 30 INT build 3001, checked in Archicad; the same failure in Archicad 29.2.1 INT in the full run of #3814 and in Archicad 26 and 28 GER). <code>API_ElementMemo</code> has no member for the library part parameters of a panel class.",
+  "issues": [
+    3867
+  ]
+}

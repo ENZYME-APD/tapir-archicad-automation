@@ -1,6 +1,8 @@
 /* 日本語: the Help test page (test/index.html). See ../README.md.
    Command names, file names, code, button and menu names of the runner window, and texts the runner or Windows shows stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'A change that passes goes out in the next Monday\'s release. The <a href="../roadmap/">Roadmap</a> shows what is coming, and <a href="../community/#bots">How fixes happen</a> follows a change from a report to a release.':
+        'テストに合格した変更は、次の月曜日のリリースで公開されます。<a href="../roadmap/">ロードマップ</a>にはこれから来るものが、<a href="../community/#bots">修正の流れ</a>には報告からリリースまでの変更の道のりがあります。',
     'Help test Tapir in your own Archicad | Tapir':
         'お使いの Archicad で Tapir のテストに協力する | Tapir',
     'Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.':
@@ -198,5 +200,8 @@
     '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
         '<strong>ログが原因を教えてくれます。</strong>最後の数行に問題と、それを直すボタン（多くは <em>Put my add-on back</em>）が書かれています。',
     '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
-        '<strong>ランナー専用のデスクトップで。</strong><em>Show Archicad</em> でそこへ移り Archicad の質問に答えます。このウィンドウで元に戻ります。'
+        '<strong>ランナー専用のデスクトップで。</strong><em>Show Archicad</em> でそこへ移り Archicad の質問に答えます。このウィンドウで元に戻ります。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Where your test fits, from a pull request to its release, is on <a href="../dev/#pr">How Tapir works</a>.':
+        'pull request からリリースまでの流れの中で、あなたのテストがどこに位置するかは<a href="../dev/#pr">Tapir の仕組み</a>にあります。',
 });

@@ -60,7 +60,7 @@
     'JSON commands': 'Comandi JSON',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Versioni di Archicad, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Dell\'API di Archicad',
-    'Of element settings named by a command': 'Delle impostazioni degli elementi con nome in un comando',
+    'Of element settings a command can set': 'Delle impostazioni degli elementi che un comando può modificare',
     'Scripts to install': 'Script da installare',
     'Weekly': 'Ogni 7 giorni',
     'Yearly|Monthly|Biweekly': 'Ogni anno|Ogni mese|Ogni due settimane',
@@ -179,28 +179,30 @@
 
     // More
     'More': 'Altro',
-    'Where to go <em>next.</em>': 'Dove andare <em>dopo.</em>',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        'Il tuo primo script, il riferimento, come condividere i tuoi script e le persone che costruiscono Tapir.',
+    'Try it on <em>your project.</em>': 'Provalo sul <em>tuo progetto.</em>',
+    'Ask an AI, run a script or follow a tutorial. Also here: <a href="docs/">the reference</a>, <a href="scripts/share/">sharing your own scripts</a> and <a href="about/">the people who build Tapir</a>.':
+        'Chiedi a un’IA, esegui uno script o segui un tutorial. Qui anche: <a href="docs/">la reference</a>, <a href="scripts/share/">condividere i tuoi script</a> e <a href="about/">le persone che fanno Tapir</a>.',
+    'Ask an AI to do it': 'Lascia fare a un’IA',
+    'Ask in plain words; the AI reads and changes your project through the free Tapir MCP server and asks you before each step. No Collaborate or Max plan needed.':
+        'Chiedi a parole semplici; l’IA legge e modifica il tuo progetto tramite il server MCP gratuito di Tapir e ti chiede conferma prima di ogni passo. Nessun piano Collaborate o Max necessario.',
+    'Run a ready-made script': 'Esegui uno script pronto',
+    'Free scripts shared by architects, each checked to work in any office. Install them from the Script Manager in the Tapir palette.':
+        'Script gratuiti condivisi da architetti, ciascuno verificato perché funzioni in ogni studio. Installali dallo Script Manager della palette Tapir.',
+    'Automate a real task': 'Automatizza un compito reale',
+    'Step by step: export properties to Excel, number doors and windows by zone, rename views, connect Grasshopper.':
+        'Passo dopo passo: esportare proprietà in Excel, numerare porte e finestre per zona, rinominare viste, collegare Grasshopper.',
+    'See the tutorials': 'Vedi i tutorial',
+    'Install Tapir': 'Installa Tapir',
+    'The installer finds your Archicad versions and adds the Tapir palette. Your first script runs in ten minutes, with no programming.':
+        'Il programma di installazione trova le tue versioni di Archicad e aggiunge la palette Tapir. Il tuo primo script funziona in dieci minuti, senza programmare.',
     'New here?': 'Sei nuovo?',
-    'Your first script in ten minutes': 'Il tuo primo script in dieci minuti',
-    'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
-        'Installa Tapir, apri la palette di Tapir in Archicad ed esegui uno script incluso. Senza programmare.',
-    'The reference': 'Il riferimento',
-    'Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.':
-        'Ogni comando con il suo schema e un esempio, la guida a Grasshopper e quanto Tapir copre dell\'API di Archicad.',
-    'Open the docs': 'Apri la documentazione',
-    'Send yours in': 'Invia il tuo',
-    'Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.':
-        'Pubblica uno script su Discord o come pull request. Viene controllato, adattato per qualsiasi studio e pubblicato con il tuo nome. Non serve un account GitHub.',
-    'How sharing works': 'Come funziona la condivisione',
-    'Ask, report, test': 'Chiedi, segnala, prova',
-    'Discord, the video series, and how a bug report becomes a fix.': 'Discord, la serie di video e come una segnalazione diventa una correzione.',
-    'Join in': 'Partecipa',
 
     // Before and after of the six jobs
     'Before': 'Prima',
     'After': 'Dopo',
     // What to do with each code box
-    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Salva come CountWalls.py in Documents/Tapir/custom-scripts'
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Salva come CountWalls.py in Documents/Tapir/custom-scripts',
+    // Links to How Tapir works (dev/), the page for developers
+    'Working on Tapir itself? <a href="dev/">How Tapir works</a> follows each of these pieces into its code.':
+        'Lavori su Tapir stesso? <a href="dev/">Come funziona Tapir</a> segue ciascuno di questi pezzi fino al suo codice.',
 });

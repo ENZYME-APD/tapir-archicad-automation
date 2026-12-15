@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Close a window or tab of Archicad, such as a layout, section or worksheet",
+    "de": "Ein Fenster oder einen Tab von Archicad schließen, etwa ein Layout, einen Schnitt oder ein Arbeitsblatt",
+    "es": "Cerrar una ventana o pestaña de Archicad, como un plano de presentación, una sección o una hoja de trabajo",
+    "fr": "Fermer une fenêtre ou un onglet d’Archicad, comme une mise en page, une coupe ou une feuille de travail",
+    "hi": "Archicad की कोई window या tab बंद करना, जैसे layout, section या worksheet",
+    "it": "Chiudere una finestra o una scheda di Archicad, come un layout, una sezione o un foglio di lavoro",
+    "ja": "レイアウト、断面図、ワークシートなど、Archicad のウィンドウやタブを閉じる",
+    "zh": "关闭 Archicad 的窗口或标签页，例如图册布局、剖面图或工作表"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Close it in Archicad. A script can switch to another window with <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a>; <a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> says the window cannot be closed.",
+    "de": "Schließen Sie es in Archicad. Ein Skript kann mit <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> zu einem anderen Fenster wechseln; <a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> meldet, dass das Fenster nicht geschlossen werden kann.",
+    "es": "Ciérrela en Archicad. Un script puede pasar a otra ventana con <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a>; <a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> indica que la ventana no se puede cerrar.",
+    "fr": "Fermez-la dans Archicad. Un script peut passer à une autre fenêtre avec <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> ; <a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> indique que la fenêtre ne peut pas être fermée.",
+    "hi": "उसे Archicad में बंद करें। Script <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> से दूसरी window पर जा सकता है; <a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> बताता है कि window बंद नहीं की जा सकती।",
+    "it": "Chiudetela in Archicad. Uno script può passare a un’altra finestra con <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a>; <a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> dice che la finestra non si può chiudere.",
+    "ja": "Archicad で閉じてください。スクリプトは <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> で別のウィンドウに切り替えられます。<a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> はそのウィンドウを閉じられないことを返します。",
+    "zh": "请在 Archicad 中关闭它。脚本可以用 <a href=\"../archicad-addon/#ChangeWindow\">ChangeWindow</a> 切换到其他窗口；<a href=\"../archicad-addon/#CloseWindows\">CloseWindows</a> 会说明该窗口无法关闭。"
+  },
+  "evidence": "<code>ACAPI_Window_CloseWindow</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30; <code>APIDb_CloseWindowID</code> in AC25&ndash;AC26) only closes the <code>APIWind_MyTextID</code> and <code>APIWind_MyDrawID</code> windows an add-on opened with <code>ACAPI_Window_NewWindow</code> and returns <code>APIERR_REFUSEDPAR</code> for any other; no other function closes a window (AC25&ndash;AC30).",
+  "issues": [
+    3845
+  ]
+}
