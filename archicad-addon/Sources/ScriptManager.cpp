@@ -528,6 +528,7 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
             versionOS.Get ("url", version.url);
             versionOS.Get ("sha256", version.sha256);
             versionOS.Get ("date", version.date);
+            versionOS.Get ("time", version.time);
             if (!version.version.IsEmpty ()) {
                 script.versions.push_back (version);
             }
@@ -2194,9 +2195,13 @@ void ScriptManager::SortShownScripts ()
     keys.reserve (shownScripts.size ());
     for (size_t index : shownScripts) {
         const Script& script = scripts[index];
+        // Updated orders by the moment the newest version came out, so the scripts of one day are newest first too;
+        // by its day when the catalogue has no time (one from before it had times, or a cached one).
+        const ScriptVersion& newest = script.versions.front ();
+        const GS::UniString& when = newest.time.IsEmpty () ? newest.date : newest.time;
         keys.push_back (Key { std::string (ToLowerCased (script.name).ToCStr (CC_UTF8).Get ()),
             std::string (ToLowerCased (script.authorName).ToCStr (CC_UTF8).Get ()),
-            std::string (script.versions.front ().date.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), GetStatusRank (script), index });
+            std::string (when.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), GetStatusRank (script), index });
     }
     const SortOrder order = sortOrder;
     std::sort (keys.begin (), keys.end (), [order] (const Key& a, const Key& b) {
