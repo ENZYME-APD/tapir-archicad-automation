@@ -1,0 +1,18 @@
+{
+    "slug": "department-adjacency-check",
+    "name": "Department Adjacency and Travel Check",
+    "summary": "Checks a hospital or school plan against its brief: required and avoided adjacencies, daily walking between departments, and swaps that shorten it.",
+    "category": "quality-assurance",
+    "tags": ["adjacency", "healthcare", "education", "zones", "travel-distance", "space-planning", "networkx", "excel"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "DepartmentAdjacencyCheck.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "First version."
+        }
+    ]
+}
