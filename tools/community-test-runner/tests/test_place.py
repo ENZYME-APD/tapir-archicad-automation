@@ -155,6 +155,7 @@ class PlanTest(unittest.TestCase):
                 mock.patch.object(r.GitHub, "pull", side_effect=OSError("offline")), \
                 mock.patch.object(r.GitHub, "open_blockers", return_value=set()), \
                 mock.patch.object(r.GitHub, "already_reported", return_value=False), \
+                mock.patch.object(r.GitHub, "failed_tests", return_value=[]), \
                 mock.patch.object(r, "restore_all", return_value=0), \
                 mock.patch.object(r, "select_pulls", return_value=pulls), \
                 mock.patch.object(r, "archicad_running", return_value=False), \
@@ -167,6 +168,43 @@ class PlanTest(unittest.TestCase):
         skipped = [res for res in results if res["ac"] == "28"]
         self.assertEqual(skipped[0]["state"], "skipped")
         self.assertIn("not needed on AC28", skipped[0]["text"])
+
+    def test_run_pass_tests_no_further_a_head_that_already_failed(self):
+        tested = []
+
+        def test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place=None):
+            tested.append(ac["version"])
+            return r.outcome(pull, ac, "skipped", "x")
+        cfg = {"repo": "o/r", "archicads": THREE}
+        pulls = [{"number": 1, "title": "t", "head": {"sha": "abc1234"}}]
+        with mock.patch.object(r, "get_token", return_value="t"), \
+                mock.patch.object(r.GitHub, "login", return_value="me"), \
+                mock.patch.object(r.GitHub, "pull", side_effect=OSError("offline")), \
+                mock.patch.object(r.GitHub, "open_blockers", return_value=set()), \
+                mock.patch.object(r.GitHub, "already_reported", return_value=False), \
+                mock.patch.object(r.GitHub, "failed_tests", return_value=["AC30"]), \
+                mock.patch.object(r, "restore_all", return_value=0), \
+                mock.patch.object(r, "select_pulls", return_value=pulls), \
+                mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "autosave_folders", return_value=[]), \
+                mock.patch.object(r, "test_baseline", return_value=None), \
+                mock.patch.object(r, "plan_versions", return_value=(THREE, "")), \
+                mock.patch.object(r, "test_pull", test_pull):
+            results = r.run_pass(cfg, True, log=lambda _: None)
+        self.assertEqual(tested, [])
+        self.assertTrue(results)
+        self.assertTrue(all("already failed the Archicad test on AC30" in res["text"] for res in results))
+
+    def test_failed_tests_reads_the_failed_archicad_test_statuses(self):
+        gh = r.GitHub("o/r", "t")
+        answer = {"statuses": [{"context": "archicad-test/AC30", "state": "failure"},
+                               {"context": "archicad-test/AC27", "state": "success"},
+                               {"context": "archicad-test/AC9", "state": "failure"},
+                               {"context": "claude-review", "state": "failure"}]}
+        with mock.patch.object(r.GitHub, "_request", return_value=answer):
+            self.assertEqual(gh.failed_tests("abc"), ["AC9", "AC30"])
+        with mock.patch.object(r.GitHub, "_request", side_effect=OSError("offline")):
+            self.assertEqual(gh.failed_tests("abc"), [])
 
 
 if __name__ == "__main__":

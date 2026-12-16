@@ -1,0 +1,174 @@
+{
+  "title": "Model elements: the area text of a hatch (leader points, content, layer) and a zone's boundaryMethod, which ModifyHatches and ModifyZones fail naming and put back, read by field name before and after: every stored value is as it was. Archicad 29 and later, as GetElementFields and SetElementFields have no field table before",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "requiresEmpty": ["Hatch", "Zone"],
+  "steps": [
+    {
+      "id": "a vector fill for the hatch",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "Tapir check refused fields hatch fill",
+            "subType": "Vector",
+            "scaleWithPlan": true,
+            "useForWalls": true,
+            "useForDraft": true,
+            "useForCover": true,
+            "horizontalSpacing": 1.0,
+            "verticalSpacing": 1.0,
+            "angle": 0.0,
+            "bitPattern": "AA55AA55AA55AA55",
+            "lineItems": [{"frequency": 0.2, "direction": 0.7853981633974483, "offsetLine": 0.0, "offset": {"x": 0.0, "y": 0.0}}]
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "fill": "attributeIds[0].attributeId.guid" },
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "vector fill created"}]
+    },
+    {
+      "id": "a hatch",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "layerIndex": 1,
+            "floorInd": 0,
+            "fillId": { "guid": "${fill}" },
+            "showArea": true,
+            "areaTextLeaderLine": true,
+            "coordinates": [{"x": 3100.0, "y": 3270.0}, {"x": 3104.0, "y": 3270.0}, {"x": 3104.0, "y": 3274.0}, {"x": 3100.0, "y": 3274.0}]
+          }
+        ]
+      },
+      "save": { "hatch": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "hatch created"}]
+    },
+    {
+      "id": "read the area text",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}], "fields": ["note.begC.x", "note.begC.y", "note.midC.x", "note.midC.y", "note.endC.x", "note.endC.y", "note.content", "note.noteLayer"] },
+      "save": {
+        "note_begC_x": "elementFields[0].fields.note.begC.x",
+        "note_begC_y": "elementFields[0].fields.note.begC.y",
+        "note_midC_x": "elementFields[0].fields.note.midC.x",
+        "note_midC_y": "elementFields[0].fields.note.midC.y",
+        "note_endC_x": "elementFields[0].fields.note.endC.x",
+        "note_endC_y": "elementFields[0].fields.note.endC.y",
+        "note_content": "elementFields[0].fields.note.content",
+        "note_noteLayer": "elementFields[0].fields.note.noteLayer"
+      },
+      "expect": [{"path": "elementFields[0].fields.note.begC.x", "exists": true, "name": "area text read"}]
+    },
+    {
+      "id": "area text leader points",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "areaTextLeaderPoints": {"begin": {"x": 3101.0, "y": 3271.0}, "middle": {"x": 3105.0, "y": 3275.0}, "end": {"x": 3106.0, "y": 3275.0}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch areaTextLeaderPoints fails" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLeaderPoints.begin", "name": "hatch areaTextLeaderPoints: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "hatch areaTextLeaderPoints: put back" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLeaderPoints.middle", "name": "hatch areaTextLeaderPoints: the error names middle" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLeaderPoints.end", "name": "hatch areaTextLeaderPoints: the error names end" }
+      ]
+    },
+    {
+      "id": "area text content",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "areaTextContent": "Tapir area"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch areaTextContent fails" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextContent", "name": "hatch areaTextContent: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "hatch areaTextContent: put back" }
+      ]
+    },
+    {
+      "id": "a layer for the area text",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": { "layerDataArray": [{"name": "Tapir check refused fields area text layer", "isHidden": false, "isLocked": false}], "overwriteExisting": false },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created"}]
+    },
+    {
+      "id": "area text layer",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "areaTextLayerId": {"guid": "${layer}"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch areaTextLayerId fails" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLayerId", "name": "hatch areaTextLayerId: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "hatch areaTextLayerId: put back" }
+      ]
+    },
+    {
+      "id": "read the area text after",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}], "fields": ["note.begC.x", "note.begC.y", "note.midC.x", "note.midC.y", "note.endC.x", "note.endC.y", "note.content", "note.noteLayer"] },
+      "expect": [
+        { "path": "elementFields[0].fields.note.begC.x", "eq": "${note_begC_x}", "name": "hatch note.begC.x as it was" },
+        { "path": "elementFields[0].fields.note.begC.y", "eq": "${note_begC_y}", "name": "hatch note.begC.y as it was" },
+        { "path": "elementFields[0].fields.note.midC.x", "eq": "${note_midC_x}", "name": "hatch note.midC.x as it was" },
+        { "path": "elementFields[0].fields.note.midC.y", "eq": "${note_midC_y}", "name": "hatch note.midC.y as it was" },
+        { "path": "elementFields[0].fields.note.endC.x", "eq": "${note_endC_x}", "name": "hatch note.endC.x as it was" },
+        { "path": "elementFields[0].fields.note.endC.y", "eq": "${note_endC_y}", "name": "hatch note.endC.y as it was" },
+        { "path": "elementFields[0].fields.note.content", "eq": "${note_content}", "name": "hatch note.content as it was" },
+        { "path": "elementFields[0].fields.note.noteLayer", "eq": "${note_noteLayer}", "name": "hatch note.noteLayer as it was" }
+      ]
+    },
+    {
+      "id": "a zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "Tapir check refused fields zone",
+            "numberStr": "W1",
+            "floorIndex": 0,
+            "geometry": { "polygonCoordinates": [{"x": 3100.0, "y": 3280.0}, {"x": 3104.0, "y": 3280.0}, {"x": 3104.0, "y": 3283.0}, {"x": 3100.0, "y": 3283.0}] }
+          }
+        ]
+      },
+      "save": { "zone": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "zone created"}]
+    },
+    {
+      "id": "read the zone boundary",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${zone}"}}], "fields": ["refLineFlag"] },
+      "save": { "zoneRefLine": "elementFields[0].fields.refLineFlag" },
+      "expect": [{"path": "elementFields[0].fields.refLineFlag", "exists": true, "name": "zone refLineFlag read"}]
+    },
+    {
+      "id": "zone boundaryMethod",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": { "zonesWithDetails": [{"elementId": {"guid": "${zone}"}, "boundaryMethod": "ReferenceLine"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "zone boundaryMethod fails" },
+        { "path": "executionResults[0].error.message", "contains": "boundaryMethod", "name": "zone boundaryMethod: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "zone boundaryMethod: put back" }
+      ]
+    },
+    {
+      "id": "read the zone boundary after",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${zone}"}}], "fields": ["refLineFlag"] },
+      "expect": [{"path": "elementFields[0].fields.refLineFlag", "eq": "${zoneRefLine}", "name": "zone refLineFlag as it was"}]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": {"elements": [{ "elementId": {"guid": "${hatch}"} }, { "elementId": {"guid": "${zone}"} }]} },
+    { "command": "DeleteAttributes", "params": {"attributesToDelete": [{"attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill}"}}}]} },
+    { "command": "DeleteAttributes", "params": {"attributesToDelete": [{"attributeType": "Layer", "attributeId": {"attributeId": {"guid": "${layer}"}}}]} }
+  ]
+}

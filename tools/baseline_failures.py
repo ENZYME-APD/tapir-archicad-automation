@@ -12,15 +12,21 @@ This turns those results into work: one test-blocker issue per check file that f
 COMMENTS is the baseline issue's comments (GitHub's JSON: user.login, author_association, created_at,
 body), ISSUES the repository's test-blocker issues (number, state, closed_at, title, body), TRUSTED the
 TRUSTED_TESTERS logins (comma or space separated), MAX how many issues to open at most, NOW the current
-time (ISO 8601). Prints a JSON list of {"file", "title", "body"}, the most widespread failure first.
+time (ISO 8601). Prints a JSON list of {"file", "kind", "title", "body"}, the most widespread failure first;
+"kind" is "test-blocker" (the workflow hands it to the issue bot) or "language-only" (below: a person's).
 
 Which failures: results of trusted testers only (the repository's owner, members and collaborators, and
 TRUSTED_TESTERS, as archicad_test_status.yml counts them), each tester's latest result per Archicad
 version and language, if it is at most STALE_HOURS old. A check file counts when it fails there and is
 confirmed: it also failed in that tester's result before (same version and language), or in another
 tester's latest result. A single run that failed (an Archicad that stopped answering) opens nothing.
-Skipped: a check an open test-blocker issue names, and one whose only rows say it never ran ('scratch
-project'). After this script's issue for a check was closed,
+Skipped: a check an open issue of this script names, and one whose only rows say it never ran ('scratch
+project'). A check that fails only in other languages' Archicad than the international one (LanguageOnly)
+gets a "language-only" issue, which the workflow labels so and does not hand to the issue bot: such a
+check most often relies on what the international template or library has (a name, a default, an
+attribute's place in a list), or a command does something else for that language's users, and the bots'
+merges of 7-9 Dec 2026 showed that left to them it gets weakened or gated by language instead. A person
+makes the check universal or fixes the command (#4003). After this script's issue for a check was closed,
 only results posted after the close count, and they must confirm the failure again (the fix may not
 have been in the build a result tested).
 
@@ -46,6 +52,7 @@ CHECK_HEADING = re.compile (r'^\*\*(.+?)\*\* \(`([^`]+\.json)`\)\s*$')
 NEVER_RAN = 'scratch project'  # the runner's row for a check it did not run (project_is_scratch)
 ROW = re.compile (r'^\| (.*?) \| `(.*?)` \| (.*) \|\s*$')
 RAN = re.compile (r'^- `([^`]+)`: ([0-9]+) of ([0-9]+) rows passed')  # the runner's checks_run list
+WAITING = re.compile (r'^- `([^`]+)`: skipped \(until issue ')  # a check its "skip" key took out
 STOPPED = 'connection'  # the runner's row for the step Archicad stopped answering at: later checks never ran
 FAILURES_CUT = re.compile (r'^\.\.\. and [0-9]+ more failures')
 ISSUE_LABEL = re.compile (r'^\| (Archicad [0-9]+(?: [A-Z]{2,5})?) \| ', re.MULTILINE)  # Body's table
@@ -66,11 +73,14 @@ def Parse (comment):
     version, language, verdict, _, _, build, tapir = match.groups ()
     failures = {}
     current = None
-    passed, cut = set (), False
+    passed, waiting, cut = set (), set (), False
     for line in lines[1:]:
         ran = RAN.match (line)
         if ran and ran.group (2) == ran.group (3) != '0':
             passed.add (ran.group (1))
+        skipped = WAITING.match (line)
+        if skipped:
+            waiting.add (skipped.group (1))
         cut = cut or bool (FAILURES_CUT.match (line))
         heading = CHECK_HEADING.match (line)
         if heading:
@@ -91,16 +101,19 @@ def Parse (comment):
     return {'login': comment['user']['login'], 'association': comment.get ('author_association', ''),
             'created': comment['created_at'], 'version': int (version), 'language': language.strip (),
             'verdict': verdict, 'build': build, 'tapir': tapir, 'failures': failures,
-            'passed': passed, 'neverRan': neverRan, 'whole': not stopped and not cut}
+            'passed': passed, 'waiting': waiting, 'neverRan': neverRan, 'whole': not stopped and not cut}
 
 
 def Passes (result, file):
     """Whether a result shows the check file passing: True, False when it fails, None when it cannot tell.
     The list of the files it ran says so (every row passed); without it (cut to fit in one comment), a
     file the failures leave out passed or was skipped, but only in a whole run: one where Archicad
-    stopped answering never ran the checks after it, and one whose failures were cut may hide it."""
+    stopped answering never ran the checks after it, and one whose failures were cut may hide it. A check
+    its "skip" key took out until an issue is fixed (listed first, so never cut) tells nothing."""
     if file in result['failures'] or file in result['neverRan']:
         return False
+    if file in result.get ('waiting', ()):
+        return None
     if file in result['passed'] or result['whole']:
         return True
     return None
@@ -193,7 +206,8 @@ def Body (file, failing, passing):
               'to get it to pass.',
               '3. **Archicad**, when its API refuses it in that version: the command returns an error item that '
               'says so (CLAUDE.md, *Command design*), the check expects that error there (`minArchicad` or a '
-              'step of its own), and `docs/limits/index.html` gets a row with the DevKit evidence.',
+              'step of its own), and the limits page gets a row with the DevKit evidence (a file in '
+              '`docs/limits/rows/`, then `python tools/generate_limits_page.py`).',
               '',
               "The runners test a pull request that fixes an open `test-blocker` issue before the others, and "
               "the next results of `main` show whether it is gone. A `Release-fix:` line names the command when "
@@ -201,6 +215,46 @@ def Body (file, failing, passing):
               '',
               'Opened by `.github/workflows/baseline_failure_issues.yml` from the test baseline.']
     return f"{title} fails on main in {', '.join (where)}"[:200], '\n'.join (lines) + '\n'
+
+
+INTERNATIONAL = 'INT'
+
+
+def LanguageBody (file, failing, passing):
+    """The issue of a check that fails on main only in another language's Archicad than INTERNATIONAL: for a
+    person, not the issue bot. The same table as Body, with what to look for and what never to do."""
+    title, body = Body (file, failing, passing)
+    where = sorted ({Label (r) for r in failing})
+    head, _, rest = body.partition ('Find why, and fix it in one pull request')
+    table = head.rstrip ()
+    lines = [table, '',
+             f"It fails only in {', '.join (where)}, the international Archicad passes it. Either:", '',
+             '1. **The check relies on the international template or library** (a translated name such as a '
+             "library part's or a layer's, a default of a tool such as a window's marker or a door's size, the "
+             "template's Nth attribute, how many sections or stories the template has, an English text Archicad "
+             'writes): make it universal, keeping what it proves. It makes or sets what it relies on, and finds '
+             'things by what it made (`save`), by GUID or by type, never by position, count or a localized name.',
+             '2. **A command does something else for users of that language** (it looks something up by its '
+             'English name, reads a localized text): fix the command; its users hit it.', '',
+             'Never make an expectation weaker, delete a step, add `skipInLanguage` or gate the check by language '
+             'to get it to pass (CLAUDE.md, *Checks: never weaken to pass*).', '',
+             'Labelled `language-only` and left to a person: the issue bot is not started on it (#4003).', '',
+             'Opened by `.github/workflows/baseline_failure_issues.yml` from the test baseline.']
+    return f"{title} (only in {', '.join (where)})"[:200], '\n'.join (lines) + '\n'
+
+
+def LanguageOnly (file, failing, results):
+    """Whether a check fails only because of the language of the testers' Archicad: every result that fails
+    it is of another language than INTERNATIONAL, and none of those languages passes it in another Archicad
+    version either (when German Archicad 29 passes what German Archicad 30 fails, the version is the cause,
+    which still gets an issue). results: every result that can tell, newest of each tester first or not."""
+    languages = {r['language'].upper () for r in failing}
+    if not languages or '' in languages or INTERNATIONAL in languages:
+        return False
+    failingVersions = {(r['language'].upper (), r['version']) for r in failing}
+    return not any (r['language'].upper () == language and (language, r['version']) not in failingVersions
+                    and Passes (r, file)
+                    for r in results for language in languages)
 
 
 def Plan (comments, issues, trustedLogins, maximum, now):
@@ -214,8 +268,12 @@ def Plan (comments, issues, trustedLogins, maximum, now):
             continue
         failingLabels = {Label (r) for r in failing}
         passing = {Label (r) for r, _ in latest.values () if file not in r['failures']} - failingLabels
-        title, body = Body (file, failing, passing)
-        plans.append ({'file': file, 'title': title, 'body': body})
+        if LanguageOnly (file, failing, [r for r, _ in latest.values ()]):
+            title, body = LanguageBody (file, failing, passing)
+            plans.append ({'file': file, 'kind': 'language-only', 'title': title, 'body': body})
+        else:
+            title, body = Body (file, failing, passing)
+            plans.append ({'file': file, 'kind': 'test-blocker', 'title': title, 'body': body})
         if len (plans) >= maximum:
             break
     return plans

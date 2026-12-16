@@ -116,8 +116,8 @@
     'Ask on Discord': 'Demander sur Discord',
 
     // The community test runner tries feature pull requests too
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Une demande claire et souhaitée est réalisée comme une correction : le bot l\'écrit et ouvre une pull request, et on vous demande de l\'essayer, comme le font les <a href="../test/">community test runners</a> des testeurs. Une grande demande est découpée en parties. Quand la conception reste ouverte, le bot décrit les choix possibles et un mainteneur décide.',
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is still one pull request, tested as a whole; pieces that work on their own become issues of their own. When the design is open, the bot describes the choices and a maintainer decides.':
+        'Une demande claire et souhaitée est réalisée comme une correction : le bot l\'écrit et ouvre une pull request, et on vous demande de l\'essayer, comme le font les <a href="../test/">community test runners</a> des testeurs. Même une grande demande reste une seule pull request, testée dans son ensemble ; les morceaux qui fonctionnent seuls deviennent des issues à part entière. Quand la conception reste ouverte, le bot décrit les choix possibles et un mainteneur décide.',
     // Drawings
     'From a message to an issue':
         'D\'un message à une issue',
@@ -138,5 +138,11 @@
     'The update in Archicad':
         'La mise à jour dans Archicad',
     '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
-        '<strong>Le lundi, dans Archicad.</strong> Tapir propose lui-même la nouvelle version, puis se met à jour et redémarre Archicad si vous acceptez.'
+        '<strong>Le lundi, dans Archicad.</strong> Tapir propose lui-même la nouvelle version, puis se met à jour et redémarre Archicad si vous acceptez.',
+    // links between the pages (website link map)
+    'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
+        'Les installateurs de la dernière version, et combien de fois chaque version est téléchargée, sont sur la page <a href="../downloads/">Téléchargements</a>.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Rather write it yourself? <a href="../dev/">How Tapir works</a> shows where the code lives and what a pull request needs.':
+        'Vous préférez l\'écrire vous-même ? <a href="../dev/">Comment fonctionne Tapir</a> montre où se trouve le code et ce qu\'il faut à une pull request.',
 });

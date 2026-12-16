@@ -73,9 +73,41 @@ class PlanTest (unittest.TestCase):
                      'detail': 'no project is open in Archicad (Invalid program status (no open project))'}]
             return {'user': {'login': login}, 'author_association': 'CONTRIBUTOR',
                     'created_at': (NOW - datetime.timedelta (hours=hoursAgo)).strftime ('%Y-%m-%dT%H:%M:%SZ'),
-                    'body': runner.comment_body (rows, '30 GER', '1.9.0', 'abcdef1234567')}
+                    'body': runner.comment_body (rows, '30', '1.9.0', 'abcdef1234567')}
         self.assertNotIn ('layers.json', baseline.Parse (Cascade ('tester', 2))['failures'])
         self.assertEqual ([p['file'] for p in Plan ([Cascade ('tester', 30), Cascade ('tester', 2)])], ['closes.json'])
+
+    def test_a_failure_only_in_german_archicad_is_a_persons_issue(self):
+        # not the issue bot's: left to it, such a check was weakened or gated by language (7-9 Dec 2026);
+        # a person makes the check universal or fixes the command (#4003)
+        german = [Result ('tester', '30 GER', 30, ['layers.json']), Result ('tester', '30 GER', 2, ['layers.json']),
+                  Result ('other', '29 GER', 3, ['layers.json'], 'MEMBER')]
+        for plans in (Plan (german),
+                      Plan (german + [Result ('intl', '30 INT', 2, passing=['layers.json'], association='MEMBER')])):
+            self.assertEqual ([(p['file'], p['kind']) for p in plans], [('layers.json', 'language-only')])
+            self.assertEqual (plans[0]['title'], 'Layers fails on main in Archicad 29 GER, Archicad 30 GER '
+                                                 '(only in Archicad 29 GER, Archicad 30 GER)')
+            self.assertIn ('<!-- baseline-failure: layers.json -->', plans[0]['body'])
+            self.assertIn ('make it universal', plans[0]['body'])
+            self.assertIn ('never by position, count or a localized name', plans[0]['body'])
+            self.assertNotIn ('Fixes #<this issue>', plans[0]['body'])
+        self.assertIn ('It passes in Archicad 30 INT', Plan (german + [Result ('intl', '30 INT', 2, passing=['layers.json'],
+                                                                             association='MEMBER')])[0]['body'])
+
+    def test_an_open_language_only_issue_covers_its_check(self):
+        german = [Result ('tester', '30 GER', 30, ['layers.json']), Result ('tester', '30 GER', 2, ['layers.json'])]
+        issue = {'number': 9, 'state': 'open', 'title': 't', 'body': Plan (german)[0]['body']}
+        self.assertEqual (Plan (german, [issue]), [])
+
+    def test_a_failure_in_international_archicad_still_opens_one(self):
+        plans = Plan ([Result ('tester', '30 GER', 2, ['layers.json']), Result ('intl', '30 INT', 3, ['layers.json'], 'MEMBER')])
+        self.assertEqual ([(p['file'], p['kind']) for p in plans], [('layers.json', 'test-blocker')])
+
+    def test_a_german_failure_of_one_version_that_another_version_passes_still_opens_one(self):
+        # German Archicad 29 passes what German Archicad 30 fails: the version is the cause, not the language
+        plans = Plan ([Result ('tester', '30 GER', 30, ['layers.json']), Result ('tester', '30 GER', 2, ['layers.json']),
+                       Result ('tester', '29 GER', 2, passing=['layers.json'])])
+        self.assertEqual ([p['file'] for p in plans], ['layers.json'])
 
     def test_where_it_passes_is_named(self):
         plans = Plan ([Result ('tester', '31', 30, ['layers.json']), Result ('tester', '31', 2, ['layers.json']),
@@ -178,6 +210,19 @@ class ResolvedTest (unittest.TestCase):
                                      Result ('tester', '31 GER', 2, extra=[stop])], [issue]), [])
         # In a whole run a file the failures leave out passed, also when the list of files is cut.
         self.assertEqual (Resolved ([Result ('tester', '31 GER', 30), Result ('tester', '31 GER', 2)], [issue]), [(7, 'layers.json')])
+
+    def test_a_check_its_skip_key_took_out_is_no_pass_even_in_a_whole_run_with_a_cut_list(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        skip = {'check': 'Layers', 'step': '-', 'what': 'skip', 'ok': None, 'file': 'layers.json',
+                'detail': 'skipped until issue 3650 is fixed: makes Archicad quit'}
+        many = [Row (f'c{n:03}_with_a_long_name_to_fill_the_list.json', 1, True) for n in range (1500)]
+        comments = [Result ('tester', '31 GER', 30, extra=many + [skip]), Result ('tester', '31 GER', 2, extra=many + [skip])]
+        self.assertIn ('... and', comments[0]['body'])  # the list is cut, the skipped check still in it
+        parsed = baseline.Parse (comments[1])
+        self.assertTrue (parsed['whole'])
+        self.assertEqual (parsed['waiting'], {'layers.json'})
+        self.assertIsNone (baseline.Passes (parsed, 'layers.json'))
+        self.assertEqual (Resolved (comments, [issue]), [])
 
     def test_the_list_of_files_shows_a_pass_the_cut_failures_hide(self):
         result = Result ('tester', '31 GER', 2, passing=['layers.json'])

@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible",
+    "de": "Ein Bild eines Fensters in einer gewählten Auflösung oder Linienstärke speichern, damit dünne gepunktete und gestrichelte Linien sichtbar bleiben",
+    "es": "Guardar una imagen de una ventana con una resolución o un grosor de línea elegidos, para que las líneas finas de puntos y discontinuas sigan siendo visibles",
+    "fr": "Enregistrer une image d’une fenêtre à une résolution ou une épaisseur de trait choisie, pour que les traits fins pointillés et tiretés restent visibles",
+    "hi": "Window की picture चुने हुए resolution या line weight पर save करना, ताकि पतली dotted और dashed lines दिखती रहें",
+    "it": "Salvare un’immagine di una finestra con una risoluzione o uno spessore di linea scelti, perché le linee sottili punteggiate e tratteggiate restino visibili",
+    "ja": "細い点線や破線が見えるように、選んだ解像度や線の太さでウィンドウの画像を保存する",
+    "zh": "以选定的分辨率或线宽保存窗口的图片，使细的点线和虚线保持可见"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Zoom in first with <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> or <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a>, or make the Archicad window larger, then save with <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "de": "Zoomen Sie zuerst mit <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> oder <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a> hinein oder vergrößern Sie das Archicad-Fenster, und speichern Sie dann mit <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a>; für Druckqualität veröffentlichen Sie ein Bild oder ein PDF mit <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "es": "Acerque primero el zoom con <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> o <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a>, o agrande la ventana de Archicad, y guarde después con <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a>; para calidad de impresión, publique una imagen o un PDF con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "fr": "Zoomez d’abord avec <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> ou <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a>, ou agrandissez la fenêtre d’Archicad, puis enregistrez avec <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a> ; pour une qualité d’impression, publiez une image ou un PDF avec <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "hi": "पहले <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> या <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a> से zoom in करें, या Archicad window बड़ी करें, फिर <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a> से save करें; print quality के लिए <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> से image या PDF publish करें।",
+    "it": "Prima ingrandisci con <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> o <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a>, oppure allarga la finestra di Archicad, poi salva con <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a>; per la qualità di stampa, pubblica un’immagine o un PDF con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "ja": "先に <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> または <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a> でズームインするか、Archicad のウィンドウを大きくしてから <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a> で保存します。印刷品質が必要なら、<a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> で画像または PDF をパブリッシュします。",
+    "zh": "先用 <a href=\"../archicad-addon/#SetZoom\">SetZoom</a> 或 <a href=\"../archicad-addon/#ZoomToElements\">ZoomToElements</a> 放大，或把 Archicad 窗口调大，再用 <a href=\"../archicad-addon/#SaveCurrentWindowAsImage\">SaveCurrentWindowAsImage</a> 保存；需要打印质量时，用 <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> 发布图片或 PDF。"
+  },
+  "evidence": "<code>API_SavePars_Picture</code> (<code>APIdefs_Automate.h</code>, AC25&ndash;AC30), the settings of the picture save (<code>ACAPI_ProjectOperation_Save</code>; <code>APIDo_SaveID</code> in AC25&ndash;AC26), has only <code>colorDepth</code>, <code>dithered</code>, <code>view2D</code>, <code>crop</code> and <code>keepSelectionHighlight</code>: no resolution, DPI or line weight. The picture is drawn at the window&rsquo;s size on screen, as <em>File &gt; Save As</em> does.",
+  "issues": [
+    2805
+  ]
+}

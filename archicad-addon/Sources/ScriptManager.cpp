@@ -323,6 +323,53 @@ static bool SplitUrl (const GS::UniString& url, GS::UniString& origin, GS::UniSt
     return true;
 }
 
+static const char* const JsDelivrGitHubPrefix = "https://cdn.jsdelivr.net/gh/";
+static const char* const RawGitHubPrefix = "https://raw.githubusercontent.com/";
+
+// The same file of a GitHub repository on the other of the two hosts that serve it, for when one of them cannot be
+// reached (#4054: a network that blocks cdn.jsdelivr.net; others reach raw.githubusercontent.com only slowly or not
+// at all): https://cdn.jsdelivr.net/gh/<owner>/<repo>@<ref>/<path> is https://raw.githubusercontent.com/<owner>/<repo>/<ref>/<path>,
+// and the other way round. Empty for any other address. Both serve the file of that commit or branch as it is, and a
+// script's code is checked against its SHA-256 from the catalogue whichever host it came from.
+static GS::UniString MirrorUrl (const GS::UniString& url)
+{
+    const std::string text = url.ToCStr (CC_UTF8).Get ();
+    const std::string jsDelivr = JsDelivrGitHubPrefix;
+    const std::string raw = RawGitHubPrefix;
+    if (text.compare (0, jsDelivr.size (), jsDelivr) == 0) {
+        // <owner>/<repo>@<ref>/<path>
+        const std::string rest = text.substr (jsDelivr.size ());
+        const size_t ownerEnd = rest.find ('/');
+        const size_t at = rest.find ('@');
+        if (ownerEnd == std::string::npos || at == std::string::npos || at < ownerEnd + 2) {
+            return GS::EmptyUniString;
+        }
+        const size_t refEnd = rest.find ('/', at);
+        if (refEnd == std::string::npos || refEnd == at + 1 || refEnd + 1 >= rest.size () || rest.find ('/', ownerEnd + 1) < at) {
+            return GS::EmptyUniString;
+        }
+        return GS::UniString ((raw + rest.substr (0, at) + "/" + rest.substr (at + 1)).c_str (), CC_UTF8);
+    }
+    if (text.compare (0, raw.size (), raw) == 0) {
+        // <owner>/<repo>/<ref>/<path>
+        const std::string rest = text.substr (raw.size ());
+        const size_t ownerEnd = rest.find ('/');
+        if (ownerEnd == std::string::npos || ownerEnd == 0) {
+            return GS::EmptyUniString;
+        }
+        const size_t repoEnd = rest.find ('/', ownerEnd + 1);
+        if (repoEnd == std::string::npos || repoEnd == ownerEnd + 1 || rest.find ('@') != std::string::npos) {
+            return GS::EmptyUniString;
+        }
+        const size_t refEnd = rest.find ('/', repoEnd + 1);
+        if (refEnd == std::string::npos || refEnd == repoEnd + 1 || refEnd + 1 >= rest.size ()) {
+            return GS::EmptyUniString;
+        }
+        return GS::UniString ((jsDelivr + rest.substr (0, repoEnd) + "@" + rest.substr (repoEnd + 1)).c_str (), CC_UTF8);
+    }
+    return GS::EmptyUniString;
+}
+
 enum class FetchResult {
     Answered,             // statusCode and body are the answer's
     InvalidUrl,
@@ -366,9 +413,9 @@ static FetchResult FetchUrl (const GS::UniString& url, std::vector<char>& body, 
     }
 }
 
-// Downloads the body of url (FetchUrl). error: why it failed. An empty body is an error unless allowEmpty: a helper
-// file may be empty (utilities/__init__.py is, #3045).
-static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+// Downloads the body of url (FetchUrl) from that address only. error: why it failed. An empty body is an error
+// unless allowEmpty: a helper file may be empty (utilities/__init__.py is, #3045).
+static bool DownloadBytesFrom (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty)
 {
     int statusCode = 0;
     GS::UniString exceptionText;
@@ -397,6 +444,27 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
         return false;
     }
     return true;
+}
+
+// Downloads the body of url (DownloadBytesFrom), and when that fails, the same file from the other host that serves
+// it (MirrorUrl), so a network that blocks jsDelivr or GitHub's raw files still installs scripts (#4054). error: why
+// it failed, from both hosts when both were tried.
+static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS::UniString& error, bool allowEmpty = false)
+{
+    if (DownloadBytesFrom (url, body, error, allowEmpty)) {
+        return true;
+    }
+    const GS::UniString mirror = MirrorUrl (url);
+    if (mirror.IsEmpty ()) {
+        return false;
+    }
+    GS::UniString mirrorError;
+    if (DownloadBytesFrom (mirror, body, mirrorError, allowEmpty)) {
+        error = GS::EmptyUniString;
+        return true;
+    }
+    error = error + GS::UniString ("; ") + mirrorError;
+    return false;
 }
 
 // The last good catalogue, kept as {"fetchedAt": <seconds since 1970>, "catalogue": <the catalogue as fetched>}.
@@ -460,6 +528,7 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
             versionOS.Get ("url", version.url);
             versionOS.Get ("sha256", version.sha256);
             versionOS.Get ("date", version.date);
+            versionOS.Get ("time", version.time);
             if (!version.version.IsEmpty ()) {
                 script.versions.push_back (version);
             }
@@ -637,8 +706,8 @@ static std::string ToJavaScriptString (const GS::UniString& text)
 
 // The folder of a version's entry file on the web: its url up to the last slash, which tools/generate_catalogue.py
 // writes as https://cdn.jsdelivr.net/gh/<repo>@<commit>/marketplace/<slug>/<entry> (on raw.githubusercontent.com
-// before). The README.md and the screenshots/ of the script are in the same folder at the same commit. Empty when
-// the url is not https.
+// before). The README.md and the screenshots/ of the script are in the same folder at the same commit (and on the
+// other host, MirrorUrl). Empty when the url is not https.
 static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& version)
 {
     if (!version.url.BeginsWith (GS::UniString ("https://"))) {
@@ -806,6 +875,13 @@ function renderReadme (target, markdown) {
 
 static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
 {
+    // The same folder on the other host (MirrorUrl, which needs a file's address), where the page reads the README and
+    // each screenshot from when the first host fails (#4054). Empty when there is none.
+    const GS::UniString readmeName ("/README.md");
+    const GS::UniString mirrorReadme = MirrorUrl (folder + readmeName);
+    const GS::UniString mirrorFolder = mirrorReadme.IsEmpty () ? GS::EmptyUniString :
+        GS::UniString (mirrorReadme.GetSubstring (0, mirrorReadme.GetLength () - readmeName.GetLength ()));
+
     std::string shots = "[";
     for (UIndex i = 0; i < screenshots.GetSize (); ++i) {
         if (i > 0) {
@@ -837,19 +913,24 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         + std::string (ReadmeRenderer) +
         "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
+        "var mirror = " + ToJavaScriptString (mirrorFolder) + ";"
         "var screenshots = " + shots + ";"
         "var readme = document.getElementById ('readme');"
         "readme.textContent = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_LOADING)) + ";"
         "var failed = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_FAILED)) + ";"
-        "var request = new XMLHttpRequest ();"
-        "request.onload = function () {"
-        "  if (request.status !== 200) { readme.textContent = failed; return; }"
-        "  readme.textContent = '';"
-        "  try { renderReadme (readme, request.responseText); } catch (error) { readme.textContent = request.responseText; }"
+        "var load = function (base, next) {"
+        "  var request = new XMLHttpRequest ();"
+        "  var fail = function () { if (next !== '') { load (next, ''); } else { readme.textContent = failed; } };"
+        "  request.onload = function () {"
+        "    if (request.status !== 200) { fail (); return; }"
+        "    readme.textContent = '';"
+        "    try { renderReadme (readme, request.responseText); } catch (error) { readme.textContent = request.responseText; }"
+        "  };"
+        "  request.onerror = fail;"
+        "  request.open ('GET', base + '/README.md');"
+        "  request.send ();"
         "};"
-        "request.onerror = function () { readme.textContent = failed; };"
-        "request.open ('GET', folder + '/README.md');"
-        "request.send ();"
+        "load (folder, mirror);"
         "var shotsElement = document.getElementById ('shots');"
         "if (screenshots.length > 0) {"
         "  var heading = document.createElement ('h4');"
@@ -859,6 +940,11 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         "for (var i = 0; i < screenshots.length; ++i) {"
         "  var image = document.createElement ('img');"
         "  image.alt = screenshots[i];"
+        "  image.onerror = function () {"
+        "    var fallback = this.getAttribute ('data-mirror');"
+        "    if (fallback !== null && fallback !== '') { this.setAttribute ('data-mirror', ''); this.src = fallback; }"
+        "  };"
+        "  if (mirror !== '') { image.setAttribute ('data-mirror', mirror + '/screenshots/' + encodeURIComponent (screenshots[i])); }"
         "  image.src = folder + '/screenshots/' + encodeURIComponent (screenshots[i]);"
         "  shotsElement.appendChild (image);"
         "}"
@@ -876,7 +962,7 @@ static GS::UniString AuthorKey (const ScriptManager::Script& script)
 }
 
 // The codes of the filters, the items of the filter list and its pop-up. The sources of My scripts and the categories
-// of Get scripts are numbered from their first code; FilterGap is the empty item between the groups.
+// of both tabs are numbered from their first code; FilterGap is the empty item between the groups.
 static constexpr DGUserData FilterGap = 0;
 static constexpr DGUserData FilterAll = 1;
 static constexpr DGUserData FilterUpdates = 2;
@@ -884,8 +970,46 @@ static constexpr DGUserData FilterHidden = 3;
 static constexpr DGUserData FilterNew = 4;
 static constexpr DGUserData FilterNotInstalled = 5;
 static constexpr DGUserData FilterFavourites = 6;
+static constexpr DGUserData FilterWasBuiltIn = 7;
 static constexpr DGUserData FilterSourceFirst = 100;
 static constexpr DGUserData FilterCategoryFirst = 1000;
+
+// The marketplace scripts that every palette listed as built-in scripts until Tapir 2.1.0: builtin-scripts/ held them
+// from 5 November to 3 December 2026, when it went back to the hand-picked ones and these stayed in marketplace/ only.
+// Who updates from 2.1.0 or older finds them with Get scripts' filter of this name and installs the ones they used
+// (#4157: they were taken for lost). The list is closed; the filter can go once nobody updates from such a version.
+static const char* const WasBuiltInSlugs[] = {
+    "building-material-property-audit",
+    "bulk-view-renamer",
+    "classification-overview",
+    "copy-settings-to-selection",
+    "distribution-board-schedule",
+    "door-window-numbering-by-zone",
+    "drawing-status-report",
+    "electrical-plumbing-check",
+    "material-take-off",
+    "missing-library-parts",
+    "object-counter",
+    "place-symbols-in-rooms",
+    "property-value-exporter",
+    "room-finishes-schedule",
+    "run-lengths",
+    "sheet-index-export",
+    "story-setup",
+    "text-find-replace",
+    "wall-clearance",
+    "zone-area-check"
+};
+
+static bool WasBuiltIn (const GS::UniString& slug)
+{
+    for (const char* wasBuiltIn : WasBuiltInSlugs) {
+        if (slug == wasBuiltIn) {
+            return true;
+        }
+    }
+    return false;
+}
 
 // A script that came out in the last days is New on Get scripts.
 static constexpr int NewScriptDays = 30;
@@ -1377,9 +1501,16 @@ GS::UniString ScriptManager::CatalogueUrl ()
 
 bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue)
 {
-    int statusCode = 0;
-    GS::UniString exceptionText;
-    return FetchUrl (url, catalogue, statusCode, exceptionText) == FetchResult::Answered && statusCode == 200 && !catalogue.empty ();
+    // Not DownloadBytes, whose error texts are resources: from the other host when the first fails (#4054).
+    const GS::UniString urls[] = { url, MirrorUrl (url) };
+    for (const GS::UniString& from : urls) {
+        int statusCode = 0;
+        GS::UniString exceptionText;
+        if (!from.IsEmpty () && FetchUrl (from, catalogue, statusCode, exceptionText) == FetchResult::Answered && statusCode == 200 && !catalogue.empty ()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
@@ -1730,6 +1861,10 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
             const UIndex source = static_cast<UIndex> (filter - FilterSourceFirst);
             return source < localSources.GetSize () && script.source == localSources[source];
         }
+        // The category of the script's own # /// tapir header, as on Get scripts; a script without one is in none.
+        if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
+            return script.info.category == CategoryKeys[filter - FilterCategoryFirst];
+        }
         return false;
     }
     const Script& script = scripts[index];
@@ -1741,6 +1876,9 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
     }
     if (filter == FilterNotInstalled) {
         return GetInstalled (script) == nullptr;
+    }
+    if (filter == FilterWasBuiltIn) {
+        return WasBuiltIn (script.slug);
     }
     if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
         return script.category == CategoryKeys[filter - FilterCategoryFirst];
@@ -1754,6 +1892,9 @@ DGUserData ScriptManager::GetSelectedFilter () const
         if (mineFilter == FilterSourceFirst) {
             const UIndex source = localSources.FindFirst (selectedSource);
             return source < localSources.GetSize () ? FilterSourceFirst + static_cast<DGUserData> (source) : FilterAll;
+        }
+        if (mineFilter == FilterCategoryFirst) {
+            return selectedMineCategory >= 0 ? FilterCategoryFirst + selectedMineCategory : FilterAll;
         }
         return mineFilter;
     }
@@ -1771,9 +1912,15 @@ void ScriptManager::SelectFilter (DGUserData filter)
     if (GetCurrentTab () == Tab::Mine) {
         if (filter >= FilterSourceFirst && filter < FilterCategoryFirst && static_cast<UIndex> (filter - FilterSourceFirst) < localSources.GetSize ()) {
             selectedSource = localSources[static_cast<UIndex> (filter - FilterSourceFirst)];
+            selectedMineCategory = -1;
             mineFilter = FilterSourceFirst;
+        } else if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
+            selectedSource = GS::EmptyUniString;
+            selectedMineCategory = static_cast<short> (filter - FilterCategoryFirst);
+            mineFilter = FilterCategoryFirst;
         } else {
             selectedSource = GS::EmptyUniString;
+            selectedMineCategory = -1;
             mineFilter = filter;
         }
         return;
@@ -1833,10 +1980,12 @@ void ScriptManager::RefreshTabTexts ()
     ApplyNarrowVisibility ();
 }
 
-// The filter list and its pop-up. My scripts: All my scripts, each source, then Favourites, Updates available and
-// Hidden. Get scripts: All categories, each category, then Favourites, New and Not installed. A filter without scripts on this tab with this
-// search is left out, except the selected one, so that it does not vanish while it is shown. Both are filled again
-// only when the filters they list change; otherwise only their counts change.
+// The filter list and its pop-up. My scripts: All my scripts, each source, then each category (which the Scripts tab
+// had until 2.1.0 and My scripts lost, #4157), then Favourites, Updates available and Hidden. Get scripts: All
+// categories, each category, then Favourites, New, Not installed and Built-in before Tapir 2.2 (WasBuiltInSlugs). A
+// filter without scripts on this tab with this search is left out, except the selected one, so that it does not
+// vanish while it is shown. Both are filled again only when the filters they list change; otherwise only their
+// counts change.
 void ScriptManager::RefreshFilterList ()
 {
     struct Filter {
@@ -1859,25 +2008,37 @@ void ScriptManager::RefreshFilterList ()
             filters.push_back (Filter { code, text, count });
         }
     };
+    // The empty item between two groups: none after a group that has no filter to show.
+    const auto addGap = [&] () {
+        if (filters.back ().code != FilterGap) {
+            filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        }
+    };
+    const auto addCategories = [&] () {
+        for (short category = 0; category < CategoryCount; ++category) {
+            addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
+        }
+    };
     const GS::UniString favouritesText = StarText (true) + " " + ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES);
     if (tab == Tab::Mine) {
         addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_MINE), true);
         for (UIndex i = 0; i < localSources.GetSize (); ++i) {
             addFilter (FilterSourceFirst + static_cast<DGUserData> (i), localSources[i], false);
         }
-        filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addGap ();
+        addCategories ();
+        addGap ();
         addFilter (FilterFavourites, favouritesText, false);
         addFilter (FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES), false);
         addFilter (FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN), false);
     } else {
         addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), true);
-        for (short category = 0; category < CategoryCount; ++category) {
-            addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
-        }
-        filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+        addCategories ();
+        addGap ();
         addFilter (FilterFavourites, favouritesText, false);
         addFilter (FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW), false);
         addFilter (FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED), false);
+        addFilter (FilterWasBuiltIn, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN), false);
     }
     if (filters.back ().code == FilterGap) {
         filters.pop_back ();   // nothing after the gap
@@ -2034,9 +2195,13 @@ void ScriptManager::SortShownScripts ()
     keys.reserve (shownScripts.size ());
     for (size_t index : shownScripts) {
         const Script& script = scripts[index];
+        // Updated orders by the moment the newest version came out, so the scripts of one day are newest first too;
+        // by its day when the catalogue has no time (one from before it had times, or a cached one).
+        const ScriptVersion& newest = script.versions.front ();
+        const GS::UniString& when = newest.time.IsEmpty () ? newest.date : newest.time;
         keys.push_back (Key { std::string (ToLowerCased (script.name).ToCStr (CC_UTF8).Get ()),
             std::string (ToLowerCased (script.authorName).ToCStr (CC_UTF8).Get ()),
-            std::string (script.versions.front ().date.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), GetStatusRank (script), index });
+            std::string (when.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), GetStatusRank (script), index });
     }
     const SortOrder order = sortOrder;
     std::sort (keys.begin (), keys.end (), [order] (const Key& a, const Key& b) {

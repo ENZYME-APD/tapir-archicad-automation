@@ -1,0 +1,54 @@
+{
+  "title": "ShowScriptProgress shows a script's progress in the Tapir Palette, reports no stop nobody asked for, and takes it away with end; what the palette shows is answered by hand (the pull request's Try it in Archicad)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "a counted progress",
+      "command": "ShowScriptProgress",
+      "creates": false,
+      "params": {"text": "Tapir check: counted", "done": 3, "total": 10},
+      "expect": [
+        {"path": "shown", "exists": true, "name": "whether the palette was open to show it (informational)"},
+        {"path": "stopRequested", "eq": false, "name": "no stop without a click on Stop"}
+      ]
+    },
+    {
+      "id": "the same progress moved on",
+      "command": "ShowScriptProgress",
+      "creates": false,
+      "params": {"text": "Tapir check: counted", "done": 10, "total": 10},
+      "expect": [
+        {"path": "stopRequested", "eq": false}
+      ]
+    },
+    {
+      "id": "a spinning progress, with no total",
+      "command": "ShowScriptProgress",
+      "creates": false,
+      "params": {"text": "Tapir check: spinning"},
+      "expect": [
+        {"path": "stopRequested", "eq": false}
+      ]
+    },
+    {
+      "id": "end takes it away",
+      "command": "ShowScriptProgress",
+      "creates": false,
+      "params": {"end": true},
+      "expect": [
+        {"path": "shown", "eq": false, "name": "nothing shown after end"},
+        {"path": "stopRequested", "eq": false}
+      ]
+    },
+    {
+      "id": "a run that only ends shows nothing either",
+      "command": "ShowScriptProgress",
+      "creates": false,
+      "params": {"end": true},
+      "expect": [
+        {"path": "shown", "eq": false}
+      ]
+    }
+  ]
+}

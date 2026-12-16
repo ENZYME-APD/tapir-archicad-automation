@@ -1,0 +1,571 @@
+{
+  "title": "Railing components: the stored fields of a railing pattern, a post, a baluster, a node and a top rail connection Archicad keeps no value written into: SetElementFields fails naming each, and GetElementFields reads every one as it was (#4033 write coverage). Archicad 29 and later, as GetElementFields and SetElementFields have no field table before",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": { "railingsData": [{"coordinates": [{"x": 680.0, "y": 860.0}, {"x": 684.0, "y": 860.0}, {"x": 684.0, "y": 863.0}], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0}] },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "railing created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "the subtypes of the railing's own panel and inner post library parts",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "save": {
+        "panelParent": "detailsOfElements[0].details.defaultSegment.pattern.panel.libPart.parentUnID.guid",
+        "innerPostParent": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.libPart.parentUnID.guid"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.libPart.parentUnID.guid", "exists": true, "name": "the panel's library part names its parent subtype" },
+        { "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.libPart.parentUnID.guid", "exists": true, "name": "the inner post's library part names its parent subtype" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the components of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "save": {
+        "pattern": "subelements[0].railingPatterns[0].elementId.guid",
+        "postE": "subelements[0].railingPosts[0].elementId.guid",
+        "balusterE": "subelements[0].railingBalusters[0].elementId.guid",
+        "node1": "subelements[0].railingNodes[1].elementId.guid",
+        "toprailConnection": "subelements[0].railingToprailConnections[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "subelements[0].railingPatterns[0].elementId.guid", "exists": true, "name": "the railing has a pattern" },
+        { "path": "subelements[0].railingBalusters[0].elementId.guid", "exists": true, "name": "the railing has a baluster" },
+        { "path": "subelements[0].railingToprailConnections[0].elementId.guid", "exists": true, "name": "the railing has a top rail connection" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the subtype of a post's own library part, by its id: its name is translated in other languages' libraries",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${postE}"}}] },
+      "save": { "postParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [{"path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "the post's library part names its parent subtype"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "the check's own post library part, a subtype of the post's own",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "Tapir Check Railing Fields post", "parentId": "${postParent}", "path": "TapirCheckRailingFields/Tapir Check Railing Fields post.gsm", "script3D": "BLOCK 0.04, 0.04, 0.9" }
+        ]
+      },
+      "save": { "post": "libraryParts[0].guid" },
+      "expect": [{"path": "libraryParts[0].guid", "exists": true, "name": "post part created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "the check's own panel, inner post and baluster library parts, subtypes of the railing's own",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "Tapir Check Railing Fields panel", "parentId": "${panelParent}", "path": "TapirCheckRailingFields/Tapir Check Railing Fields panel.gsm", "a": 1.0, "b": 0.02, "script3D": "BLOCK A, B, 0.8" },
+          {
+            "name": "Tapir Check Railing Fields inner post",
+            "parentId": "${innerPostParent}",
+            "path": "TapirCheckRailingFields/Tapir Check Railing Fields inner post.gsm",
+            "a": 0.04,
+            "b": 0.04,
+            "script3D": "BLOCK A, B, 1"
+          },
+          { "name": "Tapir Check Railing Fields baluster", "parentId": "${innerPostParent}", "path": "TapirCheckRailingFields/Tapir Check Railing Fields baluster.gsm", "a": 0.02, "b": 0.02, "script3D": "BLOCK A, B, 1" }
+        ]
+      },
+      "save": { "panel": "libraryParts[0].guid", "innerPost": "libraryParts[1].guid", "baluster": "libraryParts[2].guid" },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "panel part created" },
+        { "path": "libraryParts[1].guid", "exists": true, "name": "inner post part created" },
+        { "path": "libraryParts[2].guid", "exists": true, "name": "baluster part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the stored fields of pattern before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${pattern}"}}],
+        "fields": [
+          "defPanel.visible",
+          "defPanel.symbID",
+          "defPanel.frame.yOffset",
+          "defPanel.frame.xBeginOffset",
+          "defPanel.frame.xEndOffset",
+          "defPanel.frame.zTopOffset",
+          "defPanel.frame.zBottomOffset",
+          "defPanel.frame.verticalPosition.bottomRailIndex",
+          "defPanel.frame.verticalPosition.topRailIndex",
+          "defBalusterSet.frame.yOffset",
+          "defBalusterSet.frame.xBeginOffset",
+          "defBalusterSet.frame.xEndOffset",
+          "defBalusterSet.frame.zTopOffset",
+          "defBalusterSet.frame.zBottomOffset",
+          "defBalusterSet.frame.verticalPosition.bottomRailIndex",
+          "defBalusterSet.frame.verticalPosition.topRailIndex",
+          "defBalusterSet.distribution.type",
+          "defBalusterSet.distribution.alignment",
+          "defBalusterSet.distribution.length",
+          "defBalusterSet.distribution.patternAmount",
+          "defBalusterSet.defBaluster.symbID",
+          "defBalusterSet.defBaluster.horizontalPosition.position",
+          "defBalusterSet.defBaluster.horizontalPosition.isStretchable",
+          "defInnerPost.symbID",
+          "defInnerPost.doublePostOffset",
+          "defInnerPost.postNum",
+          "defInnerPost.verticalPosition.bottomRailIndex",
+          "defInnerPost.verticalPosition.topRailIndex",
+          "defInnerPost.horizontalPosition.position",
+          "defInnerPost.horizontalPosition.isStretchable",
+          "distribution.type",
+          "distribution.alignment",
+          "distribution.length",
+          "distribution.patternAmount"
+        ]
+      },
+      "save": {
+        "pattern_defPanel_visible": "elementFields[0].fields.defPanel.visible",
+        "pattern_defPanel_symbID": "elementFields[0].fields.defPanel.symbID",
+        "pattern_defPanel_frame_yOffset": "elementFields[0].fields.defPanel.frame.yOffset",
+        "pattern_defPanel_frame_xBeginOffset": "elementFields[0].fields.defPanel.frame.xBeginOffset",
+        "pattern_defPanel_frame_xEndOffset": "elementFields[0].fields.defPanel.frame.xEndOffset",
+        "pattern_defPanel_frame_zTopOffset": "elementFields[0].fields.defPanel.frame.zTopOffset",
+        "pattern_defPanel_frame_zBottomOffset": "elementFields[0].fields.defPanel.frame.zBottomOffset",
+        "pattern_defPanel_frame_verticalPosition_bottomRailIndex": "elementFields[0].fields.defPanel.frame.verticalPosition.bottomRailIndex",
+        "pattern_defPanel_frame_verticalPosition_topRailIndex": "elementFields[0].fields.defPanel.frame.verticalPosition.topRailIndex",
+        "pattern_defBalusterSet_frame_yOffset": "elementFields[0].fields.defBalusterSet.frame.yOffset",
+        "pattern_defBalusterSet_frame_xBeginOffset": "elementFields[0].fields.defBalusterSet.frame.xBeginOffset",
+        "pattern_defBalusterSet_frame_xEndOffset": "elementFields[0].fields.defBalusterSet.frame.xEndOffset",
+        "pattern_defBalusterSet_frame_zTopOffset": "elementFields[0].fields.defBalusterSet.frame.zTopOffset",
+        "pattern_defBalusterSet_frame_zBottomOffset": "elementFields[0].fields.defBalusterSet.frame.zBottomOffset",
+        "pattern_defBalusterSet_frame_verticalPosition_bottomRailIndex": "elementFields[0].fields.defBalusterSet.frame.verticalPosition.bottomRailIndex",
+        "pattern_defBalusterSet_frame_verticalPosition_topRailIndex": "elementFields[0].fields.defBalusterSet.frame.verticalPosition.topRailIndex",
+        "pattern_defBalusterSet_distribution_type": "elementFields[0].fields.defBalusterSet.distribution.type",
+        "pattern_defBalusterSet_distribution_alignment": "elementFields[0].fields.defBalusterSet.distribution.alignment",
+        "pattern_defBalusterSet_distribution_length": "elementFields[0].fields.defBalusterSet.distribution.length",
+        "pattern_defBalusterSet_distribution_patternAmount": "elementFields[0].fields.defBalusterSet.distribution.patternAmount",
+        "pattern_defBalusterSet_defBaluster_symbID": "elementFields[0].fields.defBalusterSet.defBaluster.symbID",
+        "pattern_defBalusterSet_defBaluster_horizontalPosition_position": "elementFields[0].fields.defBalusterSet.defBaluster.horizontalPosition.position",
+        "pattern_defBalusterSet_defBaluster_horizontalPosition_isStretchable": "elementFields[0].fields.defBalusterSet.defBaluster.horizontalPosition.isStretchable",
+        "pattern_defInnerPost_symbID": "elementFields[0].fields.defInnerPost.symbID",
+        "pattern_defInnerPost_doublePostOffset": "elementFields[0].fields.defInnerPost.doublePostOffset",
+        "pattern_defInnerPost_postNum": "elementFields[0].fields.defInnerPost.postNum",
+        "pattern_defInnerPost_verticalPosition_bottomRailIndex": "elementFields[0].fields.defInnerPost.verticalPosition.bottomRailIndex",
+        "pattern_defInnerPost_verticalPosition_topRailIndex": "elementFields[0].fields.defInnerPost.verticalPosition.topRailIndex",
+        "pattern_defInnerPost_horizontalPosition_position": "elementFields[0].fields.defInnerPost.horizontalPosition.position",
+        "pattern_defInnerPost_horizontalPosition_isStretchable": "elementFields[0].fields.defInnerPost.horizontalPosition.isStretchable",
+        "pattern_distribution_type": "elementFields[0].fields.distribution.type",
+        "pattern_distribution_alignment": "elementFields[0].fields.distribution.alignment",
+        "pattern_distribution_length": "elementFields[0].fields.distribution.length",
+        "pattern_distribution_patternAmount": "elementFields[0].fields.distribution.patternAmount"
+      },
+      "expect": [{"path": "elementFields[0].fields.defPanel.visible", "exists": true, "name": "pattern fields read"}]
+    },
+    {
+      "id": "the stored fields of postE before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${postE}"}}], "fields": ["symbID"] },
+      "save": { "postE_symbID": "elementFields[0].fields.symbID" },
+      "expect": [{"path": "elementFields[0].fields.symbID", "exists": true, "name": "postE fields read"}]
+    },
+    {
+      "id": "the stored fields of balusterE before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${balusterE}"}}], "fields": ["symbID", "horizontalPosition.position", "horizontalPosition.isStretchable"] },
+      "save": {
+        "balusterE_symbID": "elementFields[0].fields.symbID",
+        "balusterE_horizontalPosition_position": "elementFields[0].fields.horizontalPosition.position",
+        "balusterE_horizontalPosition_isStretchable": "elementFields[0].fields.horizontalPosition.isStretchable"
+      },
+      "expect": [{"path": "elementFields[0].fields.symbID", "exists": true, "name": "balusterE fields read"}]
+    },
+    {
+      "id": "the stored fields of node1 before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${node1}"}}], "fields": ["isStatic"] },
+      "save": { "node1_isStatic": "elementFields[0].fields.isStatic" },
+      "expect": [{"path": "elementFields[0].fields.isStatic", "exists": true, "name": "node1 fields read"}]
+    },
+    {
+      "id": "the stored fields of toprailConnection before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${toprailConnection}"}}], "fields": ["directFillet"] },
+      "save": { "toprailConnection_directFillet": "elementFields[0].fields.directFillet" },
+      "expect": [{"path": "elementFields[0].fields.directFillet", "exists": true, "name": "toprailConnection fields read"}]
+    },
+    {
+      "id": "write each field of the pattern: Archicad keeps none",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.visible": true} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.symbID": "${panel}"} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.frame.yOffset": 0.0137} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.frame.xBeginOffset": 0.0211} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.frame.xEndOffset": 0.0223} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.frame.zTopOffset": 0.0331} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.frame.zBottomOffset": 0.0347} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.frame.verticalPosition.bottomRailIndex": 0} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defPanel.frame.verticalPosition.topRailIndex": 1} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.frame.yOffset": 0.0139} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.frame.xBeginOffset": 0.0213} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.frame.xEndOffset": 0.0227} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.frame.zTopOffset": 0.0333} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.frame.zBottomOffset": 0.0349} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.frame.verticalPosition.bottomRailIndex": 0} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.frame.verticalPosition.topRailIndex": 1} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.distribution.type": 2} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.distribution.alignment": 3} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.distribution.length": 0.111} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.distribution.patternAmount": 4} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.defBaluster.symbID": "${baluster}"} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.defBaluster.horizontalPosition.position": 0.0313} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defBalusterSet.defBaluster.horizontalPosition.isStretchable": true} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defInnerPost.symbID": "${innerPost}"} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defInnerPost.doublePostOffset": 0.0419} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defInnerPost.postNum": 1} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defInnerPost.verticalPosition.bottomRailIndex": 0} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defInnerPost.verticalPosition.topRailIndex": 1} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defInnerPost.horizontalPosition.position": 0.47} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"defInnerPost.horizontalPosition.isStretchable": false} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"distribution.type": 2} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"distribution.alignment": 3} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"distribution.length": 1.1} },
+          { "elementId": {"guid": "${pattern}"}, "fields": {"distribution.patternAmount": 4} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "defPanel.visible of the pattern: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "defPanel.visible", "name": "defPanel.visible of the pattern: the error names it" },
+        { "path": "executionResults[1].success", "eq": false, "name": "defPanel.symbID of the pattern: the item fails" },
+        { "path": "executionResults[1].error.message", "contains": "defPanel.symbID", "name": "defPanel.symbID of the pattern: the error names it" },
+        { "path": "executionResults[2].success", "eq": false, "name": "defPanel.frame.yOffset of the pattern: the item fails" },
+        { "path": "executionResults[2].error.message", "contains": "defPanel.frame.yOffset", "name": "defPanel.frame.yOffset of the pattern: the error names it" },
+        { "path": "executionResults[3].success", "eq": false, "name": "defPanel.frame.xBeginOffset of the pattern: the item fails" },
+        { "path": "executionResults[3].error.message", "contains": "defPanel.frame.xBeginOffset", "name": "defPanel.frame.xBeginOffset of the pattern: the error names it" },
+        { "path": "executionResults[4].success", "eq": false, "name": "defPanel.frame.xEndOffset of the pattern: the item fails" },
+        { "path": "executionResults[4].error.message", "contains": "defPanel.frame.xEndOffset", "name": "defPanel.frame.xEndOffset of the pattern: the error names it" },
+        { "path": "executionResults[5].success", "eq": false, "name": "defPanel.frame.zTopOffset of the pattern: the item fails" },
+        { "path": "executionResults[5].error.message", "contains": "defPanel.frame.zTopOffset", "name": "defPanel.frame.zTopOffset of the pattern: the error names it" },
+        { "path": "executionResults[6].success", "eq": false, "name": "defPanel.frame.zBottomOffset of the pattern: the item fails" },
+        { "path": "executionResults[6].error.message", "contains": "defPanel.frame.zBottomOffset", "name": "defPanel.frame.zBottomOffset of the pattern: the error names it" },
+        { "path": "executionResults[7].success", "eq": false, "name": "defPanel.frame.verticalPosition.bottomRailIndex of the pattern: the item fails" },
+        { "path": "executionResults[7].error.message", "contains": "defPanel.frame.verticalPosition.bottomRailIndex", "name": "defPanel.frame.verticalPosition.bottomRailIndex of the pattern: the error names it" },
+        { "path": "executionResults[8].success", "eq": false, "name": "defPanel.frame.verticalPosition.topRailIndex of the pattern: the item fails" },
+        { "path": "executionResults[8].error.message", "contains": "defPanel.frame.verticalPosition.topRailIndex", "name": "defPanel.frame.verticalPosition.topRailIndex of the pattern: the error names it" },
+        { "path": "executionResults[9].success", "eq": false, "name": "defBalusterSet.frame.yOffset of the pattern: the item fails" },
+        { "path": "executionResults[9].error.message", "contains": "defBalusterSet.frame.yOffset", "name": "defBalusterSet.frame.yOffset of the pattern: the error names it" },
+        { "path": "executionResults[10].success", "eq": false, "name": "defBalusterSet.frame.xBeginOffset of the pattern: the item fails" },
+        { "path": "executionResults[10].error.message", "contains": "defBalusterSet.frame.xBeginOffset", "name": "defBalusterSet.frame.xBeginOffset of the pattern: the error names it" },
+        { "path": "executionResults[11].success", "eq": false, "name": "defBalusterSet.frame.xEndOffset of the pattern: the item fails" },
+        { "path": "executionResults[11].error.message", "contains": "defBalusterSet.frame.xEndOffset", "name": "defBalusterSet.frame.xEndOffset of the pattern: the error names it" },
+        { "path": "executionResults[12].success", "eq": false, "name": "defBalusterSet.frame.zTopOffset of the pattern: the item fails" },
+        { "path": "executionResults[12].error.message", "contains": "defBalusterSet.frame.zTopOffset", "name": "defBalusterSet.frame.zTopOffset of the pattern: the error names it" },
+        { "path": "executionResults[13].success", "eq": false, "name": "defBalusterSet.frame.zBottomOffset of the pattern: the item fails" },
+        { "path": "executionResults[13].error.message", "contains": "defBalusterSet.frame.zBottomOffset", "name": "defBalusterSet.frame.zBottomOffset of the pattern: the error names it" },
+        { "path": "executionResults[14].success", "eq": false, "name": "defBalusterSet.frame.verticalPosition.bottomRailIndex of the pattern: the item fails" },
+        {
+          "path": "executionResults[14].error.message",
+          "contains": "defBalusterSet.frame.verticalPosition.bottomRailIndex",
+          "name": "defBalusterSet.frame.verticalPosition.bottomRailIndex of the pattern: the error names it"
+        },
+        { "path": "executionResults[15].success", "eq": false, "name": "defBalusterSet.frame.verticalPosition.topRailIndex of the pattern: the item fails" },
+        { "path": "executionResults[15].error.message", "contains": "defBalusterSet.frame.verticalPosition.topRailIndex", "name": "defBalusterSet.frame.verticalPosition.topRailIndex of the pattern: the error names it" },
+        { "path": "executionResults[16].success", "eq": false, "name": "defBalusterSet.distribution.type of the pattern: the item fails" },
+        { "path": "executionResults[16].error.message", "contains": "defBalusterSet.distribution.type", "name": "defBalusterSet.distribution.type of the pattern: the error names it" },
+        { "path": "executionResults[17].success", "eq": false, "name": "defBalusterSet.distribution.alignment of the pattern: the item fails" },
+        { "path": "executionResults[17].error.message", "contains": "defBalusterSet.distribution.alignment", "name": "defBalusterSet.distribution.alignment of the pattern: the error names it" },
+        { "path": "executionResults[18].success", "eq": false, "name": "defBalusterSet.distribution.length of the pattern: the item fails" },
+        { "path": "executionResults[18].error.message", "contains": "defBalusterSet.distribution.length", "name": "defBalusterSet.distribution.length of the pattern: the error names it" },
+        { "path": "executionResults[19].success", "eq": false, "name": "defBalusterSet.distribution.patternAmount of the pattern: the item fails" },
+        { "path": "executionResults[19].error.message", "contains": "defBalusterSet.distribution.patternAmount", "name": "defBalusterSet.distribution.patternAmount of the pattern: the error names it" },
+        { "path": "executionResults[20].success", "eq": false, "name": "defBalusterSet.defBaluster.symbID of the pattern: the item fails" },
+        { "path": "executionResults[20].error.message", "contains": "defBalusterSet.defBaluster.symbID", "name": "defBalusterSet.defBaluster.symbID of the pattern: the error names it" },
+        { "path": "executionResults[21].success", "eq": false, "name": "defBalusterSet.defBaluster.horizontalPosition.position of the pattern: the item fails" },
+        {
+          "path": "executionResults[21].error.message",
+          "contains": "defBalusterSet.defBaluster.horizontalPosition.position",
+          "name": "defBalusterSet.defBaluster.horizontalPosition.position of the pattern: the error names it"
+        },
+        { "path": "executionResults[22].success", "eq": false, "name": "defBalusterSet.defBaluster.horizontalPosition.isStretchable of the pattern: the item fails" },
+        {
+          "path": "executionResults[22].error.message",
+          "contains": "defBalusterSet.defBaluster.horizontalPosition.isStretchable",
+          "name": "defBalusterSet.defBaluster.horizontalPosition.isStretchable of the pattern: the error names it"
+        },
+        { "path": "executionResults[23].success", "eq": false, "name": "defInnerPost.symbID of the pattern: the item fails" },
+        { "path": "executionResults[23].error.message", "contains": "defInnerPost.symbID", "name": "defInnerPost.symbID of the pattern: the error names it" },
+        { "path": "executionResults[24].success", "eq": false, "name": "defInnerPost.doublePostOffset of the pattern: the item fails" },
+        { "path": "executionResults[24].error.message", "contains": "defInnerPost.doublePostOffset", "name": "defInnerPost.doublePostOffset of the pattern: the error names it" },
+        { "path": "executionResults[25].success", "eq": false, "name": "defInnerPost.postNum of the pattern: the item fails" },
+        { "path": "executionResults[25].error.message", "contains": "defInnerPost.postNum", "name": "defInnerPost.postNum of the pattern: the error names it" },
+        { "path": "executionResults[26].success", "eq": false, "name": "defInnerPost.verticalPosition.bottomRailIndex of the pattern: the item fails" },
+        { "path": "executionResults[26].error.message", "contains": "defInnerPost.verticalPosition.bottomRailIndex", "name": "defInnerPost.verticalPosition.bottomRailIndex of the pattern: the error names it" },
+        { "path": "executionResults[27].success", "eq": false, "name": "defInnerPost.verticalPosition.topRailIndex of the pattern: the item fails" },
+        { "path": "executionResults[27].error.message", "contains": "defInnerPost.verticalPosition.topRailIndex", "name": "defInnerPost.verticalPosition.topRailIndex of the pattern: the error names it" },
+        { "path": "executionResults[28].success", "eq": false, "name": "defInnerPost.horizontalPosition.position of the pattern: the item fails" },
+        { "path": "executionResults[28].error.message", "contains": "defInnerPost.horizontalPosition.position", "name": "defInnerPost.horizontalPosition.position of the pattern: the error names it" },
+        { "path": "executionResults[29].success", "eq": false, "name": "defInnerPost.horizontalPosition.isStretchable of the pattern: the item fails" },
+        { "path": "executionResults[29].error.message", "contains": "defInnerPost.horizontalPosition.isStretchable", "name": "defInnerPost.horizontalPosition.isStretchable of the pattern: the error names it" },
+        { "path": "executionResults[30].success", "eq": false, "name": "distribution.type of the pattern: the item fails" },
+        { "path": "executionResults[30].error.message", "contains": "distribution.type", "name": "distribution.type of the pattern: the error names it" },
+        { "path": "executionResults[31].success", "eq": false, "name": "distribution.alignment of the pattern: the item fails" },
+        { "path": "executionResults[31].error.message", "contains": "distribution.alignment", "name": "distribution.alignment of the pattern: the error names it" },
+        { "path": "executionResults[32].success", "eq": false, "name": "distribution.length of the pattern: the item fails" },
+        { "path": "executionResults[32].error.message", "contains": "distribution.length", "name": "distribution.length of the pattern: the error names it" },
+        { "path": "executionResults[33].success", "eq": false, "name": "distribution.patternAmount of the pattern: the item fails" },
+        { "path": "executionResults[33].error.message", "contains": "distribution.patternAmount", "name": "distribution.patternAmount of the pattern: the error names it" }
+      ]
+    },
+    {
+      "id": "the pattern keeps its values",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${pattern}"}}],
+        "fields": [
+          "defPanel.visible",
+          "defPanel.symbID",
+          "defPanel.frame.yOffset",
+          "defPanel.frame.xBeginOffset",
+          "defPanel.frame.xEndOffset",
+          "defPanel.frame.zTopOffset",
+          "defPanel.frame.zBottomOffset",
+          "defPanel.frame.verticalPosition.bottomRailIndex",
+          "defPanel.frame.verticalPosition.topRailIndex",
+          "defBalusterSet.frame.yOffset",
+          "defBalusterSet.frame.xBeginOffset",
+          "defBalusterSet.frame.xEndOffset",
+          "defBalusterSet.frame.zTopOffset",
+          "defBalusterSet.frame.zBottomOffset",
+          "defBalusterSet.frame.verticalPosition.bottomRailIndex",
+          "defBalusterSet.frame.verticalPosition.topRailIndex",
+          "defBalusterSet.distribution.type",
+          "defBalusterSet.distribution.alignment",
+          "defBalusterSet.distribution.length",
+          "defBalusterSet.distribution.patternAmount",
+          "defBalusterSet.defBaluster.symbID",
+          "defBalusterSet.defBaluster.horizontalPosition.position",
+          "defBalusterSet.defBaluster.horizontalPosition.isStretchable",
+          "defInnerPost.symbID",
+          "defInnerPost.doublePostOffset",
+          "defInnerPost.postNum",
+          "defInnerPost.verticalPosition.bottomRailIndex",
+          "defInnerPost.verticalPosition.topRailIndex",
+          "defInnerPost.horizontalPosition.position",
+          "defInnerPost.horizontalPosition.isStretchable",
+          "distribution.type",
+          "distribution.alignment",
+          "distribution.length",
+          "distribution.patternAmount"
+        ]
+      },
+      "expect": [
+        { "path": "elementFields[0].fields.defPanel.visible", "eq": "${pattern_defPanel_visible}", "name": "defPanel.visible of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defPanel.symbID", "eq": "${pattern_defPanel_symbID}", "name": "defPanel.symbID of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defPanel.frame.yOffset", "approx": "${pattern_defPanel_frame_yOffset}", "name": "defPanel.frame.yOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defPanel.frame.xBeginOffset", "approx": "${pattern_defPanel_frame_xBeginOffset}", "name": "defPanel.frame.xBeginOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defPanel.frame.xEndOffset", "approx": "${pattern_defPanel_frame_xEndOffset}", "name": "defPanel.frame.xEndOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defPanel.frame.zTopOffset", "approx": "${pattern_defPanel_frame_zTopOffset}", "name": "defPanel.frame.zTopOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defPanel.frame.zBottomOffset", "approx": "${pattern_defPanel_frame_zBottomOffset}", "name": "defPanel.frame.zBottomOffset of the pattern unchanged" },
+        {
+          "path": "elementFields[0].fields.defPanel.frame.verticalPosition.bottomRailIndex",
+          "eq": "${pattern_defPanel_frame_verticalPosition_bottomRailIndex}",
+          "name": "defPanel.frame.verticalPosition.bottomRailIndex of the pattern unchanged"
+        },
+        {
+          "path": "elementFields[0].fields.defPanel.frame.verticalPosition.topRailIndex",
+          "eq": "${pattern_defPanel_frame_verticalPosition_topRailIndex}",
+          "name": "defPanel.frame.verticalPosition.topRailIndex of the pattern unchanged"
+        },
+        { "path": "elementFields[0].fields.defBalusterSet.frame.yOffset", "approx": "${pattern_defBalusterSet_frame_yOffset}", "name": "defBalusterSet.frame.yOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defBalusterSet.frame.xBeginOffset", "approx": "${pattern_defBalusterSet_frame_xBeginOffset}", "name": "defBalusterSet.frame.xBeginOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defBalusterSet.frame.xEndOffset", "approx": "${pattern_defBalusterSet_frame_xEndOffset}", "name": "defBalusterSet.frame.xEndOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defBalusterSet.frame.zTopOffset", "approx": "${pattern_defBalusterSet_frame_zTopOffset}", "name": "defBalusterSet.frame.zTopOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defBalusterSet.frame.zBottomOffset", "approx": "${pattern_defBalusterSet_frame_zBottomOffset}", "name": "defBalusterSet.frame.zBottomOffset of the pattern unchanged" },
+        {
+          "path": "elementFields[0].fields.defBalusterSet.frame.verticalPosition.bottomRailIndex",
+          "eq": "${pattern_defBalusterSet_frame_verticalPosition_bottomRailIndex}",
+          "name": "defBalusterSet.frame.verticalPosition.bottomRailIndex of the pattern unchanged"
+        },
+        {
+          "path": "elementFields[0].fields.defBalusterSet.frame.verticalPosition.topRailIndex",
+          "eq": "${pattern_defBalusterSet_frame_verticalPosition_topRailIndex}",
+          "name": "defBalusterSet.frame.verticalPosition.topRailIndex of the pattern unchanged"
+        },
+        { "path": "elementFields[0].fields.defBalusterSet.distribution.type", "eq": "${pattern_defBalusterSet_distribution_type}", "name": "defBalusterSet.distribution.type of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defBalusterSet.distribution.alignment", "eq": "${pattern_defBalusterSet_distribution_alignment}", "name": "defBalusterSet.distribution.alignment of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defBalusterSet.distribution.length", "approx": "${pattern_defBalusterSet_distribution_length}", "name": "defBalusterSet.distribution.length of the pattern unchanged" },
+        {
+          "path": "elementFields[0].fields.defBalusterSet.distribution.patternAmount",
+          "eq": "${pattern_defBalusterSet_distribution_patternAmount}",
+          "name": "defBalusterSet.distribution.patternAmount of the pattern unchanged"
+        },
+        { "path": "elementFields[0].fields.defBalusterSet.defBaluster.symbID", "eq": "${pattern_defBalusterSet_defBaluster_symbID}", "name": "defBalusterSet.defBaluster.symbID of the pattern unchanged" },
+        {
+          "path": "elementFields[0].fields.defBalusterSet.defBaluster.horizontalPosition.position",
+          "approx": "${pattern_defBalusterSet_defBaluster_horizontalPosition_position}",
+          "name": "defBalusterSet.defBaluster.horizontalPosition.position of the pattern unchanged"
+        },
+        {
+          "path": "elementFields[0].fields.defBalusterSet.defBaluster.horizontalPosition.isStretchable",
+          "eq": "${pattern_defBalusterSet_defBaluster_horizontalPosition_isStretchable}",
+          "name": "defBalusterSet.defBaluster.horizontalPosition.isStretchable of the pattern unchanged"
+        },
+        { "path": "elementFields[0].fields.defInnerPost.symbID", "eq": "${pattern_defInnerPost_symbID}", "name": "defInnerPost.symbID of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defInnerPost.doublePostOffset", "approx": "${pattern_defInnerPost_doublePostOffset}", "name": "defInnerPost.doublePostOffset of the pattern unchanged" },
+        { "path": "elementFields[0].fields.defInnerPost.postNum", "eq": "${pattern_defInnerPost_postNum}", "name": "defInnerPost.postNum of the pattern unchanged" },
+        {
+          "path": "elementFields[0].fields.defInnerPost.verticalPosition.bottomRailIndex",
+          "eq": "${pattern_defInnerPost_verticalPosition_bottomRailIndex}",
+          "name": "defInnerPost.verticalPosition.bottomRailIndex of the pattern unchanged"
+        },
+        {
+          "path": "elementFields[0].fields.defInnerPost.verticalPosition.topRailIndex",
+          "eq": "${pattern_defInnerPost_verticalPosition_topRailIndex}",
+          "name": "defInnerPost.verticalPosition.topRailIndex of the pattern unchanged"
+        },
+        {
+          "path": "elementFields[0].fields.defInnerPost.horizontalPosition.position",
+          "approx": "${pattern_defInnerPost_horizontalPosition_position}",
+          "name": "defInnerPost.horizontalPosition.position of the pattern unchanged"
+        },
+        {
+          "path": "elementFields[0].fields.defInnerPost.horizontalPosition.isStretchable",
+          "eq": "${pattern_defInnerPost_horizontalPosition_isStretchable}",
+          "name": "defInnerPost.horizontalPosition.isStretchable of the pattern unchanged"
+        },
+        { "path": "elementFields[0].fields.distribution.type", "eq": "${pattern_distribution_type}", "name": "distribution.type of the pattern unchanged" },
+        { "path": "elementFields[0].fields.distribution.alignment", "eq": "${pattern_distribution_alignment}", "name": "distribution.alignment of the pattern unchanged" },
+        { "path": "elementFields[0].fields.distribution.length", "approx": "${pattern_distribution_length}", "name": "distribution.length of the pattern unchanged" },
+        { "path": "elementFields[0].fields.distribution.patternAmount", "eq": "${pattern_distribution_patternAmount}", "name": "distribution.patternAmount of the pattern unchanged" }
+      ]
+    },
+    {
+      "id": "write each field of a post: Archicad keeps none",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [{"elementId": {"guid": "${postE}"}, "fields": {"symbID": "${post}"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "symbID of a post: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "symbID", "name": "symbID of a post: the error names it" }
+      ]
+    },
+    {
+      "id": "a post keeps its values",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${postE}"}}], "fields": ["symbID"] },
+      "expect": [{"path": "elementFields[0].fields.symbID", "eq": "${postE_symbID}", "name": "symbID of a post unchanged"}]
+    },
+    {
+      "id": "write each field of a baluster: Archicad keeps none",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${balusterE}"}, "fields": {"symbID": "${baluster}"} },
+          { "elementId": {"guid": "${balusterE}"}, "fields": {"horizontalPosition.position": 0.0313} },
+          { "elementId": {"guid": "${balusterE}"}, "fields": {"horizontalPosition.isStretchable": true} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "symbID of a baluster: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "symbID", "name": "symbID of a baluster: the error names it" },
+        { "path": "executionResults[1].success", "eq": false, "name": "horizontalPosition.position of a baluster: the item fails" },
+        { "path": "executionResults[1].error.message", "contains": "horizontalPosition.position", "name": "horizontalPosition.position of a baluster: the error names it" },
+        { "path": "executionResults[2].success", "eq": false, "name": "horizontalPosition.isStretchable of a baluster: the item fails" },
+        { "path": "executionResults[2].error.message", "contains": "horizontalPosition.isStretchable", "name": "horizontalPosition.isStretchable of a baluster: the error names it" }
+      ]
+    },
+    {
+      "id": "a baluster keeps its values",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${balusterE}"}}], "fields": ["symbID", "horizontalPosition.position", "horizontalPosition.isStretchable"] },
+      "expect": [
+        { "path": "elementFields[0].fields.symbID", "eq": "${balusterE_symbID}", "name": "symbID of a baluster unchanged" },
+        { "path": "elementFields[0].fields.horizontalPosition.position", "approx": "${balusterE_horizontalPosition_position}", "name": "horizontalPosition.position of a baluster unchanged" },
+        { "path": "elementFields[0].fields.horizontalPosition.isStretchable", "eq": "${balusterE_horizontalPosition_isStretchable}", "name": "horizontalPosition.isStretchable of a baluster unchanged" }
+      ]
+    },
+    {
+      "id": "write each field of node 1: Archicad keeps none",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [{"elementId": {"guid": "${node1}"}, "fields": {"isStatic": false}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "isStatic of node 1: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "isStatic", "name": "isStatic of node 1: the error names it" }
+      ]
+    },
+    {
+      "id": "node 1 keeps its values",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${node1}"}}], "fields": ["isStatic"] },
+      "expect": [{"path": "elementFields[0].fields.isStatic", "eq": "${node1_isStatic}", "name": "isStatic of node 1 unchanged"}]
+    },
+    {
+      "id": "write each field of the top rail connection: Archicad keeps none",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [{"elementId": {"guid": "${toprailConnection}"}, "fields": {"directFillet": 0.012}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "directFillet of the top rail connection: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "directFillet", "name": "directFillet of the top rail connection: the error names it" }
+      ]
+    },
+    {
+      "id": "the top rail connection keeps its values",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${toprailConnection}"}}], "fields": ["directFillet"] },
+      "expect": [{"path": "elementFields[0].fields.directFillet", "approx": "${toprailConnection_directFillet}", "name": "directFillet of the top rail connection unchanged"}]
+    },
+    {
+      "id": "delete the railing",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "railing deleted"}]
+    },
+    {
+      "id": "delete the check's own library parts",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckRailingFields/Tapir Check Railing Fields post.gsm" },
+          { "path": "TapirCheckRailingFields/Tapir Check Railing Fields panel.gsm" },
+          { "path": "TapirCheckRailingFields/Tapir Check Railing Fields inner post.gsm" },
+          { "path": "TapirCheckRailingFields/Tapir Check Railing Fields baluster.gsm" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "post part deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "panel part deleted" },
+        { "path": "executionResults[2].success", "eq": true, "name": "inner post part deleted" },
+        { "path": "executionResults[3].success", "eq": true, "name": "baluster part deleted" }
+      ]
+    }
+  ]
+}

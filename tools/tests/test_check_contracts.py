@@ -251,5 +251,14 @@ class StepTest (unittest.TestCase):
         self.assertIn ('not in the published command reference yet', notes[0])
 
 
+class SkipTest (unittest.TestCase):
+    def test_a_skip_names_its_issue_and_why(self):
+        self.assertEqual (cc.CheckSkip ('a.json', {'steps': []}), [])
+        self.assertEqual (cc.CheckSkip ('a.json', {'skip': {'issue': 3650, 'why': 'makes Archicad quit'}}), [])
+        for wrong in ('#3650', True, {'issue': '3650', 'why': 'x'}, {'issue': 3650}, {'issue': 3650, 'why': ' '},
+                      {'issue': True, 'why': 'x'}, {'issue': 3650, 'why': 'x', 'until': 'later'}):
+            self.assertEqual (len (cc.CheckSkip ('a.json', {'skip': wrong})), 1, wrong)
+
+
 if __name__ == '__main__':
     unittest.main ()

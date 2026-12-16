@@ -1,0 +1,381 @@
+{
+  "title": "Railing settings Archicad keeps no value of its own for, written by ModifyRailings: each write fails naming the field and leaves it as it was (#4033 write coverage)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": { "railingsData": [{"coordinates": [{"x": 680.0, "y": 840.0}, {"x": 684.0, "y": 840.0}, {"x": 684.0, "y": 843.0}], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0}] },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "railing created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "the railing's top rail",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "save": { "toprailE": "subelements[0].railingToprails[0].elementId.guid" },
+      "expect": [{"path": "subelements[0].railingToprails[0].elementId.guid", "exists": true, "name": "the railing has a top rail"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "the subtype of the top rail's own library part, by its id: its name is translated in other languages' libraries",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${toprailE}"}}] },
+      "save": { "railParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [{"path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "the top rail's library part names its parent subtype"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "the check's own rail library part, a subtype of the top rail's own",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "Tapir Check Railing Writes rail", "parentId": "${railParent}", "path": "TapirCheckRailingWrites/Tapir Check Railing Writes rail.gsm", "script3D": "BLOCK 0.04, 0.04, 0.9" }
+        ]
+      },
+      "save": { "rail": "libraryParts[0].guid" },
+      "expect": [{"path": "libraryParts[0].guid", "exists": true, "name": "rail part created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "the model values before the refused changes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "save": {
+        "segments0_handrailsModel_doubleHandrail": "detailsOfElements[0].details.segments[0].handrailsModel.doubleHandrail",
+        "segments0_handrailsModel_horizontalOffset": "detailsOfElements[0].details.segments[0].handrailsModel.horizontalOffset",
+        "segments0_handrailsModel_visible": "detailsOfElements[0].details.segments[0].handrailsModel.visible",
+        "segments0_railsModel_relative": "detailsOfElements[0].details.segments[0].railsModel.relative",
+        "segments0_railsModel_horizontalOffset": "detailsOfElements[0].details.segments[0].railsModel.horizontalOffset",
+        "segments0_railsModel_visible": "detailsOfElements[0].details.segments[0].railsModel.visible",
+        "defaultSegment_handrailModel_doubleHandrail": "detailsOfElements[0].details.defaultSegment.handrailModel.doubleHandrail",
+        "defaultSegment_handrailModel_horizontalOffset": "detailsOfElements[0].details.defaultSegment.handrailModel.horizontalOffset",
+        "defaultSegment_handrailModel_visible": "detailsOfElements[0].details.defaultSegment.handrailModel.visible",
+        "defaultSegment_handrailModel_symbolId": "detailsOfElements[0].details.defaultSegment.handrailModel.symbolId",
+        "defaultSegment_railModel_visible": "detailsOfElements[0].details.defaultSegment.railModel.visible",
+        "defaultSegment_handrailsModel_doubleHandrail": "detailsOfElements[0].details.defaultSegment.handrailsModel.doubleHandrail",
+        "defaultSegment_handrailsModel_horizontalOffset": "detailsOfElements[0].details.defaultSegment.handrailsModel.horizontalOffset",
+        "defaultSegment_handrailsModel_visible": "detailsOfElements[0].details.defaultSegment.handrailsModel.visible",
+        "defaultSegment_handrailsModel_symbolId": "detailsOfElements[0].details.defaultSegment.handrailsModel.symbolId",
+        "defaultSegment_railsModel_relative": "detailsOfElements[0].details.defaultSegment.railsModel.relative",
+        "defaultSegment_railsModel_horizontalOffset": "detailsOfElements[0].details.defaultSegment.railsModel.horizontalOffset",
+        "defaultSegment_railsModel_visible": "detailsOfElements[0].details.defaultSegment.railsModel.visible",
+        "defaultSegment_railsModel_symbolId": "detailsOfElements[0].details.defaultSegment.railsModel.symbolId",
+        "defaultNode_handrailConnections0_directFillet": "detailsOfElements[0].details.defaultNode.handrailConnections[0].directFillet",
+        "defaultNode_handrailConnections1_directFillet": "detailsOfElements[0].details.defaultNode.handrailConnections[1].directFillet",
+        "nodes1_railConnection_directFillet": "detailsOfElements[0].details.nodes[1].railConnection.directFillet",
+        "nodes1_handrailConnections0_directFillet": "detailsOfElements[0].details.nodes[1].handrailConnections[0].directFillet",
+        "nodes1_handrailConnections1_directFillet": "detailsOfElements[0].details.nodes[1].handrailConnections[1].directFillet",
+        "panelParent": "detailsOfElements[0].details.defaultSegment.pattern.panel.libPart.parentUnID.guid",
+        "innerPostParent": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.libPart.parentUnID.guid"
+      },
+      "expect": [{"path": "detailsOfElements[0].details.segments[0].handrailsModel.horizontalOffset", "exists": true, "name": "the models are read"}]
+    },
+    {
+      "id": "the added handrails model of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "segments": [{"index": 0, "handrailsModel": {"doubleHandrail": true, "horizontalOffset": 0.035, "visible": true}}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the added handrails model of segment 0: the item fails" },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "doubleHandrail of the added handrails model of segment 0",
+          "name": "the added handrails model of segment 0: the error names doubleHandrail of the added handrails model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "horizontalOffset of the added handrails model of segment 0",
+          "name": "the added handrails model of segment 0: the error names horizontalOffset of the added handrails model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the added handrails model of segment 0",
+          "name": "the added handrails model of segment 0: the error names visible of the added handrails model of segment 0"
+        },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "the added handrails model of segment 0: put back" }
+      ]
+    },
+    {
+      "id": "the added handrails model of segment 0: put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].handrailsModel.doubleHandrail", "eq": "${segments0_handrailsModel_doubleHandrail}", "name": "segments[0].handrailsModel.doubleHandrail unchanged" },
+        { "path": "detailsOfElements[0].details.segments[0].handrailsModel.horizontalOffset", "approx": "${segments0_handrailsModel_horizontalOffset}", "name": "segments[0].handrailsModel.horizontalOffset unchanged" },
+        { "path": "detailsOfElements[0].details.segments[0].handrailsModel.visible", "eq": "${segments0_handrailsModel_visible}", "name": "segments[0].handrailsModel.visible unchanged" }
+      ]
+    },
+    {
+      "id": "the added rails model of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "segments": [{"index": 0, "railsModel": {"relative": true, "horizontalOffset": 0.035, "visible": true}}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the added rails model of segment 0: the item fails" },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "relative of the added rails model of segment 0",
+          "name": "the added rails model of segment 0: the error names relative of the added rails model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "horizontalOffset of the added rails model of segment 0",
+          "name": "the added rails model of segment 0: the error names horizontalOffset of the added rails model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the added rails model of segment 0",
+          "name": "the added rails model of segment 0: the error names visible of the added rails model of segment 0"
+        },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "the added rails model of segment 0: put back" }
+      ]
+    },
+    {
+      "id": "the added rails model of segment 0: put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].railsModel.relative", "eq": "${segments0_railsModel_relative}", "name": "segments[0].railsModel.relative unchanged" },
+        { "path": "detailsOfElements[0].details.segments[0].railsModel.horizontalOffset", "approx": "${segments0_railsModel_horizontalOffset}", "name": "segments[0].railsModel.horizontalOffset unchanged" },
+        { "path": "detailsOfElements[0].details.segments[0].railsModel.visible", "eq": "${segments0_railsModel_visible}", "name": "segments[0].railsModel.visible unchanged" }
+      ]
+    },
+    {
+      "id": "the handrail model and the visible flag of the rail model of the default segment",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "defaultSegment": {"handrailModel": {"doubleHandrail": true, "horizontalOffset": 0.035, "visible": true, "symbolId": "${rail}"}, "railModel": {"visible": true}}}]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the handrail model and the visible flag of the rail model of the default segment: the item fails" },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "doubleHandrail of the handrail model of the default segment",
+          "name": "the handrail model and the visible flag of the rail model of the default segment: the error names doubleHandrail of the handrail model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "horizontalOffset of the handrail model of the default segment",
+          "name": "the handrail model and the visible flag of the rail model of the default segment: the error names horizontalOffset of the handrail model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the handrail model of the default segment",
+          "name": "the handrail model and the visible flag of the rail model of the default segment: the error names visible of the handrail model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the handrail model of the default segment",
+          "name": "the handrail model and the visible flag of the rail model of the default segment: the error names symbolId of the handrail model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the rail model of the default segment",
+          "name": "the handrail model and the visible flag of the rail model of the default segment: the error names visible of the rail model of the default segment"
+        },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "the handrail model and the visible flag of the rail model of the default segment: put back" }
+      ]
+    },
+    {
+      "id": "the handrail model and the visible flag of the rail model of the default segment: put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.handrailModel.doubleHandrail", "eq": "${defaultSegment_handrailModel_doubleHandrail}", "name": "defaultSegment.handrailModel.doubleHandrail unchanged" },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.handrailModel.horizontalOffset",
+          "approx": "${defaultSegment_handrailModel_horizontalOffset}",
+          "name": "defaultSegment.handrailModel.horizontalOffset unchanged"
+        },
+        { "path": "detailsOfElements[0].details.defaultSegment.handrailModel.visible", "eq": "${defaultSegment_handrailModel_visible}", "name": "defaultSegment.handrailModel.visible unchanged" },
+        { "path": "detailsOfElements[0].details.defaultSegment.handrailModel.symbolId", "eq": "${defaultSegment_handrailModel_symbolId}", "name": "defaultSegment.handrailModel.symbolId unchanged" },
+        { "path": "detailsOfElements[0].details.defaultSegment.railModel.visible", "eq": "${defaultSegment_railModel_visible}", "name": "defaultSegment.railModel.visible unchanged" }
+      ]
+    },
+    {
+      "id": "the added handrails model of the default segment",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "defaultSegment": {"handrailsModel": {"doubleHandrail": true, "horizontalOffset": 0.035, "visible": true, "symbolId": "${rail}"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the added handrails model of the default segment: the item fails" },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "doubleHandrail of the added handrails model of the default segment",
+          "name": "the added handrails model of the default segment: the error names doubleHandrail of the added handrails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "horizontalOffset of the added handrails model of the default segment",
+          "name": "the added handrails model of the default segment: the error names horizontalOffset of the added handrails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the added handrails model of the default segment",
+          "name": "the added handrails model of the default segment: the error names visible of the added handrails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the added handrails model of the default segment",
+          "name": "the added handrails model of the default segment: the error names symbolId of the added handrails model of the default segment"
+        },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "the added handrails model of the default segment: put back" }
+      ]
+    },
+    {
+      "id": "the added handrails model of the default segment: put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.handrailsModel.doubleHandrail", "eq": "${defaultSegment_handrailsModel_doubleHandrail}", "name": "defaultSegment.handrailsModel.doubleHandrail unchanged" },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.handrailsModel.horizontalOffset",
+          "approx": "${defaultSegment_handrailsModel_horizontalOffset}",
+          "name": "defaultSegment.handrailsModel.horizontalOffset unchanged"
+        },
+        { "path": "detailsOfElements[0].details.defaultSegment.handrailsModel.visible", "eq": "${defaultSegment_handrailsModel_visible}", "name": "defaultSegment.handrailsModel.visible unchanged" },
+        { "path": "detailsOfElements[0].details.defaultSegment.handrailsModel.symbolId", "eq": "${defaultSegment_handrailsModel_symbolId}", "name": "defaultSegment.handrailsModel.symbolId unchanged" }
+      ]
+    },
+    {
+      "id": "the added rails model of the default segment",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "defaultSegment": {"railsModel": {"relative": true, "horizontalOffset": 0.035, "visible": true, "symbolId": "${rail}"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the added rails model of the default segment: the item fails" },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "relative of the added rails model of the default segment",
+          "name": "the added rails model of the default segment: the error names relative of the added rails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "horizontalOffset of the added rails model of the default segment",
+          "name": "the added rails model of the default segment: the error names horizontalOffset of the added rails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the added rails model of the default segment",
+          "name": "the added rails model of the default segment: the error names visible of the added rails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the added rails model of the default segment",
+          "name": "the added rails model of the default segment: the error names symbolId of the added rails model of the default segment"
+        },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "the added rails model of the default segment: put back" }
+      ]
+    },
+    {
+      "id": "the added rails model of the default segment: put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.railsModel.relative", "eq": "${defaultSegment_railsModel_relative}", "name": "defaultSegment.railsModel.relative unchanged" },
+        { "path": "detailsOfElements[0].details.defaultSegment.railsModel.horizontalOffset", "approx": "${defaultSegment_railsModel_horizontalOffset}", "name": "defaultSegment.railsModel.horizontalOffset unchanged" },
+        { "path": "detailsOfElements[0].details.defaultSegment.railsModel.visible", "eq": "${defaultSegment_railsModel_visible}", "name": "defaultSegment.railsModel.visible unchanged" },
+        { "path": "detailsOfElements[0].details.defaultSegment.railsModel.symbolId", "eq": "${defaultSegment_railsModel_symbolId}", "name": "defaultSegment.railsModel.symbolId unchanged" }
+      ]
+    },
+    {
+      "id": "directFillet of the handrail connection models of the default node",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "defaultNode": {"handrailConnections": [{"index": 0, "settings": {"directFillet": 0.012}}, {"index": 1, "settings": {"directFillet": 0.014}}]}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "directFillet of the handrail connection models of the default node: the item fails" },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of handrail connection model 0 of the default node",
+          "name": "directFillet of the handrail connection models of the default node: the error names directFillet of handrail connection model 0 of the default node"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of handrail connection model 1 of the default node",
+          "name": "directFillet of the handrail connection models of the default node: the error names directFillet of handrail connection model 1 of the default node"
+        },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "directFillet of the handrail connection models of the default node: put back" }
+      ]
+    },
+    {
+      "id": "directFillet of the rail and handrail connection models of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [{"index": 1, "handrailConnections": [{"index": 0, "settings": {"directFillet": 0.012}}, {"index": 1, "settings": {"directFillet": 0.014}}], "railConnection": {"directFillet": 0.016}}]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "directFillet of the rail and handrail connection models of node 1: the item fails" },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of the rail connection model of node 1",
+          "name": "directFillet of the rail and handrail connection models of node 1: the error names directFillet of the rail connection model of node 1"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of handrail connection model 0 of node 1",
+          "name": "directFillet of the rail and handrail connection models of node 1: the error names directFillet of handrail connection model 0 of node 1"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of handrail connection model 1 of node 1",
+          "name": "directFillet of the rail and handrail connection models of node 1: the error names directFillet of handrail connection model 1 of node 1"
+        },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "directFillet of the rail and handrail connection models of node 1: put back" }
+      ]
+    },
+    {
+      "id": "the connection models put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].directFillet",
+          "approx": "${defaultNode_handrailConnections0_directFillet}",
+          "name": "defaultNode.handrailConnections[0].directFillet unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].directFillet",
+          "approx": "${defaultNode_handrailConnections1_directFillet}",
+          "name": "defaultNode.handrailConnections[1].directFillet unchanged"
+        },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.directFillet", "approx": "${nodes1_railConnection_directFillet}", "name": "nodes[1].railConnection.directFillet unchanged" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].directFillet", "approx": "${nodes1_handrailConnections0_directFillet}", "name": "nodes[1].handrailConnections[0].directFillet unchanged" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].directFillet", "approx": "${nodes1_handrailConnections1_directFillet}", "name": "nodes[1].handrailConnections[1].directFillet unchanged" }
+      ]
+    },
+    {
+      "id": "delete the railing",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "railing deleted"}]
+    },
+    {
+      "id": "delete the check's own library part",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "params": { "embeddedLibraryItems": [{ "path": "TapirCheckRailingWrites/Tapir Check Railing Writes rail.gsm" }] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "rail part deleted"}]
+    }
+  ]
+}

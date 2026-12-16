@@ -1,0 +1,125 @@
+{
+  "_comment": "Field coverage rules of roofs and shells (API_RoofType, API_ShellType); see README.md in this folder.",
+  "notNeeded": [
+    {
+      "struct": "API_RoofType",
+      "paths": [
+        "u.planeRoof.poly.nCoords",
+        "u.planeRoof.poly.nSubPolys",
+        "u.planeRoof.poly.nArcs",
+        "u.polyRoof.pivotPolygon.nCoords",
+        "u.polyRoof.pivotPolygon.nSubPolys",
+        "u.polyRoof.pivotPolygon.nArcs"
+      ],
+      "reason": "the counts of the polygon's coordinates, subpolygons and arcs, which the polygon keys (polygonOutline, holes, pivotPolygon) set",
+      "note": "APIdefs_Base.h (AC29, AC30), API_Polygon: nCoords 'Number of elements in the coordinate array. The begin points of contours are duplicated.', nSubPolys 'Number of closed subpolygons including the main polygon.', nArcs 'Number of arched segments in the polygon/polyline.'; APIdefs_Elements.h, API_PolyRoofData::pivotPolygon: 'The actual data of the pivot polygon is held in the pivotPolyCoords, pivotPolyPends, pivotPolyParcs ... members of the API_ElementMemo structure.'"
+    }
+  ],
+  "refused": [
+    {
+      "struct": "API_RoofType",
+      "paths": [
+        "shellBase.hatchOrientation.matrix00",
+        "shellBase.hatchOrientation.matrix01",
+        "shellBase.hatchOrientation.matrix10",
+        "shellBase.hatchOrientation.matrix11"
+      ],
+      "reason": "Archicad keeps no distortion matrix of the cover fill written through the API: the item fails naming it, with the rest of the item written",
+      "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
+      "check": {
+        "file": "roofs_shells_shell_base_settings.json",
+        "row": "roof: matrix00 not reported as applied"
+      },
+      "note": "Archicad 30 INT 3001: ModifyRoofs/ModifyShells floorFill.orientation type Distorted with a matrix, and SetElementFields, read back the old matrix after ACAPI_Element_Change, ACAPI_Element_ChangeParameters and the whole element (ChangeFieldsAndReadBack)."
+    },
+    {
+      "struct": "API_RoofType",
+      "paths": [
+        "shellBase.hatchOrientation.innerRadius"
+      ],
+      "reason": "Archicad keeps no inner radius of the cover fill written through the API: the item fails naming it, with the rest of the item written",
+      "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
+      "check": {
+        "file": "roofs_shells_shell_base_settings.json",
+        "row": "roof: innerRadius not reported as applied"
+      },
+      "note": "Archicad 30 INT 3001: type Centered with innerRadius read back the old value through every write path; SetElementFields the same."
+    },
+    {
+      "struct": "API_RoofType",
+      "paths": [
+        "shellBase.linkToSettings.newCreationMode"
+      ],
+      "reason": "a creation instruction Archicad does not keep on an existing element: the item fails naming it, with the rest of the item written",
+      "limits": "Set linkToSettings.newCreationMode of an existing roof or shell",
+      "check": {
+        "file": "roofs_shells_shell_base_settings.json",
+        "row": "roof: newCreationMode refused"
+      },
+      "note": "APIdefs_Elements.h API_LinkToSettings::newCreationMode 'Use this structure during element creation'; Archicad 30 INT read back false after every write path."
+    },
+    {
+      "struct": "API_ShellType",
+      "paths": [
+        "shellBase.hatchOrientation.matrix00",
+        "shellBase.hatchOrientation.matrix01",
+        "shellBase.hatchOrientation.matrix10",
+        "shellBase.hatchOrientation.matrix11"
+      ],
+      "reason": "Archicad keeps no distortion matrix of the cover fill written through the API: the item fails naming it, with the rest of the item written",
+      "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
+      "check": {
+        "file": "roofs_shells_shell_base_settings.json",
+        "row": "shell: matrix00 not reported as applied"
+      },
+      "note": "Archicad 30 INT 3001: ModifyRoofs/ModifyShells floorFill.orientation type Distorted with a matrix, and SetElementFields, read back the old matrix after ACAPI_Element_Change, ACAPI_Element_ChangeParameters and the whole element (ChangeFieldsAndReadBack)."
+    },
+    {
+      "struct": "API_ShellType",
+      "paths": [
+        "shellBase.hatchOrientation.innerRadius"
+      ],
+      "reason": "Archicad keeps no inner radius of the cover fill written through the API: the item fails naming it, with the rest of the item written",
+      "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
+      "check": {
+        "file": "roofs_shells_shell_base_settings.json",
+        "row": "shell: innerRadius not reported as applied"
+      },
+      "note": "Archicad 30 INT 3001: type Centered with innerRadius read back the old value through every write path; SetElementFields the same."
+    },
+    {
+      "struct": "API_ShellType",
+      "paths": [
+        "shellBase.linkToSettings.newCreationMode"
+      ],
+      "reason": "a creation instruction Archicad does not keep on an existing element: the item fails naming it, with the rest of the item written",
+      "limits": "Set linkToSettings.newCreationMode of an existing roof or shell",
+      "check": {
+        "file": "roofs_shells_shell_base_settings.json",
+        "row": "shell: newCreationMode refused"
+      },
+      "note": "APIdefs_Elements.h API_LinkToSettings::newCreationMode 'Use this structure during element creation'; Archicad 30 INT read back false after every write path."
+    },
+    {
+      "struct": "API_ShellType",
+      "paths": [
+        "u.extrudedShell.begShapeEdgeData.sideMaterial",
+        "u.extrudedShell.endShapeEdgeData.sideMaterial",
+        "u.extrudedShell.extrudedEdgeDatas.sideMaterial",
+        "u.revolvedShell.begShapeEdgeData.sideMaterial",
+        "u.revolvedShell.endShapeEdgeData.sideMaterial",
+        "u.revolvedShell.revolvedEdgeDatas.sideMaterial",
+        "u.ruledShell.begShapeEdgeData.sideMaterial",
+        "u.ruledShell.endShapeEdgeData.sideMaterial",
+        "u.ruledShell.ruledEdgeDatas.sideMaterial"
+      ],
+      "reason": "Archicad keeps no surface of a single shell edge written through the API: ModifyShells fails the item naming edgeMaterials, with the rest of the item written",
+      "limits": "Give one edge of a shell its own surface",
+      "check": {
+        "file": "roofs_shells_shell_base_settings.json",
+        "row": "edge surface not reported as applied"
+      },
+      "note": "WriteShellEdgeMaterials: ACAPI_Element_Change, the whole shell with its polygons, ACAPI_Element_ChangeParameters (Archicad 26 GER, 29 INT, 30 INT and GER); SetElementFields refused too (field round trip audit)."
+    }
+  ]
+}

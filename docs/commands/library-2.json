@@ -1,0 +1,2166 @@
+{
+ "version": 1,
+ "groups": [
+  "Library Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 2,
+ "parts": 3,
+ "groupIndex": "https://archicad-api.com/commands/library.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CheckLibraries",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Checks the loaded libraries with the Archicad API's library check. Returns the error the API reports, if any.",
+   "inputSchema": null,
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "CheckLibrariesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/CheckLibraries.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/CheckLibraries.py",
+    "description": "Checks the loaded libraries with CheckLibraries and prints the error the Archicad API reports, if any.",
+    "code": "\"\"\"Checks the loaded libraries with CheckLibraries and prints the error the Archicad API reports, if any.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CheckLibraries'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CheckLibraries"
+  },
+  {
+   "name": "ResetLibraries",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Resets the loaded libraries with the Archicad API's library reset.",
+   "inputSchema": null,
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "ResetLibrariesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/ResetLibraries.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/ResetLibraries.py",
+    "description": "Resets the loaded libraries with ResetLibraries.",
+    "code": "\"\"\"Resets the loaded libraries with ResetLibraries.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('ResetLibraries'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ResetLibraries"
+  },
+  {
+   "name": "SetLibraryPartScripts",
+   "group": "Library Commands",
+   "version": "1.7.3",
+   "description": "Sets and deletes the master, parameter, 2D, 3D, properties, interface and forward and backward migration scripts of loaded library parts. Only the given scripts are changed; an empty script makes the section empty, deleteScripts removes it. A library part that is not editable (e.g. a part of a library package or a read-only library) is refused and left unchanged. A part of the embedded library that Archicad does not report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts to modify, with the scripts to set and to delete in each.",
+      "items": {
+       "$ref": "#/LibraryPartScriptsUpdate"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetLibraryPartScriptsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/SetLibraryPartScripts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraryPartScripts.py",
+    "description": "Sets the 2D and 3D scripts of a library part with SetLibraryPartScripts and reads them back. The library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Sets the 2D and 3D scripts of a library part with SetLibraryPartScripts and reads them back.\n\nThe library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\n# A library part of the embedded library, created by this script and deleted at the end.\ncreatedPart = aclib.RunTapirCommand ('CreateLibraryParts', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box',\n        'parentName': 'Model Element',\n        'path': 'TapirExamples/Tapir Example Box.gsm',\n        'script3D': 'BLOCK A, B, 1'\n    }],\n    'overwriteExisting': True\n})['libraryParts'][0]\nif 'error' in createdPart:\n    raise SystemExit (createdPart['error']['message'])\nlibraryPartName = 'Tapir Example Box.gsm'\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartScripts', {\n    'libraryParts': [{\n        'name': libraryPartName,\n        'scripts': {\n            '2d': 'RECT2 0, 0, A, B',\n            '3d': 'BLOCK A, B, 2'\n        },\n        'deleteScripts': ['properties']\n    }]\n}))\n\naclib.RunTapirCommand ('GetLibraryPartScripts', {\n    'libraryParts': [{'libraryPartName': libraryPartName}],\n    'scripts': ['2d', '3d', 'properties']\n})\n\naclib.RunTapirCommand ('DeleteEmbeddedLibraryItems', {'embeddedLibraryItems': [{'path': createdPart['path']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLibraryPartScripts"
+  },
+  {
+   "name": "SetLibraryPartMetadata",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Sets the author, keywords, license, license version, password and the placeable, UI default, subtype and hierarchical pages flags of loaded library parts. Only the given fields are changed. A library part that is not editable (e.g. a part of a library package or a read-only library) is refused and left unchanged. A part of the embedded library that Archicad does not report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts to modify and the metadata to set in each.",
+      "items": {
+       "$ref": "#/LibraryPartMetadataUpdate"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetLibraryPartMetadataComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/SetLibraryPartMetadata.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraryPartMetadata.py",
+    "description": "Sets the author and keywords of a library part with SetLibraryPartMetadata and reads them back. The library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Sets the author and keywords of a library part with SetLibraryPartMetadata and reads them back.\n\nThe library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\n# A library part of the embedded library, created by this script and deleted at the end.\ncreatedPart = aclib.RunTapirCommand ('CreateLibraryParts', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box',\n        'parentName': 'Model Element',\n        'path': 'TapirExamples/Tapir Example Box.gsm',\n        'script3D': 'BLOCK A, B, 1'\n    }],\n    'overwriteExisting': True\n})['libraryParts'][0]\nif 'error' in createdPart:\n    raise SystemExit (createdPart['error']['message'])\nlibraryPartName = 'Tapir Example Box.gsm'\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartMetadata', {\n    'libraryParts': [{\n        'name': libraryPartName,\n        'metadata': {\n            'author': 'Tapir',\n            'keywords': 'tapir example box'\n        }\n    }]\n}))\n\naclib.RunTapirCommand ('GetLibraryPartMetadata', {'libraryParts': [{'name': libraryPartName}]})\n\naclib.RunTapirCommand ('DeleteEmbeddedLibraryItems', {'embeddedLibraryItems': [{'path': createdPart['path']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLibraryPartMetadata"
+  },
+  {
+   "name": "GetLibraryPartPictures",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Gets the preview picture and the GDL pictures of a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, as base64 encoded PNGs, and from Archicad 29 also their dark user interface variants. A GDL picture section that cannot be read is left out and its error is returned next to the other pictures. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "previewPicture": {
+      "type": "string",
+      "description": "The preview picture as a base64 encoded PNG. Left out when the library part has none."
+     },
+     "darkPreviewPicture": {
+      "type": "string",
+      "description": "The preview picture for the dark user interface as a base64 encoded PNG. Left out when the library part has none, and before Archicad 29."
+     },
+     "gdlPictures": {
+      "type": "array",
+      "description": "The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order. Left out when they cannot be read; gdlPicturesError then says why.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "gdlPicturesError": {
+      "type": "string",
+      "description": "Why the GDL pictures could not be read or encoded. Only present when gdlPictures is left out; the other pictures are still returned."
+     },
+     "darkGdlPictures": {
+      "type": "array",
+      "description": "The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29, and when they cannot be read; darkGdlPicturesError then says why.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "darkGdlPicturesError": {
+      "type": "string",
+      "description": "Why the dark GDL pictures could not be read or encoded. Only present when darkGdlPictures is left out; the other pictures are still returned."
+     }
+    },
+    "additionalProperties": false
+   },
+   "grasshopperComponents": [
+    "GetLibraryPartPicturesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLibraryPartPictures.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLibraryPartPictures.py",
+    "description": "Saves the preview picture of the first loaded door library part with GetLibraryPartPictures. The picture is written as a PNG file into a new temporary folder. Requires Archicad 28 or later.",
+    "code": "\"\"\"Saves the preview picture of the first loaded door library part with GetLibraryPartPictures.\n\nThe picture is written as a PNG file into a new temporary folder. Requires Archicad 28 or later.\n\"\"\"\nimport base64\nimport os\nimport tempfile\n\nimport aclib\n\ndoors = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Door'})['libraryParts']\nif not doors:\n    raise SystemExit ('No door library part is loaded.')\n\nresponse = aclib.RunTapirCommand ('GetLibraryPartPictures', {'name': doors[0]['fileName']})\nif 'gdlPictures' in response:\n    print ('Number of GDL pictures:', len (response['gdlPictures']))\nelse:\n    print (response['gdlPicturesError'])\nif 'previewPicture' in response:\n    previewPath = os.path.join (tempfile.mkdtemp (), 'preview.png')\n    with open (previewPath, 'wb') as previewFile:\n        previewFile.write (base64.b64decode (response['previewPicture']))\n    print ('Preview picture saved to', previewPath)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibraryPartPictures"
+  },
+  {
+   "name": "SetLibraryPartPictures",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Deletes the preview picture, the GDL pictures (and from Archicad 29 their dark variants) or the 2D symbol of a loaded library part, or copies the 2D symbol from another library part. A library part that is not editable is refused and left unchanged. A part of the embedded library that Archicad does not report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+     },
+     "deletePreviewPicture": {
+      "type": "boolean",
+      "description": "Optional. When true, the preview picture is deleted."
+     },
+     "deleteDarkPreviewPicture": {
+      "type": "boolean",
+      "description": "Optional. When true, the preview picture for the dark user interface is deleted. Requires Archicad 29 or newer."
+     },
+     "deleteGdlPictures": {
+      "type": "boolean",
+      "description": "Optional. When true, all GDL pictures are deleted."
+     },
+     "deleteDarkGdlPictures": {
+      "type": "boolean",
+      "description": "Optional. When true, all GDL pictures for the dark user interface are deleted. Requires Archicad 29 or newer."
+     },
+     "copy2DSymbolFrom": {
+      "type": "string",
+      "description": "Optional. The name of another loaded library part (fileName with extension); its 2D symbol (the drawn 2D vector image) replaces this part's 2D symbol."
+     },
+     "delete2DSymbol": {
+      "type": "boolean",
+      "description": "Optional. When true, the 2D symbol (the drawn 2D vector image) is deleted. Cannot be combined with copy2DSymbolFrom."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetLibraryPartPicturesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/SetLibraryPartPictures.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraryPartPictures.py",
+    "description": "Copies the 2D symbol of a door into a library part and deletes its preview picture with SetLibraryPartPictures. The library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Copies the 2D symbol of a door into a library part and deletes its preview picture with SetLibraryPartPictures.\n\nThe library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\ndoors = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Door'})['libraryParts']\nif not doors:\n    raise SystemExit ('No door library part is loaded.')\n\n# A library part of the embedded library, created by this script and deleted at the end.\ncreatedPart = aclib.RunTapirCommand ('CreateLibraryParts', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box',\n        'parentName': 'Model Element',\n        'path': 'TapirExamples/Tapir Example Box.gsm',\n        'script3D': 'BLOCK A, B, 1'\n    }],\n    'overwriteExisting': True\n})['libraryParts'][0]\nif 'error' in createdPart:\n    raise SystemExit (createdPart['error']['message'])\nlibraryPartName = 'Tapir Example Box.gsm'\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartPictures', {\n    'name': libraryPartName,\n    'copy2DSymbolFrom': doors[0]['fileName'],\n    'deletePreviewPicture': True\n}))\n\naclib.RunTapirCommand ('DeleteEmbeddedLibraryItems', {'embeddedLibraryItems': [{'path': createdPart['path']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLibraryPartPictures"
+  },
+  {
+   "name": "GetLibraryPartCustomSection",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Gets a custom section of a loaded library part by its section identifier and index: whether it exists, its data version (always 0, as Archicad stores none for a custom section) and its content as base64. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+     },
+     "sectionId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "description": "The type identifier of the custom section. A four-character code is given as its integer value, the first character in the highest byte (e.g. 'ABCD' is 1094861636)."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535,
+      "description": "Optional. The index of the section among the sections with the same identifier. By default 0."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "sectionId"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "exists": {
+      "type": "boolean",
+      "description": "Whether the library part has this custom section."
+     },
+     "dataVersion": {
+      "type": "integer",
+      "description": "The data version Archicad reports for the section; Archicad does not store one for a custom section, so it is 0. Left out when the section does not exist."
+     },
+     "data": {
+      "type": "string",
+      "description": "The content of the section, base64 encoded. Left out when the section does not exist."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "exists"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLibraryPartCustomSectionComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLibraryPartCustomSection.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLibraryPartCustomSection.py",
+    "description": "Reads the custom section 'TAPR' of the first loaded door library part with GetLibraryPartCustomSection. Most library parts have no such section, so the response usually says it does not exist. Requires Archicad 28 or later.",
+    "code": "\"\"\"Reads the custom section 'TAPR' of the first loaded door library part with GetLibraryPartCustomSection.\n\nMost library parts have no such section, so the response usually says it does not exist. Requires Archicad 28 or later.\n\"\"\"\nimport base64\n\nimport aclib\n\ndoors = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Door'})['libraryParts']\nif not doors:\n    raise SystemExit ('No door library part is loaded.')\n\n# A four-character section code is given as its integer value, the first character in the highest byte.\nresponse = aclib.RunTapirCommand ('GetLibraryPartCustomSection', {\n    'name': doors[0]['fileName'],\n    'sectionId': int.from_bytes (b'TAPR', 'big'),\n    'index': 0\n})\nif response.get ('exists'):\n    print (base64.b64decode (response['data']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibraryPartCustomSection"
+  },
+  {
+   "name": "SetLibraryPartCustomSection",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Creates, replaces or deletes a custom section of a loaded library part. The content is given as base64. Archicad stores no data version for a custom section, so a dataVersion other than 0 is refused. A library part that is not editable is refused and left unchanged. A part of the embedded library that Archicad does not report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+     },
+     "sectionId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "description": "The type identifier of the custom section. A four-character code is given as its integer value, the first character in the highest byte (e.g. 'ABCD' is 1094861636)."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535,
+      "description": "Optional. The index of the section among the sections with the same identifier. By default 0."
+     },
+     "dataVersion": {
+      "type": "integer",
+      "minimum": -32768,
+      "maximum": 32767,
+      "description": "Optional. Only 0 is accepted (the default): Archicad does not store a data version for a custom section, so any other value is refused with an error and nothing is changed. Store a version inside the data instead."
+     },
+     "data": {
+      "type": "string",
+      "description": "The new content of the section, base64 encoded. The section is created when it does not exist, otherwise replaced. Give either data or delete."
+     },
+     "delete": {
+      "type": "boolean",
+      "description": "When true, the section is deleted. Give either data or delete."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "sectionId"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetLibraryPartCustomSectionComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/SetLibraryPartCustomSection.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraryPartCustomSection.py",
+    "description": "Writes a custom section into a library part with SetLibraryPartCustomSection, reads it back and deletes it. The library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Writes a custom section into a library part with SetLibraryPartCustomSection, reads it back and deletes it.\n\nThe library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.\n\"\"\"\nimport base64\n\nimport aclib\n\n# A library part of the embedded library, created by this script and deleted at the end.\ncreatedPart = aclib.RunTapirCommand ('CreateLibraryParts', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box',\n        'parentName': 'Model Element',\n        'path': 'TapirExamples/Tapir Example Box.gsm',\n        'script3D': 'BLOCK A, B, 1'\n    }],\n    'overwriteExisting': True\n})['libraryParts'][0]\nif 'error' in createdPart:\n    raise SystemExit (createdPart['error']['message'])\nlibraryPartName = 'Tapir Example Box.gsm'\n\n# A four-character section code is given as its integer value, the first character in the highest byte.\nsectionId = int.from_bytes (b'TAPR', 'big')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartCustomSection', {\n    'name': libraryPartName,\n    'sectionId': sectionId,\n    'data': base64.b64encode (b'Data stored by Tapir').decode ('ascii')\n}))\n\naclib.RunTapirCommand ('GetLibraryPartCustomSection', {'name': libraryPartName, 'sectionId': sectionId})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartCustomSection', {'name': libraryPartName, 'sectionId': sectionId, 'delete': True}))\n\naclib.RunTapirCommand ('DeleteEmbeddedLibraryItems', {'embeddedLibraryItems': [{'path': createdPart['path']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLibraryPartCustomSection"
+  },
+  {
+   "name": "CreateLibraryPart",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Creates a new library part file (.gsm) of the given loaded subtype, inheriting its parameters, and reports whether it is loaded with its index and names. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "The full path of the new library part file. It must end with .gsm, must not exist yet, and its folder must exist."
+     },
+     "ancestorSubtype": {
+      "type": "string",
+      "description": "The name of a loaded library part that is a subtype, with its extension, as returned in the fileName field of GetAvailableLibraryParts. The new object is of this subtype and inherits its parameters."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "ancestorSubtype"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isLoaded": {
+      "type": "boolean",
+      "description": "Whether the new library part is loaded in the project. It is only loaded when its folder is in a loaded library; otherwise only the file was created."
+     },
+     "libraryPart": {
+      "$ref": "#/CreatedLibraryPart",
+      "description": "Left out when it is not loaded."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isLoaded"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateLibraryPartComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/CreateLibraryPart.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/CreateLibraryPart.py",
+    "description": "Creates a new .gsm file of the 'General GDL Object' subtype with CreateLibraryPart. The file is created in a temporary folder that is added to the library list for the time of the script, so the new part is loaded; the folder is removed from the list at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Creates a new .gsm file of the 'General GDL Object' subtype with CreateLibraryPart.\n\nThe file is created in a temporary folder that is added to the library list for the time of the script, so the new\npart is loaded; the folder is removed from the list at the end. Requires Archicad 28 or later.\n\"\"\"\nimport os\nimport tempfile\n\nimport aclib\n\nwith tempfile.TemporaryDirectory () as libraryFolder:\n    aclib.RunTapirCommand ('ModifyLibraryList', {'add': [{'path': libraryFolder}]})\n\n    aclib.PrintJson (aclib.RunTapirCommand ('CreateLibraryPart', {\n        'path': os.path.join (libraryFolder, 'Tapir New Object.gsm'),\n        'ancestorSubtype': 'General GDL Object.gsm'\n    }))\n\n    aclib.RunTapirCommand ('ModifyLibraryList', {'remove': [{'path': libraryFolder}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLibraryPart"
+  },
+  {
+   "name": "GetLibraryPartParameterValues",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Returns the parameters of loaded library parts, given by their file name as GetAvailableLibraryParts returns it, with their default values and descriptions, in the format of GetGDLParametersOfElements: the read counterpart of SetLibraryPartParameters. Unlike GetGDLParametersOfLibraryParts, which finds a part by its name and also returns the index, flags and value descriptions of each parameter, it reads through the Library Manager. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts to read.",
+      "items": {
+       "$ref": "#/LibraryPartParameterValuesByName"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The default parameters of each given library part, in the order of the input, or an error for a library part that could not be read.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/LibraryPartParameterValues"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLibraryPartParameterValuesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLibraryPartParameterValues.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLibraryPartParameterValues.py",
+    "description": "Reads the parameters of the first loaded Object library part with their default values and descriptions with GetLibraryPartParameterValues. Requires Archicad 28 or later.",
+    "code": "\"\"\"Reads the parameters of the first loaded Object library part with their default values and descriptions with GetLibraryPartParameterValues.\n\nRequires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nlibraryParts = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Object'}).get ('libraryParts', [])[:1]\nif not libraryParts:\n    raise SystemExit ('No Object library part is loaded.')\n\n# The name is the fileName (with extension) returned by GetAvailableLibraryParts.\naclib.PrintJson (aclib.RunTapirCommand ('GetLibraryPartParameterValues', {\n    'libraryParts': [{'name': libraryParts[0]['fileName']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibraryPartParameterValues"
+  },
+  {
+   "name": "UpdateLibraryPartSections",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section. A part of the embedded library that Archicad does not report editable, as in a saved project or one made by CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded; there only the scripts, the comment and the keywords with subIdent 0 can be replaced (the author and license of the copyright with SetLibraryPartMetadata). From Archicad 28; before that such a part is refused.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part, without the file extension (a trailing '.gsm' is accepted too)."
+     },
+     "sections": {
+      "type": "array",
+      "description": "The sections to replace. Each section must already exist in the library part; this command does not add new sections.",
+      "items": {
+       "$ref": "#/LibraryPartSectionUpdate"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "sections"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "UpdateLibraryPartSectionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/UpdateLibraryPartSections.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/UpdateLibraryPartSections.py",
+    "description": "Replaces the 3D script of a library part with UpdateLibraryPartSections. The library part is created in the embedded library by the script and deleted at the end. Only sections the library part already has are replaced.",
+    "code": "\"\"\"Replaces the 3D script of a library part with UpdateLibraryPartSections.\n\nThe library part is created in the embedded library by the script and deleted at the end.\nOnly sections the library part already has are replaced.\n\"\"\"\nimport aclib\n\n# A library part of the embedded library, created by this script and deleted at the end.\ncreatedPart = aclib.RunTapirCommand ('CreateLibraryParts', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box',\n        'parentName': 'Model Element',\n        'path': 'TapirExamples/Tapir Example Box.gsm',\n        'script3D': 'BLOCK A, B, 1'\n    }],\n    'overwriteExisting': True\n})['libraryParts'][0]\nif 'error' in createdPart:\n    raise SystemExit (createdPart['error']['message'])\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdateLibraryPartSections', {\n    'name': 'Tapir Example Box',\n    'sections': [\n        {'type': '3DScript', 'text': 'BLOCK A, B, ZZYZX\\n'}\n    ]\n}))\n\naclib.RunTapirCommand ('DeleteEmbeddedLibraryItems', {'embeddedLibraryItems': [{'path': createdPart['path']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateLibraryPartSections"
+  },
+  {
+   "name": "GetLibraryPart2DPrimitives",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the lines, arcs and polygons (with their holes, and whether they are fills) of the 2D symbol of a loaded library part, drawn with its default parameters or with the parameters of a placed instance.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part, without the file extension (a trailing '.gsm' is accepted too)."
+     },
+     "elementId": {
+      "$ref": "#/ElementId",
+      "description": "Optional. A placed instance of the library part whose parameters are used for drawing the symbol. Without it the default parameters of the library part are used."
+     },
+     "gdlContext": {
+      "type": "integer",
+      "minimum": -32768,
+      "maximum": 32767,
+      "description": "Optional. The GDL context the 2D symbol is drawn in, the value of the GLOB_CONTEXT GDL global (2 is the floor plan). Default value is 2."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "primitives": {
+      "type": "array",
+      "description": "The lines, arcs and polygons of the 2D symbol, in the order Archicad draws them, in the coordinate system of the library part. Other primitives (texts, hotspots, ...) are not returned.",
+      "items": {
+       "$ref": "#/LibraryPart2DPrimitive"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "primitives"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLibraryPart2DPrimitivesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLibraryPart2DPrimitives.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLibraryPart2DPrimitives.py",
+    "description": "Gets the lines, arcs and polygons of the 2D symbol of the first loaded Object library part with GetLibraryPart2DPrimitives. The symbol is drawn with the default parameters of the part; give 'elementId' of a placed instance to draw it with that instance's parameters.",
+    "code": "\"\"\"Gets the lines, arcs and polygons of the 2D symbol of the first loaded Object library part with GetLibraryPart2DPrimitives.\n\nThe symbol is drawn with the default parameters of the part; give 'elementId' of a placed instance\nto draw it with that instance's parameters.\n\"\"\"\nimport aclib\n\nlibraryParts = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Object'}).get ('libraryParts', [])[:1]\nif not libraryParts:\n    raise SystemExit ('No Object library part is loaded.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLibraryPart2DPrimitives', {\n    'name': libraryParts[0]['fileName']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibraryPart2DPrimitives"
+  },
+  {
+   "name": "SetLibraryPartPictureImages",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Sets the preview picture and the GDL pictures of a loaded library part from base64 encoded PNGs, and from Archicad 29 also their dark user interface variants. All pictures are set in one step; an invalid picture changes nothing. A library part that is not editable is refused and left unchanged. A part of the embedded library that Archicad does not report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+     },
+     "previewPicture": {
+      "type": "string",
+      "description": "Optional. The new preview picture as a base64 encoded PNG."
+     },
+     "gdlPictures": {
+      "type": "array",
+      "description": "Optional. The new GDL pictures, each a base64 encoded PNG. They replace all GDL pictures of the library part.",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     },
+     "darkPreviewPicture": {
+      "type": "string",
+      "description": "Optional. The new preview picture for the dark user interface as a base64 encoded PNG. Requires Archicad 29 or newer."
+     },
+     "darkGdlPictures": {
+      "type": "array",
+      "description": "Optional. The new GDL pictures for the dark user interface, each a base64 encoded PNG. They replace all dark GDL pictures of the library part. Requires Archicad 29 or newer.",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetLibraryPartPictureImagesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/SetLibraryPartPictureImages.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraryPartPictureImages.py",
+    "description": "Sets the preview picture of a library part to a small blue PNG with SetLibraryPartPictureImages. The library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Sets the preview picture of a library part to a small blue PNG with SetLibraryPartPictureImages.\n\nThe library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.\n\"\"\"\nimport base64\nimport struct\nimport zlib\n\nimport aclib\n\n\ndef CreatePng (width, height, rgb):\n    def Chunk (chunkType, data):\n        return struct.pack ('>I', len (data)) + chunkType + data + struct.pack ('>I', zlib.crc32 (chunkType + data) & 0xffffffff)\n    row = b'\\x00' + bytes (rgb) * width\n    return (b'\\x89PNG\\r\\n\\x1a\\n' +\n        Chunk (b'IHDR', struct.pack ('>IIBBBBB', width, height, 8, 2, 0, 0, 0)) +\n        Chunk (b'IDAT', zlib.compress (row * height)) +\n        Chunk (b'IEND', b''))\n\n\n# A library part of the embedded library, created by this script and deleted at the end.\ncreatedPart = aclib.RunTapirCommand ('CreateLibraryParts', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box',\n        'parentName': 'Model Element',\n        'path': 'TapirExamples/Tapir Example Box.gsm',\n        'script3D': 'BLOCK A, B, 1'\n    }],\n    'overwriteExisting': True\n})['libraryParts'][0]\nif 'error' in createdPart:\n    raise SystemExit (createdPart['error']['message'])\n\n# A picture is a base64 encoded PNG, e.g. base64.b64encode (open ('preview.png', 'rb').read ()).\naclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartPictureImages', {\n    'name': 'Tapir Example Box.gsm',\n    'previewPicture': base64.b64encode (CreatePng (64, 64, (40, 120, 200))).decode ('ascii')\n}))\n\naclib.RunTapirCommand ('DeleteEmbeddedLibraryItems', {'embeddedLibraryItems': [{'path': createdPart['path']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLibraryPartPictureImages"
+  },
+  {
+   "name": "SetLibraryPartParameters",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Sets the parameter values, and optionally the parameter descriptions, of loaded library parts, in the format of SetGDLParametersOfElements. Only the given parameters are changed; with merge, the changed list is merged into the parameters of the part instead of replacing them. A library part that is not editable, or with an invalid value given, is left unchanged. A part of the embedded library that Archicad does not report editable, as in a saved project, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts to modify and the parameter values to set in each.",
+      "items": {
+       "$ref": "#/LibraryPartParametersUpdate"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetLibraryPartParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/SetLibraryPartParameters.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraryPartParameters.py",
+    "description": "Sets the A and B parameters of a library part with SetLibraryPartParameters. The library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Sets the A and B parameters of a library part with SetLibraryPartParameters.\n\nThe library part is created in the embedded library by the script and deleted at the end. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\n# A library part of the embedded library, created by this script and deleted at the end.\ncreatedPart = aclib.RunTapirCommand ('CreateLibraryParts', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box',\n        'parentName': 'Model Element',\n        'path': 'TapirExamples/Tapir Example Box.gsm',\n        'script3D': 'BLOCK A, B, 1'\n    }],\n    'overwriteExisting': True\n})['libraryParts'][0]\nif 'error' in createdPart:\n    raise SystemExit (createdPart['error']['message'])\n\n# The parameters in the format of SetGDLParametersOfElements: only the given ones are changed.\naclib.PrintJson (aclib.RunTapirCommand ('SetLibraryPartParameters', {\n    'libraryParts': [{\n        'name': 'Tapir Example Box.gsm',\n        'parameters': [\n            {'name': 'A', 'value': 1.2},\n            {'name': 'B', 'value': 0.6}\n        ]\n    }]\n}))\n\naclib.RunTapirCommand ('DeleteEmbeddedLibraryItems', {'embeddedLibraryItems': [{'path': createdPart['path']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLibraryPartParameters"
+  },
+  {
+   "name": "GetLibraryPartScripts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the master, parameter, 2D, 3D and properties scripts of loaded library parts, given by name or by an element placed from them, with the unique ID of each part. A script section the part does not have is reported as not present. Password protected parts need their password. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts to read, each given by its name or by an element placed from it.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "libraryPartName": {
+           "type": "string",
+           "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "libraryPartName"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "elementId": {
+           "$ref": "#/ElementId",
+           "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "elementId"
+         ]
+        }
+       ]
+      }
+     },
+     "scripts": {
+      "type": "array",
+      "description": "The scripts to read. All five by default.",
+      "items": {
+       "$ref": "#/LibraryPartReadableScriptType"
+      },
+      "minItems": 1
+     },
+     "password": {
+      "type": "string",
+      "description": "The password of password protected library parts. Reading a script of a protected part without the right password is an error for that part."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The scripts of the library parts in the order of the input, or an error for a library part that cannot be read.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/LibraryPartScriptsDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLibraryPartScriptsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLibraryPartScripts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLibraryPartScripts.py",
+    "description": "Reads the 2D and 3D scripts of the library part of the first door in the project with GetLibraryPartScripts. Needs at least one Door. Requires Archicad 28 or later.",
+    "code": "\"\"\"Reads the 2D and 3D scripts of the library part of the first door in the project with GetLibraryPartScripts.\n\nNeeds at least one Door. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\ndoors = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Door'})['elements'][:1]\nif not doors:\n    raise SystemExit ('No door in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLibraryPartScripts', {\n    'libraryParts': [{'elementId': doors[0]['elementId']}],\n    'scripts': ['2d', '3d']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibraryPartScripts"
+  },
+  {
+   "name": "GetLibraryPartFileInfo",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Reads library part files (.gsm) without loading them into the libraries of the project: the unique ID of the part, the unique ID of its subtype, its master, parameter, 2D, 3D and properties scripts, and, with includeParameters, its parameters with their default values and descriptions (in the format of GetLibraryPartParameterValues). Password protected parts need their password. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "description": "The absolute paths of the library part files (.gsm) to read. The files are read without loading them into the libraries of the project.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "scripts": {
+      "type": "array",
+      "description": "The scripts to read. All five by default.",
+      "items": {
+       "$ref": "#/LibraryPartReadableScriptType"
+      },
+      "minItems": 1
+     },
+     "password": {
+      "type": "string",
+      "description": "The password of password protected library parts. Reading a script of a protected part without the right password is an error for that file."
+     },
+     "includeParameters": {
+      "type": "boolean",
+      "description": "Also returns the parameters of each file with their default values and descriptions, in the format of GetLibraryPartParameterValues. Default is false, so a caller that only wants the scripts gets them even when the parameters of a file cannot be read."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "files"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "description": "The information of the files in the order of the input, or an error for a file that cannot be read.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/LibraryPartFileInfo"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "files"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLibraryPartFileInfoComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLibraryPartFileInfo.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLibraryPartFileInfo.py",
+    "description": "Reads the unique IDs, the master, 2D and 3D scripts and the parameters of a library part file with GetLibraryPartFileInfo. Uses the file of the first loaded GDL object whose name contains 'door'; the file is read without loading it into the project. Requires Archicad 28 or later.",
+    "code": "\"\"\"Reads the unique IDs, the master, 2D and 3D scripts and the parameters of a library part file with GetLibraryPartFileInfo.\n\nUses the file of the first loaded GDL object whose name contains 'door'; the file is read\nwithout loading it into the project. Requires Archicad 28 or later.\n\"\"\"\nimport aclib\n\nlibraryParts = aclib.RunTapirCommand ('FindLibraryParts', {\n    'kind': 'Object',\n    'nameContains': 'door',\n    'firstOnly': True\n})['libraryParts']\nif not libraryParts or 'path' not in libraryParts[0]:\n    raise SystemExit ('No door library part file is loaded.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLibraryPartFileInfo', {\n    'files': [libraryParts[0]['path']],\n    'scripts': ['master', '2d', '3d'],\n    'includeParameters': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibraryPartFileInfo"
+  },
+  {
+   "name": "CopyLibraryParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Copies loaded library parts, given by name or by an element placed from them, under a new file name into a folder, by default the embedded library. The copy gets a new unique ID unless the main GUID is kept. An existing file is never overwritten. The libraries are reloaded once afterwards, so the copies can be found by name. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts to copy, each given by its name or by an element placed from it, with the name of the copy.",
+      "items": {
+       "$ref": "#/LibraryPartCopyData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The copies in the order of the input, or an error for a library part that was not copied.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/CopiedLibraryPart"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "librariesReloaded": {
+      "type": "boolean",
+      "description": "Whether the libraries were reloaded after copying. False when nothing was copied or the reload failed; then the copies are not found by name until the libraries are reloaded."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts",
+     "librariesReloaded"
+    ]
+   },
+   "grasshopperComponents": [
+    "CopyLibraryPartsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/CopyLibraryParts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/CopyLibraryParts.py",
+    "description": "Copies the library part of the first object in the project into a temporary folder with CopyLibraryParts. Needs at least one Object. The copy gets a new unique ID; the temporary folder is deleted at the end. Requires Archicad 28 or later.",
+    "code": "\"\"\"Copies the library part of the first object in the project into a temporary folder with CopyLibraryParts.\n\nNeeds at least one Object. The copy gets a new unique ID; the temporary folder is deleted at the\nend. Requires Archicad 28 or later.\n\"\"\"\nimport shutil\nimport tempfile\n\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Object'})['elements'][:1]\nif not objects:\n    raise SystemExit ('No object in the project.')\n\ntargetFolder = tempfile.mkdtemp ()\ntry:\n    aclib.PrintJson (aclib.RunTapirCommand ('CopyLibraryParts', {\n        'libraryParts': [{\n            'elementId': objects[0]['elementId'],\n            'newName': 'Tapir example copy.gsm',\n            'targetFolder': targetFolder\n        }]\n    }))\nfinally:\n    shutil.rmtree (targetFolder, ignore_errors = True)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CopyLibraryParts"
+  },
+  {
+   "name": "GetLibraryPartIdentities",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the unique ID (main and revision GUID), the reference GUID and the Teamwork lock status of library parts given by index or file path, and whether they are in a server library.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts, each given by its index or by the path of its file.",
+      "items": {
+       "$ref": "#/LibraryPartIndexOrPath"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "identities": {
+      "type": "array",
+      "description": "One item for each given library part, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/LibraryPartIdentity"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "identities"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLibraryPartIdentitiesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLibraryPartIdentities.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLibraryPartIdentities.py",
+    "description": "Gets the unique ID, reference GUID and Teamwork lock status of the first five door library parts with GetLibraryPartIdentities.",
+    "code": "\"\"\"Gets the unique ID, reference GUID and Teamwork lock status of the first five door library parts with GetLibraryPartIdentities.\"\"\"\nimport aclib\n\ndoors = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Door'})['libraryParts']\nif not doors:\n    raise SystemExit ('No door library part is loaded.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLibraryPartIdentities', {\n    'libraryParts': [{'index': door['index']} for door in doors[:5]]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLibraryPartIdentities"
+  },
+  {
+   "name": "CompareLibraryPartUnIds",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Compares two library part unique IDs with Archicad's own comparison and tells whether their main and revision GUIDs are the same.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unId1": {
+      "type": "string",
+      "description": "A library part unique ID, '{main GUID}-{revision GUID}', as GetLibraryPartIdentities returns it."
+     },
+     "unId2": {
+      "type": "string",
+      "description": "The library part unique ID to compare unId1 with."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "unId1",
+     "unId2"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "apiErrorCode": {
+      "type": "integer",
+      "description": "The code ACAPI_LibraryPart_CompareLibPartUnIds returned: 0 (NoError) when Archicad reports the two unique IDs as matching, otherwise the API error code that tells how they differ."
+     },
+     "sameMainGuid": {
+      "type": "boolean",
+      "description": "True when the two unique IDs have the same main GUID, that is they are revisions of the same library part."
+     },
+     "sameRevisionGuid": {
+      "type": "boolean",
+      "description": "True when the two unique IDs have the same revision GUID."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "apiErrorCode",
+     "sameMainGuid",
+     "sameRevisionGuid"
+    ]
+   },
+   "grasshopperComponents": [
+    "CompareLibraryPartUnIdsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/CompareLibraryPartUnIds.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/CompareLibraryPartUnIds.py",
+    "description": "Compares the unique IDs of the first two door library parts with CompareLibraryPartUnIds. Needs at least two loaded door library parts.",
+    "code": "\"\"\"Compares the unique IDs of the first two door library parts with CompareLibraryPartUnIds.\n\nNeeds at least two loaded door library parts.\n\"\"\"\nimport aclib\n\ndoors = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Door'})['libraryParts']\nidentities = aclib.RunTapirCommand ('GetLibraryPartIdentities', {\n    'libraryParts': [{'index': door['index']} for door in doors[:2]]\n})['identities']\nunIds = [identity['unId'] for identity in identities if 'unId' in identity]\nif len (unIds) < 2:\n    raise SystemExit ('Fewer than two door library parts are loaded.')\n\naclib.PrintJson (aclib.RunTapirCommand ('CompareLibraryPartUnIds', {'unId1': unIds[0], 'unId2': unIds[1]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CompareLibraryPartUnIds"
+  },
+  {
+   "name": "GetLastValidEmbeddedLibraryPartName",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the file path of the last valid library part of the embedded library with the given name, or an error when the embedded library has none of that name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own.",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The library part name that was looked up, as given in the input."
+     },
+     "path": {
+      "type": "string",
+      "description": "The path of the last valid embedded library part of that name."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "path"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetLastValidEmbeddedLibraryPartNameComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/GetLastValidEmbeddedLibraryPartName.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetLastValidEmbeddedLibraryPartName.py",
+    "description": "Gets the file path of the last valid library part of the embedded library with a given name with GetLastValidEmbeddedLibraryPartName (an error when the embedded library has none of that name).",
+    "code": "\"\"\"Gets the file path of the last valid library part of the embedded library with a given name with GetLastValidEmbeddedLibraryPartName (an error when the embedded library has none of that name).\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetLastValidEmbeddedLibraryPartName', {'name': 'Chair 01'}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetLastValidEmbeddedLibraryPartName"
+  },
+  {
+   "name": "SearchLibraryParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Finds the loaded library parts derived from an ancestor library part (by its unique ID) whose name matches a pattern with * wildcards. Archicad returns at most 50 of them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ancestorUnId": {
+      "type": "string",
+      "description": "The unique ID of the ancestor library part, '{main GUID}-{revision GUID}', as GetLibraryPartIdentities returns it. Only the library parts derived from it are found."
+     },
+     "pattern": {
+      "type": "string",
+      "description": "The name pattern to match, with * as wildcard, for example 'Chair*'. Use '*' to find every library part derived from the ancestor."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ancestorUnId",
+     "pattern"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "libraryParts": {
+      "type": "array",
+      "description": "The library parts found. Archicad returns at most 50.",
+      "items": {
+       "$ref": "#/LibraryPartSearchResult"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "libraryParts"
+    ]
+   },
+   "grasshopperComponents": [
+    "SearchLibraryPartsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/SearchLibraryParts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SearchLibraryParts.py",
+    "description": "Finds the loaded library parts derived from an object library part with SearchLibraryParts. Takes the unique ID of the first object from GetLibraryPartIdentities and matches every name with the pattern '*'. Needs a loaded library with at least one object.",
+    "code": "\"\"\"Finds the loaded library parts derived from an object library part with SearchLibraryParts.\n\nTakes the unique ID of the first object from GetLibraryPartIdentities and matches every name\nwith the pattern '*'. Needs a loaded library with at least one object.\n\"\"\"\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Object'})['libraryParts'][:1]\nif not objects:\n    raise SystemExit ('No object library part is loaded.')\n\nidentity = aclib.RunTapirCommand ('GetLibraryPartIdentities', {\n    'libraryParts': [{'index': objects[0]['index']}]\n})['identities'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('SearchLibraryParts', {\n    'ancestorUnId': identity['unId'],\n    'pattern': '*'\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SearchLibraryParts"
+  },
+  {
+   "name": "OpenLibraryPartInEditor",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Opens a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, in Archicad's library part editor. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the loaded library part to open: its fileName (with extension, e.g. 'My Object.gsm') or its documentName, as returned by GetAvailableLibraryParts.",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "OpenLibraryPartInEditorComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/OpenLibraryPartInEditor.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/OpenLibraryPartInEditor.py",
+    "description": "Opens the first loaded door library part in Archicad's library part editor with OpenLibraryPartInEditor. Opens a new window in Archicad. Requires Archicad 27 or later.",
+    "code": "\"\"\"Opens the first loaded door library part in Archicad's library part editor with OpenLibraryPartInEditor.\n\nOpens a new window in Archicad. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\ndoors = aclib.RunTapirCommand ('GetAvailableLibraryParts', {'filterByTypeId': 'Door'})['libraryParts']\nif not doors:\n    raise SystemExit ('No door library part is loaded.')\n\naclib.PrintJson (aclib.RunTapirCommand ('OpenLibraryPartInEditor', {'name': doors[0]['fileName']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#OpenLibraryPartInEditor"
+  },
+  {
+   "name": "CreateLibraryPartFromElements",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords. The bottom left corner of the elements' bounding box, or a given origin, becomes the origin of the symbol. A and B are taken from the extent of the symbol. The elements themselves are not changed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the new library part, as shown in the library and used by CreateObjects as libraryPartName.",
+      "minLength": 1
+     },
+     "elements": {
+      "type": "array",
+      "description": "The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. The copies are moved so that the origin (by default the bottom left corner of the elements' bounding box) becomes the origin of the symbol, as Save Selection as Object does. The elements themselves are not changed.",
+      "items": {
+       "$ref": "#/ElementIdArrayItem"
+      },
+      "minItems": 1
+     },
+     "origin": {
+      "$ref": "#/Coordinate2D",
+      "description": "Optional. The point of the plan, in plan coordinates, that becomes the origin of the 2D symbol: the insertion point of an object placed from it. By default the bottom left corner of the bounding box of the elements. Give {\"x\": 0, \"y\": 0} to keep the plan coordinates, as earlier versions of this command did."
+     },
+     "parentId": {
+      "type": "string",
+      "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes."
+     },
+     "parentName": {
+      "type": "string",
+      "description": "The document name of the parent subtype, e.g. 'General Object' or 'Model Element'; used when parentId is not given."
+     },
+     "folder": {
+      "type": "string",
+      "description": "Optional. The folder of the new .gsm file, relative to the embedded library (or to libraryFolder), created when missing. By default the embedded library (or libraryFolder) itself."
+     },
+     "libraryFolder": {
+      "type": "string",
+      "description": "Optional. The absolute path of a local library folder to create the library part in instead of the embedded library. A folder that is not one of the loaded libraries yet is added to them first, and stays added."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Optional. When true, a library part file of the same name in the folder is overwritten. By default false: the new library part then gets a unique name, which the response returns."
+     },
+     "placeable": {
+      "type": "boolean",
+      "description": "Optional. Whether the new library part can be placed. True by default."
+     },
+     "scripts": {
+      "type": "object",
+      "description": "Optional. The GDL scripts of the new library part.",
+      "properties": {
+       "master": {
+        "type": "string",
+        "description": "The master script."
+       },
+       "2D": {
+        "type": "string",
+        "description": "The 2D script. When it is empty, the 2D symbol is drawn; a 2D script draws it with FRAGMENT2 ALL, 0."
+       },
+       "3D": {
+        "type": "string",
+        "description": "The 3D script."
+       },
+       "parameter": {
+        "type": "string",
+        "description": "The parameter script."
+       }
+      },
+      "additionalProperties": false
+     },
+     "comment": {
+      "type": "string",
+      "description": "Optional. The comment (description) of the library part."
+     },
+     "keywords": {
+      "type": "string",
+      "description": "Optional. The keywords of the library part."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the created library part."
+     },
+     "fileName": {
+      "type": "string",
+      "description": "The file name of the created library part, with its extension."
+     },
+     "unId": {
+      "type": "string",
+      "description": "The unique ID of the created library part ('{main}-{revision}')."
+     },
+     "guid": {
+      "type": "string",
+      "description": "The main GUID of the created library part, as GetAvailableLibraryParts reports it."
+     },
+     "index": {
+      "type": "integer",
+      "description": "The index of the created library part in the loaded libraries."
+     },
+     "a": {
+      "type": "number",
+      "description": "The default A (X size) of the library part, the width of its 2D symbol."
+     },
+     "b": {
+      "type": "number",
+      "description": "The default B (Y size) of the library part, the depth of its 2D symbol."
+     },
+     "origin": {
+      "$ref": "#/Coordinate2D",
+      "description": "The point of the plan, in plan coordinates, that became the origin of the 2D symbol: an object placed there covers the elements."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "unId",
+     "guid",
+     "index"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateLibraryPartFromElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Library/CreateLibraryPartFromElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/CreateLibraryPartFromElements.py",
+    "description": "CreateLibraryPartFromElements makes a new object whose 2D symbol is a copy of 2D drawing elements of the plan. This draws a square and a circle around the project origin, turns them into an object with a simple 3D script, places it with CreateObjects, then deletes the drawn elements and the placed object again.",
+    "code": "\"\"\"CreateLibraryPartFromElements makes a new object whose 2D symbol is a copy of 2D drawing elements of the plan.\nThis draws a square and a circle around the project origin, turns them into an object with a simple 3D script,\nplaces it with CreateObjects, then deletes the drawn elements and the placed object again.\n\"\"\"\nimport aclib\n\nlibraryPartName = 'Tapir Example Symbol'\n\n# The parent subtype by its GUID, found among the loaded library parts: the first of these\n# subtype templates of the Archicad Library that is loaded.\nsubtypeNames = ['Model Element', 'General Object']\navailableLibraryParts = aclib.RunTapirCommand ('GetAvailableLibraryParts', {\n    'filterByTypeId': 'Object'\n})['libraryParts']\nsubtypeGuids = { part['documentName']: part['guid'] for part in availableLibraryParts }\nparentGuid = next ((subtypeGuids[name] for name in subtypeNames if name in subtypeGuids), None)\nprint ('Parent subtype found:', parentGuid is not None)\nparent = { 'parentId': parentGuid } if parentGuid is not None else { 'parentName': subtypeNames[0] }\n\ndrawnElements = []\ndrawnElements += aclib.RunTapirCommand ('CreatePolylines', {\n    'polylinesData': [{\n        'coordinates': [\n            { 'x': 0.0, 'y': 0.0 },\n            { 'x': 1.0, 'y': 0.0 },\n            { 'x': 1.0, 'y': 1.0 },\n            { 'x': 0.0, 'y': 1.0 },\n            { 'x': 0.0, 'y': 0.0 }\n        ]\n    }]\n})['elements']\ndrawnElements += aclib.RunTapirCommand ('CreateCircles', {\n    'circlesData': [\n        { 'origin': { 'x': 0.5, 'y': 0.5 }, 'radius': 0.3 }\n    ]\n})['elements']\n\nresponse = aclib.RunTapirCommand ('CreateLibraryPartFromElements', {\n    'name': libraryPartName,\n    'elements': drawnElements,\n    **parent,\n    'folder': 'TapirExamples',\n    'overwrite': True,\n    'scripts': {\n        '3D': 'BLOCK A, B, 0.5'\n    },\n    'comment': 'Created by the Tapir example CreateLibraryPartFromElements.py',\n    'keywords': 'Tapir example'\n})\nprint ('Library part created:', 'error' not in response)\nif 'error' in response:\n    print (response['error']['message'])\nelse:\n    print ('A and B:', round (response['a'], 3), round (response['b'], 3))\n\n    elementId = aclib.RunTapirCommand ('CreateObjects', {\n        'objectsData': [{\n            'libraryPartName': response['name'],\n            'coordinates': { 'x': 5.0, 'y': 0.0, 'z': 0.0 }\n        }]\n    })['elements'][0]['elementId']\n    aclib.RunTapirCommand ('DeleteElements', { 'elements': [{ 'elementId': elementId }] })\n\naclib.RunTapirCommand ('DeleteElements', { 'elements': drawnElements })\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLibraryPartFromElements"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "GDLParameterValueUpdate": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "index1": {
+     "type": "integer",
+     "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
+    },
+    "index2": {
+     "type": "integer",
+     "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
+    },
+    "value": {
+     "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "value"
+   ],
+   "description": "A GDL parameter value to change, optionally at an array index."
+  },
+  "LibraryPartParametersUpdate": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'). A name without extension, as GetGDLParametersOfLibraryParts takes it, is looked up as '<name>.gsm' when no file has that name. The library part must be editable, i.e. loaded from a writable file, not from a library package, a BIMcloud or read-only library. When Archicad does not let the loaded part be modified, as in a saved project, a part of a local library folder is changed in its file, and a part of the embedded library in a temporary copy that then replaces it, keeping its main GUID; the libraries are reloaded after the call. When a part of the same name is in more than one library, the one Archicad finds by that name is changed."
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
+     "items": {
+      "$ref": "#/GDLParameterValueUpdate"
+     }
+    },
+    "descriptions": {
+     "type": "array",
+     "description": "The new descriptions of all parameters of the library part, one for each parameter in the order of its parameter list. Defaults to the current descriptions.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "merge": {
+     "type": "boolean",
+     "description": "When true, the changed parameter list is merged into the parameters of the library part (MergeParameters of the Archicad API) instead of replacing them (SetParameters). Defaults to false."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "parameters"
+   ],
+   "description": "Parameter changes for one library part."
+  },
+  "LibraryPartType": {
+   "type": "string",
+   "description": "Enumeration of available library part types. 'Unknown' is the schema-valid catch-all returned for any libpart whose typeID is not one of the named values (rare ACAPI sentinels and any future SDK subtype).",
+   "enum": [
+    "Spec",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Room",
+    "Property",
+    "PlanSign",
+    "Label",
+    "Macro",
+    "Pict",
+    "Picture",
+    "ListScheme",
+    "Skylight",
+    "OpeningSymbol",
+    "Unknown"
+   ]
+  },
+  "CreatedLibraryPart": {
+   "type": "object",
+   "description": "The new library part, in the same form as in GetAvailableLibraryParts.",
+   "properties": {
+    "guid": {
+     "type": "string"
+    },
+    "index": {
+     "type": "integer"
+    },
+    "documentName": {
+     "type": "string"
+    },
+    "fileName": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid",
+    "index",
+    "documentName",
+    "fileName"
+   ]
+  },
+  "LibraryPart2DPrimitive": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/LibraryPart2DPrimitiveType"
+    },
+    "begCoordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "The start point of a Line."
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "The end point of a Line."
+    },
+    "origin": {
+     "$ref": "#/Coordinate2D",
+     "description": "The center of an Arc."
+    },
+    "radius": {
+     "type": "number",
+     "description": "The radius of an Arc."
+    },
+    "begAngle": {
+     "type": "number",
+     "description": "The start angle of an Arc, in radians."
+    },
+    "endAngle": {
+     "type": "number",
+     "description": "The end angle of an Arc, in radians."
+    },
+    "isWhole": {
+     "type": "boolean",
+     "description": "Whether an Arc is a full circle."
+    },
+    "isFill": {
+     "type": "boolean",
+     "description": "Whether a Polygon is the outline of a fill."
+    },
+    "coordinates": {
+     "type": "array",
+     "description": "The outline of a Polygon.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "holes": {
+     "type": "array",
+     "description": "The holes of a Polygon.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "coordinates": {
+        "type": "array",
+        "items": {
+         "$ref": "#/Coordinate2D"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "coordinates"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ]
+  },
+  "LibraryPart2DPrimitiveType": {
+   "type": "string",
+   "enum": [
+    "Line",
+    "Arc",
+    "Polygon"
+   ]
+  },
+  "LibraryPartParameterValuesByName": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the loaded library part: its file name, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'), or its documentName. It is found with or without the '.gsm' extension."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "LibraryPartParameterValue": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "type": {
+     "$ref": "#/LibraryPartParameterValueType"
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of an array parameter."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
+    },
+    "value": {
+     "description": "The default value of the parameter: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. Angles are in radians. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
+    },
+    "description": {
+     "type": "string",
+     "description": "The description of the parameter, the text shown for it in the settings dialog. Missing when Archicad gives no description for it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "type",
+    "value"
+   ]
+  },
+  "LibraryPartParameterValueType": {
+   "type": "string",
+   "enum": [
+    "Integer",
+    "Length",
+    "Angle",
+    "RealNumber",
+    "LightSwitch",
+    "RGBColor",
+    "Intensity",
+    "LineType",
+    "Material",
+    "FillPattern",
+    "PenColor",
+    "String",
+    "Boolean",
+    "BuildingMaterial",
+    "Profile"
+   ],
+   "description": "The type of the parameter."
+  },
+  "LibraryPartSectionUpdate": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "$ref": "#/LibraryPartSectionUpdateType"
+    },
+    "subIdent": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535,
+     "description": "The secondary identifier of the section, for a library part with more sections of the same type. Default value is 0."
+    },
+    "text": {
+     "type": "string",
+     "description": "The new content of the section."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "text"
+   ],
+   "description": "A library part section to write or remove."
+  },
+  "LibraryPartSectionUpdateType": {
+   "type": "string",
+   "enum": [
+    "MasterScript",
+    "2DScript",
+    "3DScript",
+    "ParameterScript",
+    "UIScript",
+    "Comment",
+    "Keywords",
+    "Copyright"
+   ],
+   "description": "The type of the text section."
+  },
+  "LibraryPartScripts": {
+   "type": "object",
+   "description": "Optional. The scripts to set. Only the scripts given here are changed, the others are kept. An empty string makes that script section empty, it does not delete it; use deleteScripts for that.",
+   "properties": {
+    "master": {
+     "type": "string",
+     "description": "The master script."
+    },
+    "parameter": {
+     "type": "string",
+     "description": "The parameter script."
+    },
+    "2d": {
+     "type": "string",
+     "description": "The 2D script."
+    },
+    "3d": {
+     "type": "string",
+     "description": "The 3D script."
+    },
+    "properties": {
+     "type": "string",
+     "description": "The properties script."
+    },
+    "interface": {
+     "type": "string",
+     "description": "The interface (user interface) script."
+    },
+    "forwardMigration": {
+     "type": "string",
+     "description": "The forward migration script."
+    },
+    "backwardMigration": {
+     "type": "string",
+     "description": "The backward migration script."
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1
+  },
+  "LibraryPartScriptType": {
+   "type": "string",
+   "enum": [
+    "master",
+    "parameter",
+    "2d",
+    "3d",
+    "properties",
+    "interface",
+    "forwardMigration",
+    "backwardMigration"
+   ]
+  },
+  "LibraryPartScriptsUpdate": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+    },
+    "scripts": {
+     "$ref": "#/LibraryPartScripts"
+    },
+    "deleteScripts": {
+     "type": "array",
+     "description": "Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.",
+     "items": {
+      "$ref": "#/LibraryPartScriptType"
+     },
+     "minItems": 1,
+     "uniqueItems": true
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "anyOf": [
+    {
+     "required": [
+      "scripts"
+     ]
+    },
+    {
+     "required": [
+      "deleteScripts"
+     ]
+    }
+   ]
+  },
+  "LibraryPartMetadata": {
+   "type": "object",
+   "description": "The metadata to set. Only the fields given here are changed, the others are kept.",
+   "properties": {
+    "author": {
+     "type": "string",
+     "description": "The author of the library part."
+    },
+    "keywords": {
+     "type": "string",
+     "description": "The keywords of the library part."
+    },
+    "license": {
+     "type": "string",
+     "description": "The license of the library part."
+    },
+    "licenseVersion": {
+     "type": "string",
+     "description": "The version of the license."
+    },
+    "password": {
+     "type": "string",
+     "description": "The new password of the library part."
+    },
+    "placeable": {
+     "type": "boolean",
+     "description": "Whether the library part can be placed in the project."
+    },
+    "uiDefault": {
+     "type": "boolean",
+     "description": "The UI Default flag of the library part."
+    },
+    "isSubtype": {
+     "type": "boolean",
+     "description": "Whether the library part is a subtype template."
+    },
+    "hierarchicalPagesUsed": {
+     "type": "boolean",
+     "description": "Whether the library part uses hierarchical pages in its user interface."
+    }
+   },
+   "additionalProperties": false,
+   "minProperties": 1
+  },
+  "LibraryPartMetadataUpdate": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
+    },
+    "metadata": {
+     "$ref": "#/LibraryPartMetadata"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "metadata"
+   ]
+  },
+  "LibraryPartReadableScriptType": {
+   "type": "string",
+   "enum": [
+    "master",
+    "parameter",
+    "2d",
+    "3d",
+    "properties"
+   ]
+  },
+  "LibraryPartScript": {
+   "type": "object",
+   "properties": {
+    "present": {
+     "type": "boolean",
+     "description": "Whether the library part has this script section."
+    },
+    "script": {
+     "type": "string",
+     "description": "The script text. Left out when the section is not present."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "present"
+   ]
+  },
+  "LibraryPartScriptsDetails": {
+   "type": "object",
+   "properties": {
+    "libraryPartName": {
+     "type": "string",
+     "description": "The name of the library part file with its extension."
+    },
+    "unID": {
+     "type": "string",
+     "description": "The unique ID of the library part, its main and revision GUID."
+    },
+    "scripts": {
+     "type": "object",
+     "description": "The requested scripts, by the keys used in the input.",
+     "additionalProperties": {
+      "$ref": "#/LibraryPartScript"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "libraryPartName",
+    "scripts"
+   ]
+  },
+  "LibraryPartFileInfo": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string",
+     "description": "The path of the file, as given in the input."
+    },
+    "unID": {
+     "type": "string",
+     "description": "The unique ID of the library part, its main and revision GUID."
+    },
+    "subTypeUnID": {
+     "type": "string",
+     "description": "The unique ID of the subtype the library part belongs to."
+    },
+    "scripts": {
+     "type": "object",
+     "description": "The requested scripts, by the keys used in the input.",
+     "additionalProperties": {
+      "$ref": "#/LibraryPartScript"
+     }
+    },
+    "parameters": {
+     "$ref": "#/LibraryPartParameterValueList"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "scripts"
+   ]
+  },
+  "LibraryPartCopyData": {
+   "type": "object",
+   "properties": {
+    "libraryPartName": {
+     "type": "string",
+     "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'). Give this or elementId."
+    },
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is copied. Give this or libraryPartName."
+    },
+    "newName": {
+     "type": "string",
+     "description": "The file name of the copy with its extension (e.g. 'My Door copy.gsm'). It must not contain a folder.",
+     "minLength": 1
+    },
+    "targetFolder": {
+     "type": "string",
+     "description": "Optional. The absolute path of an existing folder to put the copy into. By default the folder of the embedded library. The copy can only be found by name after the reload when the folder belongs to a loaded library."
+    },
+    "keepMainGuid": {
+     "type": "boolean",
+     "description": "Optional. When true, the copy keeps the main GUID of the original. By default false: the copy gets a new unique ID."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "newName"
+   ]
+  },
+  "CopiedLibraryPart": {
+   "type": "object",
+   "properties": {
+    "libraryPartName": {
+     "type": "string",
+     "description": "The file name of the copy with its extension."
+    },
+    "unID": {
+     "type": "string",
+     "description": "The unique ID of the copy, its main and revision GUID."
+    },
+    "path": {
+     "type": "string",
+     "description": "The absolute path of the copy."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "libraryPartName",
+    "path"
+   ]
+  },
+  "LibraryPartIndexOrPath": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The index of a loaded library part, as GetAvailableLibraryParts returns it."
+    },
+    "path": {
+     "type": "string",
+     "description": "The path of a library part file, for example a .gsm file."
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "index"
+     ]
+    },
+    {
+     "required": [
+      "path"
+     ]
+    }
+   ]
+  },
+  "LibraryPartIdentity": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string",
+     "description": "The path of the library part file."
+    },
+    "unId": {
+     "type": "string",
+     "description": "The unique ID of the library part, '{main GUID}-{revision GUID}'."
+    },
+    "mainGuid": {
+     "$ref": "#/Guid",
+     "description": "The main GUID of the unique ID. It stays the same across the revisions of a library part."
+    },
+    "revisionGuid": {
+     "$ref": "#/Guid",
+     "description": "The revision GUID of the unique ID. It changes whenever the library part is saved."
+    },
+    "refGuid": {
+     "$ref": "#/Guid",
+     "description": "The reference GUID of the library part file. Missing when Archicad could not tell it."
+    },
+    "lockStatus": {
+     "type": "string",
+     "enum": [
+      "Free",
+      "Editable",
+      "Locked",
+      "NotAvailable",
+      "NotExist"
+     ],
+     "description": "The Teamwork lock status of the library part file. Missing when Archicad could not tell it."
+    },
+    "isServerLibraryPart": {
+     "type": "boolean",
+     "description": "True when the library part is in a BIMcloud or Teamwork server library."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "unId",
+    "isServerLibraryPart"
+   ]
+  },
+  "LibraryPartParameterValueList": {
+   "type": "array",
+   "description": "The parameters of the library part with their default values, in the format of GetGDLParametersOfElements. Separators, titles and dictionary parameters have no value here and are left out.",
+   "items": {
+    "$ref": "#/LibraryPartParameterValue"
+   }
+  },
+  "LibraryPartParameterValues": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the library part, as given."
+    },
+    "parameters": {
+     "$ref": "#/LibraryPartParameterValueList"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "parameters"
+   ]
+  },
+  "LibraryPartSearchResult": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The index of the library part, as GetAvailableLibraryParts returns it."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the library part."
+    },
+    "fileName": {
+     "type": "string",
+     "description": "The file name of the library part."
+    },
+    "unId": {
+     "type": "string",
+     "description": "The unique ID of the library part, '{main GUID}-{revision GUID}'."
+    },
+    "parentUnId": {
+     "type": "string",
+     "description": "The unique ID of the parent of the library part."
+    },
+    "typeId": {
+     "$ref": "#/LibraryPartType"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "name",
+    "unId"
+   ]
+  }
+ }
+}

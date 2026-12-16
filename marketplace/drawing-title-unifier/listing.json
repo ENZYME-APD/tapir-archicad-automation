@@ -1,0 +1,18 @@
+{
+    "slug": "drawing-title-unifier",
+    "name": "Drawing Title Unifier",
+    "summary": "Finds the drawings on your layouts whose titles look different and gives them all the title style of the drawing you pick, in one Undo step.",
+    "category": "documentation-layouts",
+    "tags": ["drawings", "layouts", "drawing-title", "consistency", "excel"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "drawing_title_unifier.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version."
+        }
+    ]
+}

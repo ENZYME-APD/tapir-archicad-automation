@@ -1,0 +1,2144 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 7,
+ "parts": 22,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetZoneLabelingSettings",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Returns whether the automatic labeling of Zones is on and the name of the Label Favorite it places. Available from Archicad 28.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isAutomaticLabelingOn": {
+      "type": "boolean",
+      "description": "Whether the automatic labeling of Zones (placing a Label on each new Zone) is on."
+     },
+     "selectedFavoriteName": {
+      "type": "string",
+      "description": "The name of the Label Favorite that is placed on each new Zone. Missing when no Favorite is selected."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isAutomaticLabelingOn"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetZoneLabelingSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetZoneLabelingSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetZoneLabelingSettings.py",
+    "description": "Reads whether zones are labeled automatically and which Label Favorite is placed, with GetZoneLabelingSettings. Requires Archicad 28 or later.",
+    "code": "\"\"\"Reads whether zones are labeled automatically and which Label Favorite is placed, with GetZoneLabelingSettings.\n\nRequires Archicad 28 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetZoneLabelingSettings', {}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetZoneLabelingSettings"
+  },
+  {
+   "name": "GetCollisions",
+   "group": "Element Commands",
+   "version": "1.2.2",
+   "description": "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan under the first renovation filter of the project that shows every given element (with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements), and every window keeps its renovation filter; it fails when no filter of the project shows every element. With a Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter, and the command fails when that filter hides one of the elements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsGroup1": {
+      "$ref": "#/Elements"
+     },
+     "elementsGroup2": {
+      "$ref": "#/Elements"
+     },
+     "settings": {
+      "$ref": "#/CollisionCheckSettings"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsGroup1",
+     "elementsGroup2"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "collisions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId1": {
+         "$ref": "#/ElementId"
+        },
+        "elementId2": {
+         "$ref": "#/ElementId"
+        },
+        "hasBodyCollision": {
+         "type": "boolean"
+        },
+        "hasClearenceCollision": {
+         "type": "boolean"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId1",
+        "elementId2",
+        "hasBodyCollision",
+        "hasClearenceCollision"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "collisions"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetCollisionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetCollisions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetCollisions.py",
+    "description": "Finds the walls that collide with columns or beams with GetCollisions. Needs Walls and Columns or Beams.",
+    "code": "\"\"\"Finds the walls that collide with columns or beams with GetCollisions.\n\nNeeds Walls and Columns or Beams.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements']\nothers = []\nfor elementType in ['Column', 'Beam']:\n    others += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\nif not walls or not others:\n    raise SystemExit ('No walls, or no columns or beams in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetCollisions', {\n    'elementsGroup1': walls,\n    'elementsGroup2': others,\n    'settings': {\n        'volumeTolerance': 0.001,\n        'performSurfaceCheck': False,\n        'surfaceTolerance': 0.001\n    }\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetCollisions"
+  },
+  {
+   "name": "HighlightElements",
+   "group": "Element Commands",
+   "version": "1.0.3",
+   "description": "Highlights the elements given in the elements array. In case of empty elements array removes all previously set highlights. On Archicad 25 nonHighlightedColor is ignored.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "highlightedColors": {
+      "type": "array",
+      "description": "A list of colors to highlight elements.",
+      "items": {
+       "type": "array",
+       "description": "Color of the highlighted element as an [r, g, b, a] array. Each component must be in the 0-255 range.",
+       "items": {
+        "type": "integer"
+       },
+       "minItems": 4,
+       "maxItems": 4
+      }
+     },
+     "wireframe3D": {
+      "type": "boolean",
+      "description": "Optional parameter. Switch non highlighted elements in the 3D window to wireframe."
+     },
+     "nonHighlightedColor": {
+      "type": "array",
+      "description": "Optional parameter. Color of the non highlighted elements as an [r, g, b, a] array. Each component must be in the 0-255 range. Ignored on Archicad 25.",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 4,
+      "maxItems": 4
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "highlightedColors"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "HighlightElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/HighlightElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/HighlightElements.py",
+    "description": "Highlights the walls in red, with the other elements in transparent blue and wireframe in 3D, with HighlightElements. Needs at least one Wall. The highlight is removed after 5 seconds.",
+    "code": "\"\"\"Highlights the walls in red, with the other elements in transparent blue and wireframe in 3D, with HighlightElements.\n\nNeeds at least one Wall. The highlight is removed after 5 seconds.\n\"\"\"\nimport time\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements']\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('HighlightElements', {\n    'elements': walls,\n    'highlightedColors': [[255, 0, 0, 255] for wall in walls],\n    'wireframe3D': True,\n    'nonHighlightedColor': [0, 0, 255, 128]\n}))\n\ntime.sleep (5)\n\n# An empty elements array removes the highlight.\naclib.PrintJson (aclib.RunTapirCommand ('HighlightElements', {'elements': [], 'highlightedColors': []}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#HighlightElements"
+  },
+  {
+   "name": "MoveElements",
+   "group": "Element Commands",
+   "version": "1.0.2",
+   "description": "Moves elements with a given vector. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithMoveVectors": {
+      "type": "array",
+      "description": "The elements with move vector pairs.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "moveVector": {
+         "type": "object",
+         "description": "Move vector of a 3D point.",
+         "properties": {
+          "x": {
+           "type": "number",
+           "description": "X value of the vector."
+          },
+          "y": {
+           "type": "number",
+           "description": "Y value of the vector."
+          },
+          "z": {
+           "type": "number",
+           "description": "Z value of the vector."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "x",
+          "y",
+          "z"
+         ]
+        },
+        "copy": {
+         "type": "boolean",
+         "description": "Optional parameter. If true, then a copy of the element will be moved. By default it's false."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "moveVector"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithMoveVectors"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "MoveElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/MoveElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/MoveElements.py",
+    "description": "Moves a wall by 1 m along the X axis with MoveElements, then moves it back. Needs at least one editable Wall.",
+    "code": "\"\"\"Moves a wall by 1 m along the X axis with MoveElements, then moves it back.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveElements', {\n    'elementsWithMoveVectors': [{'elementId': wallId, 'moveVector': {'x': 1.0, 'y': 0.0, 'z': 0.0}}]\n}))\n\naclib.RunTapirCommand ('MoveElements', {\n    'elementsWithMoveVectors': [{'elementId': wallId, 'moveVector': {'x': -1.0, 'y': 0.0, 'z': 0.0}}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveElements"
+  },
+  {
+   "name": "AlignElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Aligns elements on the floor plan or in the current 2D view to one edge of their plan bounding boxes (left, right, top or bottom) or to their middle (centerX, centerY), either of the whole set or of a reference element, by moving them in one undo step. The bounding boxes are those Get2DBoundingBoxes returns. Supported types: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text and Hotspot. An element of another type (doors, windows and openings, which only slide along their host, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements are still aligned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to align: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text or Hotspot, in the current database."
+     },
+     "alignTo": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right",
+       "top",
+       "bottom",
+       "centerX",
+       "centerY"
+      ],
+      "description": "The edge of the plan bounding boxes to align: left (smallest X), right (largest X), bottom (smallest Y), top (largest Y), centerX (the middle in X, so the elements line up on one vertical line) or centerY (the middle in Y, on one horizontal line)."
+     },
+     "reference": {
+      "$ref": "#/ElementId",
+      "description": "Optional element to align to; it is not moved itself. Without it the elements are aligned to the outermost edge of the whole set (its leftmost left edge, its topmost top edge, ...), or for centerX and centerY to the middle of the bounding box of the whole set."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "alignTo"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "AlignElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/AlignElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/AlignElements.py",
+    "description": "Aligns the left edges of three walls with AlignElements, prints their bounding boxes, then moves them back. Needs at least two editable Walls on the floor plan.",
+    "code": "\"\"\"Aligns the left edges of three walls with AlignElements, prints their bounding boxes, then moves them back.\n\nNeeds at least two editable Walls on the floor plan.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:3]\nif len (walls) < 2:\n    raise SystemExit ('Fewer than two editable walls in the project.')\n\ndef GetBoxes ():\n    return aclib.RunTapirCommand ('Get2DBoundingBoxes', {'elements': walls})['boundingBoxes2D']\n\nbefore = GetBoxes ()\n\naclib.PrintJson (aclib.RunTapirCommand ('AlignElements', {'elements': walls, 'alignTo': 'left'}))\n\nafter = GetBoxes ()\naclib.PrintJson ([box['boundingBox2D']['xMin'] for box in after])\n\naclib.RunTapirCommand ('MoveElements', {\n    'elementsWithMoveVectors': [\n        {'elementId': wall['elementId'],\n         'moveVector': {'x': old['boundingBox2D']['xMin'] - new['boundingBox2D']['xMin'], 'y': 0.0, 'z': 0.0}}\n        for wall, old, new in zip (walls, before, after)\n    ]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#AlignElements"
+  },
+  {
+   "name": "DistributeElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Distributes 3 or more elements on the floor plan or in the current 2D view evenly along X (horizontal) or Y (vertical), with equal distances between the middles of their plan bounding boxes (centers) or equal space between the boxes (gaps), by moving them in one undo step. The elements are taken in the order of their middles along the direction, and the two outermost stay where they are. The bounding boxes are those Get2DBoundingBoxes returns. Supported types: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text and Hotspot. An element of another type (doors, windows and openings, which only slide along their host, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements are still distributed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "At least 3 elements to distribute: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text or Hotspot, in the current database. Their order does not matter: they are distributed in the order of the middles of their plan bounding boxes along the direction."
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "horizontal",
+       "vertical"
+      ],
+      "description": "horizontal distributes the elements along X, vertical along Y. They are not moved in the other direction."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "centers",
+       "gaps"
+      ],
+      "description": "centers makes the distances between the middles of the plan bounding boxes equal, gaps makes the empty space between neighbouring bounding boxes equal (the gap is negative, so the boxes overlap, when the elements are wider together than the space between the two outermost elements)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "direction",
+     "mode"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DistributeElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/DistributeElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/DistributeElements.py",
+    "description": "Distributes up to five walls along X with equal gaps using DistributeElements, prints their new left edges, then moves them back. Needs at least three editable Walls on the floor plan.",
+    "code": "\"\"\"Distributes up to five walls along X with equal gaps using DistributeElements, prints their new left edges, then moves them back.\n\nNeeds at least three editable Walls on the floor plan.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:5]\nif len (walls) < 3:\n    raise SystemExit ('Fewer than three editable walls in the project.')\n\ndef GetBoxes ():\n    return aclib.RunTapirCommand ('Get2DBoundingBoxes', {'elements': walls})['boundingBoxes2D']\n\nbefore = GetBoxes ()\n\naclib.PrintJson (aclib.RunTapirCommand ('DistributeElements', {'elements': walls, 'direction': 'horizontal', 'mode': 'gaps'}))\n\nafter = GetBoxes ()\naclib.PrintJson ([box['boundingBox2D']['xMin'] for box in after])\n\naclib.RunTapirCommand ('MoveElements', {\n    'elementsWithMoveVectors': [\n        {'elementId': wall['elementId'],\n         'moveVector': {'x': old['boundingBox2D']['xMin'] - new['boundingBox2D']['xMin'], 'y': 0.0, 'z': 0.0}}\n        for wall, old, new in zip (walls, before, after)\n    ]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DistributeElements"
+  },
+  {
+   "name": "SplitElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Splits each given element along a line (the infinite line through its begin and end point, like Archicad's Split command). The original element keeps one part, copies of it (Drag a Copy, so they keep the layer, classifications, properties and every other setting) get the others; all are returned, the original first. Supports straight walls without doors, windows or openings, straight unslanted single segment beams without holes or openings, and lines (their arrows stay at the original ends), which are split in two, the original keeping the part from its begin point; and slabs, meshes without level lines or points, fills and single contour polylines, whose polygon (holes and arcs included) or points are cut along the line into one part per piece, the original keeping the largest piece (a polyline: the piece with its begin point). Slab edges keep their trim and side surface, the edges along the line are vertical; the corners a mesh gets on the line take their height from the edge they lie on. An element the line does not cross is reported as notCut, an unsupported one as an error naming its type. One undo step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to split. Supported: straight walls (not polygonal, without doors, windows or openings), straight beams (not slanted or curved, one segment, without holes or openings), lines, slabs, meshes (without level lines or points), fills and polylines (one contour). Other types are reported with their type name."
+     },
+     "line": {
+      "type": "object",
+      "description": "The split line in project coordinates: the infinite line through begin and end, as the split line of Archicad's Split command.",
+      "properties": {
+       "begin": {
+        "$ref": "#/Coordinate2D"
+       },
+       "end": {
+        "$ref": "#/Coordinate2D"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "begin",
+       "end"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "line"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "description": "One item per given element, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/SplitElementParts"
+        },
+        {
+         "$ref": "#/ElementNotSplit"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "SplitElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SplitElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SplitElements.py",
+    "description": "Creates a 6 m wall and a 6 m x 5 m slab with a hole, splits both with SplitElements along the line x = 2, then deletes the parts. The wall gives two parts: the original wall (0 to 2 m) and a copy with the same settings (2 to 6 m). The slab gives two slabs with the same settings: the original keeps the larger piece (2 to 6 m, with the hole), the copy gets the rest.",
+    "code": "\"\"\"Creates a 6 m wall and a 6 m x 5 m slab with a hole, splits both with SplitElements along the line x = 2, then deletes the parts.\n\nThe wall gives two parts: the original wall (0 to 2 m) and a copy with the same settings (2 to 6 m).\nThe slab gives two slabs with the same settings: the original keeps the larger piece (2 to 6 m, with the hole),\nthe copy gets the rest.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {\n    'wallsData': [{'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 6.0, 'y': 0.0}, 'height': 3.0}]\n})['elements']\n\nslabs = aclib.RunTapirCommand ('CreateSlabs', {'slabsData': [{\n    'level': 0.0,\n    'thickness': 0.25,\n    'polygonCoordinates': [{'x': 0.0, 'y': 1.0}, {'x': 6.0, 'y': 1.0}, {'x': 6.0, 'y': 6.0}, {'x': 0.0, 'y': 6.0}],\n    'holes': [{'polygonOutline': [{'x': 3.0, 'y': 3.0}, {'x': 4.0, 'y': 3.0}, {'x': 4.0, 'y': 4.0}, {'x': 3.0, 'y': 4.0}]}]\n}]})['elements']\n\nresult = aclib.RunTapirCommand ('SplitElements', {\n    'elements': walls + slabs,\n    'line': {'begin': {'x': 2.0, 'y': -1.0}, 'end': {'x': 2.0, 'y': 1.0}}\n})\naclib.PrintJson (result)\n\nparts = []\nfor original, item in zip (walls + slabs, result['results']):\n    parts += item.get ('elements', [original])\naclib.RunTapirCommand ('DeleteElements', {'elements': parts})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SplitElements"
+  },
+  {
+   "name": "CopyElementsToDatabase",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Copies 2D elements (lines, polylines, arcs, circles, splines, hotspots, texts, hatches, independent labels) from one database into another, e.g. from a worksheet into another worksheet, a detail or a layout, optionally moved by an offset. Returns the new elements in the order of the given ones.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The 2D elements to copy: Line, PolyLine, Arc, Circle, Spline, Hotspot, Text, Hatch or Label (not associated with an element). Drawings are not copied yet: created from their own data they lose the link to their source view."
+     },
+     "sourceDatabaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "The database the elements are in. Default is the current database."
+     },
+     "targetDatabaseId": {
+      "$ref": "#/DatabaseId",
+      "description": "The database to copy the elements into, e.g. a worksheet, a detail or a layout (see GetDatabases)."
+     },
+     "offset": {
+      "$ref": "#/Coordinate2D",
+      "description": "Optional vector the copies are moved by in the target database. Without it they keep the coordinates of the originals."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "targetDatabaseId"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors",
+      "description": "The new element of each given element, in the same order, or the reason it was not copied."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CopyElementsToDatabaseComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CopyElementsToDatabase.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CopyElementsToDatabase.py",
+    "description": "Copies a polyline from the floor plan into a new worksheet, moved by 1 m, with CopyElementsToDatabase. Run it with the floor plan open. The polyline and the worksheet are created by the script and deleted at the end.",
+    "code": "\"\"\"Copies a polyline from the floor plan into a new worksheet, moved by 1 m, with CopyElementsToDatabase.\n\nRun it with the floor plan open. The polyline and the worksheet are created by the script and deleted at the end.\n\"\"\"\nimport aclib\n\npolylines = aclib.RunTapirCommand ('CreatePolylines', {\n    'polylinesData': [{'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 3.0, 'y': 3.0}, {'x': 6.0, 'y': 0.0}]}]\n})['elements']\nworksheet = aclib.RunTapirCommand ('CreateWorksheets', {\n    'worksheetsData': [{'name': 'Tapir Example', 'referenceId': 'TAPIR-EX'}]\n})['databases'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CopyElementsToDatabase', {\n    'elements': polylines,\n    'targetDatabaseId': worksheet['databaseId'],\n    'offset': {'x': 1.0, 'y': 0.0}\n}))\n\naclib.RunTapirCommand ('DeleteElements', {'elements': polylines})\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': worksheet['navigatorItemId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CopyElementsToDatabase"
+  },
+  {
+   "name": "ElevateElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithElevations": {
+      "type": "array",
+      "description": "The elements with elevation offset pairs.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "elevation": {
+         "type": "number",
+         "description": "The vertical offset in meters to move the element by, like Edit > Move > Elevate. A positive value moves the element up, a negative value moves it down. The home story of the element does not change."
+        },
+        "copy": {
+         "type": "boolean",
+         "description": "Optional parameter. If true, then a copy of the element will be elevated. By default it's false."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "elevation"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithElevations"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ElevateElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ElevateElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ElevateElements.py",
+    "description": "Moves a wall up by 1 m with ElevateElements, like Edit > Move > Elevate, then moves it back down. Needs at least one editable Wall.",
+    "code": "\"\"\"Moves a wall up by 1 m with ElevateElements, like Edit > Move > Elevate, then moves it back down.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\naclib.PrintJson (aclib.RunTapirCommand ('ElevateElements', {\n    'elementsWithElevations': [{'elementId': wallId, 'elevation': 1.0}]\n}))\n\naclib.RunTapirCommand ('ElevateElements', {\n    'elementsWithElevations': [{'elementId': wallId, 'elevation': -1.0}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ElevateElements"
+  },
+  {
+   "name": "RotateElements",
+   "group": "Element Commands",
+   "version": "1.5.3",
+   "description": "Rotates elements around a reference point. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithRotations": {
+      "type": "array",
+      "description": "The elements with rotation settings.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "rotation": {
+         "type": "object",
+         "description": "Rotation parameters for an element.",
+         "properties": {
+          "beginPoint": {
+           "$ref": "#/Coordinate2D",
+           "description": "Starting point of the rotation arc."
+          },
+          "endPoint": {
+           "$ref": "#/Coordinate2D",
+           "description": "End point of the rotation arc."
+          },
+          "origin": {
+           "$ref": "#/Coordinate2D",
+           "description": "Center of rotation."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "beginPoint",
+          "endPoint",
+          "origin"
+         ]
+        },
+        "copy": {
+         "type": "boolean",
+         "description": "Optional parameter. If true, a copy of the element is rotated. By default it's false."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "rotation"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithRotations"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "RotateElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/RotateElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RotateElements.py",
+    "description": "Rotates a wall by 90 degrees around the project origin with RotateElements, then rotates it back. Needs at least one editable Wall. The angle is the one between origin-beginPoint and origin-endPoint.",
+    "code": "\"\"\"Rotates a wall by 90 degrees around the project origin with RotateElements, then rotates it back.\n\nNeeds at least one editable Wall. The angle is the one between origin-beginPoint and origin-endPoint.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\norigin = {'x': 0.0, 'y': 0.0}\nxAxis = {'x': 1.0, 'y': 0.0}\nyAxis = {'x': 0.0, 'y': 1.0}\n\naclib.PrintJson (aclib.RunTapirCommand ('RotateElements', {\n    'elementsWithRotations': [{'elementId': wallId, 'rotation': {'beginPoint': xAxis, 'endPoint': yAxis, 'origin': origin}}]\n}))\n\naclib.RunTapirCommand ('RotateElements', {\n    'elementsWithRotations': [{'elementId': wallId, 'rotation': {'beginPoint': yAxis, 'endPoint': xAxis, 'origin': origin}}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RotateElements"
+  },
+  {
+   "name": "MirrorElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Mirrors elements across an axis given by two points on the floor plan, optionally as a copy. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithMirrorAxes": {
+      "type": "array",
+      "description": "The elements with mirror axes.",
+      "items": {
+       "$ref": "#/ElementMirrorData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithMirrorAxes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "MirrorElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/MirrorElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/MirrorElements.py",
+    "description": "Mirrors a wall across the Y axis with MirrorElements, then mirrors it back. Needs at least one editable Wall. With copy True the original would be kept and a mirrored copy created.",
+    "code": "\"\"\"Mirrors a wall across the Y axis with MirrorElements, then mirrors it back.\n\nNeeds at least one editable Wall. With copy True the original would be kept and a mirrored copy created.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\nmirrorAxis = {'beginPoint': {'x': 0.0, 'y': 0.0}, 'endPoint': {'x': 0.0, 'y': 1.0}}\n\naclib.PrintJson (aclib.RunTapirCommand ('MirrorElements', {\n    'elementsWithMirrorAxes': [{'elementId': wallId, 'mirrorAxis': mirrorAxis}]\n}))\n\naclib.RunTapirCommand ('MirrorElements', {\n    'elementsWithMirrorAxes': [{'elementId': wallId, 'mirrorAxis': mirrorAxis}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MirrorElements"
+  },
+  {
+   "name": "CopyElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Copies elements by an offset, like dragging a copy in Archicad, keeping all their settings. With count, copy n is moved by n times the offset, which makes a linear array. Returns the new elements of each given element, in the order of the given ones; an element Archicad cannot copy (a part of a curtain wall, stair or railing, a locked element or one on a hidden or locked layer, ...) gets an error naming the reason, and the other elements are still copied. All copies are one undo step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to copy."
+     },
+     "offset": {
+      "$ref": "#/Coordinate3D",
+      "description": "The vector in meters the first copy is moved by from its element."
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Optional number of copies of each element. Copy n is moved by n times the offset, so more than one makes a linear array. By default it's 1."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "offset"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "copies": {
+      "type": "array",
+      "description": "One item for each given element, in the same order.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elements": {
+         "$ref": "#/Elements",
+         "description": "The new elements made from this element, the first copy first. When the element is in a group and Suspend Groups is off, Archicad copies the whole group, and the copies of the other members are listed too."
+        },
+        "error": {
+         "$ref": "#/Error",
+         "description": "Why the element, or some of its copies, could not be made. The copies made before the error are still listed in elements."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elements"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "copies"
+    ]
+   },
+   "grasshopperComponents": [
+    "CopyElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CopyElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CopyElements.py",
+    "description": "Makes a linear array of 5 copies of a wall, 2 m apart along the X axis, with CopyElements, then deletes the copies. Needs at least one editable Wall. Copy n is moved by n times the offset; the response lists the new elements of each given element in the order of the given ones.",
+    "code": "\"\"\"Makes a linear array of 5 copies of a wall, 2 m apart along the X axis, with CopyElements, then deletes the copies.\n\nNeeds at least one editable Wall. Copy n is moved by n times the offset; the response lists the\nnew elements of each given element in the order of the given ones.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\n\nresponse = aclib.RunTapirCommand ('CopyElements', {\n    'elements': walls,\n    'offset': {'x': 2.0, 'y': 0.0, 'z': 0.0},\n    'count': 5\n})\n\nfor copy in response['copies']:\n    print ('Copies made:', len (copy['elements']), copy.get ('error', ''))\n\nnewElements = [element for copy in response['copies'] for element in copy['elements']]\naclib.RunTapirCommand ('DeleteElements', {'elements': newElements})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CopyElements"
+  },
+  {
+   "name": "RotateCopyElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Copies elements rotated around a center on the floor plan by an angle in radians, like rotating a copy in Archicad, keeping all their settings. With count, copy n is rotated by n times the angle, which makes a circular array. Returns the new elements of each given element, in the order of the given ones; an element Archicad cannot copy gets an error naming the reason, and the other elements are still copied. All copies are one undo step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to copy."
+     },
+     "center": {
+      "$ref": "#/Coordinate2D",
+      "description": "The center of the rotation on the floor plan."
+     },
+     "angle": {
+      "type": "number",
+      "description": "The angle in radians the first copy is rotated by from its element, counterclockwise."
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Optional number of copies of each element. Copy n is rotated by n times the angle, so more than one makes a circular array. By default it's 1."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "center",
+     "angle"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "copies": {
+      "type": "array",
+      "description": "One item for each given element, in the same order.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elements": {
+         "$ref": "#/Elements",
+         "description": "The new elements made from this element, the first copy first. When the element is in a group and Suspend Groups is off, Archicad copies the whole group, and the copies of the other members are listed too."
+        },
+        "error": {
+         "$ref": "#/Error",
+         "description": "Why the element, or some of its copies, could not be made. The copies made before the error are still listed in elements."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elements"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "copies"
+    ]
+   },
+   "grasshopperComponents": [
+    "RotateCopyElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/RotateCopyElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RotateCopyElements.py",
+    "description": "Makes a circular array of 3 copies of a wall around the project origin, 90 degrees apart, with RotateCopyElements, then deletes the copies. Needs at least one editable Wall. The angle is in radians, counterclockwise; copy n is rotated by n times the angle.",
+    "code": "\"\"\"Makes a circular array of 3 copies of a wall around the project origin, 90 degrees apart, with RotateCopyElements, then deletes the copies.\n\nNeeds at least one editable Wall. The angle is in radians, counterclockwise; copy n is rotated by\nn times the angle.\n\"\"\"\nimport math\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\n\nresponse = aclib.RunTapirCommand ('RotateCopyElements', {\n    'elements': walls,\n    'center': {'x': 0.0, 'y': 0.0},\n    'angle': math.pi / 2,\n    'count': 3\n})\n\nfor copy in response['copies']:\n    print ('Copies made:', len (copy['elements']), copy.get ('error', ''))\n\nnewElements = [element for copy in response['copies'] for element in copy['elements']]\naclib.RunTapirCommand ('DeleteElements', {'elements': newElements})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RotateCopyElements"
+  },
+  {
+   "name": "ScaleElements",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Scales elements on the floor plan or in the current 2D view by a factor around a center point with Archicad's Resize edit, in one undo step. Resize scales X and Y by the same ratio, so factorY, if given, must equal factor. Elevations are kept: a beam, whose absolute elevation Resize would scale too, gets its story and level back after the resize. Supported types: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch and Hotspot. An element of another type (library parts such as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, morphs, texts, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements are still scaled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch or Hotspot, in the current database."
+     },
+     "center": {
+      "$ref": "#/Coordinate2D",
+      "description": "The fixed point of the scaling on the floor plan; every point of the elements moves away from it (factor > 1) or towards it (factor < 1)."
+     },
+     "factor": {
+      "type": "number",
+      "minimum": 0,
+      "not": {
+       "enum": [
+        0
+       ]
+      },
+      "description": "The scale factor, greater than 0: 2 doubles the distances from the center, 0.5 halves them."
+     },
+     "factorY": {
+      "type": "number",
+      "minimum": 0,
+      "not": {
+       "enum": [
+        0
+       ]
+      },
+      "description": "Optional scale factor in Y. Archicad's Resize scales X and Y by one ratio, so it must be the same as factor (or left out); a different value is refused."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "center",
+     "factor"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ScaleElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ScaleElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ScaleElements.py",
+    "description": "Scales a slab by 2 around the centre of its bounding box with ScaleElements, prints its bounding box before and after, then scales it back by 0.5. Needs at least one editable Slab. The bounding box after scaling should be twice as wide and deep, with the same centre.",
+    "code": "\"\"\"Scales a slab by 2 around the centre of its bounding box with ScaleElements, prints its bounding box before and after, then scales it back by 0.5.\n\nNeeds at least one editable Slab. The bounding box after scaling should be twice as wide and deep, with the same centre.\n\"\"\"\nimport aclib\n\nslabs = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Slab', 'filters': ['IsEditable']})['elements'][:1]\nif not slabs:\n    raise SystemExit ('No editable slab in the project.')\n\ndef GetBox ():\n    return aclib.RunTapirCommand ('Get2DBoundingBoxes', {'elements': slabs})['boundingBoxes2D'][0]['boundingBox2D']\n\nbox = GetBox ()\naclib.PrintJson (box)\ncenter = {'x': (box['xMin'] + box['xMax']) / 2.0, 'y': (box['yMin'] + box['yMax']) / 2.0}\n\naclib.PrintJson (aclib.RunTapirCommand ('ScaleElements', {'elements': slabs, 'center': center, 'factor': 2.0}))\naclib.PrintJson (GetBox ())\n\naclib.RunTapirCommand ('ScaleElements', {'elements': slabs, 'center': center, 'factor': 0.5})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ScaleElements"
+  },
+  {
+   "name": "DeleteElements",
+   "group": "Element Commands",
+   "version": "1.2.1",
+   "description": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. An element the renovation filter of the current window hides (a New element on an existing-state plan), which Archicad would silently keep, is deleted under another of the project's renovation filters that shows it, and the window gets its own filter back; with none that shows it, or in a section, elevation or 3D document that does not rebuild itself, it gets a failed execution result that says so. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is; likewise the cameras are deleted before the other elements, so a Camera Set can be deleted together with its cameras. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad."
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/DeletionExecutionResults",
+      "description": "One result for each input element, in the order of the input. On a dry run an element that passes every check made before deleting (it exists, its layer is not locked, it is editable) gets wouldDelete; Archicad can still refuse an element that passes them."
+     },
+     "deletedDependentElements": {
+      "$ref": "#/Elements",
+      "description": "The elements that were not in the input but Archicad deleted together with the input elements, because they belong to one of them: the railings associated with the edge of a deleted slab, roof, wall or stair (their nodes read isStatic false in GetDetailsOfElements), the doors, windows and openings of a deleted wall or slab, and the skylights of a deleted roof. Only these element types are looked for. Given only when Archicad deleted such an element, so never on a dry run, which deletes nothing."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteElementsComponent",
+    "ElementMetadata"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/DeleteElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/DeleteElements.py",
+    "description": "Creates a wall and deletes it again with DeleteElements, first as a dry run that deletes nothing.",
+    "code": "\"\"\"Creates a wall and deletes it again with DeleteElements, first as a dry run that deletes nothing.\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {\n    'wallsData': [{'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 5.0, 'y': 0.0}, 'height': 3.0}]\n})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteElements', {'elements': walls, 'dryRun': True}))\naclib.PrintJson (aclib.RunTapirCommand ('DeleteElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteElements"
+  },
+  {
+   "name": "DeleteSelectedElements",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Deletes the currently selected elements in one undo step, the same as pressing the Delete key. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true and lists the selected elements, with wouldDelete when there is at least one, or fails when one of them cannot be edited (Archicad then deletes none of them).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "The result of the execution. A real run answers success, with error when it failed; a dry run also answers dryRun, and the elements it would delete.",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "success": {
+      "type": "boolean"
+     },
+     "error": {
+      "$ref": "#/Error"
+     },
+     "wouldDelete": {
+      "type": "boolean",
+      "description": "Only on a dry run that passed the checks: true when at least one element is selected."
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "Only on a dry run: the selected elements (for a marquee, the ones it touches). A real run deletes them, together with the other members of their groups when Suspend Groups is off and the elements linked to them (labels, dimensions, ...)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "success"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteSelectedElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/DeleteSelectedElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/DeleteSelectedElements.py",
+    "description": "Creates a wall, selects only it and deletes it with DeleteSelectedElements, the same as pressing the Delete key. The original selection is restored at the end. Run it with the floor plan open.",
+    "code": "\"\"\"Creates a wall, selects only it and deletes it with DeleteSelectedElements, the same as pressing the Delete key.\n\nThe original selection is restored at the end. Run it with the floor plan open.\n\"\"\"\nimport aclib\n\noriginalSelection = aclib.RunTapirCommand ('GetSelectedElements', {})['elements']\nwalls = aclib.RunTapirCommand ('CreateWalls', {\n    'wallsData': [{'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 5.0, 'y': 0.0}, 'height': 3.0}]\n})['elements']\naclib.RunTapirCommand ('DeselectAll', {})\naclib.RunTapirCommand ('ChangeSelectionOfElements', {'addElementsToSelection': walls})\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteSelectedElements', {}))\n\naclib.RunTapirCommand ('ChangeSelectionOfElements', {'addElementsToSelection': originalSelection})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteSelectedElements"
+  },
+  {
+   "name": "LockElements",
+   "group": "Element Commands",
+   "version": "1.5.2",
+   "description": "Locks the given elements. Manual lock, not teamwork!",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "LockElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/LockElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/LockElements.py",
+    "description": "Locks a wall (manual lock, not Teamwork reservation) with LockElements, then unlocks it again. Needs at least one editable Wall.",
+    "code": "\"\"\"Locks a wall (manual lock, not Teamwork reservation) with LockElements, then unlocks it again.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\naclib.PrintJson (aclib.RunTapirCommand ('LockElements', {'elements': walls}))\nprint ('Editable while locked: {}'.format (len (aclib.RunTapirCommand ('FilterElements', {'elements': walls, 'filters': ['IsEditable']})['elements']) > 0))\n\naclib.RunTapirCommand ('UnlockElements', {'elements': walls})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#LockElements"
+  },
+  {
+   "name": "UnlockElements",
+   "group": "Element Commands",
+   "version": "1.5.2",
+   "description": "Unlocks the given elements. Manual lock, not teamwork!",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "UnlockElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/UnlockElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/UnlockElements.py",
+    "description": "Unlocks a locked wall (manual lock, not Teamwork reservation) with UnlockElements. Locks the first editable Wall first, so it is unchanged at the end.",
+    "code": "\"\"\"Unlocks a locked wall (manual lock, not Teamwork reservation) with UnlockElements.\n\nLocks the first editable Wall first, so it is unchanged at the end.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\naclib.RunTapirCommand ('LockElements', {'elements': walls})\n\naclib.PrintJson (aclib.RunTapirCommand ('UnlockElements', {'elements': walls}))\nprint ('Editable after unlocking: {}'.format (len (aclib.RunTapirCommand ('FilterElements', {'elements': walls, 'filters': ['IsEditable']})['elements']) > 0))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UnlockElements"
+  },
+  {
+   "name": "RefreshElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Refreshes (rebuilds) the given elements, for example placed Objects, Windows and Doors that still show the old geometry after their library part's script or embedded file changed. Set force to true to run the parameter script of GDL-based elements too. The elements are looked up in the current database (floor plan, section or detail window). Returns an execution result for each input element. The refresh cannot be undone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Forces the rebuild of GDL-based elements, which runs their parameter script. The default is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "RefreshElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/RefreshElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RefreshElements.py",
+    "description": "Rebuilds the placed objects, windows and doors of the current database with RefreshElements. force True also runs their parameter script. The refresh cannot be undone.",
+    "code": "\"\"\"Rebuilds the placed objects, windows and doors of the current database with RefreshElements.\n\nforce True also runs their parameter script. The refresh cannot be undone.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Object', 'Window', 'Door']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\nif not elements:\n    raise SystemExit ('No object, window or door in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('RefreshElements', {\n    'elements': elements,\n    'force': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RefreshElements"
+  },
+  {
+   "name": "GetGDLParametersOfElements",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Gets all the GDL parameters (name, type, value) of the given elements. parameterNames returns only the named parameters, and includePossibleValues false leaves out the value lists (which for font parameters list every installed font), for a much smaller answer. For the railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...), which have no parameter session in the Archicad API, the parameters are read from the component itself: isLocked is then always false and possibleValues is not given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "parameterNames": {
+      "type": "array",
+      "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part. A name the element's library part does not have is left out. All parameters are returned when it is not given.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "includePossibleValues": {
+      "type": "boolean",
+      "description": "Optional, true by default. When false, possibleValues (the value lists of the Parameter Script, e.g. every installed font for a font parameter) is left out of the answer, which makes it much smaller."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "gdlParametersOfElements": {
+      "type": "array",
+      "description": "The GDL parameters of elements.",
+      "items": {
+       "$ref": "#/GDLParameterList"
+      }
+     },
+     "cancelled": {
+      "$ref": "#/CancelledFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "gdlParametersOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetGDLParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetGDLParametersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetGDLParametersOfElements.py",
+    "description": "Lists the GDL parameters (name, type, value) of a placed object with GetGDLParametersOfElements. includePossibleValues false leaves out the value lists of the Parameter Script, which keeps the answer small; parameterNames (e.g. ['A', 'B']) would return only the named parameters. Needs at least one Object.",
+    "code": "\"\"\"Lists the GDL parameters (name, type, value) of a placed object with GetGDLParametersOfElements.\n\nincludePossibleValues false leaves out the value lists of the Parameter Script, which keeps the\nanswer small; parameterNames (e.g. ['A', 'B']) would return only the named parameters.\nNeeds at least one Object.\n\"\"\"\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Object'})['elements'][:1]\nif not objects:\n    raise SystemExit ('No object in the project.')\n\nparameters = aclib.RunTapirCommand ('GetGDLParametersOfElements', {'elements': objects, 'includePossibleValues': False})['gdlParametersOfElements'][0]['parameters']\nfor parameter in parameters:\n    print ('{} ({}): {}'.format (parameter['name'], parameter['type'], parameter['value']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGDLParametersOfElements"
+  },
+  {
+   "name": "SetGDLParametersOfElements",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithGDLParameters": {
+      "type": "array",
+      "description": "The elements with GDL parameters dictionary pairs.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "gdlParameters": {
+         "$ref": "#/SetGDLParameterArray"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "gdlParameters"
+       ]
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithGDLParameters"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/ChangeExecutionResults",
+      "description": "One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetGDLParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetGDLParametersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetGDLParametersOfElements.py",
+    "description": "Widens a placed object by 0.1 m through its GDL parameter A with SetGDLParametersOfElements, reads it back, then restores it. Needs at least one editable Object.",
+    "code": "\"\"\"Widens a placed object by 0.1 m through its GDL parameter A with SetGDLParametersOfElements, reads it back, then restores it.\n\nNeeds at least one editable Object.\n\"\"\"\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Object', 'filters': ['IsEditable']})['elements'][:1]\nif not objects:\n    raise SystemExit ('No editable object in the project.')\nobjectId = objects[0]['elementId']\n\ndef GetWidth ():\n    parameters = aclib.RunTapirCommand ('GetGDLParametersOfElements', {'elements': objects})['gdlParametersOfElements'][0]['parameters']\n    return next (parameter['value'] for parameter in parameters if parameter['name'] == 'A')\n\noriginalWidth = GetWidth ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGDLParametersOfElements', {\n    'elementsWithGDLParameters': [{'elementId': objectId, 'gdlParameters': [{'name': 'A', 'value': originalWidth + 0.1}]}]\n}))\nprint ('A: {:.3f} m -> {:.3f} m'.format (originalWidth, GetWidth ()))\n\naclib.RunTapirCommand ('SetGDLParametersOfElements', {\n    'elementsWithGDLParameters': [{'elementId': objectId, 'gdlParameters': [{'name': 'A', 'value': originalWidth}]}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGDLParametersOfElements"
+  },
+  {
+   "name": "GetMarkerParametersOfElements",
+   "group": "Element Commands",
+   "version": "1.7.1",
+   "description": "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "markerParametersOfElements": {
+      "type": "array",
+      "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door, a skylight or a change marker, or has no marker (a change marker with only a cloud).",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/MarkerParametersOfElement"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "markerParametersOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMarkerParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetMarkerParametersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetMarkerParametersOfElements.py",
+    "description": "Reads the marker library part and parameters of the first windows, doors and change markers with GetMarkerParametersOfElements. The marker of a window or a door is the stamp next to the opening on the floor plan, the marker of a change marker is its marker head (with the texts typed into it). Needs at least one Window, Door or Change Marker.",
+    "code": "\"\"\"Reads the marker library part and parameters of the first windows, doors and change markers with GetMarkerParametersOfElements.\n\nThe marker of a window or a door is the stamp next to the opening on the floor plan, the marker of a change marker is its marker head (with the texts typed into it).\nNeeds at least one Window, Door or Change Marker.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Window', 'Door', 'ChangeMarker']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements'][:3]\nif not elements:\n    raise SystemExit ('No window, door or change marker in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': elements}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMarkerParametersOfElements"
+  },
+  {
+   "name": "SetMarkerParametersOfElements",
+   "group": "Element Commands",
+   "version": "1.7.1",
+   "description": "Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. The marker of a Skylight is read back, and a value Archicad does not keep gives a failed execution result naming it. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithMarkerParameters": {
+      "type": "array",
+      "description": "The elements with the marker parameters to change.",
+      "items": {
+       "$ref": "#/ElementWithMarkerParameters"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithMarkerParameters"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetMarkerParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetMarkerParametersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetMarkerParametersOfElements.py",
+    "description": "Changes one marker parameter of a window or door with SetMarkerParametersOfElements, then restores it. Needs at least one Window or Door whose marker has a String parameter.",
+    "code": "\"\"\"Changes one marker parameter of a window or door with SetMarkerParametersOfElements, then restores it.\n\nNeeds at least one Window or Door whose marker has a String parameter.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Window'})['elements']\nopenings += aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Door'})['elements']\nif not openings:\n    raise SystemExit ('No window or door in the project.')\n\nopening = openings[0]\nmarker = aclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': [opening]})['markerParametersOfElements'][0]\nstringParameters = [p for p in marker.get ('parameters', []) if p['type'] == 'String' and 'value' in p and 'dimension1' not in p]\nif not stringParameters:\n    raise SystemExit ('The marker of the first opening has no String parameter.')\n\nparameter = stringParameters[0]\naclib.PrintJson (aclib.RunTapirCommand ('SetMarkerParametersOfElements', {'elementsWithMarkerParameters': [{\n    'elementId': opening['elementId'],\n    'markerParameters': [{'name': parameter['name'], 'value': 'Tapir'}]\n}]}))\naclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': [opening]})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetMarkerParametersOfElements', {'elementsWithMarkerParameters': [{\n    'elementId': opening['elementId'],\n    'markerParameters': [{'name': parameter['name'], 'value': parameter['value']}]\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetMarkerParametersOfElements"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "SetGDLParameterArray": {
+   "type": "array",
+   "description": "The list of GDL parameters.",
+   "items": {
+    "$ref": "#/SetGDLParameterDetails"
+   }
+  },
+  "GDLParameterArray": {
+   "type": "array",
+   "description": "The list of GDL parameters.",
+   "items": {
+    "$ref": "#/GDLParameterDetails"
+   }
+  },
+  "GDLParameterList": {
+   "type": "object",
+   "description": "The list of GDL parameters.",
+   "properties": {
+    "parameters": {
+     "$ref": "#/GDLParameterArray"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "parameters"
+   ]
+  },
+  "PossibleStringValues": {
+   "type": "array",
+   "description": "The possible string values of a GDL parameter.",
+   "items": {
+    "type": "string"
+   }
+  },
+  "PossibleNumericValues": {
+   "type": "array",
+   "description": "The possible numeric values of a GDL parameter.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "value": {
+      "type": "number",
+      "description": "The numeric value. Present for all flags except 'Step', which instead carries stepBegin/stepValue."
+     },
+     "flag": {
+      "type": "string",
+      "description": "The flag."
+     },
+     "stepBegin": {
+      "type": "number",
+      "description": "Only present when flag is 'Step': the value is stepBegin + n*stepValue for n >= 0."
+     },
+     "stepValue": {
+      "type": "number",
+      "description": "Only present when flag is 'Step' - see stepBegin."
+     },
+     "description": {
+      "type": "string",
+      "description": "The description of the value."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "GDLParameterDetails": {
+   "type": "object",
+   "description": "Details of a GDL parameter.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The display name of the parameter."
+    },
+    "index": {
+     "type": "integer",
+     "description": "The index of the parameter."
+    },
+    "type": {
+     "type": "string",
+     "description": "The type of the parameter."
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of array (in case of array value)."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of array (in case of array value)."
+    },
+    "value": {
+     "description": "The value of the parameter. For an array parameter it is a flat list of all items row by row: dimension1 rows of dimension2 items each. SetGDLParametersOfElements accepts the same flat list back."
+    },
+    "valueDescription": {
+     "type": "string",
+     "description": "The value description for numeric parameter."
+    },
+    "isLocked": {
+     "type": "boolean",
+     "description": "The parameter is locked; i.e. the user cannot modify it"
+    },
+    "flags": {
+     "type": "array",
+     "description": "The flags of the parameter.",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Hidden",
+       "HiddenFromScript",
+       "Disabled",
+       "Child",
+       "Unique",
+       "Fixed",
+       "BoldName",
+       "Open"
+      ]
+     }
+    },
+    "possibleValues": {
+     "oneOf": [
+      {
+       "$ref": "#/PossibleStringValues"
+      },
+      {
+       "$ref": "#/PossibleNumericValues"
+      }
+     ]
+    },
+    "canHaveCustomValue": {
+     "type": "boolean",
+     "description": "The parameter can have a custom value."
+    },
+    "itemDescriptions": {
+     "type": "array",
+     "description": "Per-item text labels for an array-type parameter (API_AddParType.arrayDescriptions), one per array element in dim1xdim2 order. Only present when the library part defines them.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "displayName",
+    "index",
+    "type",
+    "value",
+    "isLocked",
+    "flags"
+   ]
+  },
+  "SetGDLParameterByNameDetails": {
+   "type": "object",
+   "description": "Details of a GDL parameter.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "index1": {
+     "type": "integer",
+     "description": "Optional 1-based first index for changing a single item of an array parameter. Only valid for array parameters and only together with a single (non-list) value."
+    },
+    "index2": {
+     "type": "integer",
+     "description": "Optional 1-based second index for changing a single item of a two-dimensional array parameter. Only valid together with index1. Defaults to 1."
+    },
+    "value": {
+     "description": "The new value of the parameter, in the unit GetGDLParametersOfElements reports it in (Angle parameters in radians). For array parameters provide a list of values for one-dimensional arrays (e.g. [1, 2, 3]) or a list of lists for two-dimensional arrays (e.g. [[11, 12], [21, 22]]); the list must contain exactly as many values as the parameter has items, resizing an array parameter is not supported. A two-dimensional array can also be given as a flat list of all its dimension1 x dimension2 items row by row, the layout GetGDLParametersOfElements returns. Alternatively provide index1 (and optionally index2) together with a single value to change one item of the array. Within one command call whole-array (list) values are applied after all single-value changes."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "value"
+   ]
+  },
+  "SetGDLParameterByIndexDetails": {
+   "type": "object",
+   "description": "Details of a GDL parameter.",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The index of the parameter."
+    },
+    "index1": {
+     "type": "integer",
+     "description": "Optional 1-based first index for changing a single item of an array parameter. Only valid for array parameters and only together with a single (non-list) value."
+    },
+    "index2": {
+     "type": "integer",
+     "description": "Optional 1-based second index for changing a single item of a two-dimensional array parameter. Only valid together with index1. Defaults to 1."
+    },
+    "value": {
+     "description": "The new value of the parameter, in the unit GetGDLParametersOfElements reports it in (Angle parameters in radians). For array parameters provide a list of values for one-dimensional arrays (e.g. [1, 2, 3]) or a list of lists for two-dimensional arrays (e.g. [[11, 12], [21, 22]]); the list must contain exactly as many values as the parameter has items, resizing an array parameter is not supported. A two-dimensional array can also be given as a flat list of all its dimension1 x dimension2 items row by row, the layout GetGDLParametersOfElements returns. Alternatively provide index1 (and optionally index2) together with a single value to change one item of the array. Within one command call whole-array (list) values are applied after all single-value changes."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "value"
+   ]
+  },
+  "SetGDLParameterDetails": {
+   "oneOf": [
+    {
+     "$ref": "#/SetGDLParameterByNameDetails"
+    },
+    {
+     "$ref": "#/SetGDLParameterByIndexDetails"
+    }
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "CancelledFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+   "enum": [
+    true
+   ]
+  },
+  "WouldDeleteExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would delete it.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldDelete": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldDelete"
+   ]
+  },
+  "DeletionExecutionResult": {
+   "type": "object",
+   "description": "The result of a deletion for one target. On a dry run a target that passed every check gets wouldDelete instead of being deleted.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldDeleteExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "DeletionExecutionResults": {
+   "type": "array",
+   "description": "A list of deletion results.",
+   "items": {
+    "$ref": "#/DeletionExecutionResult"
+   }
+  },
+  "WouldChange": {
+   "type": "object",
+   "description": "What a real run would change on a target. Each command says what its oldValue and newValue are; either is left out when it cannot be told cheaply.",
+   "properties": {
+    "oldValue": {
+     "description": "The target's value now, before the change."
+    },
+    "newValue": {
+     "description": "The value a real run would write."
+    }
+   },
+   "additionalProperties": false
+  },
+  "WouldChangeExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would change it as wouldChange says.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldChange": {
+     "$ref": "#/WouldChange"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldChange"
+   ]
+  },
+  "ChangeExecutionResult": {
+   "type": "object",
+   "description": "The result of a change for one target. On a dry run a target that passed every check gets wouldChange instead of being changed.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldChangeExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ChangeExecutionResults": {
+   "type": "array",
+   "description": "A list of change results.",
+   "items": {
+    "$ref": "#/ChangeExecutionResult"
+   }
+  },
+  "CollisionCheckSettings": {
+   "type": "object",
+   "properties": {
+    "volumeTolerance": {
+     "type": "number",
+     "description": "Intersection body volume greater then this value will be considered as a collision. Default value is 0.001."
+    },
+    "performSurfaceCheck": {
+     "type": "boolean",
+     "description": "Enables surface collision check. If disabled the surfaceTolerance value will be ignored. By default it's false."
+    },
+    "surfaceTolerance": {
+     "type": "number",
+     "description": "Intersection body surface area greater then this value will be considered as a collision. Default value is 0.001."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "volumeTolerance",
+    "performSurfaceCheck",
+    "surfaceTolerance"
+   ]
+  },
+  "SplitElementParts": {
+   "type": "object",
+   "description": "The element was split.",
+   "properties": {
+    "elements": {
+     "$ref": "#/Elements",
+     "description": "The parts, first the original element, then the new ones (copies of it). A wall, beam or line gives two parts: the original keeps the part from its begin point to the split line. A slab, mesh or fill gives one part per piece of its polygon on each side of the line (more than two when the line crosses a concave polygon more than twice); the original keeps the largest. A polyline is cut at every crossing; the original keeps the part with its begin point."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elements"
+   ]
+  },
+  "ElementNotSplit": {
+   "type": "object",
+   "description": "The split line does not cross the element (or only touches one of its ends), so the element was left as it was.",
+   "properties": {
+    "notCut": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "notCut"
+   ]
+  },
+  "LibPartUnId": {
+   "type": "object",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "LibPartDetails": {
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "parentUnID": {
+     "$ref": "#/LibPartUnId"
+    },
+    "ownUnID": {
+     "$ref": "#/LibPartUnId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "parentUnID",
+    "ownUnID"
+   ]
+  },
+  "StoredGDLParameter": {
+   "type": "object",
+   "description": "A GDL parameter as it is stored with a marker or a Favorite, read without a parameter interface (so without isLocked and possibleValues).",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The display name of the parameter."
+    },
+    "index": {
+     "type": "integer",
+     "description": "The index of the parameter."
+    },
+    "type": {
+     "type": "string",
+     "description": "The type of the parameter."
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of array (in case of array value)."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of array (in case of array value)."
+    },
+    "value": {
+     "description": "The value of the parameter."
+    },
+    "valueDescription": {
+     "type": "string",
+     "description": "The value description for numeric parameter."
+    },
+    "itemDescriptions": {
+     "type": "array",
+     "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "flags": {
+     "type": "array",
+     "description": "The flags of the parameter.",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Hidden",
+       "HiddenFromScript",
+       "Disabled",
+       "Child",
+       "Unique",
+       "Fixed",
+       "BoldName",
+       "Open"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "displayName",
+    "index",
+    "type",
+    "flags"
+   ]
+  },
+  "MarkerParametersOfElement": {
+   "type": "object",
+   "properties": {
+    "libPart": {
+     "$ref": "#/LibPartDetails",
+     "description": "The library part of the marker. Absent when it could not be read."
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The GDL parameters of the marker.",
+     "items": {
+      "$ref": "#/StoredGDLParameter"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "parameters"
+   ],
+   "description": "The marker parameters returned for one element."
+  },
+  "ElementWithMarkerParameters": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "markerParameters": {
+     "type": "array",
+     "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the element's own settings are left as they are.",
+     "items": {
+      "$ref": "#/MarkerParameterUpdate"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "markerParameters"
+   ],
+   "description": "Marker parameter changes for one element."
+  },
+  "MarkerParameterUpdate": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "description": "The name of the marker parameter."
+      },
+      "value": {
+       "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "value"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "index": {
+       "type": "integer",
+       "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
+      },
+      "value": {
+       "description": "The new value of the marker parameter, see the value given with a name."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "index",
+      "value"
+     ]
+    }
+   ],
+   "description": "A marker parameter update selected by name or index."
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ElementMirrorData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "mirrorAxis": {
+     "type": "object",
+     "description": "The mirror axis: the line through two points on the floor plan.",
+     "properties": {
+      "beginPoint": {
+       "$ref": "#/Coordinate2D",
+       "description": "First point of the mirror axis."
+      },
+      "endPoint": {
+       "$ref": "#/Coordinate2D",
+       "description": "Second point of the mirror axis. Must differ from beginPoint."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "beginPoint",
+      "endPoint"
+     ]
+    },
+    "copy": {
+     "type": "boolean",
+     "description": "Optional parameter. If true, a mirrored copy of the element is created and the original is kept. By default it's false."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "mirrorAxis"
+   ]
+  }
+ }
+}

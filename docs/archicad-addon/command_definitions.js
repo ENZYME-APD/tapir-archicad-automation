@@ -797,27 +797,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The images to convert.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "image": {
-                            "type": "string",
-                            "description": "The base64 encoded image, for example a previewImage returned by GetElementPreviewImage."
-                        },
-                        "inputFormat": {
-                            "type": "string",
-                            "description": "The format of the image: Bitmap, GIF, TIFF, JPEG or PNG, or the MIME type of another format Archicad can read (for example image/x-targa)."
-                        },
-                        "outputFormat": {
-                            "type": "string",
-                            "description": "The format to convert the image to: Bitmap, GIF, TIFF, JPEG or PNG, or the MIME type of another format Archicad can write."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "image",
-                        "inputFormat",
-                        "outputFormat"
-                    ]
+                    "$ref": "#/ImageConversionInput"
                 }
             }
         },
@@ -835,17 +815,7 @@ var gCommands = [{
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "image": {
-                                    "type": "string",
-                                    "description": "The base64 encoded converted image."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "image"
-                            ]
+                            "$ref": "#/ConvertedImage"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -934,6 +904,94 @@ var gCommands = [{
         "$ref": "#/ExecutionResult"
     }
             },{
+                "name": "GetAppCommands",
+                "version": "3.0.0",
+                "description": "Lists Archicad's menu commands (its command table, the commands of add-ons included) with their id, menu text, category, whether they are enabled or ticked now and whether they open a dialog, optionally only those whose text contains a given text. ExecuteAppCommand runs one by its id.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "text": {
+                "type": "string",
+                "description": "Only the commands whose menu text contains this text, ignoring case, e.g. 'Undo' or 'Close'. The texts are in the language of Archicad. Default: every command."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+                "outputScheme": {
+        "type": "object",
+        "properties": {
+            "appCommands": {
+                "type": "array",
+                "description": "The commands of Archicad's command table (the menu items, the commands of add-ons included) that have a menu text, sorted by their text.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "appCommandId": {
+                            "$ref": "#/AppCommandId"
+                        },
+                        "text": {
+                            "type": "string",
+                            "description": "The menu text as Archicad shows it now, in its language. Some commands change it with the project's state, e.g. 'Undo Create Morph'."
+                        },
+                        "category": {
+                            "type": "string",
+                            "description": "The command's category in the Work Environment's shortcut and menu lists, e.g. 'Edit'."
+                        },
+                        "isEnabled": {
+                            "type": "boolean",
+                            "description": "Whether the menu item can be chosen now. ExecuteAppCommand refuses a command that is not enabled."
+                        },
+                        "isChecked": {
+                            "type": "boolean",
+                            "description": "Whether the menu item shows a tick, for the commands that switch something on and off."
+                        },
+                        "opensDialog": {
+                            "type": "boolean",
+                            "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "appCommandId",
+                        "text",
+                        "category",
+                        "isEnabled",
+                        "isChecked",
+                        "opensDialog"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "appCommands"
+        ]
+    }
+            },{
+                "name": "ExecuteAppCommand",
+                "version": "3.0.0",
+                "description": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "appCommandId": {
+                "$ref": "#/AppCommandId"
+            },
+            "text": {
+                "type": "string",
+                "description": "Run the command only if its menu text is exactly this now, as GetAppCommands returned it, e.g. 'Undo Create Morph'. An Undo given the text of the step it should take back is refused when another script or the user has made a step since. Default: any text."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "appCommandId"
+        ]
+    },
+                "outputScheme": {
+        "$ref": "#/ExecutionResult"
+    }
+            },{
                 "name": "GetContainingDatabases",
                 "version": "1.7.3",
                 "description": "Returns the database (window type, database id and name) that contains each of the given elements, from any database, not only the current one. Pass the windowType and databaseId to ChangeWindow to open it, for example to find an element placed on a layout.",
@@ -976,7 +1034,7 @@ var gCommands = [{
             },{
                 "name": "CloseWindows",
                 "version": "1.8.0",
-                "description": "Closes the windows of the given databases (for example layouts, sections or details opened earlier with ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. Requires Archicad 27 or later.",
+                "description": "Closes the windows of the given databases, with one execution result per window. The Archicad API only closes the text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, worksheet, layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that says so; close those in Archicad. Requires Archicad 27 or later.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -1506,7 +1564,7 @@ var gCommands = [{
             },{
                 "name": "ExecuteCommands",
                 "version": "2.2.0",
-                "description": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
+                "description": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs, except a command that uses resultOf: its parameters are checked when it runs, once the values it refers to are filled in, and a failure then rolls the batch back. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. A command's parameters can use a value from the answer of an earlier command of the same batch with resultOf, e.g. a door in the wall the first command created. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId; CreateDoors and CreateWindows only while the floor plan is the current database. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -1514,77 +1572,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The commands to run, in this order, in one undo step. The batch stops at the first one that fails, and Archicad then rolls back everything the batch did.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                            "description": "The name of the Tapir command. Only these commands can run in a batch for now; others are refused before anything runs.",
-                            "enum": [
-                                "CreateArcs",
-                                "CreateBeams",
-                                "CreateCircles",
-                                "CreateClassificationItems",
-                                "CreateClassificationSystems",
-                                "CreateColumns",
-                                "CreateHatches",
-                                "CreateHotspots",
-                                "CreateLamps",
-                                "CreateLayers",
-                                "CreateLineElements",
-                                "CreateMeshes",
-                                "CreateMorphs",
-                                "CreateObjects",
-                                "CreatePolylines",
-                                "CreatePropertyDefinitions",
-                                "CreatePropertyGroups",
-                                "CreateShells",
-                                "CreateSlabs",
-                                "CreateSplines",
-                                "CreateTexts",
-                                "CreateWalls",
-                                "CreateZones",
-                                "DeleteClassificationItems",
-                                "DeleteClassificationSystems",
-                                "DeleteElements",
-                                "DeletePropertyDefinitions",
-                                "DeletePropertyGroups",
-                                "ElevateElements",
-                                "MirrorElements",
-                                "ModifyHatches",
-                                "ModifyLamps",
-                                "ModifyLayers",
-                                "ModifyMeshes",
-                                "ModifyMorphs",
-                                "ModifyObjects",
-                                "ModifyPolylines",
-                                "ModifyRoofs",
-                                "ModifyShells",
-                                "ModifySlabs",
-                                "ModifyTexts",
-                                "ModifyWalls",
-                                "ModifyZones",
-                                "MoveElements",
-                                "RotateElements",
-                                "SetClassificationsOfAttributes",
-                                "SetClassificationsOfElements",
-                                "SetDetailsOfElements",
-                                "SetPropertyValuesOfAttributes",
-                                "SetPropertyValuesOfElements",
-                                "UpdateClassificationItems",
-                                "UpdateClassificationSystems",
-                                "UpdatePropertyDefinitions",
-                                "UpdatePropertyGroups"
-                            ]
-                        },
-                        "parameters": {
-                            "type": "object",
-                            "description": "The parameters of the command, as it takes them on its own. They are checked against the command's input schema before anything runs. A top-level databaseId is not accepted in a batch."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "command"
-                    ]
+                    "$ref": "#/BatchCommand"
                 },
                 "minItems": 1
             },
@@ -1613,46 +1601,11 @@ var gCommands = [{
                 "type": "array",
                 "description": "One item per command that ran, in order, up to and including the one that failed. After a rollback the elements and attributes these answers name no longer exist.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                            "description": "The name of the command."
-                        },
-                        "response": {
-                            "type": "object",
-                            "description": "The command's answer, as it gives it on its own."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "command",
-                        "response"
-                    ]
+                    "$ref": "#/BatchCommandResponse"
                 }
             },
             "failure": {
-                "type": "object",
-                "description": "Only when success is false: which command failed or was refused, and why.",
-                "properties": {
-                    "commandIndex": {
-                        "type": "integer",
-                        "description": "The index of the command in commands, from 0."
-                    },
-                    "command": {
-                        "type": "string",
-                        "description": "The name of the command."
-                    },
-                    "message": {
-                        "type": "string",
-                        "description": "Why it failed."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "commandIndex",
-                    "message"
-                ]
+                "$ref": "#/BatchCommandFailure"
             },
             "rolledBack": {
                 "type": "boolean",
@@ -2420,8 +2373,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The autotexts to resolve, either as they are written in the content of a Text or Label element, e.g. '<LAYOUTID>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>', or as bare keys without the surrounding '<' and '>', e.g. 'LAYOUTID'.",
                 "items": {
-                    "type": "string",
-                    "minLength": 1
+                    "$ref": "#/AutoTextExpression"
                 },
                 "minItems": 1
             },
@@ -2444,17 +2396,7 @@ var gCommands = [{
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "value": {
-                                    "type": "string",
-                                    "description": "The resolved value of the autotext."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "value"
-                            ]
+                            "$ref": "#/InterpretedAutoText"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2480,8 +2422,7 @@ var gCommands = [{
                 "description": "The type of the element that owns the note, e.g. 'Dimension', 'RadialDimension', 'LevelDimension' or 'AngleDimension'."
             },
             "dimensionAppearance": {
-                "type": "string",
-                "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
+                "$ref": "#/DimensionAppearance",
                 "description": "Optional dimension type, as in the Dimension Settings, whose note autotexts are listed when noteOwnerType is 'Dimension'. Defaults to Linear. Not allowed with other owner types."
             }
         },
@@ -2555,8 +2496,17 @@ var gCommands = [{
             },{
                 "name": "GetHotlinks",
                 "version": "0.1.0",
-                "description": "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project.",
-                "inputScheme": null,
+                "description": "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no instances (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, broken or merged, which Archicad keeps.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "sourceLocation": {
+                "type": "string",
+                "description": "Optional. Only the hotlink nodes of this source file are listed (the location of a top level node). Archicad keeps a node it created without a placed instance even after it is deleted, so a script lists the nodes of its own file with it. All nodes are listed when it is not given."
+            }
+        },
+        "additionalProperties": false
+    },
                 "outputScheme": {
         "type": "object",
         "properties": {
@@ -2759,13 +2709,13 @@ var gCommands = [{
             },{
                 "name": "BreakHotlinkNodes",
                 "version": "1.8.0",
-                "description": "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file.",
+                "description": "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to break is reported as an error.",
                 "inputScheme": {
         "type": "object",
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. Archicad keeps the node afterwards with no placed instance, and a node that had no placed instance to break is an error item. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -2791,13 +2741,13 @@ var gCommands = [{
             },{
                 "name": "DeleteHotlinkNodes",
                 "version": "1.8.0",
-                "description": "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does.",
+                "description": "Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards with no placed instance (GetHotlinks lists it), so each item is an error that says so; a node that had no placed instance to delete is reported as an error too.",
                 "inputScheme": {
         "type": "object",
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node's placed instances are deleted with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards, with no placed instance, so the item is an error that says the instances were deleted and the node kept; a node that had no placed instance to delete is an error item too; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -2823,13 +2773,13 @@ var gCommands = [{
             },{
                 "name": "MergeFile",
                 "version": "2.0.1",
-                "description": "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too.",
+                "description": "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too; a node of the file with no placed instance is used for the merge instead. Archicad keeps the file's node afterwards with no placed instance (GetHotlinks lists it), and a later merge of the file uses it again.",
                 "inputScheme": {
         "type": "object",
         "properties": {
             "sourceLocation": {
                 "type": "string",
-                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks: breaking that hotlink would turn its placed instances into ordinary elements too."
+                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes, or left by an earlier merge) is used for the merge, and Archicad keeps it afterwards with no placed instance; one that takes a single story, or whose reference story is not story 0 of the file, is refused."
             },
             "origin": {
                 "$ref": "#/HotlinkOrigin",
@@ -3040,7 +2990,7 @@ var gCommands = [{
         "properties": {
             "projectPath": {
                 "type": "string",
-                "description": "Optional. Full path of a .pln file to save the project to, as File > Save As does: the open project then refers to that file. This saves an untitled project, or one opened from an older Archicad version, which cannot be saved in place. An existing file at the path is overwritten, unless overwrite is false. When omitted, or when it is the project's own file, the project is saved in place, which keeps the refusal of a project opened read-only."
+                "description": "Optional. Full path of a .pln file to save the project to, as File > Save As does: the open project then refers to that file. This saves an untitled project, or one opened from an older Archicad version, which cannot be saved in place. An existing file at the path is overwritten, unless overwrite is false. When omitted, or when it is the project's own file, the project is saved in place, which keeps the refusal of a project opened read-only. A save in place of a project opened from an older Archicad version shows Archicad's alert that the file will no longer open in earlier versions, and the command waits until someone answers it (Cancel answers APIERR_READONLY); the API cannot tell such a project apart beforehand, so save it to a new path the first time, after which saves in place work without the alert."
             },
             "overwrite": {
                 "type": "boolean",
@@ -3061,7 +3011,7 @@ var gCommands = [{
         "properties": {
             "moduleFilePath": {
                 "type": "string",
-                "description": "Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail."
+                "description": "Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail, or the 3D window, from which the floor plan is used (the front window stays as it is)."
             },
             "overwrite": {
                 "type": "boolean",
@@ -3181,9 +3131,8 @@ var gCommands = [{
                 "description": "Optional, true by default. false refuses to render when a file already exists at imageFilePath, and writes nothing."
             },
             "format": {
-                "type": "string",
-                "description": "Optional. The image file format; omitted, it comes from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).",
-                "enum": ["png", "jpg", "bmp", "tiff", "gif"]
+                "$ref": "#/ImageFormat",
+                "description": "Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif)."
             },
             "sceneName": {
                 "type": "string",
@@ -3232,14 +3181,12 @@ var gCommands = [{
                 "description": "Optional, true by default. false refuses to save when a file already exists at imageFilePath, and writes nothing."
             },
             "format": {
-                "type": "string",
-                "description": "Optional. The image file format; omitted, it comes from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).",
-                "enum": ["png", "jpg", "bmp", "tiff", "gif"]
+                "$ref": "#/ImageFormat",
+                "description": "Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif)."
             },
             "colorDepth": {
-                "type": "string",
-                "description": "Optional, trueColor by default. The color depth of the image, as in the Save as picture dialog.",
-                "enum": ["blackAndWhite", "16Colors", "256Colors", "16Grays", "256Grays", "trueColor", "trueColorWithAlpha"]
+                "$ref": "#/ImageColorDepth",
+                "description": "Optional, trueColor by default."
             },
             "dithered": {
                 "type": "boolean",
@@ -3304,11 +3251,11 @@ var gCommands = [{
             },
             "width": {
                 "type": "integer",
-                "description": "The width of the image in pixels."
+                "description": "The width of the image in pixels, as encoded (on a Retina Mac twice the window's size in points)."
             },
             "height": {
                 "type": "integer",
-                "description": "The height of the image in pixels."
+                "description": "The height of the image in pixels, as encoded (on a Retina Mac twice the window's size in points)."
             }
         },
         "additionalProperties": false,
@@ -3516,200 +3463,13 @@ var gCommands = [{
             "zones": {"$ref": "#/ZonePreferences"},
             "referenceLevels": {"$ref": "#/ProjectReferenceLevels"},
             "floorPlanCutPlane": {"$ref": "#/FloorPlanCutPlanePreferences"},
-            "legacy": {
-        "type": "object",
-        "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
-        "properties": {
-            "columnIntersectionPriority": {
-                "type": "integer",
-                "description": "The priority of columns when they intersect other elements, as set on the page."
-            },
-            "aboveHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "belowHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "roofContourDisplay": {
-                "type": "string",
-                "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
-                "enum": [
-                    "AllVisibleContours",
-                    "OnlyTheTopSurface"
-                ]
-            },
-            "useLegacyIntersections": {
-                "type": "boolean",
-                "description": "Use the legacy intersection and surface methods for model elements."
-            },
-            "hideZonesOnSections": {
-                "type": "boolean",
-                "description": "Hide zones on sections."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["columnIntersectionPriority", "aboveHomeStoryLineTypeId", "belowHomeStoryLineTypeId", "roofContourDisplay", "useLegacyIntersections", "hideZonesOnSections"]
-    },
-            "imagingAndCalculation": {
-        "type": "object",
-        "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
-        "properties": {
-            "autoRebuild3D": {
-                "type": "boolean",
-                "description": "Rebuild the 3D window whenever it is brought to the front."
-            },
-            "activate3DOnChange": {
-                "type": "boolean",
-                "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
-            },
-            "keepZoomedSection": {
-                "type": "boolean",
-                "description": "Keep the magnified detail of a section window when it is rebuilt."
-            },
-            "showProgressWindow": {
-                "type": "boolean",
-                "description": "Show the 3D progress window."
-            },
-            "interruptOnError": {
-                "type": "boolean",
-                "description": "Interrupt imaging processes with error messages."
-            },
-            "progressSounds": {
-                "type": "boolean",
-                "description": "Play sounds for 3D processes."
-            },
-            "generate3DReport": {
-                "type": "boolean",
-                "description": "Write the 3D report."
-            },
-            "reportLevel": {
-                "type": "string",
-                "description": "The level of detail of the 3D report.",
-                "enum": [
-                    "No",
-                    "Brief",
-                    "Short",
-                    "Detailed",
-                    "Full"
-                ]
-            },
-            "selectedElementsListing": {
-                "type": "string",
-                "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
-                "enum": [
-                    "ShowAlert",
-                    "ListAll",
-                    "UseFilters"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": ["autoRebuild3D", "activate3DOnChange", "keepZoomedSection", "showProgressWindow", "interruptOnError", "progressSounds", "generate3DReport", "reportLevel", "selectedElementsListing"]
-    },
-            "layouts": {
-        "type": "object",
-        "description": "The Layouts page.",
-        "properties": {
-            "masterItemsColor": {
-                "$ref": "#/ColorRGB",
-                "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
-            },
-            "useOwnMasterItemsColor": {
-                "type": "boolean",
-                "description": "Show the master items in their own colors instead of masterItemsColor."
-            },
-            "adjustDrawingFrameToViewZoom": {
-                "type": "boolean",
-                "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["masterItemsColor", "useOwnMasterItemsColor", "adjustDrawingFrameToViewZoom"]
-    },
+            "legacy": {"$ref": "#/LegacyPreferences"},
+            "imagingAndCalculation": {"$ref": "#/ImagingAndCalculationPreferences"},
+            "layouts": {"$ref": "#/LayoutPreferences"},
             "dataSafety": {
-        "type": "object",
-        "description": "The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.",
-        "properties": {
-            "temporaryFolder": {
-                "type": "string",
-                "description": "The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "temporaryFolder"
-        ]
+        "$ref": "#/DataSafetyPreferences"
     },
-            "calculationRules": {
-        "type": "object",
-        "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
-        "properties": {
-            "elementRules": {
-                "type": "array",
-                "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyType": {
-                            "type": "string",
-                            "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
-                            "enum": [
-                                "Volume",
-                                "Surface",
-                                "Length"
-                            ]
-                        },
-                        "holeLimit": {
-                            "type": "number",
-                            "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
-                            "minimum": 0
-                        },
-                        "elementTypes": {
-                            "type": "array",
-                            "description": "The element types the rule applies to.",
-                            "items": {
-                                "type": "string",
-                                "enum": [
-                                    "Wall",
-                                    "Slab",
-                                    "Roof",
-                                    "Shell",
-                                    "Beam"
-                                ]
-                            },
-                            "minItems": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "propertyType",
-                        "holeLimit",
-                        "elementTypes"
-                    ]
-                }
-            },
-            "wallInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in walls."
-            },
-            "wallAirFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as air in walls."
-            },
-            "roofInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in roofs."
-            },
-            "shellInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in shells."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["elementRules", "wallInsulationFills", "wallAirFills", "roofInsulationFills", "shellInsulationFills"]
-    }
+            "calculationRules": {"$ref": "#/CalculationRulePreferences"}
         },
         "additionalProperties": false,
         "required": [
@@ -3729,186 +3489,10 @@ var gCommands = [{
             "zones": {"$ref": "#/ZonePreferencesUpdate"},
             "referenceLevels": {"$ref": "#/ProjectReferenceLevelsUpdate"},
             "floorPlanCutPlane": {"$ref": "#/FloorPlanCutPlanePreferencesUpdate"},
-            "legacy": {
-        "type": "object",
-        "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
-        "properties": {
-            "columnIntersectionPriority": {
-                "type": "integer",
-                "description": "The priority of columns when they intersect other elements, as set on the page."
-            },
-            "aboveHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "belowHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "roofContourDisplay": {
-                "type": "string",
-                "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
-                "enum": [
-                    "AllVisibleContours",
-                    "OnlyTheTopSurface"
-                ]
-            },
-            "useLegacyIntersections": {
-                "type": "boolean",
-                "description": "Use the legacy intersection and surface methods for model elements."
-            },
-            "hideZonesOnSections": {
-                "type": "boolean",
-                "description": "Hide zones on sections."
-            }
-        },
-        "additionalProperties": false,
-        "required": []
-    },
-            "imagingAndCalculation": {
-        "type": "object",
-        "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
-        "properties": {
-            "autoRebuild3D": {
-                "type": "boolean",
-                "description": "Rebuild the 3D window whenever it is brought to the front."
-            },
-            "activate3DOnChange": {
-                "type": "boolean",
-                "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
-            },
-            "keepZoomedSection": {
-                "type": "boolean",
-                "description": "Keep the magnified detail of a section window when it is rebuilt."
-            },
-            "showProgressWindow": {
-                "type": "boolean",
-                "description": "Show the 3D progress window."
-            },
-            "interruptOnError": {
-                "type": "boolean",
-                "description": "Interrupt imaging processes with error messages."
-            },
-            "progressSounds": {
-                "type": "boolean",
-                "description": "Play sounds for 3D processes."
-            },
-            "generate3DReport": {
-                "type": "boolean",
-                "description": "Write the 3D report."
-            },
-            "reportLevel": {
-                "type": "string",
-                "description": "The level of detail of the 3D report.",
-                "enum": [
-                    "No",
-                    "Brief",
-                    "Short",
-                    "Detailed",
-                    "Full"
-                ]
-            },
-            "selectedElementsListing": {
-                "type": "string",
-                "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
-                "enum": [
-                    "ShowAlert",
-                    "ListAll",
-                    "UseFilters"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        "required": []
-    },
-            "layouts": {
-        "type": "object",
-        "description": "The Layouts page.",
-        "properties": {
-            "masterItemsColor": {
-                "$ref": "#/ColorRGB",
-                "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
-            },
-            "useOwnMasterItemsColor": {
-                "type": "boolean",
-                "description": "Show the master items in their own colors instead of masterItemsColor."
-            },
-            "adjustDrawingFrameToViewZoom": {
-                "type": "boolean",
-                "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
-            }
-        },
-        "additionalProperties": false,
-        "required": []
-    },
-            "calculationRules": {
-        "type": "object",
-        "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
-        "properties": {
-            "elementRules": {
-                "type": "array",
-                "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyType": {
-                            "type": "string",
-                            "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
-                            "enum": [
-                                "Volume",
-                                "Surface",
-                                "Length"
-                            ]
-                        },
-                        "holeLimit": {
-                            "type": "number",
-                            "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
-                            "minimum": 0
-                        },
-                        "elementTypes": {
-                            "type": "array",
-                            "description": "The element types the rule applies to.",
-                            "items": {
-                                "type": "string",
-                                "enum": [
-                                    "Wall",
-                                    "Slab",
-                                    "Roof",
-                                    "Shell",
-                                    "Beam"
-                                ]
-                            },
-                            "minItems": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "propertyType",
-                        "holeLimit",
-                        "elementTypes"
-                    ]
-                }
-            },
-            "wallInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in walls."
-            },
-            "wallAirFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as air in walls."
-            },
-            "roofInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in roofs."
-            },
-            "shellInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in shells."
-            }
-        },
-        "additionalProperties": false,
-        "required": []
-    }
+            "legacy": {"$ref": "#/LegacyPreferencesUpdate"},
+            "imagingAndCalculation": {"$ref": "#/ImagingAndCalculationPreferencesUpdate"},
+            "layouts": {"$ref": "#/LayoutPreferencesUpdate"},
+            "calculationRules": {"$ref": "#/CalculationRulePreferencesUpdate"}
         },
         "additionalProperties": false,
         "required": [
@@ -4120,43 +3704,8 @@ var gCommands = [{
     "type": "object",
     "properties": {
         "placeInfo": {
-            "type": "object",
-            "description": "The place settings read back after the change. sunAngXY and sunAngZ are the sun position Archicad calculated for the place, date and time, in radians.",
-            "properties": {
-                "longitude": { "type": "number", "description": "Longitude in degrees." },
-                "latitude": { "type": "number", "description": "Latitude in degrees." },
-                "altitude": { "type": "number", "description": "Altitude in meters." },
-                "north": { "type": "number", "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like sunAngXY, which it turns by the same angle." },
-                "year": { "type": "integer" },
-                "month": { "type": "integer" },
-                "day": { "type": "integer" },
-                "hour": { "type": "integer" },
-                "minute": { "type": "integer" },
-                "second": { "type": "integer" },
-                "sumTime": { "type": "boolean" },
-                "timeZoneInMinutes": { "type": "integer" },
-                "timeZoneOffset": { "type": "integer" },
-                "sunAngXY": { "type": "number", "description": "The sun azimuth in radians, counted counterclockwise, not clockwise like a compass bearing: sunAngXY = north - the compass bearing of the sun (clockwise from geographic north, in radians), modulo 2 pi. CalculateSunPosition and GetSunSettings return it in degrees as azimuth." },
-                "sunAngZ": { "type": "number", "description": "The sun altitude in radians: its elevation above the horizon." }
-            },
-            "additionalProperties": false,
-            "required": [
-                "longitude",
-                "latitude",
-                "altitude",
-                "north",
-                "year",
-                "month",
-                "day",
-                "hour",
-                "minute",
-                "second",
-                "sumTime",
-                "timeZoneInMinutes",
-                "timeZoneOffset",
-                "sunAngXY",
-                "sunAngZ"
-            ]
+            "$ref": "#/PlaceInfo",
+            "description": "Read back after the change."
         }
     },
     "additionalProperties": false,
@@ -4374,31 +3923,8 @@ var gCommands = [{
                 "description": "The sun position for the project's date, time and location."
             },
             "sunLight": {
-                "type": "object",
-                "description": "The sun and ambient light settings of the project. Missing when Archicad cannot report them.",
-                "properties": {
-                    "sunColor": {
-                        "$ref": "#/ColorRGB"
-                    },
-                    "sunIntensity": {
-                        "type": "integer",
-                        "description": "The intensity of the sun light in percent."
-                    },
-                    "ambientColor": {
-                        "$ref": "#/ColorRGB"
-                    },
-                    "ambientIntensity": {
-                        "type": "integer",
-                        "description": "The intensity of the ambient light in percent."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "sunColor",
-                    "sunIntensity",
-                    "ambientColor",
-                    "ambientIntensity"
-                ]
+                "$ref": "#/SunLightSettings",
+                "description": "Missing when Archicad cannot report them."
             }
         },
         "additionalProperties": false,
@@ -4673,7 +4199,7 @@ var gCommands = [{
             "commands": [{
                 "name": "GetSelectedElements",
                 "version": "0.1.0",
-                "description": "Gets the list of the currently selected elements.",
+                "description": "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected).",
                 "inputScheme": null,
                 "outputScheme": {
         "type": "object",
@@ -4719,7 +4245,7 @@ var gCommands = [{
             },{
                 "name": "GetAllElements",
                 "version": "1.0.7",
-                "description": "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element.",
+                "description": "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements leaves out.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -4799,95 +4325,35 @@ var gCommands = [{
                 "type": "array",
                 "description": "The number of elements of each type, the most frequent first.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": {
-                            "type": "string",
-                            "description": "The element type, as GetElementsByType takes it."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementType", "count"]
+                    "$ref": "#/ModelElementTypeCount"
                 }
             },
             "byStory": {
                 "type": "array",
                 "description": "The number of elements per home story, by floor index from the lowest.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "The floor index of the elements' home story."
-                        },
-                        "storyName": {
-                            "type": "string",
-                            "description": "The story's name; absent when no story has this index (elements of a layout or worksheet)."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["floorIndex", "count"]
+                    "$ref": "#/ModelStoryCount"
                 }
             },
             "byLayer": {
                 "type": "array",
                 "description": "The number of elements on each layer, the most used first.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The layer's name."
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["attributeId", "count"]
+                    "$ref": "#/ModelLayerCount"
                 }
             },
             "byRenovationStatus": {
                 "type": "array",
                 "description": "The number of elements per renovation status.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "renovationStatus": {
-                            "$ref": "#/RenovationStatus"
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["renovationStatus", "count"]
+                    "$ref": "#/ModelRenovationStatusCount"
                 }
             },
             "byClassification": {
                 "type": "array",
                 "description": "Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "classificationId": {
-                            "$ref": "#/ClassificationId"
-                        },
-                        "count": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["classificationId", "count"]
+                    "$ref": "#/ModelClassificationCount"
                 }
             },
             "unclassifiedCount": {
@@ -5019,7 +4485,7 @@ var gCommands = [{
             },{
                 "name": "GetElementTable",
                 "version": "2.2.0",
-                "description": "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements.",
+                "description": "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements. Without elements every page lists the whole database again, which takes about as long as GetAllElements whatever the offset and limit; for a large project it is much faster to call GetAllElements (with the same filters) once and then GetElementTable with elements, a chunk of about 2000 at a time.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -5068,7 +4534,7 @@ var gCommands = [{
             },
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters."
+                "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters, again for every page, which costs about as much as GetAllElements: for a large project list them once with GetAllElements and pass them here in chunks of about 2000."
             },
             "filters": {
                 "type": "array",
@@ -5096,7 +4562,7 @@ var gCommands = [{
             },
             "offset": {
                 "type": "integer",
-                "description": "Skip this many rows: the nextOffset of the previous page. Default: 0.",
+                "description": "Skip this many rows: the nextOffset of the previous page. Default: 0. Without elements a page costs the same whatever the offset, as every element is listed and counted again.",
                 "minimum": 0
             },
             "limit": {
@@ -5488,6 +4954,9 @@ var gCommands = [{
         "properties": {
             "elements": {
                 "$ref": "#/Elements"
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -5632,6 +5101,9 @@ var gCommands = [{
                         }
                     ]
                 }
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -5642,7 +5114,7 @@ var gCommands = [{
             },{
                 "name": "SetDetailsOfElements",
                 "version": "1.0.7",
-                "description": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.",
+                "description": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, the title's text and pens (titlePreviewMode, titleFontName, titleTextSize, titlePenIndex, ...), pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting or a display order level (drawIndex) Archicad kept unchanged, such as a door, window or skylight below level 7 or below its host, is named in a failed execution result too.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -5675,7 +5147,7 @@ var gCommands = [{
                                 },
                                 "drawIndex": {
                                     "type": "number",
-                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element."
+                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element. A level Archicad does not keep (below 7 or below the host for a door, window or skylight; an Opening (Opening tool) element cannot be moved) is an error that names the level the element stayed on; the other details given are applied."
                                 },
                                 "typeSpecificDetails": {
                                     "$ref": "#/TypeSpecificSettings"
@@ -5969,6 +5441,9 @@ var gCommands = [{
             "properties": {
             "boundingBoxes3D": {
                 "$ref": "#/BoundingBoxes3D"
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -5997,6 +5472,9 @@ var gCommands = [{
             "properties": {
             "boundingBoxes2D": {
                 "$ref": "#/BoundingBoxes2D"
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -6139,58 +5617,7 @@ var gCommands = [{
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "contours": {
-                                    "type": "array",
-                                    "description": "The contours of the element's polygon in the order of its memo: the first is the outline (polygonOutline of GetDetailsOfElements), the others are the holes in the order of holes.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "points": {
-                                                "type": "array",
-                                                "description": "The points of the contour in the order of its polygonOutline in GetDetailsOfElements, the closing point included: the last point repeats the first one's position and vertexId.",
-                                                "items": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "coordinate": {
-                                                            "$ref": "#/Coordinate2D"
-                                                        },
-                                                        "inIndex": {
-                                                            "type": "integer",
-                                                            "description": "The 1-based index of the point among all the coordinates of the element's memo, across every contour. Give it as the inIndex of a witness point of CreateAssociativeDimensions, together with vertexId as its nodeId, for a point on this vertex; with line true and a coordinate on the edge from this point to the next, for a point on that edge."
-                                                        },
-                                                        "vertexId": {
-                                                            "type": "integer",
-                                                            "minimum": 0,
-                                                            "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex, or with line true on the edge from this point to the next one."
-                                                        },
-                                                        "edgeId": {
-                                                            "type": "integer",
-                                                            "minimum": 0,
-                                                            "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. It is not the nodeId of a witness point of CreateAssociativeDimensions on this edge: that is the vertexId of this point, with line true and the inIndex of this point (#633). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
-                                                        }
-                                                    },
-                                                    "additionalProperties": false,
-                                                    "required": [
-                                                        "coordinate",
-                                                        "inIndex",
-                                                        "vertexId"
-                                                    ]
-                                                }
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "points"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "contours"
-                            ]
+                            "$ref": "#/ElementPolygonVertexIds"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -6673,7 +6100,7 @@ var gCommands = [{
             "minOpeningSize": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. Default value is 0, so every opening is subtracted."
+                "description": "Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. A wall with an opening whose conditional surfaces Archicad does not change by it gets an error item that says so. Archicad ignores it (seen in Archicad 26 and 28 German, 29 international and 30 international and German): the conditional surfaces follow the project's calculation rules. Default value is 0, so every opening is subtracted."
             },
             "calculateInOneCall": {
                 "type": "boolean",
@@ -7089,69 +6516,7 @@ var gCommands = [{
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "segments": {
-                                    "type": "array",
-                                    "description": "The segments of the railing, in the order of GetDetailsOfElements' segments.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "segmentIndex": {
-                                                "type": "integer",
-                                                "description": "The index of the segment in the railing, from 0, as in GetDetailsOfElements' segments."
-                                            },
-                                            "segmentId": {
-                                                "$ref": "#/ElementId",
-                                                "description": "The RailingSegment subelement."
-                                            },
-                                            "entry": {
-                                                "$ref": "#/RailingPatternEntry"
-                                            },
-                                            "instances": {
-                                                "type": "object",
-                                                "description": "The subelements Archicad generated for this segment from its entry. Their own settings are read with GetDetailsOfElements.",
-                                                "properties": {
-                                                    "patterns": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingPattern subelements the segment owns."
-                                                    },
-                                                    "panels": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingPanel subelements owned by the segment or by one of its patterns."
-                                                    },
-                                                    "balusterSets": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingBalusterSet subelements owned by the segment or by one of its patterns."
-                                                    },
-                                                    "innerPosts": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingInnerPost subelements owned by the segment or by one of its patterns."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "patterns",
-                                                    "panels",
-                                                    "balusterSets",
-                                                    "innerPosts"
-                                                ]
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "segmentIndex",
-                                            "segmentId",
-                                            "entry",
-                                            "instances"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "segments"
-                            ]
+                            "$ref": "#/RailingSegmentPatternsResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -7522,7 +6887,7 @@ var gCommands = [{
             },{
                 "name": "GetDrawingPrimitivesOfElements",
                 "version": "1.8.0",
-                "description": "Returns the 2D drawing primitives (points, lines, arcs, texts, polylines, triangles, polygons, pictures) Archicad draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone stamp with their values filled in), which each element's texts list also collects in drawing order; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current database. The output is aligned with the input array of elements.",
+                "description": "Returns the 2D drawing primitives (points, lines, arcs, texts, polylines, triangles, polygons, pictures) Archicad draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone stamp with their values filled in), which each element's texts list also collects in drawing order. When Archicad draws a zone without its stamp (Archicad 29 and 30 do), the zone's texts list still has the texts of its stamp, drawn from the stamp's library part, but its primitives are not in the list; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current database. The output is aligned with the input array of elements.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -8137,7 +7502,7 @@ var gCommands = [{
             },
             "zones": {
                 "$ref": "#/Elements",
-                "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and clears the selection when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected."
+                "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected; as a call with the list may leave its Zones selected, give the Zones to update in zones (all of them from GetElementsByType) rather than rely on the selection being empty."
             }
         },
         "additionalProperties": false,
@@ -8194,7 +7559,7 @@ var gCommands = [{
             },{
                 "name": "GetCollisions",
                 "version": "1.2.2",
-                "description": "Detect collisions between the given two groups of elements.",
+                "description": "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan under the first renovation filter of the project that shows every given element (with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements), and every window keeps its renovation filter; it fails when no filter of the project shows every element. With a Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter, and the command fails when that filter hides one of the elements.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -8832,7 +8197,7 @@ var gCommands = [{
             },{
                 "name": "DeleteElements",
                 "version": "1.2.1",
-                "description": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
+                "description": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. An element the renovation filter of the current window hides (a New element on an existing-state plan), which Archicad would silently keep, is deleted under another of the project's renovation filters that shows it, and the window gets its own filter back; with none that shows it, or in a section, elevation or 3D document that does not rebuild itself, it gets a failed execution result that says so. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -9015,6 +8380,9 @@ var gCommands = [{
             "items": {
                 "$ref": "#/GDLParameterList"
             }
+        },
+        "cancelled": {
+            "$ref": "#/CancelledFlag"
         }
     },
     "additionalProperties": false,
@@ -9100,24 +8468,7 @@ var gCommands = [{
                 "type": "object",
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "libPart": {
-                                "$ref": "#/LibPartDetails",
-                                "description": "The library part of the marker. Absent when it could not be read."
-                            },
-                            "parameters": {
-                                "type": "array",
-                                "description": "The GDL parameters of the marker.",
-                                "items": {
-                                    "$ref": "#/StoredGDLParameter"
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "parameters"
-                        ]
+                        "$ref": "#/MarkerParametersOfElement"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -9142,59 +8493,7 @@ var gCommands = [{
             "type": "array",
             "description": "The elements with the marker parameters to change.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "markerParameters": {
-                        "type": "array",
-                        "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the element's own settings are left as they are.",
-                        "items": {
-                            "oneOf": [
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the marker parameter."
-                                        },
-                                        "value": {
-                                            "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "value"
-                                    ]
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "index": {
-                                            "type": "integer",
-                                            "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
-                                        },
-                                        "value": {
-                                            "description": "The new value of the marker parameter, see the value given with a name."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "index",
-                                        "value"
-                                    ]
-                                }
-                            ]
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "markerParameters"
-                ]
+                "$ref": "#/ElementWithMarkerParameters"
             }
         }
     },
@@ -9332,41 +8631,8 @@ var gCommands = [{
             "description": "The zone stamp of the Zone tool defaults."
         },
         "category": {
-            "type": "object",
-            "description": "The Zone Category of the Zone tool defaults. Absent when the defaults refer to no existing Zone Category.",
-            "properties": {
-                "categoryAttributeId": {
-                    "$ref": "#/AttributeId"
-                },
-                "name": {
-                    "type": "string",
-                    "description": "The name of the Zone Category."
-                },
-                "categoryCode": {
-                    "type": "string",
-                    "description": "The code of the Zone Category."
-                },
-                "stampName": {
-                    "type": "string",
-                    "description": "The name of the zone stamp of the Zone Category."
-                },
-                "stampMainGuid": {
-                    "type": "string",
-                    "description": "The main guid of the zone stamp of the Zone Category."
-                },
-                "stampIndex": {
-                    "type": "integer",
-                    "description": "The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "categoryAttributeId",
-                "name",
-                "categoryCode",
-                "stampName",
-                "stampMainGuid"
-            ]
+            "$ref": "#/ZoneStampCategory",
+            "description": "Absent when the defaults refer to no existing Zone Category."
         }
     },
     "additionalProperties": false,
@@ -9769,6 +9035,7 @@ var gCommands = [{
                         },
                         "cutFillPen": { "$ref": "#/OverriddenPen", "description": "Overrides the pen of the cut fill. Written from Archicad 27." },
                         "cutFillBackgroundPen": { "$ref": "#/OverriddenPen", "description": "Overrides the background pen of the cut fill. Written from Archicad 27." },
+                        "zoneRel": { "$ref": "#/WallZoneRelation", "description": "The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it." },
                         "coverFill": { "$ref": "#/CoverFill", "description": "The cover fill of the column in the floor plan, as GetDetailsOfElements returns it." }
                     },
                     "additionalProperties": false,
@@ -9843,7 +9110,7 @@ var gCommands = [{
                             "type": "boolean",
                             "description": "Optional. True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped). When omitted, the favorite's or the Wall tool default's side is kept, which for a Profile wall mirrors its whole cross section."
                         },
-                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
                         "polygonOutline": {
                             "type": "array",
                             "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
@@ -10064,6 +9331,7 @@ var gCommands = [{
                                 "$ref": "#/BeamHoleModification"
                             }
                         },
+                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "Optional settings a new hole of the beam starts from; only the given fields are written. The item fails, naming them, for those Archicad does not keep, and the new beam is deleted. Archicad keeps none of them on a new or an existing beam (see the limits page)." },
                         "cutFillPen": { "$ref": "#/OverriddenPen", "description": "Overrides the pen of the cut fill. Written from Archicad 27." },
                         "cutFillBackgroundPen": { "$ref": "#/OverriddenPen", "description": "Overrides the background pen of the cut fill. Written from Archicad 27." },
                         "coverFill": { "$ref": "#/CoverFill", "description": "The cover fill of the beam in the floor plan, as GetDetailsOfElements returns it." }
@@ -10190,16 +9458,27 @@ var gCommands = [{
                         "finishVisible": { "type": "boolean", "description": "Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers." },
                         "extraTopTread": { "type": "boolean", "description": "Whether the stair has an extra tread at its top." },
                         "extraBottomTread": { "type": "boolean", "description": "Whether the stair has an extra tread at its bottom." },
-                        "walkingLinePosition": { "type": "string", "enum": ["Left", "Right", "Center", "Auto"], "description": "Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
+                        "walkingLinePosition": {
+                            "$ref": "#/StairWalkingLinePosition"
+                        },
                         "walkingLineOffset": { "type": "number", "description": "The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
-                        "walkingLineSymbolPosition": { "type": "string", "enum": ["Auto", "Center", "Custom"], "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)." },
-                        "numberingType": { "type": "string", "enum": ["Treads", "Risers"], "description": "Whether the steps are numbered on their treads or on their risers." },
-                        "inputDirection": { "type": "string", "enum": ["Upward", "Inverse"], "description": "The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
+                        "walkingLineSymbolPosition": {
+                            "$ref": "#/StairWalkingLineSymbolPosition",
+                            "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)."
+                        },
+                        "numberingType": {
+                            "$ref": "#/StairNumberingType"
+                        },
+                        "inputDirection": {
+                            "$ref": "#/StairInputDirection"
+                        },
                         "uniformFinish": { "type": "boolean", "description": "Whether the flights and the landings share one finish setting." },
                         "uniformMonolithAttributes": { "type": "boolean", "description": "Whether the monolithic structures of the flights and the landings share one set of attributes." },
                         "uniformDrainings": { "type": "boolean", "description": "Whether the flights and the landings share one draining setting." },
                         "structureVisibility": { "type": "boolean", "description": "Whether the structure of the stair is shown." },
-                        "stairDisplayType": { "type": "string", "enum": ["Custom", "ByModelViewOptions"], "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions). While it is ByModelViewOptions, Archicad may show the stair by the Model View Options instead of floorPlanLayout and reflectedCeilingPlanLayout; give Custom in the same call to use them." },
+                        "stairDisplayType": {
+                            "$ref": "#/StairDisplayTypeInput"
+                        },
                         "floorPlanLayout": { "$ref": "#/StairLayoutSettings", "description": "The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout." },
                         "reflectedCeilingPlanLayout": { "$ref": "#/StairLayoutSettings", "description": "The reflected ceiling plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of floorPlanLayout." },
                         "structureSymbols": {
@@ -10214,65 +9493,28 @@ var gCommands = [{
                         },
                         "structureVisibilityOnStories": {
                             "type": "array",
-                            "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
+                            "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Archicad uses the story items of a view only while uniformSymbolRepresentationEnabled is false, so give false with them. Only the given fields of the given items are changed; CreateStairs and ModifyStairs read them back and report one Archicad did not apply as an error.",
                             "items": { "$ref": "#/StairStructureVisibilitySettings" }
                         },
                         "treads": {
                             "type": "array",
                             "description": "The tread settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in treads.",
                             "items": {
-                                "type": "object",
-                                "description": "The tread settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::tread[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "visible": { "type": "boolean", "description": "Whether the treads are present." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the treads." },
-                                    "offset": { "type": "number", "description": "The offset of the treads." },
-                                    "nosingType": { "type": "string", "enum": ["ByValue", "BySlanting"], "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)." },
-                                    "nosingValue": { "type": "number", "description": "The length of the nosing." },
-                                    "nosingSlant": { "type": "number", "description": "The slant of the nosing in radians." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role"]
+                                "$ref": "#/StairTreadSettings"
                             }
                         },
                         "risers": {
                             "type": "array",
                             "description": "The riser settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in risers.",
                             "items": {
-                                "type": "object",
-                                "description": "The riser settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::riser[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "visible": { "type": "boolean", "description": "Whether the risers are present." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the risers." },
-                                    "offset": { "type": "number", "description": "The offset of the risers." },
-                                    "crossSection": { "type": "string", "enum": ["Simple", "Slanted"], "description": "The cross section of the risers." },
-                                    "angle": { "type": "number", "description": "The angle of a slanted riser in radians." },
-                                    "position": { "type": "string", "enum": ["OnTread", "BehindTread"], "description": "Whether the risers stand on the treads or behind them." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role"]
+                                "$ref": "#/StairRiserSettings"
                             }
                         },
                         "structures": {
                             "type": "array",
                             "description": "The structure settings of the flights (Run) and of the landings (Landing), for each side: the left and right side structures and the structure under the stair, with the keys GetDetailsOfElements reads in structures. Only the given fields of the given parts and sides are changed. ModifyStairs reads the given monolith and sideStair data back and reports a value Archicad did not apply as an error.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "side": { "type": "string", "enum": ["LeftSide", "RightSide", "UnderSide"], "description": "The side of the structure." },
-                                    "visible": { "type": "boolean", "description": "Whether the structure is present." },
-                                    "structureType": { "type": "string", "enum": ["Side", "Monolith", "BeamSupport", "CantileveredSupport"], "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered." },
-                                    "bottomType": { "type": "string", "enum": ["Stepped", "Flat", "Smooth"], "description": "The shape of the underside of the structure." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the structure." },
-                                    "horizontalThickness": { "type": "number", "minimum": 0.0, "description": "The horizontal thickness of the structure." },
-                                    "monolith": { "$ref": "#/StairMonolithStructureSettings", "description": "The monolith data of the structure: only for a Monolith structure (its structureType, given in the same item or already set), refused otherwise." },
-                                    "sideStair": { "$ref": "#/StairSideStructureSettings", "description": "The stringer data of the structure: only for a Side structure (its structureType, given in the same item or already set), refused otherwise." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role", "side"]
+                                "$ref": "#/StairStructureSettings"
                             }
                         },
                         "leftBoundary": { "$ref": "#/StairOutlineNotWritable", "description": "Not writable: the left boundary of the stair. An item with it is refused." },
@@ -10480,7 +9722,7 @@ var gCommands = [{
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
                         },
                         "ownerWallId": { "$ref": "#/ElementId" },
         "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
@@ -10561,7 +9803,7 @@ var gCommands = [{
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
                         },
                         "ownerWallId": { "$ref": "#/ElementId" },
         "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
@@ -10671,104 +9913,10 @@ var gCommands = [{
         "type": "object",
         "properties": {
             "extrusionParameters": {
-    "type": "object",
-    "description": "The size and extrusion settings. A size Archicad does not give for the opening's shape is left out.",
-    "properties": {
-        "constraint": {
-            "type": "string",
-            "enum": ["ForcedVertical", "ForcedHorizontal", "Aligned", "Free"],
-            "description": "How the opening's orientation is constrained."
-        },
-        "limitType": {
-            "type": "string",
-            "enum": ["Infinite", "Finite", "HalfInfinite"],
-            "description": "How far the opening's extrusion reaches."
-        },
-        "linkedStatus": {
-            "type": "string",
-            "enum": ["Linked", "NotLinked"],
-            "description": "Whether the opening's width and height are linked. Left out when Archicad gives none."
-        },
-        "shapeType": {
-            "type": "string",
-            "enum": ["Rectangular", "Circular", "Polygonal"],
-            "description": "The shape of the opening's polygon."
-        },
-        "width": { "type": "number" },
-        "height": { "type": "number" },
-        "anchor": {
-            "type": "string",
-            "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
-            "description": "The anchor point of the opening's polygon."
-        },
-        "anchorAltitude": { "type": "number" },
-        "extrusionStartOffset": { "type": "number" },
-        "finiteBodyLength": { "type": "number" },
-        "isExtrusionSurfaceOverridden": { "type": "boolean" },
-        "extrusionSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the extrusion faces. Only given when it is overridden."
-        },
-        "isEndSurfaceOverridden": { "type": "boolean" },
-        "endSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the end faces. Only given when it is overridden."
-        },
-        "areOverriddenSurfacesLinked": { "type": "boolean" }
-    },
-    "additionalProperties": false,
-    "required": ["anchor", "isExtrusionSurfaceOverridden", "isEndSurfaceOverridden", "areOverriddenSurfacesLinked"]
+    "$ref": "#/OpeningExtrusionParameters"
 },
             "floorPlanParameters": {
-                "type": "object",
-                "properties": {
-    "floorPlanDisplayMode": {
-        "type": "string",
-        "enum": ["Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"],
-        "description": "How the opening is shown on the floor plan."
-    },
-    "dividedOpeningMode": {
-        "type": "string",
-        "enum": ["Disconnected", "Connected"],
-        "description": "How the parts of an opening divided by the floor plan cut are shown."
-    },
-    "openEdgeStyle": {
-        "type": "string",
-        "enum": ["Hide", "ShowUncut", "ShowOverhead"],
-        "description": "How the open edges of the opening are shown on the floor plan."
-    },
-    "showReferenceAxis": { "type": "boolean", "description": "Whether the reference axis of the opening is shown on the floor plan." },
-    "referenceAxisPen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "referenceAxisLineTypeId": { "$ref": "#/AttributeId", "description": "The line type of the reference axis." },
-    "referenceAxisOverhang": { "type": "number", "description": "How far the reference axis reaches beyond the opening." },
-    "cutSurfacesUseLineOfCutElements": { "type": "boolean", "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId." },
-    "cutSurfacesLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "cutSurfacesLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesUseLineOfCutElements": { "type": "boolean", "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below." },
-    "outlinesUncutLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesUncutLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesOverheadLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesOverheadLineTypeId": { "$ref": "#/AttributeId" },
-    "useCoverFills": { "type": "boolean" },
-    "coverFillsUseFillsOfCutElements": { "type": "boolean", "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId." },
-    "coverFillId": { "$ref": "#/AttributeId", "description": "The fill of the cover fills." },
-    "coverFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the cover fills." },
-    "coverFillBackgroundPen": { "type": "integer", "minimum": -1, "maximum": 255, "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color." },
-    "coverFillOrientation": { "$ref": "#/HatchOrientationType" },
-    "coverFillTransformation": {
-        "$ref": "#/CoverFillTransformation",
-        "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
-    }
-                },
-                "additionalProperties": false
+                "$ref": "#/OpeningDefaultFloorPlanParameters"
             }
         },
         "additionalProperties": false,
@@ -10782,106 +9930,11 @@ var gCommands = [{
         "type": "object",
         "properties": {
         "extrusionParameters": {
-    "type": "object",
-    "description": "The size and extrusion settings to change, with the names GetOpeningDetails returns. The ones left out are not changed.",
-    "properties": {
-        "constraint": {
-            "type": "string",
-            "enum": ["ForcedVertical", "ForcedHorizontal", "Aligned", "Free"],
-            "description": "How the opening's orientation is constrained."
-        },
-        "limitType": {
-            "type": "string",
-            "enum": ["Infinite", "Finite", "HalfInfinite"],
-            "description": "How far the opening's extrusion reaches."
-        },
-        "linkedStatus": {
-            "type": "string",
-            "enum": ["Linked", "NotLinked"],
-            "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
-        },
-        "shapeType": {
-            "type": "string",
-            "enum": ["Rectangular", "Circular", "Polygonal"],
-            "description": "The shape of the opening's polygon."
-        },
-        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's width. See linkedStatus." },
-        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's height. See linkedStatus." },
-        "anchor": {
-            "type": "string",
-            "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
-            "description": "The anchor point of the opening's polygon."
-        },
-        "anchorAltitude": { "type": "number" },
-        "extrusionStartOffset": { "type": "number" },
-        "finiteBodyLength": { "type": "number" },
-        "isExtrusionSurfaceOverridden": { "type": "boolean" },
-        "extrusionSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the extrusion faces. Only used when the surface is overridden."
-        },
-        "isEndSurfaceOverridden": { "type": "boolean" },
-        "endSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the end faces. Only used when the surface is overridden."
-        },
-        "areOverriddenSurfacesLinked": { "type": "boolean" }
-    },
-    "additionalProperties": false
+    "$ref": "#/OpeningExtrusionParametersUpdate"
 },
         "floorPlanParameters": {
-            "type": "object",
-            "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed.",
-            "properties": {
-    "floorPlanDisplayMode": {
-        "type": "string",
-        "enum": ["Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"],
-        "description": "How the opening is shown on the floor plan."
-    },
-    "dividedOpeningMode": {
-        "type": "string",
-        "enum": ["Disconnected", "Connected"],
-        "description": "How the parts of an opening divided by the floor plan cut are shown."
-    },
-    "openEdgeStyle": {
-        "type": "string",
-        "enum": ["Hide", "ShowUncut", "ShowOverhead"],
-        "description": "How the open edges of the opening are shown on the floor plan."
-    },
-    "showReferenceAxis": { "type": "boolean", "description": "Whether the reference axis of the opening is shown on the floor plan." },
-    "referenceAxisPen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "referenceAxisLineTypeId": { "$ref": "#/AttributeId", "description": "The line type of the reference axis." },
-    "referenceAxisOverhang": { "type": "number", "description": "How far the reference axis reaches beyond the opening." },
-    "cutSurfacesUseLineOfCutElements": { "type": "boolean", "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId." },
-    "cutSurfacesLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "cutSurfacesLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesUseLineOfCutElements": { "type": "boolean", "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below." },
-    "outlinesUncutLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesUncutLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesOverheadLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesOverheadLineTypeId": { "$ref": "#/AttributeId" },
-    "useCoverFills": { "type": "boolean" },
-    "coverFillsUseFillsOfCutElements": { "type": "boolean", "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId." },
-    "coverFillId": { "$ref": "#/AttributeId", "description": "The fill of the cover fills." },
-    "coverFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the cover fills." },
-    "coverFillBackgroundPen": { "type": "integer", "minimum": -1, "maximum": 255, "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color." },
-    "coverFillOrientation": { "$ref": "#/HatchOrientationType" },
-    "coverFillTransformation": {
-        "$ref": "#/CoverFillTransformation",
-        "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
-    },
-                "clearCutSymbol": { "type": "boolean", "description": "Removes the cut symbol. Cannot be given together with cutSymbolLibPartId." },
-                "clearUnCutSymbol": { "type": "boolean", "description": "Removes the uncut symbol. Cannot be given together with unCutSymbolLibPartId." }
-            },
-            "additionalProperties": false
+            "$ref": "#/OpeningFloorPlanParametersUpdate",
+            "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed."
         }
         },
         "additionalProperties": false
@@ -10918,106 +9971,11 @@ var gCommands = [{
                             "description": "Where to place the opening. A point off the parent element's surface is moved to the closest point of the surface."
                         },
         "extrusionParameters": {
-    "type": "object",
-    "description": "The size and extrusion settings to change, with the names GetOpeningDetails returns. The ones left out are not changed.",
-    "properties": {
-        "constraint": {
-            "type": "string",
-            "enum": ["ForcedVertical", "ForcedHorizontal", "Aligned", "Free"],
-            "description": "How the opening's orientation is constrained."
-        },
-        "limitType": {
-            "type": "string",
-            "enum": ["Infinite", "Finite", "HalfInfinite"],
-            "description": "How far the opening's extrusion reaches."
-        },
-        "linkedStatus": {
-            "type": "string",
-            "enum": ["Linked", "NotLinked"],
-            "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
-        },
-        "shapeType": {
-            "type": "string",
-            "enum": ["Rectangular", "Circular", "Polygonal"],
-            "description": "The shape of the opening's polygon."
-        },
-        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's width. See linkedStatus." },
-        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's height. See linkedStatus." },
-        "anchor": {
-            "type": "string",
-            "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
-            "description": "The anchor point of the opening's polygon."
-        },
-        "anchorAltitude": { "type": "number" },
-        "extrusionStartOffset": { "type": "number" },
-        "finiteBodyLength": { "type": "number" },
-        "isExtrusionSurfaceOverridden": { "type": "boolean" },
-        "extrusionSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the extrusion faces. Only used when the surface is overridden."
-        },
-        "isEndSurfaceOverridden": { "type": "boolean" },
-        "endSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the end faces. Only used when the surface is overridden."
-        },
-        "areOverriddenSurfacesLinked": { "type": "boolean" }
-    },
-    "additionalProperties": false
+    "$ref": "#/OpeningExtrusionParametersUpdate"
 },
         "floorPlanParameters": {
-            "type": "object",
-            "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed.",
-            "properties": {
-    "floorPlanDisplayMode": {
-        "type": "string",
-        "enum": ["Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"],
-        "description": "How the opening is shown on the floor plan."
-    },
-    "dividedOpeningMode": {
-        "type": "string",
-        "enum": ["Disconnected", "Connected"],
-        "description": "How the parts of an opening divided by the floor plan cut are shown."
-    },
-    "openEdgeStyle": {
-        "type": "string",
-        "enum": ["Hide", "ShowUncut", "ShowOverhead"],
-        "description": "How the open edges of the opening are shown on the floor plan."
-    },
-    "showReferenceAxis": { "type": "boolean", "description": "Whether the reference axis of the opening is shown on the floor plan." },
-    "referenceAxisPen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "referenceAxisLineTypeId": { "$ref": "#/AttributeId", "description": "The line type of the reference axis." },
-    "referenceAxisOverhang": { "type": "number", "description": "How far the reference axis reaches beyond the opening." },
-    "cutSurfacesUseLineOfCutElements": { "type": "boolean", "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId." },
-    "cutSurfacesLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "cutSurfacesLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesUseLineOfCutElements": { "type": "boolean", "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below." },
-    "outlinesUncutLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesUncutLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesOverheadLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesOverheadLineTypeId": { "$ref": "#/AttributeId" },
-    "useCoverFills": { "type": "boolean" },
-    "coverFillsUseFillsOfCutElements": { "type": "boolean", "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId." },
-    "coverFillId": { "$ref": "#/AttributeId", "description": "The fill of the cover fills." },
-    "coverFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the cover fills." },
-    "coverFillBackgroundPen": { "type": "integer", "minimum": -1, "maximum": 255, "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color." },
-    "coverFillOrientation": { "$ref": "#/HatchOrientationType" },
-    "coverFillTransformation": {
-        "$ref": "#/CoverFillTransformation",
-        "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
-    },
-                "clearCutSymbol": { "type": "boolean", "description": "Removes the cut symbol. Cannot be given together with cutSymbolLibPartId." },
-                "clearUnCutSymbol": { "type": "boolean", "description": "Removes the uncut symbol. Cannot be given together with unCutSymbolLibPartId." }
-            },
-            "additionalProperties": false
+            "$ref": "#/OpeningFloorPlanParametersUpdate",
+            "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed."
         }
                     },
                     "additionalProperties": false,
@@ -11063,69 +10021,7 @@ var gCommands = [{
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementId": { "$ref": "#/ElementId" },
-                                "floorPlanParameters": {
-                                    "type": "object",
-                                    "properties": {
-    "floorPlanDisplayMode": {
-        "type": "string",
-        "enum": ["Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"],
-        "description": "How the opening is shown on the floor plan."
-    },
-    "dividedOpeningMode": {
-        "type": "string",
-        "enum": ["Disconnected", "Connected"],
-        "description": "How the parts of an opening divided by the floor plan cut are shown."
-    },
-    "openEdgeStyle": {
-        "type": "string",
-        "enum": ["Hide", "ShowUncut", "ShowOverhead"],
-        "description": "How the open edges of the opening are shown on the floor plan."
-    },
-    "showReferenceAxis": { "type": "boolean", "description": "Whether the reference axis of the opening is shown on the floor plan." },
-    "referenceAxisPen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "referenceAxisLineTypeId": { "$ref": "#/AttributeId", "description": "The line type of the reference axis." },
-    "referenceAxisOverhang": { "type": "number", "description": "How far the reference axis reaches beyond the opening." },
-    "cutSurfacesUseLineOfCutElements": { "type": "boolean", "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId." },
-    "cutSurfacesLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "cutSurfacesLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesUseLineOfCutElements": { "type": "boolean", "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below." },
-    "outlinesUncutLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesUncutLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesOverheadLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesOverheadLineTypeId": { "$ref": "#/AttributeId" },
-    "useCoverFills": { "type": "boolean" },
-    "coverFillsUseFillsOfCutElements": { "type": "boolean", "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId." },
-    "coverFillId": { "$ref": "#/AttributeId", "description": "The fill of the cover fills." },
-    "coverFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the cover fills." },
-    "coverFillBackgroundPen": { "type": "integer", "minimum": -1, "maximum": 255, "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color." },
-    "coverFillOrientation": { "$ref": "#/HatchOrientationType" },
-    "coverFillTransformation": {
-        "$ref": "#/CoverFillTransformation",
-        "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
-    }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "showReferenceAxis", "referenceAxisPen", "referenceAxisLineTypeId", "referenceAxisOverhang",
-                                        "cutSurfacesUseLineOfCutElements", "cutSurfacesLinePen", "cutSurfacesLineTypeId",
-                                        "outlinesUseLineOfCutElements", "outlinesUncutLinePen", "outlinesUncutLineTypeId", "outlinesOverheadLinePen", "outlinesOverheadLineTypeId",
-                                        "useCoverFills", "coverFillsUseFillsOfCutElements", "coverFillId", "coverFillPen", "coverFillBackgroundPen", "coverFillOrientation"
-                                    ]
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["elementId", "floorPlanParameters"]
+                            "$ref": "#/OpeningFloorPlanDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -11147,66 +10043,7 @@ var gCommands = [{
             "openingsWithFloorPlanParameters": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "floorPlanParameters": {
-                            "type": "object",
-                            "description": "The floor plan parameters to change, with the names GetOpeningFloorPlanParameters returns. The ones left out are not changed.",
-                            "properties": {
-    "floorPlanDisplayMode": {
-        "type": "string",
-        "enum": ["Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"],
-        "description": "How the opening is shown on the floor plan."
-    },
-    "dividedOpeningMode": {
-        "type": "string",
-        "enum": ["Disconnected", "Connected"],
-        "description": "How the parts of an opening divided by the floor plan cut are shown."
-    },
-    "openEdgeStyle": {
-        "type": "string",
-        "enum": ["Hide", "ShowUncut", "ShowOverhead"],
-        "description": "How the open edges of the opening are shown on the floor plan."
-    },
-    "showReferenceAxis": { "type": "boolean", "description": "Whether the reference axis of the opening is shown on the floor plan." },
-    "referenceAxisPen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "referenceAxisLineTypeId": { "$ref": "#/AttributeId", "description": "The line type of the reference axis." },
-    "referenceAxisOverhang": { "type": "number", "description": "How far the reference axis reaches beyond the opening." },
-    "cutSurfacesUseLineOfCutElements": { "type": "boolean", "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId." },
-    "cutSurfacesLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "cutSurfacesLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesUseLineOfCutElements": { "type": "boolean", "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below." },
-    "outlinesUncutLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesUncutLineTypeId": { "$ref": "#/AttributeId" },
-    "outlinesOverheadLinePen": { "type": "integer", "minimum": 1, "maximum": 255 },
-    "outlinesOverheadLineTypeId": { "$ref": "#/AttributeId" },
-    "useCoverFills": { "type": "boolean" },
-    "coverFillsUseFillsOfCutElements": { "type": "boolean", "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId." },
-    "coverFillId": { "$ref": "#/AttributeId", "description": "The fill of the cover fills." },
-    "coverFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the cover fills." },
-    "coverFillBackgroundPen": { "type": "integer", "minimum": -1, "maximum": 255, "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color." },
-    "coverFillOrientation": { "$ref": "#/HatchOrientationType" },
-    "coverFillTransformation": {
-        "$ref": "#/CoverFillTransformation",
-        "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-        "$ref": "#/Guid",
-        "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
-    },
-                                "clearCutSymbol": { "type": "boolean", "description": "Removes the cut symbol of the opening. Cannot be given together with cutSymbolLibPartId." },
-                                "clearUnCutSymbol": { "type": "boolean", "description": "Removes the uncut symbol of the opening. Cannot be given together with unCutSymbolLibPartId." }
-                            },
-                            "additionalProperties": false
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId", "floorPlanParameters"]
+                    "$ref": "#/OpeningFloorPlanModificationData"
                 }
             }
         },
@@ -11248,74 +10085,7 @@ var gCommands = [{
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementId": { "$ref": "#/ElementId" },
-                                "cutSymbolParameters": {
-    "type": "array",
-    "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
-    "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "type": {
-                "type": "string",
-                "enum": ["Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", "Boolean", "BuildingMaterial", "Profile"],
-                "description": "The type of the parameter."
-            },
-            "dimension1": {
-                "type": "integer",
-                "description": "The 1st dimension of an array parameter."
-            },
-            "dimension2": {
-                "type": "integer",
-                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-            },
-            "value": {
-                "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "type", "value"]
-    }
-},
-                                "unCutSymbolParameters": {
-    "type": "array",
-    "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
-    "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "type": {
-                "type": "string",
-                "enum": ["Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", "Boolean", "BuildingMaterial", "Profile"],
-                "description": "The type of the parameter."
-            },
-            "dimension1": {
-                "type": "integer",
-                "description": "The 1st dimension of an array parameter."
-            },
-            "dimension2": {
-                "type": "integer",
-                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-            },
-            "value": {
-                "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "type", "value"]
-    }
-}
-                            },
-                            "additionalProperties": false,
-                            "required": ["elementId"]
+                            "$ref": "#/OpeningSymbolParameters"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -11337,64 +10107,7 @@ var gCommands = [{
             "elements": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "cutSymbolParameters": {
-    "type": "array",
-    "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
-    "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "index1": {
-                "type": "integer",
-                "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
-            },
-            "index2": {
-                "type": "integer",
-                "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
-            },
-            "value": {
-                "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "value"]
-    }
-},
-                        "unCutSymbolParameters": {
-    "type": "array",
-    "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
-    "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "index1": {
-                "type": "integer",
-                "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
-            },
-            "index2": {
-                "type": "integer",
-                "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
-            },
-            "value": {
-                "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "value"]
-    }
-}
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/OpeningSymbolParametersUpdate"
                 }
             }
         },
@@ -11436,95 +10149,7 @@ var gCommands = [{
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementId": { "$ref": "#/ElementId" },
-                                "exists": {
-                                    "type": "boolean",
-                                    "description": "Whether the opening still exists in the project."
-                                },
-                                "parentElementId": {
-                                    "$ref": "#/ElementId",
-                                    "description": "The element the opening was placed in. Left out when the opening has none."
-                                },
-                                "cutElements": {
-                                    "type": "array",
-                                    "description": "The elements the opening cuts.",
-                                    "items": { "$ref": "#/ElementIdArrayItem" }
-                                },
-                                "connectedOpenings": {
-                                    "type": "array",
-                                    "description": "The openings Archicad reports as connected to this one. Left out when they cannot be read.",
-                                    "items": { "$ref": "#/ElementIdArrayItem" }
-                                },
-                                "geometry": {
-                                    "type": "object",
-                                    "properties": {
-                                        "anchorPoint": { "$ref": "#/Coordinate3D", "description": "The anchor point of the opening in world coordinates." },
-                                        "extrusionDirection": { "$ref": "#/Coordinate3D", "description": "The direction the opening is extruded in." },
-                                        "xAxis": { "$ref": "#/Coordinate3D", "description": "The X axis of the plane of the opening's polygon." },
-                                        "yAxis": { "$ref": "#/Coordinate3D", "description": "The Y axis of the plane of the opening's polygon." },
-                                        "polygon": {
-                                            "type": "array",
-                                            "description": "The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint (the origin of the opening's own coordinate system). Left out when the opening has no polygon.",
-                                            "items": { "$ref": "#/Coordinate2D" }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": ["anchorPoint", "extrusionDirection", "xAxis", "yAxis"]
-                                },
-                                "extrusionParameters": {
-    "type": "object",
-    "description": "The size and extrusion settings. A size Archicad does not give for the opening's shape is left out.",
-    "properties": {
-        "constraint": {
-            "type": "string",
-            "enum": ["ForcedVertical", "ForcedHorizontal", "Aligned", "Free"],
-            "description": "How the opening's orientation is constrained."
-        },
-        "limitType": {
-            "type": "string",
-            "enum": ["Infinite", "Finite", "HalfInfinite"],
-            "description": "How far the opening's extrusion reaches."
-        },
-        "linkedStatus": {
-            "type": "string",
-            "enum": ["Linked", "NotLinked"],
-            "description": "Whether the opening's width and height are linked. Left out when Archicad gives none."
-        },
-        "shapeType": {
-            "type": "string",
-            "enum": ["Rectangular", "Circular", "Polygonal"],
-            "description": "The shape of the opening's polygon."
-        },
-        "width": { "type": "number" },
-        "height": { "type": "number" },
-        "anchor": {
-            "type": "string",
-            "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
-            "description": "The anchor point of the opening's polygon."
-        },
-        "anchorAltitude": { "type": "number" },
-        "extrusionStartOffset": { "type": "number" },
-        "finiteBodyLength": { "type": "number" },
-        "isExtrusionSurfaceOverridden": { "type": "boolean" },
-        "extrusionSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the extrusion faces. Only given when it is overridden."
-        },
-        "isEndSurfaceOverridden": { "type": "boolean" },
-        "endSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the end faces. Only given when it is overridden."
-        },
-        "areOverriddenSurfacesLinked": { "type": "boolean" }
-    },
-    "additionalProperties": false,
-    "required": ["anchor", "isExtrusionSurfaceOverridden", "isEndSurfaceOverridden", "areOverriddenSurfacesLinked"]
-}
-                            },
-                            "additionalProperties": false,
-                            "required": ["elementId", "exists", "cutElements", "geometry", "extrusionParameters"]
+                            "$ref": "#/OpeningDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -11547,87 +10172,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The Opening elements (made with the Opening tool) to change, each with the details to set. A detail that is left out stays as it is.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "parentElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The new element the opening belongs to."
-                        },
-                        "addCutElements": {
-                            "type": "array",
-                            "description": "Elements the opening should cut as well.",
-                            "items": { "$ref": "#/ElementIdArrayItem" }
-                        },
-                        "removeCutElements": {
-                            "type": "array",
-                            "description": "Elements the opening should no longer cut.",
-                            "items": { "$ref": "#/ElementIdArrayItem" }
-                        },
-                        "polygon": {
-                            "type": "array",
-                            "description": "The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point.",
-                            "items": { "$ref": "#/Coordinate2D" },
-                            "minItems": 3
-                        },
-                        "transformation": {
-                            "type": "array",
-                            "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.' Archicad 29 has also been reported to refuse a pure translation with that error (#2957); the cause is not known yet.",
-                            "items": { "type": "number" },
-                            "minItems": 12,
-                            "maxItems": 12
-                        },
-                        "extrusionParameters": {
-    "type": "object",
-    "description": "The size and extrusion settings to change, with the names GetOpeningDetails returns. The ones left out are not changed.",
-    "properties": {
-        "constraint": {
-            "type": "string",
-            "enum": ["ForcedVertical", "ForcedHorizontal", "Aligned", "Free"],
-            "description": "How the opening's orientation is constrained."
-        },
-        "limitType": {
-            "type": "string",
-            "enum": ["Infinite", "Finite", "HalfInfinite"],
-            "description": "How far the opening's extrusion reaches."
-        },
-        "linkedStatus": {
-            "type": "string",
-            "enum": ["Linked", "NotLinked"],
-            "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
-        },
-        "shapeType": {
-            "type": "string",
-            "enum": ["Rectangular", "Circular", "Polygonal"],
-            "description": "The shape of the opening's polygon."
-        },
-        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's width. See linkedStatus." },
-        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "The opening's height. See linkedStatus." },
-        "anchor": {
-            "type": "string",
-            "enum": ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"],
-            "description": "The anchor point of the opening's polygon."
-        },
-        "anchorAltitude": { "type": "number" },
-        "extrusionStartOffset": { "type": "number" },
-        "finiteBodyLength": { "type": "number" },
-        "isExtrusionSurfaceOverridden": { "type": "boolean" },
-        "extrusionSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the extrusion faces. Only used when the surface is overridden."
-        },
-        "isEndSurfaceOverridden": { "type": "boolean" },
-        "endSurfaceId": {
-            "$ref": "#/AttributeId",
-            "description": "The surface of the end faces. Only used when the surface is overridden."
-        },
-        "areOverriddenSurfacesLinked": { "type": "boolean" }
-    },
-    "additionalProperties": false
-}
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/OpeningModificationData"
                 }
             }
         },
@@ -11892,6 +10437,8 @@ var gCommands = [{
                     },
                     "buildingMaterialId": { "$ref": "#/AttributeId" },
                     "compositeId": { "$ref": "#/AttributeId" },
+                    "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
+                    "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
                     "extrusionVector": {
                         "$ref": "#/Coordinate3D",
                         "description": "Extruded only, required: the direction and length of the extrusion, in base plane coordinates."
@@ -11976,6 +10523,10 @@ var gCommands = [{
                     "endSideEdgeTrim": {
                         "$ref": "#/ShellEdgeTrim",
                         "description": "Optional trim of the edge that the profile's last point sweeps. Perpendicular at pi/2 by default."
+                    },
+                    "junctionOrder": {
+                        "type": "integer",
+                        "description": "Optional Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements reads it with the same key, not the number the dialog shows: a shell of the default settings reads 5200. From the Shell tool defaults (or favoriteName) by default."
                     }
                 },
                 "additionalProperties": false,
@@ -12037,10 +10588,12 @@ var gCommands = [{
         },
         "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
-        "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle)." },
+        "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad takes it from the slope of the owner and keeps no other (a new skylight is deleted again, a modified one put back)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
-        "displayOption": { "$ref": "#/DisplayOption" },
+        "oSide": { "type": "boolean", "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
+        "refSide": { "type": "boolean", "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
+        "displayOption": { "$ref": "#/DisplayOption", "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad puts CutOnly for OutLinesOnly and CutAll on a skylight (a new skylight is deleted again, a modified one put back)." },
         "pen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true." },
         "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true." },
         "cutLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the cut lines of the skylight." },
@@ -12101,10 +10654,12 @@ var gCommands = [{
         },
         "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
-        "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle)." },
+        "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad takes it from the slope of the owner and keeps no other (a new skylight is deleted again, a modified one put back)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
-        "displayOption": { "$ref": "#/DisplayOption" },
+        "oSide": { "type": "boolean", "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
+        "refSide": { "type": "boolean", "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
+        "displayOption": { "$ref": "#/DisplayOption", "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad puts CutOnly for OutLinesOnly and CutAll on a skylight (a new skylight is deleted again, a modified one put back)." },
         "pen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true." },
         "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true." },
         "cutLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the cut lines of the skylight." },
@@ -12331,6 +10886,14 @@ var gCommands = [{
                         "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
                         "minimum": 0.0, "not": {"enum": [0.0]}
                     },
+                    "flipped": {
+                        "type": "boolean",
+                        "description": "Optional side of the reference line the curtain wall is on (API_CurtainWallType::flipped), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. When omitted, the side of the favorite (or of the Curtain Wall tool defaults) is kept."
+                    },
+                    "offset": {
+                        "type": "number",
+                        "description": "Optional offset of the panels from the reference line in meters (API_CurtainWallType::offset), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. The segments lie at this distance from the given coordinates, so their lengths, and the number of panels a pattern gives, depend on it. When omitted, the offset of the favorite (or of the Curtain Wall tool defaults) is kept; give 0 to place the segments on the coordinates whatever the template's default."
+                    },
                     "angle": {
                         "type": "number",
                         "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
@@ -12418,9 +10981,8 @@ var gCommands = [{
                             "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
                         },
                         "appearance": {
-                            "type": "string",
-                            "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
-                            "description": "Optional dimension type, as in the Dimension Settings. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+                            "$ref": "#/DimensionAppearance",
+                            "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
                         },
                         "elevationOrigin": {
                             "$ref": "#/DimensionOrigin",
@@ -12445,9 +11007,8 @@ var gCommands = [{
                             "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
                         },
                         "defaultWitnessForm": {
-                            "type": "string",
-                            "enum": ["None", "Small", "Large", "Fix"],
-                            "description": "Optional witness line form, as in the Dimension Settings, applied to every witness point."
+                            "$ref": "#/DimensionWitnessForm",
+                            "description": "Optional. Applied to every witness point, as in the Dimension Settings."
                         },
                         "defaultWitnessVal": {
                             "type": "number",
@@ -12479,9 +11040,7 @@ var gCommands = [{
                             "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
                         },
                         "textFillOrder": {
-                            "type": "string",
-                            "enum": ["UnderDimensionLine", "AboveDimensionLine"],
-                            "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+                            "$ref": "#/DimensionTextFillOrder"
                         },
                         "clipDimensionLine": {
                             "type": "boolean",
@@ -12528,7 +11087,7 @@ var gCommands = [{
             },{
                 "name": "CreateAssociativeDimensionsOnSection",
                 "version": "1.4.0",
-                "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
+                "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. The SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom or both outer faces of slabs, and slab face points at the same level are kept once on an Elevation dimension (mergeCoincidentPoints), so no level mark is drawn twice. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -12566,9 +11125,8 @@ var gCommands = [{
                             "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
                         },
                         "appearance": {
-                            "type": "string",
-                            "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
-                            "description": "Optional dimension type, as in the Dimension Settings. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+                            "$ref": "#/DimensionAppearance",
+                            "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
                         },
                         "elevationOrigin": {
                             "$ref": "#/DimensionOrigin",
@@ -12593,9 +11151,8 @@ var gCommands = [{
                             "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
                         },
                         "defaultWitnessForm": {
-                            "type": "string",
-                            "enum": ["None", "Small", "Large", "Fix"],
-                            "description": "Optional witness line form, as in the Dimension Settings, applied to every witness point."
+                            "$ref": "#/DimensionWitnessForm",
+                            "description": "Optional. Applied to every witness point, as in the Dimension Settings."
                         },
                         "defaultWitnessVal": {
                             "type": "number",
@@ -12627,9 +11184,7 @@ var gCommands = [{
                             "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
                         },
                         "textFillOrder": {
-                            "type": "string",
-                            "enum": ["UnderDimensionLine", "AboveDimensionLine"],
-                            "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+                            "$ref": "#/DimensionTextFillOrder"
                         },
                         "clipDimensionLine": {
                             "type": "boolean",
@@ -12660,6 +11215,9 @@ var gCommands = [{
                                 "WallCompositeFaces",
                                 "WallSkinBorders",
                                 "SlabCompositeFaces",
+                                "SlabTopFace",
+                                "SlabBottomFace",
+                                "SlabOuterFaces",
                                 "SlabSkinBorders",
                                 "BeamOrColumnRefLineEndPoints",
                                 "BeamOrColumnBoundingBoxCorners",
@@ -12667,7 +11225,11 @@ var gCommands = [{
                                 "DoorWindowModelHotspots",
                                 "OpeningEdges"
                             ],
-                            "description": "OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+                            "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces use, of the points of SlabCompositeFaces, only the one on the top face, on the bottom face or both of each slab, e.g. to mark only the finished floor level with an Elevation dimension. They stay associative. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+                        },
+                        "mergeCoincidentPoints": {
+                            "type": "boolean",
+                            "description": "Optional. When true, of the slab top and bottom face points (the Slab presets except SlabSkinBorders) that lie at the same level within 1 mm only the first is sent, worked out from the slabs before the dimension is created. It applies to an Elevation dimension and to one with a vertical direction. An Elevation dimension otherwise draws one level mark on top of another, e.g. for the top of a slab and the bottom of the slab on it. Default: true for an Elevation dimension, false otherwise."
                         },
                         "direction": { "$ref": "#/Coordinate2D" },
                         "skinBorderIndices": {
@@ -12738,9 +11300,8 @@ var gCommands = [{
                             "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
                         },
                         "appearance": {
-                            "type": "string",
-                            "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
-                            "description": "Optional dimension type, as in the Dimension Settings. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+                            "$ref": "#/DimensionAppearance",
+                            "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
                         },
                         "elevationOrigin": {
                             "$ref": "#/DimensionOrigin",
@@ -12765,9 +11326,8 @@ var gCommands = [{
                             "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
                         },
                         "defaultWitnessForm": {
-                            "type": "string",
-                            "enum": ["None", "Small", "Large", "Fix"],
-                            "description": "Optional witness line form, as in the Dimension Settings, applied to every witness point."
+                            "$ref": "#/DimensionWitnessForm",
+                            "description": "Optional. Applied to every witness point, as in the Dimension Settings."
                         },
                         "defaultWitnessVal": {
                             "type": "number",
@@ -12799,9 +11359,7 @@ var gCommands = [{
                             "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
                         },
                         "textFillOrder": {
-                            "type": "string",
-                            "enum": ["UnderDimensionLine", "AboveDimensionLine"],
-                            "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+                            "$ref": "#/DimensionTextFillOrder"
                         },
                         "clipDimensionLine": {
                             "type": "boolean",
@@ -12902,9 +11460,8 @@ var gCommands = [{
                             "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
                         },
                         "appearance": {
-                            "type": "string",
-                            "enum": ["Linear", "Cumulative", "Baseline", "Elevation"],
-                            "description": "Optional dimension type, as in the Dimension Settings. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+                            "$ref": "#/DimensionAppearance",
+                            "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
                         },
                         "elevationOrigin": {
                             "$ref": "#/DimensionOrigin",
@@ -12929,9 +11486,8 @@ var gCommands = [{
                             "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
                         },
                         "defaultWitnessForm": {
-                            "type": "string",
-                            "enum": ["None", "Small", "Large", "Fix"],
-                            "description": "Optional witness line form, as in the Dimension Settings, applied to every witness point."
+                            "$ref": "#/DimensionWitnessForm",
+                            "description": "Optional. Applied to every witness point, as in the Dimension Settings."
                         },
                         "defaultWitnessVal": {
                             "type": "number",
@@ -12963,9 +11519,7 @@ var gCommands = [{
                             "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
                         },
                         "textFillOrder": {
-                            "type": "string",
-                            "enum": ["UnderDimensionLine", "AboveDimensionLine"],
-                            "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+                            "$ref": "#/DimensionTextFillOrder"
                         },
                         "clipDimensionLine": {
                             "type": "boolean",
@@ -13058,52 +11612,7 @@ var gCommands = [{
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId"
-                                },
-                                "globalToLocal": {
-                                    "type": "array",
-                                    "description": "The global-to-local matrix (API_Tranmat), the inverse of localToGlobal: the 12 values of a 3x4 matrix, row by row, so x' = m[0]*x + m[1]*y + m[2]*z + m[3], y' = m[4]*x + ... + m[7], z' = m[8]*x + ... + m[11].",
-                                    "items": { "type": "number" },
-                                    "minItems": 12,
-                                    "maxItems": 12
-                                },
-                                "localToGlobal": {
-                                    "type": "array",
-                                    "description": "The local-to-global matrix, in the same layout: the matrix ACAPI_Element_GetOpeningTransformation returns for a Window, Door or Skylight, or the one built from the geometry of an Opening element.",
-                                    "items": { "type": "number" },
-                                    "minItems": 12,
-                                    "maxItems": 12
-                                },
-                                "origin": {
-                                    "$ref": "#/Coordinate3D",
-                                    "description": "The origin of the opening's local coordinate system in world coordinates, from localToGlobal. For an Opening element this is its anchor point."
-                                },
-                                "xAxis": {
-                                    "$ref": "#/Coordinate3D",
-                                    "description": "The local X axis in world coordinates, from localToGlobal."
-                                },
-                                "yAxis": {
-                                    "$ref": "#/Coordinate3D",
-                                    "description": "The local Y axis in world coordinates, from localToGlobal."
-                                },
-                                "zAxis": {
-                                    "$ref": "#/Coordinate3D",
-                                    "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction."
-                                },
-                                "determinant": {
-                                    "type": "number",
-                                    "description": "The determinant of the 3x3 part of localToGlobal: 1, or -1 for a mirrored Window, Door or Skylight."
-                                },
-                                "isMirrored": {
-                                    "type": "boolean",
-                                    "description": "True when the matrix is left-handed (negative determinant), which Archicad returns for a mirrored opening."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["elementId", "globalToLocal", "localToGlobal", "origin", "xAxis", "yAxis", "zAxis", "determinant", "isMirrored"]
+                            "$ref": "#/OpeningTransformation"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -13118,7 +11627,7 @@ var gCommands = [{
             },{
                 "name": "CreateZones",
                 "version": "1.1.8",
-                "description": "Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), contour line, cover fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon or reference point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is true.",
+                "description": "Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), home story link (linkToSettings), contour line, cover fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon or reference point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is true.",
                 "inputScheme": {
     "type": "object",
     "properties": {
@@ -13229,6 +11738,10 @@ var gCommands = [{
                         "minimum": 0.0, "not": {"enum": [0.0]},
                         "description" : "Optional letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
                     },
+                    "linkToSettings": {
+                        "$ref": "#/LinkToSettings",
+                        "description": "Optional link of the zone to its home story. With newCreationMode true, homeStoryDifference (a number of stories) selects the home story relative to the story active in the floor plan, and floorIndex is not used for it; otherwise Archicad fills homeStoryDifference from the home story."
+                    },
                     "geometry": {
                         "$ref": "#/ZoneCreationGeometry"
                     }
@@ -13312,6 +11825,10 @@ var gCommands = [{
                         "type": "boolean",
                         "description": "Is this a zone boundary line? Optional parameter."
                     },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category of the polyline."
+                    },
                     "drawSegmentMode": {
                         "$ref": "#/PolylineDrawSegmentMode"
                     },
@@ -13329,7 +11846,7 @@ var gCommands = [{
                     },
                     "penWeightMm": {
                         "type": "number",
-                        "description": "Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen."
+                        "description": "Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen. The new polyline is read back, and a pen weight Archicad did not keep fails the item (the polyline is not made): Archicad keeps no pen weight override written through the API."
                     },
                     "coordinates": {
                         "type": "array",
@@ -13410,6 +11927,10 @@ var gCommands = [{
                         "type": "boolean",
                         "description": "Is this a zone boundary line? Optional parameter."
                     },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category of the polyline."
+                    },
                     "drawSegmentMode": {
                         "$ref": "#/PolylineDrawSegmentMode"
                     },
@@ -13473,7 +11994,7 @@ var gCommands = [{
             "description": "Array of data to create Lines.",
             "items": {
                 "type": "object",
-                "description": "The parameters of the new Line.",
+                "description": "The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.",
                 "properties": {
                     "favoriteName": {
                         "type": "string",
@@ -13523,6 +12044,10 @@ var gCommands = [{
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     }
                 },
                 "additionalProperties": false,
@@ -13591,7 +12116,8 @@ var gCommands = [{
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the arc; an arc of radius 0 or less is refused."
                     },
                     "begAngle": {
                         "type": "number",
@@ -13637,6 +12163,10 @@ var gCommands = [{
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     }
                 },
                 "additionalProperties": false,
@@ -13707,7 +12237,8 @@ var gCommands = [{
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the circle; a circle of radius 0 or less is refused."
                     },
                     "roomSeparator": {
                         "type": "boolean",
@@ -13720,6 +12251,10 @@ var gCommands = [{
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     }
                 },
                 "additionalProperties": false,
@@ -13978,6 +12513,10 @@ var gCommands = [{
                         "maximum": 255,
                         "description": "Optional pen index for the contour; 0 switches the contour off."
                     },
+                    "contourPenWeight": {
+                        "type": "number",
+                        "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+                    },
                     "contourLineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type of the contour."
@@ -14019,6 +12558,21 @@ var gCommands = [{
                     "showArea": {
                         "type": "boolean",
                         "description": "Optional: show the area text of the hatch."
+                    },
+                    "areaTextPen": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 255,
+                        "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
+                    },
+                    "areaTextSize": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Optional height of the area text's characters, in millimeters on paper."
+                    },
+                    "areaTextLeaderLine": {
+                        "type": "boolean",
+                        "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
                     },
                     "fillOrientation": {
                         "$ref": "#/HatchOrientation",
@@ -14098,6 +12652,10 @@ var gCommands = [{
                         "maximum": 255,
                         "description": "Optional pen index for the contour; 0 switches the contour off."
                     },
+                    "contourPenWeight": {
+                        "type": "number",
+                        "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+                    },
                     "contourLineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type of the contour."
@@ -14139,6 +12697,21 @@ var gCommands = [{
                     "showArea": {
                         "type": "boolean",
                         "description": "Optional: show the area text of the hatch."
+                    },
+                    "areaTextPen": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 255,
+                        "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
+                    },
+                    "areaTextSize": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Optional height of the area text's characters, in millimeters on paper."
+                    },
+                    "areaTextLeaderLine": {
+                        "type": "boolean",
+                        "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
                     },
                     "fillOrientation": {
                         "$ref": "#/HatchOrientation",
@@ -14241,6 +12814,10 @@ var gCommands = [{
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     }
                 },
                 "additionalProperties": false,
@@ -14290,7 +12867,8 @@ var gCommands = [{
                             "description" : "The name of the library part to use."
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "dimensions": {
                             "$ref": "#/Dimensions3D"
@@ -14394,7 +12972,8 @@ var gCommands = [{
                             "description" : "The name of the lamp library part to use."
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "dimensions": {
                             "$ref": "#/Dimensions3D"
@@ -14510,16 +13089,7 @@ var gCommands = [{
             "type": "array",
             "description": "GDL parameters, separators left out. Only when requested.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "name": { "type": "string" },
-                    "displayName": { "type": "string" },
-                    "type": { "type": "string", "description": "Integer, Length, Angle, RealNum, LightSwitch, ColorRGB, Intensity, LineType, Material, FillPattern, PenColor, String, Boolean, Title, BuildingMaterial, Profile, Dictionary or Unknown." },
-                    "value": { "description": "Number for numeric and boolean types, string for String and Title. Not given for arrays." },
-                    "dimension1": { "type": "integer", "description": "First dimension of an array parameter." },
-                    "dimension2": { "type": "integer", "description": "Second dimension of an array parameter." }
-                },
-                "required": ["name", "displayName", "type"]
+                "$ref": "#/GridParameterDetails"
             }
         }
         },
@@ -14545,39 +13115,7 @@ var gCommands = [{
             "gridElements": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-        "elementId": { "$ref": "#/ElementId", "description": "The grid element. The zero GUID for the tool defaults." },
-        "variation": { "type": "string", "description": "Four-character variation of the object: 'GREL' for a grid element." },
-        "floorIndex": { "type": "integer", "description": "Home story index." },
-        "layerIndex": { "type": "integer", "description": "Layer attribute index." },
-        "pos": { "$ref": "#/Coordinate2D", "description": "Insertion point: the start of the grid line." },
-        "angle": { "type": "number", "description": "Direction of the grid line in radians." },
-        "length": { "type": "number", "description": "Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it." },
-        "xRatio": { "type": "number", "description": "The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A." },
-        "yRatio": { "type": "number", "description": "The object's yRatio as stored, like xRatio for the B size." },
-        "useXYFixSize": { "type": "boolean", "description": "Whether xRatio and yRatio hold the sizes themselves." },
-        "level": { "type": "number", "description": "Elevation of the object from its home story." },
-        "libInd": { "type": "integer", "description": "Library part index." },
-        "libraryPartName": { "type": "string", "description": "Localized name of the library part." },
-        "parameters": {
-            "type": "array",
-            "description": "GDL parameters, separators left out. Only when requested.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": { "type": "string" },
-                    "displayName": { "type": "string" },
-                    "type": { "type": "string", "description": "Integer, Length, Angle, RealNum, LightSwitch, ColorRGB, Intensity, LineType, Material, FillPattern, PenColor, String, Boolean, Title, BuildingMaterial, Profile, Dictionary or Unknown." },
-                    "value": { "description": "Number for numeric and boolean types, string for String and Title. Not given for arrays." },
-                    "dimension1": { "type": "integer", "description": "First dimension of an array parameter." },
-                    "dimension2": { "type": "integer", "description": "Second dimension of an array parameter." }
-                },
-                "required": ["name", "displayName", "type"]
-            }
-        }
-                    },
-                    "required": ["elementId", "variation", "floorIndex", "layerIndex", "pos", "angle", "length", "xRatio", "yRatio", "useXYFixSize", "level", "libInd", "libraryPartName"]
+                    "$ref": "#/GridElementDetails"
                 }
             }
         },
@@ -14598,20 +13136,16 @@ var gCommands = [{
                     "properties": {
                         "begCoordinate": { "$ref": "#/Coordinate2D", "description": "Start point of the grid line (the object's insertion point)." },
                         "endCoordinate": { "$ref": "#/Coordinate2D", "description": "End point of the grid line. Sets the direction and, unless lengthMode is 'none', the length." },
-                        "lengthMode": { "type": "string", "enum": ["length", "none"], "description": "How the line length is applied. length (default): to the GDL parameter AC_Length when the library part has it, as the Grid Tool's grid marker does; otherwise to the object's A size, converted to xRatio as CreateObjects does. none: the length is left to 'parameters'." },
+                        "lengthMode": {
+                            "$ref": "#/GridElementLengthMode"
+                        },
                         "floorIndex": { "type": "integer", "description": "Home story index. Default: the tool default." },
                         "layerIndex": { "type": "integer", "description": "Layer attribute index. Only a positive index takes effect. Default: the tool default." },
                         "parameters": {
                             "type": "array",
                             "description": "GDL parameters to set by name (read the names with GetGridElementDefaults). The value is a number, a boolean or a string. Unknown names and wrong value types are reported in warnings and skipped. The tool defaults can look different from a grid drawn with the Grid Tool (for example a short line with a leader to the bubble); to get the same look, copy the parameters of such a grid (GetGridElements with includeParameters).",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "name": { "type": "string" },
-                                    "value": { "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["name", "value"]
+                                "$ref": "#/ElementGDLParameterData"
                             }
                         }
                     },
@@ -14793,7 +13327,7 @@ var gCommands = [{
             },{
                 "name": "CreateLabels",
                 "version": "1.2.5",
-                "description": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
+                "description": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName, or, when those are a Text label, from the Object tool's pens and attributes at the part's own size. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
                 "inputScheme": {
     "type": "object",
     "properties": {
@@ -14826,11 +13360,11 @@ var gCommands = [{
                     },
                     "labelClass": {
                         "$ref": "#/LabelClass",
-                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the item fails instead of placing a label without content."
+                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName; when those are a Text label, it needs libraryPartName, and the symbol then starts from the Object tool's pens and attributes at the part's own size (without libraryPartName the item fails instead of placing a label without content)."
                     },
                     "libraryPartName": {
                         "type": "string",
-                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol', and the Label tool default or the favorite must be a Symbol label (its other settings are kept). To switch the part of an existing label, use ChangeLibraryPartOfElements."
+                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label its other settings are kept; when it is a Text label, the label's own settings (leader line, text direction, the font of symbolStyle) are taken from it and the symbol starts from the Object tool's pens and attributes at the part's own size, so a script can place a Symbol label in a project whose Label tool is set to Text labels. To switch the part of an existing label, use ChangeLibraryPartOfElements."
                     },
                     "text": {
                         "type": "string",
@@ -15117,17 +13651,15 @@ var gCommands = [{
                         "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
-                        "description": "Content of the dimension text: 'Measured' shows the level value, 'Custom' shows customText. Optional parameter; giving customText alone also switches to 'Custom'."
+                        "$ref": "#/LevelDimensionTextContent",
+                        "description": "Optional. Giving customText alone also switches to Custom."
                     },
                     "customText": {
                         "type": "string",
                         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
                     },
                     "secondTextContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/LevelDimensionTextContent",
                         "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
                     },
                     "secondCustomText": {
@@ -15246,13 +13778,11 @@ var gCommands = [{
                         "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Parallel", "Horizontal", "Perpendicular"],
-                        "description": "The direction of the dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay). Optional parameter."
+                        "$ref": "#/AngleDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "witnessForm": {
-                        "type": "string",
-                        "enum": ["None", "Small", "Large", "Fix"],
+                        "$ref": "#/DimensionWitnessForm",
                         "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
                     },
                     "witnessValue": {
@@ -15266,7 +13796,7 @@ var gCommands = [{
                     },
                     "textBox": {
                         "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. Optional parameter."
+                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
                     }
                 },
                 "additionalProperties": false,
@@ -15370,18 +13900,15 @@ var gCommands = [{
                         "description": "Optional. The pen of the dimension text."
                     },
                     "textPosition": {
-                        "type": "string",
-                        "enum": ["Above", "In", "Below"],
-                        "description": "Optional. Where the text is, relative to the dimension line (textPos)."
+                        "$ref": "#/RadialDimensionTextPosition",
+                        "description": "Optional."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Horizontal", "Vertical", "Radial"],
-                        "description": "Optional. The direction of the text (textWay)."
+                        "$ref": "#/RadialDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/RadialDimensionTextContent",
                         "description": "Optional. Whether the text shows the measured radius or a custom text (note.contentType), as GetDetailsOfElements returns it. Custom without customText keeps the custom text the dimension has; Measured cannot be given with customText."
                     },
                     "customText": {
@@ -15473,18 +14000,15 @@ var gCommands = [{
                         "description": "Optional. The pen of the dimension text."
                     },
                     "textPosition": {
-                        "type": "string",
-                        "enum": ["Above", "In", "Below"],
-                        "description": "Optional. Where the text is, relative to the dimension line (textPos)."
+                        "$ref": "#/RadialDimensionTextPosition",
+                        "description": "Optional."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Horizontal", "Vertical", "Radial"],
-                        "description": "Optional. The direction of the text (textWay)."
+                        "$ref": "#/RadialDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/RadialDimensionTextContent",
                         "description": "Optional. Whether the text shows the measured radius or a custom text (note.contentType), as GetDetailsOfElements returns it. Custom without customText keeps the custom text the dimension has; Measured cannot be given with customText."
                     },
                     "customText": {
@@ -15574,13 +14098,11 @@ var gCommands = [{
                         "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Parallel", "Horizontal", "Perpendicular"],
-                        "description": "The direction of the dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay). Optional parameter."
+                        "$ref": "#/AngleDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "witnessForm": {
-                        "type": "string",
-                        "enum": ["None", "Small", "Large", "Fix"],
+                        "$ref": "#/DimensionWitnessForm",
                         "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
                     },
                     "witnessValue": {
@@ -15594,7 +14116,7 @@ var gCommands = [{
                     },
                     "textBox": {
                         "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. Optional parameter."
+                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
                     }
                 },
                 "additionalProperties": false,
@@ -15718,17 +14240,15 @@ var gCommands = [{
                         "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
-                        "description": "Content of the dimension text: 'Measured' shows the level value, 'Custom' shows customText. Optional parameter; giving customText alone also switches to 'Custom'."
+                        "$ref": "#/LevelDimensionTextContent",
+                        "description": "Optional. Giving customText alone also switches to Custom."
                     },
                     "customText": {
                         "type": "string",
                         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
                     },
                     "secondTextContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/LevelDimensionTextContent",
                         "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
                     },
                     "secondCustomText": {
@@ -15798,7 +14318,7 @@ var gCommands = [{
                             "$ref": "#/WallReferenceLineLocation"
                         },
                         "flipped": { "type": "boolean", "description": "True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped)." },
-                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
                         "polygonOutline": {
                             "type": "array",
                             "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
@@ -15923,7 +14443,10 @@ var gCommands = [{
                         "slantAngle": { "type": "number" },
                         "arcAngle": { "type": "number", "description": "Arc angle of a horizontally curved beam, in radians." },
                         "verticalCurveHeight": { "type": "number", "description": "Curve height of a vertically curved beam. Applied only when beamShape is VerticallyCurved, stored already or given in the same call; otherwise the item's result carries a warning." },
-                        "beamShape": { "type": "string", "enum": ["Straight", "HorizontallyCurved", "VerticallyCurved"], "description": "HorizontallyCurved needs a non-zero arcAngle, stored already or given in the same call; otherwise the beam stays as it was and the item's result carries a warning." },
+                        "beamShape": {
+                            "$ref": "#/BeamShape",
+                            "description": "HorizontallyCurved needs a non-zero arcAngle, stored already or given in the same call; otherwise the beam stays as it was and the item's result carries a warning."
+                        },
                         "isSlanted": { "type": "boolean" },
                         "isFlipped": { "type": "boolean" },
                         "profileAngle": { "type": "number" },
@@ -15941,6 +14464,7 @@ var gCommands = [{
                                 "$ref": "#/BeamHoleModification"
                             }
                         },
+                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page)." },
                         "segments": {
                             "type": "array",
                             "description": "Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.",
@@ -16127,6 +14651,7 @@ var gCommands = [{
                         "hiddenLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the hidden lines of the column, for example a dashed line." },
                         "cutFillPen": { "$ref": "#/OverriddenPen", "description": "Overrides the pen of the cut fill. Written from Archicad 27." },
                         "cutFillBackgroundPen": { "$ref": "#/OverriddenPen", "description": "Overrides the background pen of the cut fill. Written from Archicad 27." },
+                        "zoneRel": { "$ref": "#/WallZoneRelation", "description": "The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it." },
                         "coverFill": { "$ref": "#/CoverFill", "description": "The cover fill of the column in the floor plan, as GetDetailsOfElements returns it." }
                     },
                     "additionalProperties": false,
@@ -16522,7 +15047,7 @@ var gCommands = [{
                         },
                         "isFlipped": {
                             "type": "boolean",
-                            "description": "The side of the reference surface the thickness is applied to, as CreateShells takes it and GetDetailsOfElements returns it. Changing it keeps the reference surface in place and moves the body to its other side."
+                            "description": "The side of the reference surface the thickness is applied to, as CreateShells takes it and GetDetailsOfElements returns it. Changing it keeps the reference surface in place and moves the body to its other side. Archicad keeps a new isFlipped only when a shell is created, so the shell is created again with the same GUID, its classifications, property values, Element ID, solid element operations and trims; the item fails, with isFlipped not changed, for a shell with a label, a dimension or in a group, which would be lost."
                         },
                         "contour": {
                             "$ref": "#/ShellCutPolygon",
@@ -16541,7 +15066,9 @@ var gCommands = [{
                         "sideMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the edges of the shell; overridden false clears the override." },
                         "bottomMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the other face of the shell (bottomMaterial of GetDetailsOfElements); overridden false clears the override." },
                         "materialsChained": { "type": "boolean", "description": "Whether the surface materials are chained, as GetDetailsOfElements reports it." },
-                        "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface." },
+                        "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface. They are read back, and the item fails when Archicad did not keep them: Archicad 26, 29 and 30 keep none (see the limits page)." },
+                        "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
+                        "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded shells only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
                         "extrusionVector": {
                             "$ref": "#/Coordinate3D",
                             "description": "Extruded shells only: the new direction and length of the extrusion, in base plane coordinates (as GetDetailsOfElements returns it). The profile, the base plane and the extrusion start are kept, so only the end of the shell moves. Cannot be given together with extrusionLength."
@@ -16615,6 +15142,10 @@ var gCommands = [{
                         },
                         "cutBodyType": {
                             "$ref": "#/ShellCutBodyTypeUpdate"
+                        },
+                        "junctionOrder": {
+                            "type": "integer",
+                            "description": "The new Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: a shell of the default settings reads 5200. The item fails when Archicad does not keep it."
                         },
                         "displayOption": { "$ref": "#/DisplayOption", "description": "Floor Plan Display of the element." },
                         "viewDepthLimitation": { "$ref": "#/ViewDepthLimitation", "description": "Show Projection: how far the element is shown on the floor plan." },
@@ -16733,358 +15264,24 @@ var gCommands = [{
                             "maximum": 255,
                             "description": "The new pen index of the railing's contour line (API_RailingType::contourPen)."
                         },
+                        "defaultNode": {
+                            "$ref": "#/RailingDefaultNodeChange"
+                        },
+                        "defaultSegment": {
+                            "$ref": "#/RailingDefaultSegmentChange"
+                        },
                         "segments": {
                             "type": "array",
                             "description": "Changes to single segments of the railing and to the top rail, rails, handrails, inner posts, panels and baluster sets of a segment, applied after height. Only the given fields of the given segments and components change; the other segments, the nodes and the railing's GUID stay as they are.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "index": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "The index of the segment in the segments list GetDetailsOfElements returns (0 is the segment from the first to the second node)."
-                                    },
-                                    "height": {
-                                        "type": "number",
-                                        "minimum": 0.0, "not": {"enum": [0.0]},
-                                        "description": "The new height of this segment."
-                                    },
-                                    "lateralOffset": {
-                                        "type": "number",
-                                        "description": "The new sideways offset of this segment from the reference line (API_RailingSegmentType::yOffset). Archicad only applies it while the segment's referenceLineLocation is Left or Right (confirmed on Archicad 29); with Center the offset stays 0 and the item is reported as a failure, so give referenceLineLocation with it."
-                                    },
-                                    "referenceLineLocation": {
-                                        "$ref": "#/RailingReferenceLineLocation",
-                                        "description": "The new location of this segment relative to the reference line. Applied before lateralOffset."
-                                    },
-                                    "visible": {
-                                        "type": "boolean",
-                                        "description": "Whether this segment is shown (API_RailingSegmentType::visible), as GetDetailsOfElements reads it."
-                                    },
-                                    "verticalOffset": {
-                                        "type": "number",
-                                        "description": "The new vertical offset of this segment (API_RailingSegmentType::zOffset), as GetDetailsOfElements reads it."
-                                    },
-                                    "toprail": {
-                                        "type": "object",
-                                        "description": "Changes to the top rail of this segment (API_RailingToprailType), applied after the fields of the segment.",
-                                        "properties": {
-                                            "visible": {
-                                                "type": "boolean",
-                                                "description": "Whether the top rail of this segment is shown (API_RailingToprailType::visible)."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "visible"
-                                        ]
-                                    },
-                                    "rails": {
-                                        "type": "array",
-                                        "description": "Changes to single rails of this segment (API_RailingRailType), applied after the top rail. Only the given fields of the given rails change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the rail among the rails of this segment: the railingRails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
-                                                },
-                                                "visible": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the rail is shown (API_RailingRailType::visible)."
-                                                },
-                                                "relative": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the rail is relative (API_RailingRailType::relative)."
-                                                },
-                                                "horizontalOffset": {
-                                                    "type": "number",
-                                                    "description": "The horizontal offset of the rail from the segment (API_RailingRailType::horizontalOffset)."
-                                                },
-                                                "height": {
-                                                    "type": "number",
-                                                    "description": "The height of the rail (API_RailingRailType::height), as GetDetailsOfElements returns it."
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "handrails": {
-                                        "type": "array",
-                                        "description": "Changes to single handrails of this segment (API_RailingHandrailType), applied after the rails. Only the given fields of the given handrails change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the handrail among the handrails of this segment: the railingHandrails GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment, in the order they are listed."
-                                                },
-                                                "visible": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the handrail is shown (API_RailingHandrailType::visible)."
-                                                },
-                                                "doubleHandrail": {
-                                                    "type": "boolean",
-                                                    "description": "API_RailingHandrailType::doubleHandrail, as GetDetailsOfElements returns it."
-                                                },
-                                                "horizontalOffset": {
-                                                    "type": "number",
-                                                    "description": "The horizontal offset of the handrail from the segment (API_RailingHandrailType::horizontalOffset)."
-                                                },
-                                                "height": {
-                                                    "type": "number",
-                                                    "description": "The height of the handrail (API_RailingHandrailType::height), as GetDetailsOfElements returns it."
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "innerPosts": {
-                                        "type": "array",
-                                        "description": "Changes to single inner posts of this segment (API_RailingInnerPostType), applied after the handrails. Only the given fields of the given inner posts change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the inner post among the inner posts of this segment: the railingInnerPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
-                                                },
-                                                "doublePostOffset": {
-                                                    "type": "number",
-                                                    "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
-                                                },
-                                                "postCount": {
-                                                    "type": "integer",
-                                                    "minimum": 1,
-                                                    "maximum": 2,
-                                                    "description": "The number of posts in this inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
-                                                },
-                                                "verticalPosition": {
-                                                    "$ref": "#/RailingVerticalPositionChange"
-                                                },
-                                                "horizontalPosition": {
-                                                    "$ref": "#/RailingHorizontalPositionChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "panels": {
-                                        "type": "array",
-                                        "description": "Changes to single panels of this segment (API_RailingPanelType), applied after the inner posts. Only the given fields of the given panels change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the panel among the panels of this segment: the railingPanels GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
-                                                },
-                                                "visible": {
-                                                    "type": "boolean",
-                                                    "description": "Whether the panel is shown (API_RailingPanelType::visible)."
-                                                },
-                                                "frame": {
-                                                    "$ref": "#/RailingFrameChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "balusterSets": {
-                                        "type": "array",
-                                        "description": "Changes to single baluster sets of this segment (API_RailingBalusterSetType), applied after the panels. Only the given fields of the given baluster sets change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the baluster set among the baluster sets of this segment: the railingBalusterSets GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this segment or a railingPattern of this segment, in the order they are listed."
-                                                },
-                                                "frame": {
-                                                    "$ref": "#/RailingFrameChange"
-                                                },
-                                                "distribution": {
-                                                    "$ref": "#/RailingDistributionChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index"
-                                            ]
-                                        }
-                                    },
-                                    "pattern": {
-                                        "type": "object",
-                                        "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101).",
-                                        "properties": {
-                                            "distribution": {
-                                                "$ref": "#/RailingDistributionChange",
-                                                "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
-                                            },
-                                            "innerPost": {
-                                                "type": "object",
-                                                "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
-                                                "properties": {
-                                                    "doublePostOffset": {
-                                                        "type": "number",
-                                                        "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
-                                                    },
-                                                    "postCount": {
-                                                        "type": "integer",
-                                                        "minimum": 1,
-                                                        "maximum": 2,
-                                                        "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
-                                                    },
-                                                    "verticalPosition": {
-                                                        "$ref": "#/RailingVerticalPositionChange"
-                                                    },
-                                                    "horizontalPosition": {
-                                                        "$ref": "#/RailingHorizontalPositionChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            },
-                                            "panel": {
-                                                "type": "object",
-                                                "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
-                                                "properties": {
-                                                    "symbolId": {
-                                                        "type": "string",
-                                                        "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project is taken, for example one copied from another railing; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Untested in Archicad (#2447)."
-                                                    },
-                                                    "visible": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the panels are shown (API_RailingPanelType::visible)."
-                                                    },
-                                                    "frame": {
-                                                        "$ref": "#/RailingFrameChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            },
-                                            "balusterSet": {
-                                                "type": "object",
-                                                "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
-                                                "properties": {
-                                                    "frame": {
-                                                        "$ref": "#/RailingFrameChange"
-                                                    },
-                                                    "distribution": {
-                                                        "$ref": "#/RailingDistributionChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            }
-                                        },
-                                        "additionalProperties": false
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "index"
-                                ]
+                                "$ref": "#/RailingSegmentUpdate"
                             }
                         },
                         "nodes": {
                             "type": "array",
                             "description": "Changes to single nodes of the railing and to the posts of a node, applied after the segments. Only the given fields of the given nodes and posts change.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "index": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "The index of the node in the nodes list GetDetailsOfElements returns (one node per vertex of the reference line)."
-                                    },
-                                    "postOffset": {
-                                        "type": "number",
-                                        "description": "The new offset of the node's post from the node (API_RailingNodeType::postOffset)."
-                                    },
-                                    "elevation": {
-                                        "type": "number",
-                                        "description": "The new vertical offset of the node (API_RailingNodeType::elevation)."
-                                    },
-                                    "unifyPatterns": {
-                                        "type": "boolean",
-                                        "description": "True continues the pattern of the segments across the node, false crops the segments at it (API_RailingNodeType::unifyPatterns)."
-                                    },
-                                    "visible": {
-                                        "type": "boolean",
-                                        "description": "Whether this node is shown (API_RailingNodeType::visible), as GetDetailsOfElements reads it."
-                                    },
-                                    "tiltedPost": {
-                                        "type": "boolean",
-                                        "description": "Whether the node's post follows the slope of the segments (API_RailingNodeType::tiltedPost)."
-                                    },
-                                    "autoConnectionOffset": {
-                                        "type": "boolean",
-                                        "description": "Whether Archicad sets the connection offset of the rails at the node (API_RailingNodeType::autoConnectionOffset). Give false with connectionOffset to set it yourself."
-                                    },
-                                    "connectionOffset": {
-                                        "type": "number",
-                                        "description": "The new connection offset of the rails at the node (API_RailingNodeType::connectionOffset)."
-                                    },
-                                    "endingOffset": {
-                                        "type": "number",
-                                        "description": "The new ending offset of the rails at the node (API_RailingNodeType::endingOffset)."
-                                    },
-                                    "posts": {
-                                        "type": "array",
-                                        "description": "Changes to the posts of this node (API_RailingPostType), applied after the fields of the node. Only the given fields of the given posts change.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "index": {
-                                                    "type": "integer",
-                                                    "minimum": 0,
-                                                    "description": "The index of the post among the posts of this node: the railingPosts GetSubelementsOfHierarchicalElements lists whose owner (ownerElementId in GetDetailsOfElements) is this node, in the order they are listed. A node usually has one post, index 0."
-                                                },
-                                                "verticalPosition": {
-                                                    "$ref": "#/RailingVerticalPositionChange"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "index",
-                                                "verticalPosition"
-                                            ]
-                                        }
-                                    },
-                                    "post": {
-                                        "type": "object",
-                                        "description": "Changes to the post model of this node (API_RailingNodeType::defPost), applied after posts. Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model (confirmed on Archicad 29 build 5101).",
-                                        "properties": {
-                                            "verticalPosition": {
-                                                "$ref": "#/RailingVerticalPositionChange"
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "verticalPosition"
-                                        ]
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "index"
-                                ]
+                                "$ref": "#/RailingNodeUpdate"
                             }
                         }
                     },
@@ -17118,7 +15315,8 @@ var gCommands = [{
                             "$ref": "#/ElementId"
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "origin": {
                             "$ref": "#/Coordinate3D",
@@ -17194,7 +15392,8 @@ var gCommands = [{
                             "$ref": "#/ElementId"
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "origin": {
                             "$ref": "#/Coordinate3D",
@@ -17412,15 +15611,15 @@ var gCommands = [{
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new mid coordinate of the leader line (its break point)."
+                            "description": "The new mid coordinate of the leader line (its break point). Given without endCoordinate, only the break point moves. A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
                         },
                         "endCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves. To move the whole label, give all three coordinates moved by the same offset. GetDetailsOfElements returns the current ones."
+                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
                         }
                     },
                     "additionalProperties": false,
@@ -17442,13 +15641,13 @@ var gCommands = [{
             },{
                 "name": "ModifyCurtainWalls",
                 "version": "1.8.0",
-                "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
+                "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
                 "inputScheme": {
         "type": "object",
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset and nominalWidth, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -17486,6 +15685,26 @@ var gCommands = [{
                             "type": "number",
                             "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
                             "minimum": 0.0, "not": {"enum": [0.0]}
+                        },
+                        "cornerFrame": {
+                            "$ref": "#/CurtainWallFrameSettings",
+                            "description": "The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
+                        },
+                        "boundaryFrame": {
+                            "$ref": "#/CurtainWallFrameSettings",
+                            "description": "The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
+                        },
+                        "zoneRel": {
+                            "$ref": "#/WallZoneRelation",
+                            "description": "The new relation of the curtain wall to the zones around it (API_CurtainWallType::zoneRel, the zoneRel value GetDetailsOfElements returns). SubtractFromZone needs Archicad 27 or later; on an older one the item fails."
+                        },
+                        "distanceInside": {
+                            "type": "number",
+                            "description": "The new distance of the theoretical inside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceInside, the distanceInside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceOutside moves by the opposite amount; given with distanceOutside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
+                        },
+                        "distanceOutside": {
+                            "type": "number",
+                            "description": "The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceInside moves by the opposite amount; given with distanceInside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
                         },
                         "primaryPattern": {
                             "$ref": "#/CurtainWallPattern",
@@ -17776,16 +15995,27 @@ var gCommands = [{
                         "finishVisible": { "type": "boolean", "description": "Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers." },
                         "extraTopTread": { "type": "boolean", "description": "Whether the stair has an extra tread at its top." },
                         "extraBottomTread": { "type": "boolean", "description": "Whether the stair has an extra tread at its bottom." },
-                        "walkingLinePosition": { "type": "string", "enum": ["Left", "Right", "Center", "Auto"], "description": "Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
+                        "walkingLinePosition": {
+                            "$ref": "#/StairWalkingLinePosition"
+                        },
                         "walkingLineOffset": { "type": "number", "description": "The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
-                        "walkingLineSymbolPosition": { "type": "string", "enum": ["Auto", "Center", "Custom"], "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)." },
-                        "numberingType": { "type": "string", "enum": ["Treads", "Risers"], "description": "Whether the steps are numbered on their treads or on their risers." },
-                        "inputDirection": { "type": "string", "enum": ["Upward", "Inverse"], "description": "The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)." },
+                        "walkingLineSymbolPosition": {
+                            "$ref": "#/StairWalkingLineSymbolPosition",
+                            "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)."
+                        },
+                        "numberingType": {
+                            "$ref": "#/StairNumberingType"
+                        },
+                        "inputDirection": {
+                            "$ref": "#/StairInputDirection"
+                        },
                         "uniformFinish": { "type": "boolean", "description": "Whether the flights and the landings share one finish setting." },
                         "uniformMonolithAttributes": { "type": "boolean", "description": "Whether the monolithic structures of the flights and the landings share one set of attributes." },
                         "uniformDrainings": { "type": "boolean", "description": "Whether the flights and the landings share one draining setting." },
                         "structureVisibility": { "type": "boolean", "description": "Whether the structure of the stair is shown." },
-                        "stairDisplayType": { "type": "string", "enum": ["Custom", "ByModelViewOptions"], "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions). While it is ByModelViewOptions, Archicad may show the stair by the Model View Options instead of floorPlanLayout and reflectedCeilingPlanLayout; give Custom in the same call to use them." },
+                        "stairDisplayType": {
+                            "$ref": "#/StairDisplayTypeInput"
+                        },
                         "floorPlanLayout": { "$ref": "#/StairLayoutSettings", "description": "The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout." },
                         "reflectedCeilingPlanLayout": { "$ref": "#/StairLayoutSettings", "description": "The reflected ceiling plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of floorPlanLayout." },
                         "structureSymbols": {
@@ -17800,65 +16030,28 @@ var gCommands = [{
                         },
                         "structureVisibilityOnStories": {
                             "type": "array",
-                            "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
+                            "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Archicad uses the story items of a view only while uniformSymbolRepresentationEnabled is false, so give false with them. Only the given fields of the given items are changed; CreateStairs and ModifyStairs read them back and report one Archicad did not apply as an error.",
                             "items": { "$ref": "#/StairStructureVisibilitySettings" }
                         },
                         "treads": {
                             "type": "array",
                             "description": "The tread settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in treads.",
                             "items": {
-                                "type": "object",
-                                "description": "The tread settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::tread[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "visible": { "type": "boolean", "description": "Whether the treads are present." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the treads." },
-                                    "offset": { "type": "number", "description": "The offset of the treads." },
-                                    "nosingType": { "type": "string", "enum": ["ByValue", "BySlanting"], "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)." },
-                                    "nosingValue": { "type": "number", "description": "The length of the nosing." },
-                                    "nosingSlant": { "type": "number", "description": "The slant of the nosing in radians." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role"]
+                                "$ref": "#/StairTreadSettings"
                             }
                         },
                         "risers": {
                             "type": "array",
                             "description": "The riser settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in risers.",
                             "items": {
-                                "type": "object",
-                                "description": "The riser settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::riser[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "visible": { "type": "boolean", "description": "Whether the risers are present." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the risers." },
-                                    "offset": { "type": "number", "description": "The offset of the risers." },
-                                    "crossSection": { "type": "string", "enum": ["Simple", "Slanted"], "description": "The cross section of the risers." },
-                                    "angle": { "type": "number", "description": "The angle of a slanted riser in radians." },
-                                    "position": { "type": "string", "enum": ["OnTread", "BehindTread"], "description": "Whether the risers stand on the treads or behind them." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role"]
+                                "$ref": "#/StairRiserSettings"
                             }
                         },
                         "structures": {
                             "type": "array",
                             "description": "The structure settings of the flights (Run) and of the landings (Landing), for each side: the left and right side structures and the structure under the stair, with the keys GetDetailsOfElements reads in structures. Only the given fields of the given parts and sides are changed. ModifyStairs reads the given monolith and sideStair data back and reports a value Archicad did not apply as an error.",
                             "items": {
-                                "type": "object",
-                                "properties": {
-                                    "role": { "type": "string", "enum": ["Run", "Landing"], "description": "The part of the stair: the flights (Run) or the landings (Landing)." },
-                                    "side": { "type": "string", "enum": ["LeftSide", "RightSide", "UnderSide"], "description": "The side of the structure." },
-                                    "visible": { "type": "boolean", "description": "Whether the structure is present." },
-                                    "structureType": { "type": "string", "enum": ["Side", "Monolith", "BeamSupport", "CantileveredSupport"], "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered." },
-                                    "bottomType": { "type": "string", "enum": ["Stepped", "Flat", "Smooth"], "description": "The shape of the underside of the structure." },
-                                    "thickness": { "type": "number", "minimum": 0.0, "description": "The thickness of the structure." },
-                                    "horizontalThickness": { "type": "number", "minimum": 0.0, "description": "The horizontal thickness of the structure." },
-                                    "monolith": { "$ref": "#/StairMonolithStructureSettings", "description": "The monolith data of the structure: only for a Monolith structure (its structureType, given in the same item or already set), refused otherwise." },
-                                    "sideStair": { "$ref": "#/StairSideStructureSettings", "description": "The stringer data of the structure: only for a Side structure (its structureType, given in the same item or already set), refused otherwise." }
-                                },
-                                "additionalProperties": false,
-                                "required": ["role", "side"]
+                                "$ref": "#/StairStructureSettings"
                             }
                         },
                         "leftBoundary": { "$ref": "#/StairOutlineNotWritable", "description": "Not writable: the left boundary of the stair. An item with it is refused." },
@@ -18314,7 +16507,7 @@ var gCommands = [{
             },{
                 "name": "ModifyZones",
                 "version": "1.8.0",
-                "description": "Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor thickness, letter size (roomLSize, in millimetres), contour line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same settings as CreateZones, applied by the same helpers. Only the given fields are changed. geometry replaces the polygon (outline, arcs and holes) of a manual zone in place, so the zone keeps its GUID, properties and other settings; a new polygon that would overlap another zone on the same story is refused unless allowOverlap is true. The reference point of an automatic zone cannot be changed here (SetDetailsOfElements moves it).",
+                "description": "Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor thickness, letter size (roomLSize, in millimetres), home story link (linkToSettings.homeStoryDifference), contour line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same settings as CreateZones, applied by the same helpers. Only the given fields are changed. geometry replaces the polygon (outline, arcs and holes) of a manual zone in place, so the zone keeps its GUID, properties and other settings; a new polygon that would overlap another zone on the same story is refused unless allowOverlap is true. The reference point of an automatic zone cannot be changed here (SetDetailsOfElements moves it).",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -18337,6 +16530,7 @@ var gCommands = [{
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
                         "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
                         "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created." },
                         "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
                         "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
                         "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
@@ -18373,24 +16567,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The texts to measure, each with the font, style and height it would be placed with. Nothing is created.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "text": { "type": "string", "description": "The text to measure. Newlines separate lines, each measured on its own; Windows-style CRLF (and bare CR) line endings are treated as LF." },
-                        "fontIndex": { "type": "integer", "description": "The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required." },
-                        "fontName": { "type": "string", "description": "Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required." },
-                        "height": { "type": "number", "description": "The character height in millimetres, as a Text's height." },
-                        "bold": { "type": "boolean", "description": "Bold style. Optional, default false." },
-                        "italic": { "type": "boolean", "description": "Italic style. Optional, default false." },
-                        "underline": { "type": "boolean", "description": "Underline style. Optional, default false." },
-                        "slant": { "type": "number", "description": "The slant angle of the characters in radians; pi/2 (the default) is upright text." },
-                        "inModelUnits": { "type": "boolean", "description": "When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["text", "height"],
-                    "anyOf": [
-                        { "required": ["fontIndex"] },
-                        { "required": ["fontName"] }
-                    ]
+                    "$ref": "#/TextMeasurementData"
                 }
             }
         },
@@ -18523,7 +16700,7 @@ var gCommands = [{
             },{
                 "name": "GetModelExtent",
                 "version": "2.0.0",
-                "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses.",
+                "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the moment it reads it and then makes the previous window current again; it fails, saying so, when Archicad still refuses.",
                 "inputScheme": null,
                 "outputScheme": {
         "$ref": "#/BoundingBox3D"
@@ -19528,7 +17705,7 @@ var gCommands = [{
             },{
                 "name": "CreateFavoritesFromElements",
                 "version": "1.1.2",
-                "description": "Create favorites from the given elements.",
+                "description": "Create favorites from the given elements. From Archicad 29 also from MEP elements (routes, terminals, accessories, equipment, fittings, flexible segments, branches and take-offs; from Archicad 30 also electrical panels and devices), with the settings Pick Up Parameters takes from them, a route's with its segment and node settings; for those the folder must exist.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -19717,7 +17894,7 @@ var gCommands = [{
             },{
                 "name": "UpdateFavoritesFromElements",
                 "version": "1.5.4",
-                "description": "Update existing favorites from the given elements.",
+                "description": "Update existing favorites from the given elements. From Archicad 29 also from MEP elements, as CreateFavoritesFromElements.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -20481,6 +18658,9 @@ var gCommands = [{
             "propertyValuesForElements": {
                 "$ref": "#/PropertyValuesOrErrorArray",
                 "description": "The order of the outer list is that of the given elements. The order of the inner lists are that of the given properties."
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -21622,6 +19802,9 @@ var gCommands = [{
             "elementClassifications": {
                 "$ref": "#/ElementClassificationsOrErrors",
                 "description": "Order of the ids are the same as in the input. Non-existing elements or non-existing classification systems are represented by error objects."
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -22856,7 +21039,7 @@ var gCommands = [{
             },{
                 "name": "DeleteAndReplaceAttributes",
                 "version": "2.0.0",
-                "description": "Deletes fills, line types, surfaces, building materials, profiles, zone categories or layers and replaces each by another attribute of the same type wherever it was used, like Delete and Replace in the Attribute Manager. Every reference is rewritten to the replacement, the way ReindexAttributes rewrites them: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, their memo data, the tool defaults, the Favorites, the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules. A profile is replaced where a wall or a column or beam segment uses the profile structure, and in the Profile parameters of library part based elements; a zone category in zones. A layer is emptied instead, since deleting a layer deletes its elements: every element on it, in the floor plan and in every view and layout, is moved to the replacement layer (as ReindexLayers moves them), then the tool defaults and Favorites on it, and the layer is deleted only once it is empty. The Archicad Layer cannot be deleted, a layer with elements from a hotlinked module is not deleted, and if an element cannot be moved or Archicad does not delete the layer, everything is put back. The sections, elevations, interior elevations and 3D documents that show elements of the deleted layer are listed in viewsToRebuild. Elements on a hidden or locked layer are changed too: their layers are shown and unlocked for the change and put back afterwards (in the current window). If an element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not deleted. Elements from hotlinked modules cannot be changed and are listed. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the deleted attribute (named in the warnings). If a tool default, Favorite, attribute or rule cannot be rewritten to the replacement, it keeps a copy of the deleted attribute with its name and a new attribute id, named in the warnings. The whole call is one undo step. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each attribute that passes the checks gets wouldDelete and lists every reference a real run would rewrite (elements, tool defaults, Favorites, other attributes, graphic override rules, elements from hotlinked modules). Available from Archicad 27.",
+                "description": "Deletes fills, line types, surfaces, building materials, profiles, zone categories or layers and replaces each by another attribute of the same type wherever it was used, like Delete and Replace in the Attribute Manager. Every reference is rewritten to the replacement, the way ReindexAttributes rewrites them: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, their memo data, the tool defaults, the Favorites, the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules. A profile is replaced where a wall or a column or beam segment uses the profile structure, and in the Profile parameters of library part based elements; a zone category in zones. A layer is emptied instead, since deleting a layer deletes its elements: every element on it, in the floor plan and in every view and layout, is moved to the replacement layer (as ReindexLayers moves them), then the tool defaults and Favorites on it, and the layer is deleted only once it is empty. The Archicad Layer cannot be deleted, a layer with elements from a hotlinked module is not deleted, and if an element cannot be moved or Archicad does not delete the layer, everything is put back. The sections, elevations, interior elevations and 3D documents that show elements of the deleted layer are listed in viewsToRebuild. Elements on a hidden or locked layer are changed too: their layers are shown and unlocked for the change and put back afterwards (in the current window; for a layer, also in each view and layout that holds one of its elements, as the Layout Book keeps its own layer settings). If an element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not deleted; for a layer, the error names why for the first elements and the view or layout each is in. Elements from hotlinked modules cannot be changed and are listed. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the deleted attribute (named in the warnings). If a tool default, Favorite, attribute or rule cannot be rewritten to the replacement, it keeps a copy of the deleted attribute with its name and a new attribute id, named in the warnings. The whole call is one undo step. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each attribute that passes the checks gets wouldDelete and lists every reference a real run would rewrite (elements, tool defaults, Favorites, other attributes, graphic override rules, elements from hotlinked modules). Available from Archicad 27.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -24494,29 +22677,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The attributes to duplicate, of any type that can be created (pens and fonts cannot).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute to duplicate. Either attributeId, or attributeType together with attributeIndex, must be given."
-                        },
-                        "attributeType": {
-                            "$ref": "#/AttributeType",
-                            "description": "The type of the attribute to duplicate, used with attributeIndex when attributeId is not given."
-                        },
-                        "attributeIndex": {
-                            "type": "integer",
-                            "description": "The index of the attribute to duplicate, used with attributeType when attributeId is not given."
-                        },
-                        "newName": {
-                            "type": "string",
-                            "description": "The name of the copy. It must not be empty or the name of another attribute of the same type."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "newName"
-                    ]
+                    "$ref": "#/AttributeDuplicationData"
                 }
             }
         },
@@ -24535,24 +22696,7 @@ var gCommands = [{
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The identifier of the copy."
-                                },
-                                "warnings": {
-                                    "type": "array",
-                                    "description": "What of the source could not be copied: a classification item, a property value or the attribute folder. Only present when something could not be copied; the copy itself exists.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId"
-                            ]
+                            "$ref": "#/DuplicatedAttribute"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -25404,28 +23548,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The graphic override combinations of the project.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideCombinationId": {
-                            "$ref": "#/GraphicOverrideCombinationId"
-                        },
-                        "name": {
-                            "type": "string"
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The rules of the combination, in priority order.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideCombinationId",
-                        "name",
-                        "graphicOverrideRuleIds"
-                    ]
+                    "$ref": "#/GraphicOverrideCombinationDetails"
                 }
             }
         },
@@ -25653,25 +23776,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The rule groups to reorder, in the shape GetGraphicOverrideRuleGroups returns them.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the rule group."
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The rules of the group in their new order. Each must be a rule of this group, listed once. The listed rules come first, in this order; the rules of the group that are not listed keep their order after them.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "graphicOverrideRuleIds"
-                    ]
+                    "$ref": "#/GraphicOverrideRuleOrder"
                 }
             }
         },
@@ -26707,7 +24812,7 @@ var gCommands = [{
             },
             "skippedCount": {
                 "type": "integer",
-                "description": "Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial."
+                "description": "Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial. An index Archicad reports as invalid (APIERR_BADPARS) holds no library part and is not counted."
             },
             "skippedSample": {
                 "type": "array",
@@ -26956,6 +25061,13 @@ var gCommands = [{
             "description": "The library parts to read the default GDL parameters of.",
             "items": {
                 "$ref": "#/LibraryPartGDLParameterQuery"
+            }
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part, as GetGDLParametersOfElements does. A name a library part does not have is left out. All parameters are returned when it is not given, the ones a subtype inherits from its parents included.",
+            "items": {
+                "type": "string"
             }
         }
     },
@@ -27734,7 +25846,7 @@ var gCommands = [{
             },{
                 "name": "UpdateLibraryPartSections",
                 "version": "2.0.0",
-                "description": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section.",
+                "description": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section. A part of the embedded library that Archicad does not report editable, as in a saved project or one made by CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded; there only the scripts, the comment and the keywords with subIdent 0 can be replaced (the author and license of the copyright with SetLibraryPartMetadata). From Archicad 28; before that such a part is refused.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -27867,55 +25979,7 @@ var gCommands = [{
                 "type": "array",
                 "description": "The library parts to modify and the parameter values to set in each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'). A name without extension, as GetGDLParametersOfLibraryParts takes it, is looked up as '<name>.gsm' when no file has that name. The library part must be editable, i.e. loaded from a writable file, not from a library package, a BIMcloud or read-only library. When Archicad does not let the loaded part be modified, as in a saved project, a part of a local library folder is changed in its file, and a part of the embedded library in a temporary copy that then replaces it, keeping its main GUID; the libraries are reloaded after the call. When a part of the same name is in more than one library, the one Archicad finds by that name is changed."
-                        },
-                        "parameters": {
-    "type": "array",
-    "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
-    "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "index1": {
-                "type": "integer",
-                "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
-            },
-            "index2": {
-                "type": "integer",
-                "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
-            },
-            "value": {
-                "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "value"]
-    }
-},
-                        "descriptions": {
-                            "type": "array",
-                            "description": "The new descriptions of all parameters of the library part, one for each parameter in the order of its parameter list. Defaults to the current descriptions.",
-                            "items": {
-                                "type": "string"
-                            }
-                        },
-                        "merge": {
-                            "type": "boolean",
-                            "description": "When true, the changed parameter list is merged into the parameters of the library part (MergeParameters of the Archicad API) instead of replacing them (SetParameters). Defaults to false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "parameters"
-                    ]
+                    "$ref": "#/LibraryPartParametersUpdate"
                 }
             }
         },
@@ -28497,31 +26561,7 @@ var gCommands = [{
     "type": "array",
     "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
     "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "type": {
-                "type": "string",
-                "enum": ["Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", "Boolean", "BuildingMaterial", "Profile"],
-                "description": "The type of the parameter."
-            },
-            "dimension1": {
-                "type": "integer",
-                "description": "The 1st dimension of an array parameter."
-            },
-            "dimension2": {
-                "type": "integer",
-                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-            },
-            "value": {
-                "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "type", "value"]
+        "$ref": "#/GDLParameterValue"
     }
 }
         },
@@ -29565,7 +27605,7 @@ var gCommands = [{
             },{
                 "name": "ModifyDetailMarkers",
                 "version": "2.0.0",
-                "description": "Changes the name, the reference ID, the clip polygon, the boundary's pen and line type, the marker symbol's angle, always-horizontal setting and pen, and 'Copy construction elements only' of Detail and Worksheet markers. Not written: the base point (Archicad places it at the center of the clip polygon's bounding box when the marker is created), the viewpoint the marker refers to, and the marker symbol's other settings, which are parameters of the library part placed as the marker (markerId in GetDetailsOfElements). A value Archicad did not apply gets a failed execution result.",
+                "description": "Changes the name, the reference ID, the clip polygon, the boundary's pen and line type, the marker symbol's angle, always-horizontal setting and pen, and 'Copy construction elements only' of Detail and Worksheet markers. Not written: the base point (Archicad places it at the center of the clip polygon's bounding box when the marker is created), the viewpoint the marker refers to, and the marker symbol's other settings, which are parameters of the library part placed as the marker (markerId in GetDetailsOfElements). A value Archicad did not apply gets a failed execution result, and everything the item changed is put back as it was and read back; the boundary pen is refused, as Archicad reads the marker symbol's pen as the marker's pen.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -29588,7 +27628,7 @@ var gCommands = [{
                             "description": "Optional arcs of the new boundary, with indices into clipPolygon.",
                             "items": { "$ref": "#/PolyArc" }
                         },
-                        "penIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the boundary (API_DetailType::pen)." },
+                        "penIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the boundary (API_DetailType::pen). Archicad 26, 29 and 30 read the marker symbol's pen as the marker's pen and keep no other through ACAPI_Element_Change or ACAPI_Element_ChangeParameters, so the item fails and everything it changed is put back as it was." },
                         "lineTypeIndex": { "type": "integer", "minimum": 1, "description": "Attribute index of the new line type of the boundary (API_DetailType::ltypeInd)." },
                         "angle": { "type": "number", "description": "The new rotation of the marker symbol, in radians (API_DetailType::angle)." },
                         "isHorizontalMarker": { "type": "boolean", "description": "Whether the marker symbol is always horizontal (API_DetailType::horizontalMarker)." },
@@ -30207,90 +28247,7 @@ var gCommands = [{
             "items": {
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "index": {
-                                "type": "integer",
-                                "description": "The index of the model view option combination, the one SetViewOptions takes as modelViewOptionIndex."
-                            },
-                            "modelViewOptionId": {
-                                "$ref": "#/ModelViewOptionId",
-                                "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name then."
-                            },
-                            "name": {
-                                "type": "string",
-                                "description": "The name of the model view option combination."
-                            },
-                            "modelViewOptions": {
-                                "type": "object",
-                                "description": "The fields of API_ModelViewOptions stored in the combination, with the curtainWall, stair and railing parts as nested objects: the same fields as viewOptions.modelViewOptions of GetViewOptions. Values are the numeric API constants; attribute indices are plain integers.",
-                                "properties": {
-                                    "railing": {
-                                        "$ref": "#/RailingModelViewOptions"
-                                    }
-                                },
-                                "additionalProperties": true
-                            },
-                            "gdlOptions": {
-                                "type": "array",
-                                "description": "The model view options that library parts add to the combination (the library part settings of the Model View Options dialog, e.g. of doors, windows and objects), with their GDL parameter values.",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the option set, e.g. the name of the library global settings part."
-                                        },
-                                        "guid": {
-                                            "type": "object",
-                                            "description": "The unique id of the option set.",
-                                            "properties": {
-                                                "guid": {
-                                                    "$ref": "#/Guid"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "guid"
-                                            ]
-                                        },
-                                        "supersetGuid": {
-                                            "type": "object",
-                                            "description": "The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.",
-                                            "properties": {
-                                                "guid": {
-                                                    "$ref": "#/Guid"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "guid"
-                                            ]
-                                        },
-                                        "parameters": {
-                                            "type": "array",
-                                            "description": "The GDL parameters of the option set with their values in this combination.",
-                                            "items": {
-                                                "$ref": "#/StoredGDLParameter"
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "guid",
-                                        "parameters"
-                                    ]
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "index",
-                            "name",
-                            "modelViewOptions",
-                            "gdlOptions"
-                        ]
+                        "$ref": "#/ModelViewOptionDetails"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -30435,17 +28392,8 @@ var gCommands = [{
         "description": "The graphic override combination applied to the current window. Empty when the current window has no combination applied.",
         "properties": {
             "combinationId": {
-                "type": "object",
-                "description": "The identifier of the graphic override combination.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/GraphicOverrideCombinationId",
+                "description": "The identifier of the graphic override combination."
             },
             "name": {
                 "type": "string",
@@ -30463,17 +28411,8 @@ var gCommands = [{
         "description": "The graphic override combination to apply, given by id or by name.",
         "properties": {
             "combinationId": {
-                "type": "object",
-                "description": "The identifier of the graphic override combination, as returned by GetActiveGraphicalOverrideCombination.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/GraphicOverrideCombinationId",
+                "description": "The identifier of the graphic override combination, as returned by GetActiveGraphicalOverrideCombination."
             },
             "name": {
                 "type": "string",
@@ -31076,37 +29015,8 @@ var gCommands = [{
             "description": "The perspective parameters. Present only when isPersp is true."
         },
         "axonometric": {
-            "type": "object",
-            "description": "The parameters of an axonometric projection. Present only when isPersp is false.",
-            "properties": {
-                "projectionType": {
-                    "$ref": "#/AxonometryProjectionType"
-                },
-                "azimuth": {
-                    "type": "number",
-                    "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
-                },
-                "transformationMatrix": {
-                    "type": "array",
-                    "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers).",
-                    "items": {
-                        "type": "number"
-                    },
-                    "minItems": 12,
-                    "maxItems": 12
-                },
-                "sun": {
-                    "$ref": "#/ProjectionSunSettings",
-                    "description": "The sun position of the axonometry."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "projectionType",
-                "azimuth",
-                "transformationMatrix",
-                "sun"
-            ]
+            "$ref": "#/AxonometricProjectionParameters",
+            "description": "Present only when isPersp is false."
         }
     },
     "additionalProperties": false,
@@ -31173,7 +29083,7 @@ var gCommands = [{
             },{
                 "name": "GetCameras",
                 "version": "2.0.0",
-                "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+                "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
                 "inputScheme": null,
                 "outputScheme": {
     "type": "object",
@@ -31199,6 +29109,14 @@ var gCommands = [{
                         "$ref": "#/ElementId",
                         "description": "The current camera of the set. Missing when the set has none."
                     },
+                    "showFrom": {
+                        "type": "integer",
+                        "description": "The index of the first camera of the path the animation shows (API_PersCamSetPars::showFrom). Read only: Archicad does not keep a value written through its API."
+                    },
+                    "showTo": {
+                        "type": "integer",
+                        "description": "The index of the last camera of the path the animation shows (API_PersCamSetPars::showTo). Read only: Archicad does not keep a value written through its API."
+                    },
                     "cameras": {
                         "type": "array",
                         "description": "The cameras of the set, in the order of the path.",
@@ -31216,6 +29134,22 @@ var gCommands = [{
                                     "type": "integer",
                                     "description": "The pen index of the camera's symbol on the floor plan."
                                 },
+                                "waitFrames": {
+                                    "type": "integer",
+                                    "description": "The number of frames the animation of the path waits at this camera (API_PerspCamPars::waitFrames). CreateCameras and ModifyCameras take the same key."
+                                },
+                                "bezierLengthPrevious": {
+                                    "type": "number",
+                                    "description": "The length of the Bezier direction of the path towards the previous camera, in meters (API_PerspCamPars::lenPrev). It shapes the path when the Camera Set's path is a Bezier curve. Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+                                },
+                                "bezierLengthNext": {
+                                    "type": "number",
+                                    "description": "The length of the Bezier direction of the path towards the next camera, in meters (API_PerspCamPars::lenNext). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+                                },
+                                "bezierDirectionAngle": {
+                                    "type": "number",
+                                    "description": "The angle of the Bezier direction of the path at this camera, in radians (API_PerspCamPars::dirAng). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+                                },
                                 "perspective": {
                                     "$ref": "#/PerspectiveProjectionParameters",
                                     "description": "The perspective of the camera, in the shape Set3DProjectionSettings accepts as its perspective, so passing it there shows the camera's view in the 3D window."
@@ -31226,6 +29160,10 @@ var gCommands = [{
                                 "cameraElementId",
                                 "isActiveInPath",
                                 "pen",
+                                "waitFrames",
+                                "bezierLengthPrevious",
+                                "bezierLengthNext",
+                                "bezierDirectionAngle",
                                 "perspective"
                             ]
                         }
@@ -31236,6 +29174,8 @@ var gCommands = [{
                     "cameraSetElementId",
                     "name",
                     "isActive",
+                    "showFrom",
+                    "showTo",
                     "cameras"
                 ]
             }
@@ -31314,12 +29254,12 @@ var gCommands = [{
                     },
                     "name": {
                         "type": "string",
-                        "description": "The new name of the Camera Set, as the navigator shows it.",
+                        "description": "The new name of the Camera Set, as the navigator shows it. Archicad refuses it through the API (APIERR_BADID from ACAPI_Element_ChangeParameters and ACAPI_Element_Change in Archicad 26, 29 and 30), and the item then fails.",
                         "minLength": 1
                     },
                     "isActive": {
                         "type": "boolean",
-                        "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). false is refused: one set is always the active one, so make another set active instead."
+                        "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). Archicad 26, 29 and 30 keep neither (the flag answers APIERR_BADID, and the 3D projection reads no active Camera Set back), so the item fails, and the active flags and the 3D projection are put back as they were. false is refused: one set is always the active one, so make another set active instead."
                     }
                 },
                 "additionalProperties": false,
@@ -31351,7 +29291,7 @@ var gCommands = [{
             },{
                 "name": "CreateCameras",
                 "version": "2.0.1",
-                "description": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen; the rest comes from the Camera tool defaults. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
+                "description": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
                 "inputScheme": {
     "type": "object",
     "properties": {
@@ -31383,7 +29323,7 @@ var gCommands = [{
                     },
                     "isTwoPointPersp": {
                         "type": "boolean",
-                        "description": "True for a two-point perspective (vertical edges stay vertical)."
+                        "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created."
                     },
                     "sun": {
                         "$ref": "#/ProjectionSunSettings",
@@ -31394,6 +29334,12 @@ var gCommands = [{
                         "description": "The pen index of the camera's symbol on the floor plan.",
                         "minimum": 1,
                         "maximum": 255
+                    },
+                    "waitFrames": {
+                        "type": "integer",
+                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+                        "minimum": 0,
+                        "maximum": 32767
                     }
                 },
                 "additionalProperties": false,
@@ -31427,7 +29373,7 @@ var gCommands = [{
             },{
                 "name": "ModifyCameras",
                 "version": "2.0.1",
-                "description": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
+                "description": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
                 "inputScheme": {
     "type": "object",
     "properties": {
@@ -31443,11 +29389,11 @@ var gCommands = [{
                     },
                     "cameraPosition": {
                         "$ref": "#/Coordinate3D",
-                        "description": "The new position of the camera; z is its height."
+                        "description": "The new position of the camera; z is its height. Archicad 26, 29 and 30 keep the camera's x and y (ACAPI_Element_ChangeParameters, with the azimuth and distance worked out from the positions; ACAPI_Element_Change answers APIERR_BADID for cameras), so a new x or y fails the item, and the camera is put back as it was."
                     },
                     "targetPosition": {
                         "$ref": "#/Coordinate3D",
-                        "description": "The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
+                        "description": "The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions. Archicad 26, 29 and 30 keep the target's x and y, as for cameraPosition."
                     },
                     "viewCone": {
                         "type": "number",
@@ -31459,7 +29405,7 @@ var gCommands = [{
                     },
                     "isTwoPointPersp": {
                         "type": "boolean",
-                        "description": "True for a two-point perspective (vertical edges stay vertical)."
+                        "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 do not change it, so the item fails and the camera is put back as it was."
                     },
                     "sun": {
                         "$ref": "#/ProjectionSunSettings",
@@ -31470,6 +29416,12 @@ var gCommands = [{
                         "description": "The pen index of the camera's symbol on the floor plan.",
                         "minimum": 1,
                         "maximum": 255
+                    },
+                    "waitFrames": {
+                        "type": "integer",
+                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+                        "minimum": 0,
+                        "maximum": 32767
                     }
                 },
                 "additionalProperties": false,
@@ -31771,7 +29723,7 @@ var gCommands = [{
             },{
                 "name": "Set3DWindowSettings",
                 "version": "1.7.3",
-                "description": "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept. Returns the settings read back after the change. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage.",
+                "description": "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept. Returns the settings read back after the change, and an error naming each given value Archicad did not keep. Archicad resets the zoom of a resized window after the command has answered (Archicad 25 to 30), so a call that changes the size and gives a zoom is refused without changing anything: set the zoom in a call of its own after the resize. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage.",
                 "inputScheme": {
     "type": "object",
     "properties": {
@@ -31868,162 +29820,7 @@ var gCommands = [{
                 "outputScheme": {
     "type": "object",
     "properties": {
-        "settings": {
-    "type": "object",
-    "description": "The settings of the 3D Document, with the field names of API_DocumentFrom3DType.",
-    "properties": {
-        "filterAndCutSettings": {
-            "type": "object",
-            "description": "Which elements and stories the 3D Document shows (API_3DFilterAndCutSettings). The marquee filter is not included.",
-            "properties": {
-                "firstStory3D": { "type": "integer", "description": "The first story shown." },
-                "lastStory3D": { "type": "integer", "description": "The last story shown." },
-                "allStories": { "type": "boolean", "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D." },
-                "trimToStoryRange": { "type": "boolean" },
-                "filterMode": { "type": "string", "enum": ["FilterByRules", "FilterBySelection", "FilterByMarqueeAndRules"] },
-                "elemTypeFilter": {
-                    "type": "array",
-                    "description": "Whether each element type is shown. On Set only the listed element types are changed.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "elementType": { "$ref": "#/ElementType" },
-                            "show": { "type": "boolean" }
-                        },
-                        "additionalProperties": false,
-                        "required": ["elementType", "show"]
-                    }
-                }
-            },
-            "additionalProperties": false
-        },
-        "cutSetting": {
-            "type": "object",
-            "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
-            "properties": {
-                "isCutPlanes": { "type": "boolean" },
-                "useCustom": { "type": "boolean" },
-                "customPen": { "type": "integer" },
-                "customMater": { "$ref": "#/AttributeIdArrayItem", "description": "The surface of the cut. Missing when there is none." }
-            },
-            "additionalProperties": false
-        },
-        "cutaway3D": { "type": "boolean" },
-        "projectionSetting": {
-            "type": "object",
-            "description": "The projection of the 3D Document (API_3DProjectionInfo). persp is present when isPersp is true, axono otherwise. Changing isPersp starts the new projection from zero, give persp or axono with it.",
-            "properties": {
-                "isPersp": { "type": "boolean" },
-                "camGuid": { "$ref": "#/ElementIdArrayItem", "description": "The Camera the projection comes from. Missing when there is none." },
-                "actCamSet": { "$ref": "#/ElementIdArrayItem", "description": "The active Camera Set. Missing when there is none." },
-                "persp": {
-                    "type": "object",
-                    "properties": {
-                        "pos": { "$ref": "#/Coordinate2D", "description": "The position of the camera." },
-                        "target": { "$ref": "#/Coordinate2D", "description": "The position of the target." },
-                        "isTwoPointPersp": { "type": "boolean" },
-                        "cameraZ": { "type": "number" },
-                        "targetZ": { "type": "number" },
-                        "distance": { "type": "number" },
-                        "azimuth": { "type": "number" },
-                        "viewCone": { "type": "number" },
-                        "rollAngle": { "type": "number" }
-                    },
-                    "additionalProperties": false
-                },
-                "axono": {
-                    "type": "object",
-                    "properties": {
-                        "tranmat": {
-                            "type": "array",
-                            "description": "The 3x4 transformation matrix, row by row.",
-                            "items": { "type": "number" },
-                            "minItems": 12,
-                            "maxItems": 12
-                        }
-                    },
-                    "additionalProperties": false
-                }
-            },
-            "additionalProperties": false
-        },
-        "floorPlanRotationOrigo": { "$ref": "#/Coordinate2D" },
-        "window3DInfo": {
-            "type": "object",
-            "description": "API_3DWindowInfo of the 3D Document.",
-            "properties": {
-                "setWindowSize": { "type": "boolean" },
-                "hSize": { "type": "integer" },
-                "vSize": { "type": "integer" },
-                "setZoom": { "type": "boolean" },
-                "zoomScaleX": { "type": "number" },
-                "zoomScaleY": { "type": "number" },
-                "zoomDispX": { "type": "number" },
-                "zoomDispY": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "hiddenLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-        "hiddenLineLen": { "type": "integer" },
-        "effects3D": { "type": "integer" },
-        "drawRect": {
-            "type": "object",
-            "properties": {
-                "left": { "type": "number" },
-                "top": { "type": "number" },
-                "right": { "type": "number" },
-                "bottom": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "attributeOptions": {
-            "type": "object",
-            "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
-            "properties": {
-                "shouldUseUniformCutAttributes": { "type": "boolean" },
-                "uniformLineType": { "type": "integer" },
-                "uniformFillPen": { "type": "integer" },
-                "uniformFillBkgPen": { "type": "integer" },
-                "shouldUseUncutSurfaceFill": { "type": "boolean" },
-                "fillCutSurfacesWith": { "type": "integer", "minimum": 0 },
-                "uncutSurfaceFillType": { "type": "integer", "minimum": 0 },
-                "uncutSurfaceBkgPen": { "type": "integer" },
-                "shouldUseElemPen": { "type": "boolean" },
-                "elemPen": { "type": "integer" },
-                "shadFillPen": { "type": "integer" },
-                "shadFill": { "$ref": "#/AttributeIdArrayItem", "description": "A fill. Missing when there is none." },
-                "shadFillBkgPen": { "type": "integer" },
-                "shadContPen": { "type": "integer" },
-                "hiddenEdgeVisibility": { "type": "integer", "minimum": 0 },
-                "hiddenEdgeLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-                "hiddenEdgeLinePen": { "type": "integer" },
-                "onCutPlaneVisibility": { "type": "integer", "minimum": 0 }
-            },
-            "additionalProperties": false
-        },
-        "currPlanConn": { "type": "string", "enum": ["Online", "Offline", "Drawing"] },
-        "intPlanConn": { "type": "string", "enum": ["Online", "Offline", "Drawing"] },
-        "materialFrom3D": { "type": "boolean" },
-        "docSrc": { "type": "string", "enum": ["DDD", "FloorPlan"], "description": "Whether the 3D Document comes from the 3D window or from the floor plan." },
-        "skeletonOptions": {
-            "type": "object",
-            "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
-            "properties": {
-                "viewSrc": { "type": "integer", "minimum": 0 },
-                "floorIdx": { "type": "integer" },
-                "cutHeight": { "type": "number" },
-                "floorOffset": { "type": "integer" },
-                "cutOffset": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "boundaryDisplay": { "type": "string", "enum": ["UncutContours", "NoContours", "OverrideContours"] },
-        "boundaryPen": { "type": "integer" },
-        "boundaryLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-        "transparency": { "type": "boolean" }
-    },
-    "additionalProperties": false
-}
+        "settings": {"$ref": "#/Document3DSettings", "description": "The settings of the 3D Document, with the field names of API_DocumentFrom3DType."}
     },
     "additionalProperties": false,
     "required": [
@@ -32041,162 +29838,7 @@ var gCommands = [{
             "$ref": "#/NavigatorItemId",
             "description": "The navigator item of the 3D Document, from the Project Map or the View Map."
         },
-        "settings": {
-    "type": "object",
-    "description": "The settings to change, in the form Get3DDocumentSettings returns. Only the given keys are changed; arrays other than elemTypeFilter are replaced.",
-    "properties": {
-        "filterAndCutSettings": {
-            "type": "object",
-            "description": "Which elements and stories the 3D Document shows (API_3DFilterAndCutSettings). The marquee filter is not included.",
-            "properties": {
-                "firstStory3D": { "type": "integer", "description": "The first story shown." },
-                "lastStory3D": { "type": "integer", "description": "The last story shown." },
-                "allStories": { "type": "boolean", "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D." },
-                "trimToStoryRange": { "type": "boolean" },
-                "filterMode": { "type": "string", "enum": ["FilterByRules", "FilterBySelection", "FilterByMarqueeAndRules"] },
-                "elemTypeFilter": {
-                    "type": "array",
-                    "description": "Whether each element type is shown. On Set only the listed element types are changed.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "elementType": { "$ref": "#/ElementType" },
-                            "show": { "type": "boolean" }
-                        },
-                        "additionalProperties": false,
-                        "required": ["elementType", "show"]
-                    }
-                }
-            },
-            "additionalProperties": false
-        },
-        "cutSetting": {
-            "type": "object",
-            "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
-            "properties": {
-                "isCutPlanes": { "type": "boolean" },
-                "useCustom": { "type": "boolean" },
-                "customPen": { "type": "integer" },
-                "customMater": { "$ref": "#/AttributeIdArrayItem", "description": "The surface of the cut. Missing when there is none." }
-            },
-            "additionalProperties": false
-        },
-        "cutaway3D": { "type": "boolean" },
-        "projectionSetting": {
-            "type": "object",
-            "description": "The projection of the 3D Document (API_3DProjectionInfo). persp is present when isPersp is true, axono otherwise. Changing isPersp starts the new projection from zero, give persp or axono with it.",
-            "properties": {
-                "isPersp": { "type": "boolean" },
-                "camGuid": { "$ref": "#/ElementIdArrayItem", "description": "The Camera the projection comes from. Missing when there is none." },
-                "actCamSet": { "$ref": "#/ElementIdArrayItem", "description": "The active Camera Set. Missing when there is none." },
-                "persp": {
-                    "type": "object",
-                    "properties": {
-                        "pos": { "$ref": "#/Coordinate2D", "description": "The position of the camera." },
-                        "target": { "$ref": "#/Coordinate2D", "description": "The position of the target." },
-                        "isTwoPointPersp": { "type": "boolean" },
-                        "cameraZ": { "type": "number" },
-                        "targetZ": { "type": "number" },
-                        "distance": { "type": "number" },
-                        "azimuth": { "type": "number" },
-                        "viewCone": { "type": "number" },
-                        "rollAngle": { "type": "number" }
-                    },
-                    "additionalProperties": false
-                },
-                "axono": {
-                    "type": "object",
-                    "properties": {
-                        "tranmat": {
-                            "type": "array",
-                            "description": "The 3x4 transformation matrix, row by row.",
-                            "items": { "type": "number" },
-                            "minItems": 12,
-                            "maxItems": 12
-                        }
-                    },
-                    "additionalProperties": false
-                }
-            },
-            "additionalProperties": false
-        },
-        "floorPlanRotationOrigo": { "$ref": "#/Coordinate2D" },
-        "window3DInfo": {
-            "type": "object",
-            "description": "API_3DWindowInfo of the 3D Document.",
-            "properties": {
-                "setWindowSize": { "type": "boolean" },
-                "hSize": { "type": "integer" },
-                "vSize": { "type": "integer" },
-                "setZoom": { "type": "boolean" },
-                "zoomScaleX": { "type": "number" },
-                "zoomScaleY": { "type": "number" },
-                "zoomDispX": { "type": "number" },
-                "zoomDispY": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "hiddenLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-        "hiddenLineLen": { "type": "integer" },
-        "effects3D": { "type": "integer" },
-        "drawRect": {
-            "type": "object",
-            "properties": {
-                "left": { "type": "number" },
-                "top": { "type": "number" },
-                "right": { "type": "number" },
-                "bottom": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "attributeOptions": {
-            "type": "object",
-            "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
-            "properties": {
-                "shouldUseUniformCutAttributes": { "type": "boolean" },
-                "uniformLineType": { "type": "integer" },
-                "uniformFillPen": { "type": "integer" },
-                "uniformFillBkgPen": { "type": "integer" },
-                "shouldUseUncutSurfaceFill": { "type": "boolean" },
-                "fillCutSurfacesWith": { "type": "integer", "minimum": 0 },
-                "uncutSurfaceFillType": { "type": "integer", "minimum": 0 },
-                "uncutSurfaceBkgPen": { "type": "integer" },
-                "shouldUseElemPen": { "type": "boolean" },
-                "elemPen": { "type": "integer" },
-                "shadFillPen": { "type": "integer" },
-                "shadFill": { "$ref": "#/AttributeIdArrayItem", "description": "A fill. Missing when there is none." },
-                "shadFillBkgPen": { "type": "integer" },
-                "shadContPen": { "type": "integer" },
-                "hiddenEdgeVisibility": { "type": "integer", "minimum": 0 },
-                "hiddenEdgeLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-                "hiddenEdgeLinePen": { "type": "integer" },
-                "onCutPlaneVisibility": { "type": "integer", "minimum": 0 }
-            },
-            "additionalProperties": false
-        },
-        "currPlanConn": { "type": "string", "enum": ["Online", "Offline", "Drawing"] },
-        "intPlanConn": { "type": "string", "enum": ["Online", "Offline", "Drawing"] },
-        "materialFrom3D": { "type": "boolean" },
-        "docSrc": { "type": "string", "enum": ["DDD", "FloorPlan"], "description": "Whether the 3D Document comes from the 3D window or from the floor plan." },
-        "skeletonOptions": {
-            "type": "object",
-            "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
-            "properties": {
-                "viewSrc": { "type": "integer", "minimum": 0 },
-                "floorIdx": { "type": "integer" },
-                "cutHeight": { "type": "number" },
-                "floorOffset": { "type": "integer" },
-                "cutOffset": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "boundaryDisplay": { "type": "string", "enum": ["UncutContours", "NoContours", "OverrideContours"] },
-        "boundaryPen": { "type": "integer" },
-        "boundaryLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-        "transparency": { "type": "boolean" }
-    },
-    "additionalProperties": false
-}
+        "settings": {"$ref": "#/Document3DSettings", "description": "The settings to change, in the form Get3DDocumentSettings returns. Only the given keys are changed; arrays other than elemTypeFilter are replaced."}
     },
     "additionalProperties": false,
     "required": [
@@ -32207,162 +29849,7 @@ var gCommands = [{
                 "outputScheme": {
     "type": "object",
     "properties": {
-        "settings": {
-    "type": "object",
-    "description": "The settings of the 3D Document, with the field names of API_DocumentFrom3DType.",
-    "properties": {
-        "filterAndCutSettings": {
-            "type": "object",
-            "description": "Which elements and stories the 3D Document shows (API_3DFilterAndCutSettings). The marquee filter is not included.",
-            "properties": {
-                "firstStory3D": { "type": "integer", "description": "The first story shown." },
-                "lastStory3D": { "type": "integer", "description": "The last story shown." },
-                "allStories": { "type": "boolean", "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D." },
-                "trimToStoryRange": { "type": "boolean" },
-                "filterMode": { "type": "string", "enum": ["FilterByRules", "FilterBySelection", "FilterByMarqueeAndRules"] },
-                "elemTypeFilter": {
-                    "type": "array",
-                    "description": "Whether each element type is shown. On Set only the listed element types are changed.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "elementType": { "$ref": "#/ElementType" },
-                            "show": { "type": "boolean" }
-                        },
-                        "additionalProperties": false,
-                        "required": ["elementType", "show"]
-                    }
-                }
-            },
-            "additionalProperties": false
-        },
-        "cutSetting": {
-            "type": "object",
-            "description": "The 3D cut of the 3D Document (API_3DCutPlanesInfo). The cut planes themselves are not included.",
-            "properties": {
-                "isCutPlanes": { "type": "boolean" },
-                "useCustom": { "type": "boolean" },
-                "customPen": { "type": "integer" },
-                "customMater": { "$ref": "#/AttributeIdArrayItem", "description": "The surface of the cut. Missing when there is none." }
-            },
-            "additionalProperties": false
-        },
-        "cutaway3D": { "type": "boolean" },
-        "projectionSetting": {
-            "type": "object",
-            "description": "The projection of the 3D Document (API_3DProjectionInfo). persp is present when isPersp is true, axono otherwise. Changing isPersp starts the new projection from zero, give persp or axono with it.",
-            "properties": {
-                "isPersp": { "type": "boolean" },
-                "camGuid": { "$ref": "#/ElementIdArrayItem", "description": "The Camera the projection comes from. Missing when there is none." },
-                "actCamSet": { "$ref": "#/ElementIdArrayItem", "description": "The active Camera Set. Missing when there is none." },
-                "persp": {
-                    "type": "object",
-                    "properties": {
-                        "pos": { "$ref": "#/Coordinate2D", "description": "The position of the camera." },
-                        "target": { "$ref": "#/Coordinate2D", "description": "The position of the target." },
-                        "isTwoPointPersp": { "type": "boolean" },
-                        "cameraZ": { "type": "number" },
-                        "targetZ": { "type": "number" },
-                        "distance": { "type": "number" },
-                        "azimuth": { "type": "number" },
-                        "viewCone": { "type": "number" },
-                        "rollAngle": { "type": "number" }
-                    },
-                    "additionalProperties": false
-                },
-                "axono": {
-                    "type": "object",
-                    "properties": {
-                        "tranmat": {
-                            "type": "array",
-                            "description": "The 3x4 transformation matrix, row by row.",
-                            "items": { "type": "number" },
-                            "minItems": 12,
-                            "maxItems": 12
-                        }
-                    },
-                    "additionalProperties": false
-                }
-            },
-            "additionalProperties": false
-        },
-        "floorPlanRotationOrigo": { "$ref": "#/Coordinate2D" },
-        "window3DInfo": {
-            "type": "object",
-            "description": "API_3DWindowInfo of the 3D Document.",
-            "properties": {
-                "setWindowSize": { "type": "boolean" },
-                "hSize": { "type": "integer" },
-                "vSize": { "type": "integer" },
-                "setZoom": { "type": "boolean" },
-                "zoomScaleX": { "type": "number" },
-                "zoomScaleY": { "type": "number" },
-                "zoomDispX": { "type": "number" },
-                "zoomDispY": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "hiddenLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-        "hiddenLineLen": { "type": "integer" },
-        "effects3D": { "type": "integer" },
-        "drawRect": {
-            "type": "object",
-            "properties": {
-                "left": { "type": "number" },
-                "top": { "type": "number" },
-                "right": { "type": "number" },
-                "bottom": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "attributeOptions": {
-            "type": "object",
-            "description": "The uniform attributes of cut and uncut surfaces (API_UniformAttributeOptions). Pens and uniformLineType are indices; the enums fillCutSurfacesWith, uncutSurfaceFillType, hiddenEdgeVisibility and onCutPlaneVisibility are their integer values.",
-            "properties": {
-                "shouldUseUniformCutAttributes": { "type": "boolean" },
-                "uniformLineType": { "type": "integer" },
-                "uniformFillPen": { "type": "integer" },
-                "uniformFillBkgPen": { "type": "integer" },
-                "shouldUseUncutSurfaceFill": { "type": "boolean" },
-                "fillCutSurfacesWith": { "type": "integer", "minimum": 0 },
-                "uncutSurfaceFillType": { "type": "integer", "minimum": 0 },
-                "uncutSurfaceBkgPen": { "type": "integer" },
-                "shouldUseElemPen": { "type": "boolean" },
-                "elemPen": { "type": "integer" },
-                "shadFillPen": { "type": "integer" },
-                "shadFill": { "$ref": "#/AttributeIdArrayItem", "description": "A fill. Missing when there is none." },
-                "shadFillBkgPen": { "type": "integer" },
-                "shadContPen": { "type": "integer" },
-                "hiddenEdgeVisibility": { "type": "integer", "minimum": 0 },
-                "hiddenEdgeLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-                "hiddenEdgeLinePen": { "type": "integer" },
-                "onCutPlaneVisibility": { "type": "integer", "minimum": 0 }
-            },
-            "additionalProperties": false
-        },
-        "currPlanConn": { "type": "string", "enum": ["Online", "Offline", "Drawing"] },
-        "intPlanConn": { "type": "string", "enum": ["Online", "Offline", "Drawing"] },
-        "materialFrom3D": { "type": "boolean" },
-        "docSrc": { "type": "string", "enum": ["DDD", "FloorPlan"], "description": "Whether the 3D Document comes from the 3D window or from the floor plan." },
-        "skeletonOptions": {
-            "type": "object",
-            "description": "API_SkeletonOptions of a 3D Document made from the floor plan. viewSrc is the integer value of API_ViewSourceID.",
-            "properties": {
-                "viewSrc": { "type": "integer", "minimum": 0 },
-                "floorIdx": { "type": "integer" },
-                "cutHeight": { "type": "number" },
-                "floorOffset": { "type": "integer" },
-                "cutOffset": { "type": "number" }
-            },
-            "additionalProperties": false
-        },
-        "boundaryDisplay": { "type": "string", "enum": ["UncutContours", "NoContours", "OverrideContours"] },
-        "boundaryPen": { "type": "integer" },
-        "boundaryLineType": { "$ref": "#/AttributeIdArrayItem", "description": "A line type. Missing when there is none." },
-        "transparency": { "type": "boolean" }
-    },
-    "additionalProperties": false
-}
+        "settings": {"$ref": "#/Document3DSettings", "description": "The settings of the 3D Document, with the field names of API_DocumentFrom3DType."}
     },
     "additionalProperties": false,
     "required": [
@@ -32382,31 +29869,7 @@ var gCommands = [{
                 "inputScheme": {
     "type": "object",
     "properties": {
-        "settings": {
-        "type": "object",
-        "description": "The settings to change, in the form Get3DFilterAndCutSettings returns. Only the given keys are changed.",
-        "properties": {
-            "firstStory3D": { "type": "integer", "description": "The first story shown." },
-            "lastStory3D": { "type": "integer", "description": "The last story shown." },
-            "allStories": { "type": "boolean", "description": "Whether all stories are shown; if false, firstStory3D to lastStory3D." },
-            "trimToStoryRange": { "type": "boolean" },
-            "filterMode": { "type": "string", "enum": ["FilterByRules", "FilterBySelection", "FilterByMarqueeAndRules"] },
-            "elemTypeFilter": {
-                "type": "array",
-                "description": "Whether each element type is shown. On Set only the listed element types are changed.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": { "$ref": "#/ElementType" },
-                        "show": { "type": "boolean" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementType", "show"]
-                }
-            }
-        },
-        "additionalProperties": false
-    },
+        "settings": {"$ref": "#/Filter3DSettings", "description": "The settings to change, in the form Get3DFilterAndCutSettings returns. Only the given keys are changed."},
         "rebuild": {
             "type": "boolean",
             "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false."
@@ -32431,54 +29894,7 @@ var gCommands = [{
                 "inputScheme": {
     "type": "object",
     "properties": {
-        "settings": {
-        "type": "object",
-        "description": "The grid settings to change, in the form GetGridSettings returns. Only the given keys are changed; a color may give only some of its components.",
-        "properties": {
-            "spaceMainX": { "type": "number", "description": "The horizontal spacing of the main grid, in meters." },
-            "spaceMainY": { "type": "number", "description": "The vertical spacing of the main grid, in meters." },
-            "nLineMainX": { "type": "integer", "description": "The number of main horizontal grid lines." },
-            "nLineMainY": { "type": "integer", "description": "The number of main vertical grid lines." },
-            "gridSwitch": { "type": "boolean", "description": "Whether the grid is visible." },
-            "spaceAuxX": { "type": "number", "description": "The horizontal spacing of the auxiliary grid, in meters." },
-            "spaceAuxY": { "type": "number", "description": "The vertical spacing of the auxiliary grid, in meters." },
-            "nLineAuxX": { "type": "integer", "description": "The number of horizontal auxiliary grid lines." },
-            "nLineAuxY": { "type": "integer", "description": "The number of vertical auxiliary grid lines." },
-            "gridMode": { "type": "integer", "minimum": 0, "maximum": 2, "description": "0: none, 1: grid, 2: snap." },
-            "snapOffsX": { "type": "number", "description": "The horizontal offset of the snap grid, in meters." },
-            "snapOffsY": { "type": "number", "description": "The vertical offset of the snap grid, in meters." },
-            "snapStepX": { "type": "number", "description": "The horizontal spacing of the snap grid, in meters." },
-            "snapStepY": { "type": "number", "description": "The vertical spacing of the snap grid, in meters." },
-            "status": { "type": "integer", "description": "The status of the grid, as Archicad stores it." },
-            "gridAngle": { "type": "number", "description": "The rotation angle of the grid." },
-            "gridOffsX": { "type": "number", "description": "The X offset of the grid." },
-            "gridOffsY": { "type": "number", "description": "The Y offset of the grid." },
-            "gridOffsZ": { "type": "number", "description": "The Z offset of the grid." },
-            "backColor": {
-                "type": "object",
-                "description": "A color with transparency, each component from 0 to 1. Archicad keeps 8 bits per component, so a value that is set is rounded to the nearest 1/255.",
-                "properties": {
-                    "red": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "green": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "blue": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "alpha": { "type": "number", "minimum": 0, "maximum": 1 }
-                },
-                "additionalProperties": false
-            },
-            "gridColor": {
-                "type": "object",
-                "description": "A color with transparency, each component from 0 to 1. Archicad keeps 8 bits per component, so a value that is set is rounded to the nearest 1/255.",
-                "properties": {
-                    "red": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "green": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "blue": { "type": "number", "minimum": 0, "maximum": 1 },
-                    "alpha": { "type": "number", "minimum": 0, "maximum": 1 }
-                },
-                "additionalProperties": false
-            }
-        },
-        "additionalProperties": false
-    }
+        "settings": {"$ref": "#/GridSettings", "description": "The grid settings to change, in the form GetGridSettings returns. Only the given keys are changed; a color may give only some of its components."}
     },
     "additionalProperties": false,
     "required": [
@@ -32650,7 +30066,7 @@ var gCommands = [{
             },{
                 "name": "CreateInteriorElevations",
                 "version": "1.5.8",
-                "description": "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room.",
+                "description": "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room. depth sets how far each segment looks and horizontalOffset how far its depth line lies beyond its edge; the depth lines are read back, and an offset Archicad did not apply fails the item and deletes the new interior elevation.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -32743,7 +30159,7 @@ var gCommands = [{
             },{
                 "name": "SetSectionsAndElevationsDetails",
                 "version": "2.0.0",
-                "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers. The name and the reference ID are changed with ModifySections.",
+                "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -32770,7 +30186,7 @@ var gCommands = [{
             },{
                 "name": "SetInteriorElevationsDetails",
                 "version": "2.0.1",
-                "description": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply.",
+                "description": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply. Archicad writes a segment's settings onto the other segments of an interior elevation too, and does not keep the common marker's pen, font, sizes or visibility: such a change fails the item, names the fields and segments, and the interior elevation is put back as it was.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -33258,15 +30674,7 @@ var gCommands = [{
             "rules": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "ruleId": { "$ref": "#/GuidId" },
-                        "name": { "type": "string" },
-                        "ruleGroupName": { "type": "string", "description": "Name of the rule group the rule belongs to." },
-                        "criterionXML": { "type": "string", "description": "The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules." }
-                    },
-                    "required": ["ruleId", "name", "ruleGroupName", "criterionXML"],
-                    "additionalProperties": false
+                    "$ref": "#/GraphicalOverrideRuleDetails"
                 }
             }
         },
@@ -33329,30 +30737,7 @@ var gCommands = [{
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "lineType": { "$ref": "#/OverriddenValue" },
-                                "lineMarkerTextPen": { "$ref": "#/OverriddenValue" },
-                                "overrideLinePenThickness": { "type": "boolean" },
-                                "cutFillType": { "$ref": "#/OverriddenValue" },
-                                "cutFillForegroundPen": { "$ref": "#/OverriddenValue" },
-                                "cutFillBackgroundPen": { "$ref": "#/OverriddenValue" },
-                                "overrideCutFillForegroundThickness": { "type": "boolean" },
-                                "coverFillType": { "$ref": "#/OverriddenValue" },
-                                "coverFillForegroundPen": { "$ref": "#/OverriddenValue" },
-                                "coverFillBackgroundPen": { "$ref": "#/OverriddenValue" },
-                                "overrideCoverFillForegroundThickness": { "type": "boolean" },
-                                "draftFillType": { "$ref": "#/OverriddenValue" },
-                                "draftFillForegroundPen": { "$ref": "#/OverriddenValue" },
-                                "draftFillBackgroundPen": { "$ref": "#/OverriddenValue" },
-                                "overrideDraftFillForegroundThickness": { "type": "boolean" },
-                                "cutSurface": { "$ref": "#/OverriddenValue" },
-                                "uncutSurface": { "$ref": "#/OverriddenValue" },
-                                "showSkinSeparators": { "type": "boolean" },
-                                "hideCutContours": { "type": "boolean" },
-                                "hideUncutContours": { "type": "boolean" }
-                            },
-                            "additionalProperties": false
+                            "$ref": "#/GraphicalOverrideStyle"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -34036,7 +31421,7 @@ var gCommands = [{
                         },
                         "position": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box."
+                            "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box. Archicad does not keep it when it creates a marker with a cloud polygon, so it is written once more after the creation and read back; a given position Archicad still does not keep fails the item, the marker is deleted again, and the error says whether a Change made with createChange stays in the project."
                         },
                         "markerPosition": {
                             "$ref": "#/Coordinate2D",
@@ -34114,9 +31499,7 @@ var gCommands = [{
                             "description": "Whether the marker head is always horizontal (API_ChangeMarkerType::horizontalMarker), as GetDetailsOfElements returns it. A new marker gets the setting of the Change Marker tool defaults when it is left out."
                         },
                         "linkType": {
-                            "type": "string",
-                            "enum": ["Linked", "Unlinked"],
-                            "description": "Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same."
+                            "$ref": "#/ChangeMarkerLinkTypeInput"
                         },
                         "position": {
                             "$ref": "#/Coordinate2D",
@@ -38186,7 +35569,7 @@ var gCommands = [{
             },{
                 "name": "CreateAnalyticalLoadCombinations",
                 "version": "1.8.0",
-                "description": "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27.",
+                "description": "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27. A combination is read back after it is created; when Archicad did not keep its nationalStandard or type (Archicad 29 keeps a nationalStandard only for the ANS category and a type only for categories other than ANS and ALS), it is deleted again and its item is an error that names them.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -38500,7 +35883,7 @@ var gCommands = [{
         "properties": {
             "releases": {
                 "type": "array",
-                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole.",
+                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole. The release of a beam or column has one release description for each end (partRefType BegVertex and EndVertex); a release without them is refused. Rigid at every component is no hinge.",
                 "items": {
                     "$ref": "#/ElementAnalyticalRelease"
                 }
@@ -38911,7 +36294,7 @@ var gCommands = [{
         "properties": {
             "loads": {
                 "type": "array",
-                "description": "The load of each element, in the order of the input, with its geometry in the Structural Analytical Model and, for an edge or a surface load, its custom data (the curve or contour stored with the element). An element that is not an analytical point, edge or surface load, or whose load cannot be got, is represented by an error object.",
+                "description": "The load of each element, in the order of the input, with its geometry in the Structural Analytical Model and, for an edge or a surface load, its custom data (the curve or contour stored with a load on a CustomEdge or CustomSurface part, an empty list for a load on any other part). The geometry of a load is in the model once it is updated after the load was created (UpdateAnalyticalModel); before that, reading it can fail with an error object. An element that is not an analytical point, edge or surface load, or whose load cannot be got, is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
@@ -38945,13 +36328,18 @@ var gCommands = [{
         "properties": {
             "loads": {
                 "type": "array",
-                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData; it is stored with the load only on a CustomEdge or CustomSurface part, as a load on any other part follows the member's own edge or surface.",
+                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created as the DevKit's example creates loads, not from the defaults of its tool, whose reading makes Archicad exit (#3650). A load goes on its layerIndex, else on the layer of its loaded member; a load Archicad puts on another layer than the one asked for is deleted again and reported as an error item. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).",
                 "items": {
                     "type": "object",
                     "oneOf": [
                         {
                             "type": "object",
                             "properties": {
+                                "layerIndex": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+                                },
                                 "pointLoad": {
                                     "$ref": "#/AnalyticalPointLoad"
                                 }
@@ -38964,6 +36352,11 @@ var gCommands = [{
                         {
                             "type": "object",
                             "properties": {
+                                "layerIndex": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+                                },
                                 "edgeLoad": {
                                     "$ref": "#/AnalyticalEdgeLoad"
                                 },
@@ -38973,13 +36366,17 @@ var gCommands = [{
                             },
                             "additionalProperties": false,
                             "required": [
-                                "edgeLoad",
-                                "customData"
+                                "edgeLoad"
                             ]
                         },
                         {
                             "type": "object",
                             "properties": {
+                                "layerIndex": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+                                },
                                 "surfaceLoad": {
                                     "$ref": "#/AnalyticalSurfaceLoad"
                                 },
@@ -38989,8 +36386,7 @@ var gCommands = [{
                             },
                             "additionalProperties": false,
                             "required": [
-                                "surfaceLoad",
-                                "customData"
+                                "surfaceLoad"
                             ]
                         }
                     ]
@@ -39584,6 +36980,50 @@ var gCommands = [{
         ]
     }
             },{
+                "name": "ShowScriptProgress",
+                "version": "3.0.0",
+                "description": "Shows a script's progress in the Tapir Palette between its commands: a ring with the percentage of done out of total (spinning without a total) over the Run button, the given text in place of the script pop-up, and a red Stop button over the star. It answers stopRequested once the user clicks Stop, so the script can stop at a safe point; end puts the palette's buttons back. Nothing is shown while the palette is closed. A long Tapir command the script runs shows its own progress in the same ring and gives it back.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "text": {
+                "type": "string",
+                "description": "What the script is doing, shown in place of the script pop-up, e.g. 'Numbering doors' or 'Check 12 of 35: walls'."
+            },
+            "done": {
+                "type": "integer",
+                "description": "How many of total are done. Accepted for older scripts; the palette shows a spinner, no count.",
+                "minimum": 0
+            },
+            "total": {
+                "type": "integer",
+                "description": "How many steps there are. Accepted for older scripts; the palette shows a spinner, no count.",
+                "minimum": 0
+            },
+            "end": {
+                "type": "boolean",
+                "description": "true: the script is done; the palette puts its buttons back. The progress also goes away when a script the palette started ends. Default: false."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+                "outputScheme": {
+        "type": "object",
+        "properties": {
+            "shown": {
+                "type": "boolean",
+                "description": "The Tapir Palette is open and shows the progress. false when it is closed: the script runs on as before."
+            },
+            "stopRequested": {
+                "type": "boolean",
+                "description": "The user clicked the red Stop button since the script began showing its progress. The script should stop at its next safe point and then call this command with end."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["shown", "stopRequested"]
+    }
+            },{
                 "name": "OpenSettingsDialog",
                 "version": "2.0.0",
                 "description": "Opens Archicad's settings dialog of the selected elements or the current tool (Archicad 28 and later), or the default settings dialog of the given element type, waits for the user and reports whether the dialog was closed with OK or Cancel.",
@@ -39973,300 +37413,16 @@ var gCommands = [{
         "type": "object",
         "properties": {
             "builtInScripts": {
-                "type": "object",
-                "description": "The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.",
-                "properties": {
-                    "checks": {
-                        "type": "integer",
-                        "description": "How often they were listed since Archicad started (at every start, on Reload scripts and after a download)."
-                    },
-                    "packFound": {
-                        "type": "boolean",
-                        "description": "The add-on carries the scripts and they could be read."
-                    },
-                    "unpacked": {
-                        "type": "boolean",
-                        "description": "The last check wrote the files out: the first start, a Tapir update, or a temporary folder the system emptied. False: they were current, and only the add-on's id of them was compared with the one on disk."
-                    },
-                    "failed": {
-                        "type": "boolean",
-                        "description": "The last check could not write a file, or found no scripts in the add-on; the next listing tries again."
-                    },
-                    "files": {
-                        "type": "integer",
-                        "description": "The files the add-on carries; 0 when the last check wrote nothing."
-                    },
-                    "filesWritten": {
-                        "type": "integer",
-                        "description": "The files the last check wrote."
-                    },
-                    "milliseconds": {
-                        "type": "number",
-                        "description": "How long the last check took on Archicad's main thread. It sends no request."
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["checks", "packFound", "unpacked", "failed", "files", "filesWritten", "milliseconds"]
+                "$ref": "#/BuiltInScriptStartupStatistics"
             },
             "onlineChecks": {
-                "type": "object",
-                "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
-                "properties": {
-                    "setting": {
-                        "type": "string",
-                        "enum": ["everyStart", "daily", "onRequest"],
-                        "description": "everyStart: at every start. daily (the default, also for an unknown or missing value): at the first start of a day, when the last check is 20 hours old. onRequest: only when asked (Check for Updates, Reload scripts, the Script Manager)."
-                    },
-                    "updateCheckWentOnline": {
-                        "type": "boolean",
-                        "description": "This start looked up the latest release on GitHub."
-                    },
-                    "updateCheckShowsEarlierResult": {
-                        "type": "boolean",
-                        "description": "This start did not look it up and shows what the last lookup found."
-                    },
-                    "scriptDownloadWentOnline": {
-                        "type": "boolean",
-                        "description": "This start downloaded the script repositories a user added and the marketplace catalogue (when there is anything to download). The built-in scripts are never downloaded."
-                    },
-                    "lastUpdateCheck": {
-                        "type": "number",
-                        "description": "When the update check last succeeded in this Archicad version, in seconds since 1970; 0: never."
-                    },
-                    "lastScriptDownload": {
-                        "type": "number",
-                        "description": "When the script download last succeeded, in seconds since 1970; 0: never."
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["setting", "updateCheckWentOnline", "updateCheckShowsEarlierResult", "scriptDownloadWentOnline", "lastUpdateCheck", "lastScriptDownload"]
+                "$ref": "#/OnlineCheckStartupStatistics"
             },
             "scriptDownload": {
-                "type": "object",
-                "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts. The built-in scripts are not downloaded (builtInScripts): with no other repository and no marketplace script installed, nothing is.",
-                "properties": {
-                    "finished": {
-                        "type": "integer",
-                        "description": "How many downloads have finished since Archicad started."
-                    },
-                    "running": {
-                        "type": "boolean",
-                        "description": "A download runs now."
-                    },
-                    "last": {
-                        "type": "object",
-                        "description": "The last download that finished; absent while none has.",
-                        "properties": {
-                    "repositories": {
-                        "type": "integer",
-                        "description": "The configured script repositories it went through."
-                    },
-                    "requests": {
-                        "type": "integer",
-                        "description": "Every request it sent to GitHub: listRequests and fileRequests."
-                    },
-                    "listRequests": {
-                        "type": "integer",
-                        "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
-                    },
-                    "notModified": {
-                        "type": "integer",
-                        "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
-                    },
-                    "fileRequests": {
-                        "type": "integer",
-                        "description": "Downloads of a file."
-                    },
-                    "filesDownloaded": {
-                        "type": "integer",
-                        "description": "Of the fileRequests, those answered with the file."
-                    },
-                    "bytes": {
-                        "type": "integer",
-                        "description": "The size of every answer's body."
-                    },
-                    "milliseconds": {
-                        "type": "number",
-                        "description": "How long the requests took, from the first to the end of the last."
-                    },
-                    "allListed": {
-                        "type": "boolean",
-                        "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
-                    },
-                            "hadEarlierDownload": {
-                                "type": "boolean",
-                                "description": "It started from what an earlier download left on disk, so it asked GitHub only for what changed since. False on the first start on this computer, after the temporary folder was emptied, or when the repositories were configured differently."
-                            },
-                            "filesWritten": {
-                                "type": "integer",
-                                "description": "The files it wrote to disk."
-                            },
-                            "archicadWaitedMilliseconds": {
-                                "type": "number",
-                                "description": "What Archicad waited for: the time the download took on Archicad's main thread, before its own thread started (reading what the last download left on disk) and while it wrote the files and marked the marketplace scripts with an update. The requests run on that thread, which Archicad does not wait for."
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": ["repositories", "requests", "listRequests", "notModified", "fileRequests", "filesDownloaded", "bytes", "milliseconds", "allListed", "hadEarlierDownload", "filesWritten", "archicadWaitedMilliseconds"]
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "finished",
-                    "running"
-                ]
+                "$ref": "#/ScriptDownloadStartupStatistics"
             },
             "scriptDownloadComparison": {
-                "type": "object",
-                "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards, then the built-in scripts written out from the add-on as they are now.",
-                "properties": {
-                    "before3390": {
-                        "type": "object",
-                        "description": "As builds before #3390 downloaded them, at every start (in the add-on's Initialize) and on Reload scripts: on Archicad's main thread, every folder listed, then the repository's folder deleted and every file downloaded and written. Archicad waited for all of it.",
-                        "properties": {
-                    "repositories": {
-                        "type": "integer",
-                        "description": "The configured script repositories it went through."
-                    },
-                    "requests": {
-                        "type": "integer",
-                        "description": "Every request it sent to GitHub: listRequests and fileRequests."
-                    },
-                    "listRequests": {
-                        "type": "integer",
-                        "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
-                    },
-                    "notModified": {
-                        "type": "integer",
-                        "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
-                    },
-                    "fileRequests": {
-                        "type": "integer",
-                        "description": "Downloads of a file."
-                    },
-                    "filesDownloaded": {
-                        "type": "integer",
-                        "description": "Of the fileRequests, those answered with the file."
-                    },
-                    "bytes": {
-                        "type": "integer",
-                        "description": "The size of every answer's body."
-                    },
-                    "milliseconds": {
-                        "type": "number",
-                        "description": "How long the requests took, from the first to the end of the last."
-                    },
-                    "allListed": {
-                        "type": "boolean",
-                        "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
-                    },
-                            "writeMilliseconds": {
-                                "type": "number",
-                                "description": "How long deleting the folder and writing the files took."
-                            },
-                            "archicadWaitedMilliseconds": {
-                                "type": "number",
-                                "description": "What Archicad waited for: the requests and the writing, milliseconds + writeMilliseconds."
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": ["repositories", "requests", "listRequests", "notModified", "fileRequests", "filesDownloaded", "bytes", "milliseconds", "allListed", "writeMilliseconds", "archicadWaitedMilliseconds"]
-                    },
-                    "after3395": {
-                        "type": "object",
-                        "description": "As builds since #3395 download them at the next start, or on Reload scripts, when nothing changed on GitHub since before3390: on the main thread, what the last download left is read and the files on disk checked; on a thread of its own, one listing asks whether anything changed (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded; then, on the main thread, the changed files and the record of the download are written. Archicad waits only for the two parts on the main thread.",
-                        "properties": {
-                    "repositories": {
-                        "type": "integer",
-                        "description": "The configured script repositories it went through."
-                    },
-                    "requests": {
-                        "type": "integer",
-                        "description": "Every request it sent to GitHub: listRequests and fileRequests."
-                    },
-                    "listRequests": {
-                        "type": "integer",
-                        "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
-                    },
-                    "notModified": {
-                        "type": "integer",
-                        "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
-                    },
-                    "fileRequests": {
-                        "type": "integer",
-                        "description": "Downloads of a file."
-                    },
-                    "filesDownloaded": {
-                        "type": "integer",
-                        "description": "Of the fileRequests, those answered with the file."
-                    },
-                    "bytes": {
-                        "type": "integer",
-                        "description": "The size of every answer's body."
-                    },
-                    "milliseconds": {
-                        "type": "number",
-                        "description": "How long the requests took, from the first to the end of the last."
-                    },
-                    "allListed": {
-                        "type": "boolean",
-                        "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
-                    },
-                            "writeMilliseconds": {
-                                "type": "number",
-                                "description": "How long writing the changed files and the record of the download took, on the main thread."
-                            },
-                            "archicadWaitedMilliseconds": {
-                                "type": "number",
-                                "description": "What Archicad waited for: reading what the last download left and writeMilliseconds. The requests (milliseconds) run on their own thread and are not part of it."
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": ["repositories", "requests", "listRequests", "notModified", "fileRequests", "filesDownloaded", "bytes", "milliseconds", "allListed", "writeMilliseconds", "archicadWaitedMilliseconds"]
-                    },
-                    "builtInScripts": {
-                        "type": "object",
-                        "description": "Now: the built-in scripts are not downloaded. The add-on carries them and writes them out, on Archicad's main thread and with no request to GitHub, into an empty folder (the first start, and after each Tapir update), then again with nothing changed (every later start and Reload scripts), when only their id is compared with the one on disk.",
-                        "properties": {
-                            "packFound": {
-                                "type": "boolean",
-                                "description": "The add-on carries the scripts and they could be read."
-                            },
-                            "files": {
-                                "type": "integer",
-                                "description": "The files written out the first time."
-                            },
-                            "bytes": {
-                                "type": "integer",
-                                "description": "Their size."
-                            },
-                            "requests": {
-                                "type": "integer",
-                                "description": "Requests to GitHub: always 0."
-                            },
-                            "firstMilliseconds": {
-                                "type": "number",
-                                "description": "What Archicad waited for the first time: reading the scripts from the add-on and writing every file."
-                            },
-                            "laterMilliseconds": {
-                                "type": "number",
-                                "description": "What Archicad waits for at every later start and Reload scripts: comparing the id."
-                            },
-                            "laterWroteNothing": {
-                                "type": "boolean",
-                                "description": "The later check found the files current and wrote none."
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": ["packFound", "files", "bytes", "requests", "firstMilliseconds", "laterMilliseconds", "laterWroteNothing"]
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "before3390",
-                    "after3395",
-                    "builtInScripts"
-                ]
+                "$ref": "#/ScriptDownloadComparison"
             },
             "commandCount": {
                 "type": "integer",
@@ -40281,83 +37437,7 @@ var gCommands = [{
                 "description": "The part of initializeMilliseconds spent registering the commands, during which Archicad reads the schemas of each."
             },
             "schemaLoading": {
-                "type": "object",
-                "description": "Only with measureSchemaLoading. The input schemas of every command with the common definitions each uses, written for Archicad in two ways, and the time Archicad's JSON module takes to read them as schemas (JSON::SchemaDocument), measured now in this Archicad.",
-                "properties": {
-                    "runs": {
-                        "type": "integer",
-                        "description": "How many times each measurement was repeated; the times are the fastest run."
-                    },
-                    "schemas": {
-                        "type": "integer",
-                        "description": "The number of commands with an input schema."
-                    },
-                    "full": {
-                        "type": "object",
-                        "description": "The schemas as builds before the compact schemas gave them to Archicad: the text as declared, with the references rewritten.",
-                        "properties": {
-                            "bytes": {
-                                "type": "integer",
-                                "description": "The size of the schemas and their definitions, in UTF-8 bytes."
-                            },
-                            "preparationMilliseconds": {
-                                "type": "number",
-                                "description": "How long the add-on takes to write them for Archicad."
-                            },
-                            "loadMilliseconds": {
-                                "type": "number",
-                                "description": "How long Archicad's JSON module takes to read them as schemas."
-                            },
-                            "failed": {
-                                "type": "integer",
-                                "description": "The number of schemas it could not read."
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "bytes",
-                            "preparationMilliseconds",
-                            "loadMilliseconds",
-                            "failed"
-                        ]
-                    },
-                    "compact": {
-                        "type": "object",
-                        "description": "The compact schemas Archicad gets now, without whitespace and annotations.",
-                        "properties": {
-                            "bytes": {
-                                "type": "integer",
-                                "description": "The size of the schemas and their definitions, in UTF-8 bytes."
-                            },
-                            "preparationMilliseconds": {
-                                "type": "number",
-                                "description": "How long the add-on takes to write them for Archicad."
-                            },
-                            "loadMilliseconds": {
-                                "type": "number",
-                                "description": "How long Archicad's JSON module takes to read them as schemas."
-                            },
-                            "failed": {
-                                "type": "integer",
-                                "description": "The number of schemas it could not read."
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "bytes",
-                            "preparationMilliseconds",
-                            "loadMilliseconds",
-                            "failed"
-                        ]
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "runs",
-                    "schemas",
-                    "full",
-                    "compact"
-                ]
+                "$ref": "#/SchemaLoadingStatistics"
             }
         },
         "additionalProperties": false,
@@ -40368,6 +37448,61 @@ var gCommands = [{
             "onlineChecks",
             "scriptDownload"
         ]
+    }
+            },{
+                "name": "TestProgressRing",
+                "version": "3.0.0",
+                "description": "Counts for a few seconds while the Tapir Palette shows the count as a progress ring over its Run button, what runs over the script pop-up and a red Stop button over the star, so that a tester can see whether Archicad repaints the palette while a command keeps its main thread and whether Esc and the Stop button stop the command (#2193). Returns the steps counted and what stopped them. Used by Tapir developers and testers.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "steps": {
+                "type": "integer",
+                "description": "How many steps to count. Default: 50.",
+                "minimum": 1,
+                "maximum": 10000
+            },
+            "stepMilliseconds": {
+                "type": "integer",
+                "description": "The pause after each step, in milliseconds, so that a person can watch the ring and press Esc or the Stop button. Default: 100 (5 seconds for 50 steps).",
+                "minimum": 0,
+                "maximum": 1000
+            },
+            "countable": {
+                "type": "boolean",
+                "description": "false: show the ring as for a single Archicad call Tapir cannot count in, spinning with no percentage. Default: true."
+            },
+            "showProgress": {
+                "type": "boolean",
+                "description": "false: show nothing, and nothing stops the count. Default: true."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+                "outputScheme": {
+        "type": "object",
+        "properties": {
+            "stepsCompleted": {
+                "type": "integer",
+                "description": "The steps counted: all of them, unless the count was stopped."
+            },
+            "cancelled": {
+                "type": "boolean",
+                "description": "Esc or the Stop button stopped the count."
+            },
+            "cancelledBy": {
+                "type": "string",
+                "enum": ["Esc", "StopButton", "None"],
+                "description": "What stopped it."
+            },
+            "paletteShown": {
+                "type": "boolean",
+                "description": "The Tapir Palette was open, so the ring was drawn in it. Whether Archicad also showed it while the command ran only a person can tell."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["stepsCompleted", "cancelled", "cancelledBy", "paletteShown"]
     }
             }]
         }];

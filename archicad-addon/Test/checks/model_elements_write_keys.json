@@ -1,0 +1,1171 @@
+{
+  "title": "Model elements: the settings GetDetailsOfElements returned but no command wrote, written by ModifyBeams, ModifyColumns, ModifyMeshes, ModifyWalls, ModifyWindows, ModifyDoors, ModifySkylights, ModifyMorphs, ModifySlabs, ModifyHatches and ModifyZones and read back with two values each; those Archicad does not keep fail the item, naming them, and the element is put back as it was",
+  "minTapir": "3.0.1",
+  "requiresEmpty": ["Beam", "Column", "Mesh", "Wall", "Window", "Door", "Roof", "Skylight", "Morph", "Slab", "Hatch", "Zone", "Spline"],
+  "steps": [
+    {
+      "id": "a beam",
+      "command": "CreateBeams",
+      "params": { "beamsData": [{"begCoordinate": {"x": 3100.0, "y": 3100.0}, "endCoordinate": {"x": 3106.0, "y": 3100.0}, "zCoordinate": 3.0, "floorIndex": 0}] },
+      "save": { "beam": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "beam created"}]
+    },
+    {
+      "id": "read the beam junctionSequence",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "save": { "beamSeq": "detailsOfElements[0].details.junctionSequence" },
+      "expect": [{"path": "detailsOfElements[0].details.junctionSequence", "exists": true, "name": "beam junctionSequence read"}]
+    },
+    {
+      "id": "beam junctionSequence 7",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "junctionSequence": 7}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "beam junctionSequence 7 fails" },
+        { "path": "executionResults[0].error.message", "contains": "junctionSequence", "name": "beam junctionSequence 7: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "beam junctionSequence 7: put back" }
+      ]
+    },
+    {
+      "id": "read the beam after junctionSequence 7",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionSequence", "eq": "${beamSeq}", "name": "beam junctionSequence as it was after 7"}]
+    },
+    {
+      "id": "beam junctionSequence 12",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "junctionSequence": 12}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "beam junctionSequence 12 fails" },
+        { "path": "executionResults[0].error.message", "contains": "junctionSequence", "name": "beam junctionSequence 12: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "beam junctionSequence 12: put back" }
+      ]
+    },
+    {
+      "id": "read the beam after junctionSequence 12",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionSequence", "eq": "${beamSeq}", "name": "beam junctionSequence as it was after 12"}]
+    },
+    {
+      "id": "beam homeStoryDifference 1",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "linkToSettings": {"homeStoryDifference": 1}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "beam homeStoryDifference 1 written"}]
+    },
+    {
+      "id": "read the beam homeStoryDifference 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "beam homeStoryDifference 1 read back"}]
+    },
+    {
+      "id": "beam homeStoryDifference 0",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "linkToSettings": {"homeStoryDifference": 0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "beam homeStoryDifference 0 written"}]
+    },
+    {
+      "id": "read the beam homeStoryDifference 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "beam homeStoryDifference 0 read back"}]
+    },
+    {
+      "id": "beam newCreationMode true",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "beam newCreationMode fails" },
+        { "path": "executionResults[0].error.message", "contains": "linkToSettings.newCreationMode", "name": "beam newCreationMode: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "beam newCreationMode: put back" }
+      ]
+    },
+    {
+      "id": "read the beam after newCreationMode",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "beam newCreationMode as it was" },
+        { "path": "detailsOfElements[0].details.junctionSequence", "eq": 5000, "name": "beam junctionSequence as it was" }
+      ]
+    },
+    {
+      "id": "read the beam cover fill",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "save": {
+        "beamCfUse": "detailsOfElements[0].details.coverFill.use",
+        "beamCfSurf": "detailsOfElements[0].details.coverFill.useFromSurface",
+        "beamCf3D": "detailsOfElements[0].details.coverFill.orientationComesFrom3D",
+        "beamCfFill": "detailsOfElements[0].details.coverFill.fillId.guid",
+        "beamCfFg": "detailsOfElements[0].details.coverFill.foregroundPen",
+        "beamCfBg": "detailsOfElements[0].details.coverFill.backgroundPen"
+      },
+      "expect": [{"path": "detailsOfElements[0].details.coverFill.fillId.guid", "exists": true, "name": "beam cover fill read"}]
+    },
+    {
+      "id": "beam cover fill axes",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": {
+        "beamsWithDetails": [
+          {
+            "elementId": { "guid": "${beam}" },
+            "coverFill": {
+              "use": "${beamCfUse}",
+              "useFromSurface": "${beamCfSurf}",
+              "orientationComesFrom3D": "${beamCf3D}",
+              "fillId": { "guid": "${beamCfFill}" },
+              "foregroundPen": "${beamCfFg}",
+              "backgroundPen": "${beamCfBg}",
+              "transformationType": "Distorted",
+              "transformation": { "origin": {"x": 0.0, "y": 0.0}, "xAxis": {"x": 0.8, "y": 0.6}, "yAxis": {"x": -0.6, "y": 0.8} }
+            }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "beam cover fill axes written"}]
+    },
+    {
+      "id": "read the beam cover fill axes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFill.transformation.xAxis.x", "approx": 0.8, "tol": 1e-06, "name": "beam cover fill x axis x" },
+        { "path": "detailsOfElements[0].details.coverFill.transformation.xAxis.y", "approx": 0.6, "tol": 1e-06, "name": "beam cover fill x axis y" },
+        { "path": "detailsOfElements[0].details.coverFill.transformation.yAxis.x", "approx": -0.6, "tol": 1e-06, "name": "beam cover fill y axis x" },
+        { "path": "detailsOfElements[0].details.coverFill.transformation.yAxis.y", "approx": 0.8, "tol": 1e-06, "name": "beam cover fill y axis y" }
+      ]
+    },
+    {
+      "id": "a column",
+      "command": "CreateColumns",
+      "params": { "columnsData": [{"coordinates": {"x": 3100.0, "y": 3110.0, "z": 0.0}, "floorIndex": 0, "height": 3.0}] },
+      "save": { "column": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "column created"}]
+    },
+    {
+      "id": "column homeStoryDifference 1",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [{"elementId": {"guid": "${column}"}, "linkToSettings": {"homeStoryDifference": 1}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "column homeStoryDifference 1 written"}]
+    },
+    {
+      "id": "read the column homeStoryDifference 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "column homeStoryDifference 1 read back"}]
+    },
+    {
+      "id": "column homeStoryDifference 0",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [{"elementId": {"guid": "${column}"}, "linkToSettings": {"homeStoryDifference": 0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "column homeStoryDifference 0 written"}]
+    },
+    {
+      "id": "read the column homeStoryDifference 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "column homeStoryDifference 0 read back"}]
+    },
+    {
+      "id": "column newCreationMode true",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [{"elementId": {"guid": "${column}"}, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "column newCreationMode fails" },
+        { "path": "executionResults[0].error.message", "contains": "linkToSettings.newCreationMode", "name": "column newCreationMode: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "column newCreationMode: put back" }
+      ]
+    },
+    {
+      "id": "read the column after newCreationMode",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "column newCreationMode as it was"}]
+    },
+    {
+      "id": "read the column cover fill",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "save": {
+        "columnCfUse": "detailsOfElements[0].details.coverFill.use",
+        "columnCfSurf": "detailsOfElements[0].details.coverFill.useFromSurface",
+        "columnCf3D": "detailsOfElements[0].details.coverFill.orientationComesFrom3D",
+        "columnCfFill": "detailsOfElements[0].details.coverFill.fillId.guid",
+        "columnCfFg": "detailsOfElements[0].details.coverFill.foregroundPen",
+        "columnCfBg": "detailsOfElements[0].details.coverFill.backgroundPen"
+      },
+      "expect": [{"path": "detailsOfElements[0].details.coverFill.fillId.guid", "exists": true, "name": "column cover fill read"}]
+    },
+    {
+      "id": "column cover fill axes",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {
+        "columnsWithDetails": [
+          {
+            "elementId": { "guid": "${column}" },
+            "coverFill": {
+              "use": "${columnCfUse}",
+              "useFromSurface": "${columnCfSurf}",
+              "orientationComesFrom3D": "${columnCf3D}",
+              "fillId": { "guid": "${columnCfFill}" },
+              "foregroundPen": "${columnCfFg}",
+              "backgroundPen": "${columnCfBg}",
+              "transformationType": "Distorted",
+              "transformation": { "origin": {"x": 0.0, "y": 0.0}, "xAxis": {"x": 0.6, "y": 0.8}, "yAxis": {"x": -0.8, "y": 0.6} }
+            }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "column cover fill axes written"}]
+    },
+    {
+      "id": "read the column cover fill axes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFill.transformation.xAxis.x", "approx": 0.6, "tol": 1e-06, "name": "column cover fill x axis x" },
+        { "path": "detailsOfElements[0].details.coverFill.transformation.xAxis.y", "approx": 0.8, "tol": 1e-06, "name": "column cover fill x axis y" },
+        { "path": "detailsOfElements[0].details.coverFill.transformation.yAxis.x", "approx": -0.8, "tol": 1e-06, "name": "column cover fill y axis x" },
+        { "path": "detailsOfElements[0].details.coverFill.transformation.yAxis.y", "approx": 0.6, "tol": 1e-06, "name": "column cover fill y axis y" }
+      ]
+    },
+    {
+      "id": "column veneer thickness 0.03",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [{"elementId": {"guid": "${column}"}, "veneer": {"type": "Core", "thickness": 0.03}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "column veneer 0.03 written"}]
+    },
+    {
+      "id": "read the column veneer 0.03",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.veneer.thickness", "approx": 0.03, "tol": 1e-06, "name": "column veneer thickness 0.03 read back"}]
+    },
+    {
+      "id": "column veneer thickness 0.05",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [{"elementId": {"guid": "${column}"}, "veneer": {"type": "Core", "thickness": 0.05}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "column veneer 0.05 written"}]
+    },
+    {
+      "id": "read the column veneer 0.05",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.veneer.thickness", "approx": 0.05, "tol": 1e-06, "name": "column veneer thickness 0.05 read back"}]
+    },
+    {
+      "id": "a mesh",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [{"floorIndex": 0, "level": 0.0, "polygonCoordinates": [{"x": 3100.0, "y": 3120.0, "z": 0.0}, {"x": 3104.0, "y": 3120.0, "z": 0.2}, {"x": 3104.0, "y": 3124.0, "z": 0.4}, {"x": 3100.0, "y": 3124.0, "z": 0.1}]}]
+      },
+      "save": { "mesh": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "mesh created"}]
+    },
+    {
+      "id": "mesh homeStoryDifference 1",
+      "command": "ModifyMeshes",
+      "creates": false,
+      "params": { "meshesData": [{"elementId": {"guid": "${mesh}"}, "meshData": {"linkToSettings": {"homeStoryDifference": 1}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "mesh homeStoryDifference 1 written"}]
+    },
+    {
+      "id": "read the mesh homeStoryDifference 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${mesh}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "mesh homeStoryDifference 1 read back"}]
+    },
+    {
+      "id": "mesh homeStoryDifference 0",
+      "command": "ModifyMeshes",
+      "creates": false,
+      "params": { "meshesData": [{"elementId": {"guid": "${mesh}"}, "meshData": {"linkToSettings": {"homeStoryDifference": 0}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "mesh homeStoryDifference 0 written"}]
+    },
+    {
+      "id": "read the mesh homeStoryDifference 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${mesh}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "mesh homeStoryDifference 0 read back"}]
+    },
+    {
+      "id": "mesh newCreationMode true",
+      "command": "ModifyMeshes",
+      "creates": false,
+      "params": { "meshesData": [{"elementId": {"guid": "${mesh}"}, "meshData": {"linkToSettings": {"newCreationMode": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "mesh newCreationMode fails" },
+        { "path": "executionResults[0].error.message", "contains": "linkToSettings.newCreationMode", "name": "mesh newCreationMode: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "mesh newCreationMode: put back" }
+      ]
+    },
+    {
+      "id": "read the mesh after newCreationMode",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${mesh}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "mesh newCreationMode as it was"}]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": { "wallsData": [{"begCoordinate": {"x": 3100.0, "y": 3130.0}, "endCoordinate": {"x": 3109.0, "y": 3130.0}, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3}] },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "wall created"}]
+    },
+    {
+      "id": "read the wall's connection priority",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${wall}"}}] },
+      "save": { "wallPriority": "detailsOfElements[0].details.connectionPriority" },
+      "expect": [{"path": "detailsOfElements[0].details.connectionPriority", "exists": true, "name": "connection priority read"}]
+    },
+    {
+      "id": "wall connectionPriority",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [{"elementId": {"guid": "${wall}"}, "connectionPriority": 13}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "wall connectionPriority fails" },
+        { "path": "executionResults[0].error.message", "contains": "connectionPriority", "name": "wall connectionPriority: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "wall connectionPriority: put back" }
+      ]
+    },
+    {
+      "id": "read the wall after connectionPriority",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${wall}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.connectionPriority", "eq": "${wallPriority}", "name": "wall connectionPriority as it was"}]
+    },
+    {
+      "id": "a window",
+      "command": "CreateWindows",
+      "params": { "windowsData": [{"ownerWallId": {"guid": "${wall}"}, "centerOffset": 1.5, "sillHeight": 0.9, "width": 1.0, "height": 1.2}] },
+      "save": { "window": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "window created"}]
+    },
+    {
+      "id": "a door",
+      "command": "CreateDoors",
+      "params": { "doorsData": [{"ownerWallId": {"guid": "${wall}"}, "centerOffset": 6.0, "sillHeight": 0.0, "width": 0.9, "height": 2.1}] },
+      "save": { "door": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "door created"}]
+    },
+    {
+      "id": "window insets 0.05",
+      "command": "ModifyWindows",
+      "creates": false,
+      "params": { "windowsWithDetails": [{"elementId": {"guid": "${window}"}, "jambDepthLeft": 0.05, "jambDepthRight": 0.06, "jambDepthHead": 0.07, "jambDepthSill": 0.08, "wallCutUsing": true}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "window insets 0.05 written"}]
+    },
+    {
+      "id": "read the window insets 0.05",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${window}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.jambDepthLeft", "approx": 0.05, "tol": 1e-06, "name": "window jambDepthLeft 0.05" },
+        { "path": "detailsOfElements[0].details.jambDepthRight", "approx": 0.06, "tol": 1e-06, "name": "window jambDepthRight 0.06" },
+        { "path": "detailsOfElements[0].details.jambDepthHead", "approx": 0.07, "tol": 1e-06, "name": "window jambDepthHead 0.07" },
+        { "path": "detailsOfElements[0].details.jambDepthSill", "approx": 0.08, "tol": 1e-06, "name": "window jambDepthSill 0.08" },
+        { "path": "detailsOfElements[0].details.wallCutUsing", "eq": true, "name": "window wallCutUsing True" }
+      ]
+    },
+    {
+      "id": "window insets 0.11",
+      "command": "ModifyWindows",
+      "creates": false,
+      "params": { "windowsWithDetails": [{"elementId": {"guid": "${window}"}, "jambDepthLeft": 0.11, "jambDepthRight": 0.12, "jambDepthHead": 0.13, "jambDepthSill": 0.14, "wallCutUsing": false}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "window insets 0.11 written"}]
+    },
+    {
+      "id": "read the window insets 0.11",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${window}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.jambDepthLeft", "approx": 0.11, "tol": 1e-06, "name": "window jambDepthLeft 0.11" },
+        { "path": "detailsOfElements[0].details.jambDepthRight", "approx": 0.12, "tol": 1e-06, "name": "window jambDepthRight 0.12" },
+        { "path": "detailsOfElements[0].details.jambDepthHead", "approx": 0.13, "tol": 1e-06, "name": "window jambDepthHead 0.13" },
+        { "path": "detailsOfElements[0].details.jambDepthSill", "approx": 0.14, "tol": 1e-06, "name": "window jambDepthSill 0.14" },
+        { "path": "detailsOfElements[0].details.wallCutUsing", "eq": false, "name": "window wallCutUsing False" }
+      ]
+    },
+    {
+      "id": "door insets 0.05",
+      "command": "ModifyDoors",
+      "creates": false,
+      "params": { "doorsWithDetails": [{"elementId": {"guid": "${door}"}, "jambDepthLeft": 0.05, "jambDepthRight": 0.06, "jambDepthHead": 0.07, "jambDepthSill": 0.08, "wallCutUsing": true}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "door insets 0.05 written"}]
+    },
+    {
+      "id": "read the door insets 0.05",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${door}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.jambDepthLeft", "approx": 0.05, "tol": 1e-06, "name": "door jambDepthLeft 0.05" },
+        { "path": "detailsOfElements[0].details.jambDepthRight", "approx": 0.06, "tol": 1e-06, "name": "door jambDepthRight 0.06" },
+        { "path": "detailsOfElements[0].details.jambDepthHead", "approx": 0.07, "tol": 1e-06, "name": "door jambDepthHead 0.07" },
+        { "path": "detailsOfElements[0].details.jambDepthSill", "approx": 0.08, "tol": 1e-06, "name": "door jambDepthSill 0.08" },
+        { "path": "detailsOfElements[0].details.wallCutUsing", "eq": true, "name": "door wallCutUsing True" }
+      ]
+    },
+    {
+      "id": "door insets 0.11",
+      "command": "ModifyDoors",
+      "creates": false,
+      "params": { "doorsWithDetails": [{"elementId": {"guid": "${door}"}, "jambDepthLeft": 0.11, "jambDepthRight": 0.12, "jambDepthHead": 0.13, "jambDepthSill": 0.14, "wallCutUsing": false}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "door insets 0.11 written"}]
+    },
+    {
+      "id": "read the door insets 0.11",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${door}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.jambDepthLeft", "approx": 0.11, "tol": 1e-06, "name": "door jambDepthLeft 0.11" },
+        { "path": "detailsOfElements[0].details.jambDepthRight", "approx": 0.12, "tol": 1e-06, "name": "door jambDepthRight 0.12" },
+        { "path": "detailsOfElements[0].details.jambDepthHead", "approx": 0.13, "tol": 1e-06, "name": "door jambDepthHead 0.13" },
+        { "path": "detailsOfElements[0].details.jambDepthSill", "approx": 0.14, "tol": 1e-06, "name": "door jambDepthSill 0.14" },
+        { "path": "detailsOfElements[0].details.wallCutUsing", "eq": false, "name": "door wallCutUsing False" }
+      ]
+    },
+    {
+      "id": "a roof for the skylight",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0,
+            "polygonCoordinates": [{"x": 3100.0, "y": 3140.0}, {"x": 3108.0, "y": 3140.0}, {"x": 3108.0, "y": 3148.0}, {"x": 3100.0, "y": 3148.0}],
+            "pivotLine": { "begCoordinate": {"x": 3100.0, "y": 3140.0}, "endCoordinate": {"x": 3108.0, "y": 3140.0} },
+            "angle": 0.5
+          }
+        ]
+      },
+      "save": { "roof": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "roof created"}]
+    },
+    {
+      "id": "a skylight",
+      "command": "CreateSkylights",
+      "params": { "skylightsData": [{"ownerId": {"guid": "${roof}"}, "anchorPosition": {"x": 3104.0, "y": 3143.0}, "width": 0.9, "height": 1.1}] },
+      "save": { "skylight": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "skylight created"}]
+    },
+    {
+      "id": "read the skylight wallCutUsing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${skylight}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.wallCutUsing", "eq": false, "name": "skylight wallCutUsing read"}]
+    },
+    {
+      "id": "skylight wallCutUsing true",
+      "command": "ModifySkylights",
+      "creates": false,
+      "params": { "skylightsWithDetails": [{"elementId": {"guid": "${skylight}"}, "wallCutUsing": true}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "skylight wallCutUsing fails" },
+        { "path": "executionResults[0].error.message", "contains": "wallCutUsing", "name": "skylight wallCutUsing: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "skylight wallCutUsing: put back" }
+      ]
+    },
+    {
+      "id": "read the skylight after wallCutUsing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${skylight}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.wallCutUsing", "eq": false, "name": "skylight wallCutUsing as it was"}]
+    },
+    {
+      "id": "a morph",
+      "command": "CreateMorphs",
+      "params": { "morphsData": [{"floorIndex": 0, "basePoint": {"x": 3100.0, "y": 3150.0, "z": 0.0}, "size": {"x": 2.0, "y": 2.0, "z": 1.0}}] },
+      "save": { "morph": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "morph created"}]
+    },
+    {
+      "id": "morph level 0.4",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "level": 0.4}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph level 0.4 written"}]
+    },
+    {
+      "id": "read the morph level 0.4",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.level", "approx": 0.4, "tol": 1e-06, "name": "morph level 0.4 read back"}]
+    },
+    {
+      "id": "morph level 0.9",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "level": 0.9}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph level 0.9 written"}]
+    },
+    {
+      "id": "read the morph level 0.9",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.level", "approx": 0.9, "tol": 1e-06, "name": "morph level 0.9 read back"}]
+    },
+    {
+      "id": "morph contour visibility True",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": {
+        "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "isAutoOnStoryVisibility": false, "showContour": {"showOnHome": true, "showAllAbove": true, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 2}}]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph contour visibility written"}]
+    },
+    {
+      "id": "read the morph contour visibility True",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.showContour.showOnHome", "eq": true, "name": "morph showContour.showOnHome True" },
+        { "path": "detailsOfElements[0].details.showContour.showAllAbove", "eq": true, "name": "morph showContour.showAllAbove True" },
+        { "path": "detailsOfElements[0].details.showContour.showAllBelow", "eq": false, "name": "morph showContour.showAllBelow False" },
+        { "path": "detailsOfElements[0].details.showContour.showRelAbove", "eq": 0, "name": "morph showContour.showRelAbove 0" },
+        { "path": "detailsOfElements[0].details.showContour.showRelBelow", "eq": 2, "name": "morph showContour.showRelBelow 2" }
+      ]
+    },
+    {
+      "id": "morph contour visibility False",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": {
+        "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "isAutoOnStoryVisibility": false, "showContour": {"showOnHome": true, "showAllAbove": false, "showAllBelow": true, "showRelAbove": 1, "showRelBelow": 0}}]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph contour visibility written"}]
+    },
+    {
+      "id": "read the morph contour visibility False",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.showContour.showOnHome", "eq": true, "name": "morph showContour.showOnHome True" },
+        { "path": "detailsOfElements[0].details.showContour.showAllAbove", "eq": false, "name": "morph showContour.showAllAbove False" },
+        { "path": "detailsOfElements[0].details.showContour.showAllBelow", "eq": true, "name": "morph showContour.showAllBelow True" },
+        { "path": "detailsOfElements[0].details.showContour.showRelAbove", "eq": 1, "name": "morph showContour.showRelAbove 1" },
+        { "path": "detailsOfElements[0].details.showContour.showRelBelow", "eq": 0, "name": "morph showContour.showRelBelow 0" }
+      ]
+    },
+    {
+      "id": "morph fill visibility True",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "isAutoOnStoryVisibility": false, "showFill": {"showAllAbove": true, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 2}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph fill visibility written"}]
+    },
+    {
+      "id": "read the morph fill visibility True",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.showFill.showAllAbove", "eq": true, "name": "morph showFill.showAllAbove True" },
+        { "path": "detailsOfElements[0].details.showFill.showAllBelow", "eq": false, "name": "morph showFill.showAllBelow False" },
+        { "path": "detailsOfElements[0].details.showFill.showRelAbove", "eq": 0, "name": "morph showFill.showRelAbove 0" },
+        { "path": "detailsOfElements[0].details.showFill.showRelBelow", "eq": 2, "name": "morph showFill.showRelBelow 2" }
+      ]
+    },
+    {
+      "id": "morph fill visibility False",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "isAutoOnStoryVisibility": false, "showFill": {"showAllAbove": false, "showAllBelow": true, "showRelAbove": 1, "showRelBelow": 0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph fill visibility written"}]
+    },
+    {
+      "id": "read the morph fill visibility False",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.showFill.showAllAbove", "eq": false, "name": "morph showFill.showAllAbove False" },
+        { "path": "detailsOfElements[0].details.showFill.showAllBelow", "eq": true, "name": "morph showFill.showAllBelow True" },
+        { "path": "detailsOfElements[0].details.showFill.showRelAbove", "eq": 1, "name": "morph showFill.showRelAbove 1" },
+        { "path": "detailsOfElements[0].details.showFill.showRelBelow", "eq": 0, "name": "morph showFill.showRelBelow 0" }
+      ]
+    },
+    {
+      "id": "morph contour on its home story off",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "isAutoOnStoryVisibility": false, "showContour": {"showOnHome": false}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "morph showContour.showOnHome fails" },
+        { "path": "executionResults[0].error.message", "contains": "showContour.showOnHome", "name": "morph showContour.showOnHome: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "morph showContour.showOnHome: put back" }
+      ]
+    },
+    {
+      "id": "read the morph contour after showOnHome",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.showContour.showOnHome", "eq": true, "name": "morph showContour.showOnHome as it was"}]
+    },
+    {
+      "id": "read the morph fill on its home story",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "save": { "morphFillHome": "detailsOfElements[0].details.showFill.showOnHome" },
+      "expect": [{"path": "detailsOfElements[0].details.showFill.showOnHome", "exists": true, "name": "morph showFill.showOnHome read"}]
+    },
+    {
+      "id": "morph fill on its home story turned over",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "isAutoOnStoryVisibility": false, "showFill": {"showOnHome": false}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "morph showFill.showOnHome fails" },
+        { "path": "executionResults[0].error.message", "contains": "showFill.showOnHome", "name": "morph showFill.showOnHome: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "morph showFill.showOnHome: put back" }
+      ]
+    },
+    {
+      "id": "read the morph fill on its home story after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.showFill.showOnHome", "eq": "${morphFillHome}", "name": "morph showFill.showOnHome as it was"}]
+    },
+    {
+      "id": "morph cover fill matrix (0.0, 1.0, -1.0, 0.0)",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "coverFillOrientation": {"type": "Distorted", "matrix00": 0.0, "matrix10": 1.0, "matrix01": -1.0, "matrix11": 0.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph cover fill matrix written"}]
+    },
+    {
+      "id": "read the morph cover fill matrix (0.0, 1.0, -1.0, 0.0)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix00", "approx": 0.0, "tol": 1e-06, "name": "morph matrix00" },
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix10", "approx": 1.0, "tol": 1e-06, "name": "morph matrix10" },
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix01", "approx": -1.0, "tol": 1e-06, "name": "morph matrix01" },
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix11", "approx": 0.0, "tol": 1e-06, "name": "morph matrix11" }
+      ]
+    },
+    {
+      "id": "morph cover fill matrix (1.0, 0.5, 0.0, 1.0)",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "coverFillOrientation": {"type": "Distorted", "matrix00": 1.0, "matrix10": 0.5, "matrix01": 0.0, "matrix11": 1.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "morph cover fill matrix written"}]
+    },
+    {
+      "id": "read the morph cover fill matrix (1.0, 0.5, 0.0, 1.0)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix00", "approx": 1.0, "tol": 1e-06, "name": "morph matrix00" },
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix10", "approx": 0.5, "tol": 1e-06, "name": "morph matrix10" },
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix01", "approx": 0.0, "tol": 1e-06, "name": "morph matrix01" },
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix11", "approx": 1.0, "tol": 1e-06, "name": "morph matrix11" }
+      ]
+    },
+    {
+      "id": "morph cover fill inner radius",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": { "morphsWithDetails": [{"elementId": {"guid": "${morph}"}, "coverFillOrientation": {"innerRadius": 0.75}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "morph coverFillOrientation.innerRadius fails" },
+        { "path": "executionResults[0].error.message", "contains": "coverFillOrientation.innerRadius", "name": "morph coverFillOrientation.innerRadius: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "morph coverFillOrientation.innerRadius: put back" }
+      ]
+    },
+    {
+      "id": "read the morph after innerRadius",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFillOrientation.innerRadius", "approx": 0.0, "tol": 1e-06, "name": "morph innerRadius as it was" },
+        { "path": "detailsOfElements[0].details.coverFillOrientation.matrix10", "approx": 0.5, "tol": 1e-06, "name": "morph matrix as it was" }
+      ]
+    },
+    {
+      "id": "a slab",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [{"level": 0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic", "polygonCoordinates": [{"x": 3100.0, "y": 3160.0}, {"x": 3104.0, "y": 3160.0}, {"x": 3104.0, "y": 3164.0}, {"x": 3100.0, "y": 3164.0}]}]
+      },
+      "save": { "slab": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "slab created"}]
+    },
+    {
+      "id": "slab visibilities True",
+      "command": "ModifySlabs",
+      "creates": false,
+      "params": {
+        "slabsWithDetails": [
+          {
+            "elementId": { "guid": "${slab}" },
+            "visibility": { "showOnHome": true, "showAllAbove": true, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 2 },
+            "fillVisibility": { "showOnHome": false, "showAllAbove": false, "showAllBelow": true, "showRelAbove": 1, "showRelBelow": 0 }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "slab visibilities written"}]
+    },
+    {
+      "id": "read the slab visibilities True",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${slab}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "slab visibility.showOnHome True" },
+        { "path": "detailsOfElements[0].details.visibility.showAllAbove", "eq": true, "name": "slab visibility.showAllAbove True" },
+        { "path": "detailsOfElements[0].details.visibility.showAllBelow", "eq": false, "name": "slab visibility.showAllBelow False" },
+        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 0, "name": "slab visibility.showRelAbove 0" },
+        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "eq": 2, "name": "slab visibility.showRelBelow 2" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showOnHome", "eq": false, "name": "slab fillVisibility.showOnHome False" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showAllAbove", "eq": false, "name": "slab fillVisibility.showAllAbove False" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showAllBelow", "eq": true, "name": "slab fillVisibility.showAllBelow True" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showRelAbove", "eq": 1, "name": "slab fillVisibility.showRelAbove 1" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showRelBelow", "eq": 0, "name": "slab fillVisibility.showRelBelow 0" }
+      ]
+    },
+    {
+      "id": "slab visibilities False",
+      "command": "ModifySlabs",
+      "creates": false,
+      "params": {
+        "slabsWithDetails": [
+          {
+            "elementId": { "guid": "${slab}" },
+            "visibility": { "showOnHome": false, "showAllAbove": false, "showAllBelow": true, "showRelAbove": 1, "showRelBelow": 0 },
+            "fillVisibility": { "showOnHome": true, "showAllAbove": true, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 2 }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "slab visibilities written"}]
+    },
+    {
+      "id": "read the slab visibilities False",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${slab}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": false, "name": "slab visibility.showOnHome False" },
+        { "path": "detailsOfElements[0].details.visibility.showAllAbove", "eq": false, "name": "slab visibility.showAllAbove False" },
+        { "path": "detailsOfElements[0].details.visibility.showAllBelow", "eq": true, "name": "slab visibility.showAllBelow True" },
+        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 1, "name": "slab visibility.showRelAbove 1" },
+        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "eq": 0, "name": "slab visibility.showRelBelow 0" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showOnHome", "eq": true, "name": "slab fillVisibility.showOnHome True" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showAllAbove", "eq": true, "name": "slab fillVisibility.showAllAbove True" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showAllBelow", "eq": false, "name": "slab fillVisibility.showAllBelow False" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showRelAbove", "eq": 0, "name": "slab fillVisibility.showRelAbove 0" },
+        { "path": "detailsOfElements[0].details.fillVisibility.showRelBelow", "eq": 2, "name": "slab fillVisibility.showRelBelow 2" }
+      ]
+    },
+    {
+      "id": "read the slab fill orientation",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${slab}"}}] },
+      "save": {
+        "slabM00": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+        "slabM10": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+        "slabR": "detailsOfElements[0].details.floorFill.orientation.innerRadius"
+      },
+      "expect": [{"path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "exists": true, "name": "slab matrix read"}]
+    },
+    {
+      "id": "slab fill distortion",
+      "command": "ModifySlabs",
+      "creates": false,
+      "params": { "slabsWithDetails": [{"elementId": {"guid": "${slab}"}, "floorFill": {"orientation": {"type": "Distorted", "matrix00": 0.5, "matrix10": 0.5, "matrix01": -0.5, "matrix11": 0.5, "innerRadius": 0.4}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "slab floorFill.orientation fails" },
+        { "path": "executionResults[0].error.message", "contains": "floorFill.orientation.matrix00", "name": "slab floorFill.orientation: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "slab floorFill.orientation: put back" },
+        { "path": "executionResults[0].error.message", "contains": "floorFill.orientation.innerRadius", "name": "slab floorFill.orientation: the error names innerRadius" },
+        { "path": "executionResults[0].error.message", "contains": "floorFill.orientation.matrix11", "name": "slab floorFill.orientation: the error names matrix11" }
+      ]
+    },
+    {
+      "id": "read the slab after the fill distortion",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${slab}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "eq": "${slabM00}", "name": "slab matrix00 as it was" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "eq": "${slabM10}", "name": "slab matrix10 as it was" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "eq": "${slabR}", "name": "slab innerRadius as it was" },
+        { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": false, "name": "slab visibility as it was" }
+      ]
+    },
+    {
+      "id": "a vector fill for the hatch",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "Tapir check write keys hatch fill",
+            "subType": "Vector",
+            "scaleWithPlan": true,
+            "useForWalls": true,
+            "useForDraft": true,
+            "useForCover": true,
+            "horizontalSpacing": 1.0,
+            "verticalSpacing": 1.0,
+            "angle": 0.0,
+            "bitPattern": "AA55AA55AA55AA55",
+            "lineItems": [{"frequency": 0.2, "direction": 0.7853981633974483, "offsetLine": 0.0, "offset": {"x": 0.0, "y": 0.0}}]
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "fill": "attributeIds[0].attributeId.guid" },
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "vector fill created"}]
+    },
+    {
+      "id": "a hatch",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "layerIndex": 1,
+            "floorInd": 0,
+            "fillId": { "guid": "${fill}" },
+            "showArea": true,
+            "areaTextLeaderLine": true,
+            "coordinates": [{"x": 3100.0, "y": 3170.0}, {"x": 3104.0, "y": 3170.0}, {"x": 3104.0, "y": 3174.0}, {"x": 3100.0, "y": 3174.0}]
+          }
+        ]
+      },
+      "save": { "hatch": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "hatch created"}]
+    },
+    {
+      "id": "hatch fill matrix (0.0, 1.0, -1.0, 0.0)",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "fillOrientation": {"type": "Distorted", "origin": {"x": 3100.5, "y": 3170.25}, "matrix00": 0.0, "matrix10": 1.0, "matrix01": -1.0, "matrix11": 0.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "hatch fill matrix written"}]
+    },
+    {
+      "id": "read the hatch fill matrix (0.0, 1.0, -1.0, 0.0)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix00", "approx": 0.0, "tol": 1e-06, "name": "hatch matrix00" },
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix10", "approx": 1.0, "tol": 1e-06, "name": "hatch matrix10" },
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix01", "approx": -1.0, "tol": 1e-06, "name": "hatch matrix01" },
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix11", "approx": 0.0, "tol": 1e-06, "name": "hatch matrix11" }
+      ]
+    },
+    {
+      "id": "hatch fill matrix (1.0, 0.5, 0.0, 1.0)",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "fillOrientation": {"type": "Distorted", "origin": {"x": 3100.5, "y": 3170.25}, "matrix00": 1.0, "matrix10": 0.5, "matrix01": 0.0, "matrix11": 1.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "hatch fill matrix written"}]
+    },
+    {
+      "id": "read the hatch fill matrix (1.0, 0.5, 0.0, 1.0)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix00", "approx": 1.0, "tol": 1e-06, "name": "hatch matrix00" },
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix10", "approx": 0.5, "tol": 1e-06, "name": "hatch matrix10" },
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix01", "approx": 0.0, "tol": 1e-06, "name": "hatch matrix01" },
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix11", "approx": 1.0, "tol": 1e-06, "name": "hatch matrix11" }
+      ]
+    },
+    {
+      "id": "hatch fill inner radius",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "fillOrientation": {"innerRadius": 0.75}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch fillOrientation.innerRadius fails" },
+        { "path": "executionResults[0].error.message", "contains": "fillOrientation.innerRadius", "name": "hatch fillOrientation.innerRadius: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "hatch fillOrientation.innerRadius: put back" }
+      ]
+    },
+    {
+      "id": "read the hatch after innerRadius",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.fillOrientation.innerRadius", "approx": 0.0, "tol": 1e-06, "name": "hatch innerRadius as it was" },
+        { "path": "detailsOfElements[0].details.fillOrientation.matrix10", "approx": 0.5, "tol": 1e-06, "name": "hatch matrix as it was" }
+      ]
+    },
+    {
+      "id": "area text leader points",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "areaTextLeaderPoints": {"begin": {"x": 3101.0, "y": 3171.0}, "middle": {"x": 3105.0, "y": 3175.0}, "end": {"x": 3106.0, "y": 3175.0}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch areaTextLeaderPoints fails" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLeaderPoints.begin", "name": "hatch areaTextLeaderPoints: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "hatch areaTextLeaderPoints: put back" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLeaderPoints.middle", "name": "hatch areaTextLeaderPoints: the error names middle" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLeaderPoints.end", "name": "hatch areaTextLeaderPoints: the error names end" }
+      ]
+    },
+    {
+      "id": "area text content",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "areaTextContent": "Tapir area"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch areaTextContent fails" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextContent", "name": "hatch areaTextContent: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "hatch areaTextContent: put back" }
+      ]
+    },
+    {
+      "id": "a layer for the area text",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": { "layerDataArray": [{"name": "Tapir check write keys area text layer", "isHidden": false, "isLocked": false}], "overwriteExisting": false },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created"}]
+    },
+    {
+      "id": "area text layer",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "areaTextLayerId": {"guid": "${layer}"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch areaTextLayerId fails" },
+        { "path": "executionResults[0].error.message", "contains": "areaTextLayerId", "name": "hatch areaTextLayerId: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "hatch areaTextLayerId: put back" }
+      ]
+    },
+    {
+      "id": "a zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "Tapir check write keys zone",
+            "numberStr": "W1",
+            "floorIndex": 0,
+            "geometry": { "polygonCoordinates": [{"x": 3100.0, "y": 3180.0}, {"x": 3104.0, "y": 3180.0}, {"x": 3104.0, "y": 3183.0}, {"x": 3100.0, "y": 3183.0}] }
+          }
+        ]
+      },
+      "save": { "zone": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "zone created"}]
+    },
+    {
+      "id": "zone boundaryMethod",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": { "zonesWithDetails": [{"elementId": {"guid": "${zone}"}, "boundaryMethod": "ReferenceLine"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "zone boundaryMethod fails" },
+        { "path": "executionResults[0].error.message", "contains": "boundaryMethod", "name": "zone boundaryMethod: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "zone boundaryMethod: put back" }
+      ]
+    },
+    {
+      "id": "zone newCreationMode",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": { "zonesWithDetails": [{"elementId": {"guid": "${zone}"}, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "zone newCreationMode fails" },
+        { "path": "executionResults[0].error.message", "contains": "linkToSettings.newCreationMode", "name": "zone newCreationMode: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "zone newCreationMode: put back" }
+      ]
+    },
+    {
+      "id": "read the zone after newCreationMode",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${zone}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "zone newCreationMode as it was"}]
+    },
+    {
+      "id": "four walls around an automatic zone",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": {"x": 3110.0, "y": 3180.0}, "endCoordinate": {"x": 3116.0, "y": 3180.0}, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": {"x": 3116.0, "y": 3180.0}, "endCoordinate": {"x": 3116.0, "y": 3186.0}, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": {"x": 3116.0, "y": 3186.0}, "endCoordinate": {"x": 3110.0, "y": 3186.0}, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": {"x": 3110.0, "y": 3186.0}, "endCoordinate": {"x": 3110.0, "y": 3180.0}, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "zw0": "elements[0].elementId.guid", "zw1": "elements[1].elementId.guid", "zw2": "elements[2].elementId.guid", "zw3": "elements[3].elementId.guid" },
+      "expect": [{"path": "elements[3].elementId.guid", "exists": true, "name": "walls created"}]
+    },
+    {
+      "id": "an automatic zone",
+      "command": "CreateZones",
+      "params": { "zonesData": [{"name": "Tapir check write keys automatic zone", "numberStr": "W2", "floorIndex": 0, "geometry": {"referencePosition": {"x": 3113.0, "y": 3183.0}}}] },
+      "save": { "autoZone": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "automatic zone created"}]
+    },
+    {
+      "id": "read the automatic zone boundary",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${autoZone}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryMethod", "eq": "InnerEdge", "name": "automatic zone boundaryMethod read"}]
+    },
+    {
+      "id": "automatic zone boundaryMethod ReferenceLine",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": { "zonesWithDetails": [{"elementId": {"guid": "${autoZone}"}, "boundaryMethod": "ReferenceLine"}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "automatic zone boundaryMethod ReferenceLine written"}]
+    },
+    {
+      "id": "read the automatic zone boundaryMethod ReferenceLine",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${autoZone}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryMethod", "eq": "ReferenceLine", "name": "automatic zone boundaryMethod ReferenceLine read back"}]
+    },
+    {
+      "id": "automatic zone boundaryMethod InnerEdge",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": { "zonesWithDetails": [{"elementId": {"guid": "${autoZone}"}, "boundaryMethod": "InnerEdge"}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "automatic zone boundaryMethod InnerEdge written"}]
+    },
+    {
+      "id": "read the automatic zone boundaryMethod InnerEdge",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${autoZone}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryMethod", "eq": "InnerEdge", "name": "automatic zone boundaryMethod InnerEdge read back"}]
+    },
+    {
+      "id": "automatic zone boundaryMethod with a refused setting",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": { "zonesWithDetails": [{"elementId": {"guid": "${autoZone}"}, "boundaryMethod": "ReferenceLine", "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "automatic zone: boundaryMethod with a refused setting fails" },
+        { "path": "executionResults[0].error.message", "contains": "The zone was put back as it was.", "name": "automatic zone: the error says it was put back" }
+      ]
+    },
+    {
+      "id": "read the automatic zone after the refused setting",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${autoZone}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryMethod", "eq": "InnerEdge", "name": "automatic zone: boundaryMethod is as before"}]
+    },
+    {
+      "id": "a spline closed True",
+      "command": "CreateSplines",
+      "params": { "splinesData": [{"coordinates": [{"x": 3100.0, "y": 3190.0}, {"x": 3103.0, "y": 3192.0}, {"x": 3106.0, "y": 3190.0}], "closed": true, "floorInd": 0}] },
+      "save": { "splineTrue": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "spline True created"}]
+    },
+    {
+      "id": "read the spline closed True",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${splineTrue}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.closed", "eq": true, "name": "spline closed True read back"}]
+    },
+    {
+      "id": "a spline closed False",
+      "command": "CreateSplines",
+      "params": { "splinesData": [{"coordinates": [{"x": 3100.0, "y": 3195.0}, {"x": 3103.0, "y": 3197.0}, {"x": 3106.0, "y": 3195.0}], "closed": false, "floorInd": 0}] },
+      "save": { "splineFalse": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "spline False created"}]
+    },
+    {
+      "id": "read the spline closed False",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${splineFalse}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.closed", "eq": false, "name": "spline closed False read back"}]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteElements",
+      "params": {
+        "elements": [
+          { "elementId": {"guid": "${beam}"} },
+          { "elementId": {"guid": "${column}"} },
+          { "elementId": {"guid": "${mesh}"} },
+          { "elementId": {"guid": "${window}"} },
+          { "elementId": {"guid": "${door}"} },
+          { "elementId": {"guid": "${wall}"} },
+          { "elementId": {"guid": "${skylight}"} },
+          { "elementId": {"guid": "${roof}"} },
+          { "elementId": {"guid": "${morph}"} },
+          { "elementId": {"guid": "${slab}"} },
+          { "elementId": {"guid": "${hatch}"} },
+          { "elementId": {"guid": "${zone}"} },
+          { "elementId": {"guid": "${autoZone}"} },
+          { "elementId": {"guid": "${zw0}"} },
+          { "elementId": {"guid": "${zw1}"} },
+          { "elementId": {"guid": "${zw2}"} },
+          { "elementId": {"guid": "${zw3}"} },
+          { "elementId": {"guid": "${splineTrue}"} },
+          { "elementId": {"guid": "${splineFalse}"} }
+        ]
+      }
+    },
+    { "command": "DeleteAttributes", "params": {"attributesToDelete": [{"attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill}"}}}]} },
+    { "command": "DeleteAttributes", "params": {"attributesToDelete": [{"attributeType": "Layer", "attributeId": {"attributeId": {"guid": "${layer}"}}}]} }
+  ]
+}

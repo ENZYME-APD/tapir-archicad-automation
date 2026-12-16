@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set linkToSettings.newCreationMode of an existing roof or shell",
+    "de": "linkToSettings.newCreationMode eines vorhandenen Dachs oder einer Schale setzen",
+    "es": "Fijar linkToSettings.newCreationMode de una cubierta o lámina existente",
+    "fr": "Régler linkToSettings.newCreationMode d'un toit ou d'une coque existant",
+    "hi": "मौजूदा छत या शेल का linkToSettings.newCreationMode तय करना",
+    "it": "Impostare linkToSettings.newCreationMode di una copertura o di un guscio esistente",
+    "ja": "既存の屋根またはシェルの linkToSettings.newCreationMode を設定する",
+    "zh": "设置现有屋顶或壳体的 linkToSettings.newCreationMode"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the home story link with linkToSettings.homeStoryDifference in <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> or <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.",
+    "de": "Legen Sie die Verknüpfung mit dem Ausgangsgeschoss mit linkToSettings.homeStoryDifference in <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> oder <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> fest: newCreationMode sagt Archicad nur, wie es das Ausgangsgeschoss eines neu erstellten Elements liest. Beide melden einen Fehler für ein newCreationMode, das Archicad nicht übernommen hat, und schreiben die übrigen angegebenen Einstellungen.",
+    "es": "Fije el vínculo con la planta de origen con linkToSettings.homeStoryDifference en <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> o <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>: newCreationMode solo indica a Archicad cómo leer la planta de origen de un elemento que se crea. Ambos responden con un error para un newCreationMode que Archicad no conservó y escriben los demás ajustes indicados.",
+    "fr": "Réglez le lien à l'étage d'origine avec linkToSettings.homeStoryDifference dans <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> ou <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> : newCreationMode indique seulement à Archicad comment lire l'étage d'origine d'un élément en cours de création. Les deux répondent par une erreur pour un newCreationMode qu'Archicad n'a pas gardé et écrivent les autres réglages donnés.",
+    "hi": "<a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> या <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> में linkToSettings.homeStoryDifference से होम स्टोरी का लिंक तय करें: newCreationMode केवल Archicad को बताता है कि बनाए जा रहे तत्व की होम स्टोरी कैसे पढ़ी जाए। Archicad जो newCreationMode नहीं रखता, उसके लिए दोनों त्रुटि देते हैं और दी गई बाकी सेटिंग लिख देते हैं।",
+    "it": "Impostate il collegamento al piano di origine con linkToSettings.homeStoryDifference in <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> o <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>: newCreationMode dice ad Archicad solo come leggere il piano di origine di un elemento che si sta creando. Entrambi rispondono con un errore per un newCreationMode che Archicad non ha mantenuto e scrivono le altre impostazioni indicate.",
+    "ja": "ホームストーリーへのリンクは <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> または <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> の linkToSettings.homeStoryDifference で指定してください。newCreationMode は作成中の要素のホームストーリーの読み方を Archicad に伝えるだけです。Archicad が保持しなかった newCreationMode には両方ともエラーを返し、指定された他の設定は書き込みます。",
+    "zh": "用 <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> 或 <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> 的 linkToSettings.homeStoryDifference 设置与所属楼层的链接：newCreationMode 只告诉 Archicad 如何读取正在创建的元素的所属楼层。对于 Archicad 未保留的 newCreationMode，两者都会返回错误，并写入给出的其余设置。"
+  },
+  "evidence": "<code>API_LinkToSettings::newCreationMode</code> of <code>API_ShellBaseType</code> (<code>APIdefs_Elements.h</code>, AC29&ndash;AC30): &ldquo;Use this structure during element creation&rdquo;. Archicad 30 INT kept <code>true</code> on an existing roof or shell neither through <code>ACAPI_Element_Change</code> (every byte of <code>linkToSettings</code> in the mask), <code>ACAPI_Element_ChangeParameters</code> nor a change of the whole element, and SetElementFields read it back <code>false</code>.",
+  "issues": [
+    3693
+  ]
+}

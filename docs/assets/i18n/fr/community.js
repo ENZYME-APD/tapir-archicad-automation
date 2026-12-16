@@ -188,9 +188,6 @@
     'See the roadmap': 'Voir la feuille de route',
     'Code': 'Code',
     'Write a command': 'Écrire une commande',
-    'The add-on is C++ on the Archicad API. The development guide shows how to add a command.':
-        'L\'add-on est écrit en C++ sur l\'API d\'Archicad. Le guide de développement montre comment ajouter une commande.',
-    'Read the guide': 'Lire le guide',
     'Get involved': 'Engagez-vous',
     'We\'re building a motivated, diverse community around Archicad automation.':
         'Nous construisons une communauté motivée et diverse autour de l\'automatisation d\'Archicad.',
@@ -233,5 +230,23 @@
     'The comment with the downloads':
         'Le commentaire avec les téléchargements',
     '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
-        '<strong>Le commentaire avec les téléchargements.</strong> Choisissez celui de votre version d\'Archicad et de votre système, ici Archicad 29 sous Windows.'
+        '<strong>Le commentaire avec les téléchargements.</strong> Choisissez celui de votre version d\'Archicad et de votre système, ici Archicad 29 sous Windows.',
+    // links between the pages (website link map)
+    'The project': 'Le projet',
+    'Coming next': 'Bientôt',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        'Ce qui sort lundi, ce que les gens demandent et comment demander une fonctionnalité.',
+    'Every download': 'Tous les téléchargements',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'Les installateurs, et combien de fois chaque version, chaque fichier et chaque version d\'Archicad sont téléchargés.',
+    'See the downloads': 'Voir les téléchargements',
+    'Where Tapir came from': 'D\'où vient Tapir',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'Pourquoi il existe, comment il a commencé, les personnes derrière lui et comment le soutenir.',
+    'Read the story': 'Lire l\'histoire',
+    // Links to How Tapir works (dev/), the page for developers
+    'The add-on is C++ on the Archicad API. How Tapir works shows where its code lives, how to build it and how to add a command.':
+        'L\'add-on est du C++ sur l\'API d\'Archicad. Comment fonctionne Tapir montre où se trouve son code, comment le compiler et comment ajouter une commande.',
+    'For developers':
+        'Pour les développeurs',
 });

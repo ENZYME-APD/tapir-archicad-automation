@@ -1,4 +1,5 @@
 #include "ClassificationCommands.hpp"
+#include "CommandCancel.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 
@@ -44,6 +45,9 @@ GS::Optional<GS::UniString> GetClassificationsOfElementsCommand::GetRawResponseS
             "elementClassifications": {
                 "$ref": "#/ElementClassificationsOrErrors",
                 "description": "Order of the ids are the same as in the input. Non-existing elements or non-existing classification systems are represented by error objects."
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -64,7 +68,12 @@ GS::ObjectState GetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
     GS::ObjectState response;
     const auto& elementClassifications = response.AddList<GS::ObjectState> ("elementClassifications");
 
+    CommandProgress progress ("Classifications", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             elementClassifications (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -103,6 +112,7 @@ GS::ObjectState GetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
         elementClassifications (elementClassification);
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -303,10 +313,15 @@ GS::ObjectState SetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
         }
     }
 
+    CommandProgress progress ("Setting classifications", static_cast<UInt32> (elementClassifications.GetSize ()));
+    UInt32 done = 0;
     // On a dry run the same checks are made, outside an undo scope, and each classification that
     // would be set is reported with the element's classification in that system now.
     CallUndoableCommandOrDryRun (dryRun, "SetClassificationsOfElementsCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& elementClassification : elementClassifications) {
+            if (!progress.Step (done++)) {
+                return APIERR_CANCEL;
+            }
             const GS::ObjectState* elementId = elementClassification.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
@@ -402,6 +417,9 @@ GS::ObjectState SetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
 
         return NoError;
     });
+    if (progress.IsCancelled ()) {
+        return CreateCancelledErrorResponse (progress);
+    }
 
     if (!dryRun) {
         changeReporter.Report ();
@@ -951,7 +969,11 @@ GS::ObjectState SetClassificationsOfElementDefaultsCommand::Execute (const GS::O
                 const API_Guid classificationItemGuid = GetGuidFromObjectState (*classificationItemId);
 
                 const GSErrCode err = TAPIR_Element_AddClassificationItemDefault (typeID, classificationItemGuid);
-                if (err != NoError) {
+                if (err == APIERR_BADCLASSIFICATION) {
+                    executionResults (CreateFailedExecutionResult (err,
+                        GS::UniString::Printf ("Archicad refused the classification item for the %T tool defaults: the item is not available for that element type.", elementTypeStr.ToPrintf ())));
+                    continue;
+                } else if (err != NoError) {
                     executionResults (CreateFailedExecutionResult (err, "Failed to set classification item for the element defaults"));
                     continue;
                 }

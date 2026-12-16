@@ -188,9 +188,6 @@
     'See the roadmap': 'ロードマップを見る',
     'Code': 'コード',
     'Write a command': 'コマンドを書く',
-    'The add-on is C++ on the Archicad API. The development guide shows how to add a command.':
-        'アドオンは Archicad API 上の C++ で書かれています。開発ガイドでコマンドの追加方法を説明しています。',
-    'Read the guide': 'ガイドを読む',
     'Get involved': '参加しよう',
     'We\'re building a motivated, diverse community around Archicad automation.':
         '私たちは Archicad の自動化を軸に、意欲的で多様なコミュニティを築いています。',
@@ -233,5 +230,23 @@
     'The comment with the downloads':
         'ダウンロード付きのコメント',
     '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
-        '<strong>ダウンロード付きのコメント。</strong>あなたの Archicad のバージョンとシステムに合うものを選びます（ここでは Windows の Archicad 29）。'
+        '<strong>ダウンロード付きのコメント。</strong>あなたの Archicad のバージョンとシステムに合うものを選びます（ここでは Windows の Archicad 29）。',
+    // links between the pages (website link map)
+    'The project': 'プロジェクト',
+    'Coming next': '近日公開',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        '月曜日に出るもの、いま求められているもの、そして機能のリクエスト方法。',
+    'Every download': 'すべてのダウンロード',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'インストーラーと、各リリース・各ファイル・各 Archicad バージョンのダウンロード数。',
+    'See the downloads': 'ダウンロードを見る',
+    'Where Tapir came from': 'Tapir の始まり',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'なぜあるのか、どう始まったのか、支えている人たち、そして支援の方法。',
+    'Read the story': '経緯を読む',
+    // Links to How Tapir works (dev/), the page for developers
+    'The add-on is C++ on the Archicad API. How Tapir works shows where its code lives, how to build it and how to add a command.':
+        'アドオンは Archicad API 上の C++ です。Tapir の仕組みでは、コードの場所、ビルド方法、コマンドの追加方法を紹介しています。',
+    'For developers':
+        '開発者向け',
 });

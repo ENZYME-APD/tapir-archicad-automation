@@ -1,18 +1,19 @@
 {
   "title": "Finding and inspecting library parts: a parent and a child part of the embedded library through the library part commands of the classic API",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "requiresEmpty": [],
   "steps": [
     {
-      "id": "parent part under the Model Element (by name)",
+      "id": "parent part under the Model Element (by its GUID, the same in every language)",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
           {
             "name": "TapirCheckLibInspect Parent",
-            "parentName": "Model Element",
+            "isSubtype": true,
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibInspect/TapirCheckLibInspect Parent.gsm",
             "a": 1.0,
             "b": 1.0,
@@ -26,6 +27,36 @@
       },
       "expect": [
         { "path": "libraryParts[0].error", "exists": false, "name": "parent created" }
+      ]
+    },
+    {
+      "id": "the Model Element, the parent's parent, as the library reports it",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "TapirCheckLibInspect Parent" } ] },
+      "save": { "modelElementUnIdOfParent": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "contains": "}-{", "name": "the parent names its parent's unique ID" }
+      ]
+    },
+    {
+      "id": "the General GDL Object, the Model Element's parent",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "unId": "${modelElementUnIdOfParent}" } ] },
+      "save": { "rootUnId": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "contains": "}-{", "name": "the Model Element names its parent's unique ID" }
+      ]
+    },
+    {
+      "id": "the General GDL Object's name in this Archicad's library, which other languages translate (#4003)",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "unId": "${rootUnId}" } ] },
+      "save": { "rootName": "libraryParts[0].name" },
+      "expect": [
+        { "path": "libraryParts[0].name", "exists": true, "name": "the General GDL Object's name is read" }
       ]
     },
     {
@@ -48,7 +79,7 @@
           },
           {
             "name": "TapirCheckLibInspect Root 3",
-            "parentName": "General GDL Object",
+            "parentName": "${rootName}",
             "path": "TapirCheckLibInspect/TapirCheckLibInspect Root 3.gsm",
             "script3D": "BLOCK A, B, 1"
           }

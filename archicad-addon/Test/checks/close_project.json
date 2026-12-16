@@ -1,5 +1,5 @@
 {
-  "title": "CloseProject on Archicad's only open project answers what Archicad did: success only when the project is gone, else that it is still open (#2798)",
+  "title": "CloseProject closes Archicad's only open project and answers success, and no project is open after it (#2798, #3806)",
   "minTapir": "2.0.1",
   "requiresEmpty": [],
   "steps": [
@@ -17,15 +17,8 @@
       "command": "CloseProject",
       "creates": false,
       "params": {},
-      "save": { "closed": "success" },
-      "expectAny": [
-        {
-          "name": "success, or no success with a message that the project is still open",
-          "cases": [
-            [ { "path": "success", "eq": true } ],
-            [ { "path": "success", "eq": false }, { "path": "error.message", "contains": "still open" } ]
-          ]
-        }
+      "expect": [
+        { "path": "success", "eq": true, "name": "success: Archicad closes its only project (Windows; AC29.2.1 and AC30 INT on macOS too, #3806)" }
       ]
     },
     {
@@ -34,14 +27,8 @@
       "creates": false,
       "params": {},
       "allowEnvelopeError": true,
-      "expectAny": [
-        {
-          "name": "the answer was true: closed and no project open (Windows), or refused and the same untitled project still open (macOS)",
-          "cases": [
-            [ { "expr": "${closed}", "eq": 1 }, { "path": "__envelopeError__.code", "eq": 4001 } ],
-            [ { "expr": "${closed}", "eq": 0 }, { "path": "isUntitled", "eq": true } ]
-          ]
-        }
+      "expect": [
+        { "path": "__envelopeError__.code", "eq": 4001, "name": "no project open any more" }
       ]
     }
   ]

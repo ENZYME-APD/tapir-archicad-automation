@@ -40,8 +40,12 @@
         "stampY": "detailsOfElements[0].details.stampPosition.y",
         "p0x": "detailsOfElements[0].details.polygonOutline[0].x",
         "p0y": "detailsOfElements[0].details.polygonOutline[0].y",
+        "p1x": "detailsOfElements[0].details.polygonOutline[1].x",
+        "p1y": "detailsOfElements[0].details.polygonOutline[1].y",
         "p2x": "detailsOfElements[0].details.polygonOutline[2].x",
-        "p2y": "detailsOfElements[0].details.polygonOutline[2].y"
+        "p2y": "detailsOfElements[0].details.polygonOutline[2].y",
+        "p3x": "detailsOfElements[0].details.polygonOutline[3].x",
+        "p3y": "detailsOfElements[0].details.polygonOutline[3].y"
       },
       "expect": [
         { "path": "detailsOfElements[0].details.isManual", "eq": false, "name": "the zone is automatic" },
@@ -72,11 +76,19 @@
         { "path": "detailsOfElements[0].details.categoryAttributeId.guid", "eq": "${cat}", "name": "keeps its category" },
         { "path": "detailsOfElements[0].details.stampPosition.x", "approx": "${stampX}", "name": "keeps its stamp position (x)" },
         { "path": "detailsOfElements[0].details.stampPosition.y", "approx": "${stampY}", "name": "keeps its stamp position (y)" },
-        { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": "${p0x}", "name": "the same polygon (first point x)" },
-        { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": "${p0y}", "name": "the same polygon (first point y)" },
-        { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": "${p2x}", "name": "the same polygon (third point x)" },
-        { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": "${p2y}", "name": "the same polygon (third point y)" },
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "the same polygon: four corners and the closing point" },
         { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "on its story" }
+      ],
+      "expectAny": [
+        {
+          "name": "the same polygon: the same corners in the same order (Archicad may start the outline of the new zone at another corner)",
+          "cases": [
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": "${p0x}" }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": "${p0y}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": "${p1x}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": "${p1y}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": "${p2x}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": "${p2y}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": "${p3x}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": "${p3y}" } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": "${p1x}" }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": "${p1y}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": "${p2x}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": "${p2y}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": "${p3x}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": "${p3y}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": "${p0x}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": "${p0y}" } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": "${p2x}" }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": "${p2y}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": "${p3x}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": "${p3y}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": "${p0x}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": "${p0y}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": "${p1x}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": "${p1y}" } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": "${p3x}" }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": "${p3y}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": "${p0x}" }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": "${p0y}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": "${p1x}" }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": "${p1y}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": "${p2x}" }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": "${p2y}" } ]
+          ]
+        }
       ]
     },
     {

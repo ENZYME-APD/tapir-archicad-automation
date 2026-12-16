@@ -1,0 +1,18 @@
+{
+    "slug": "room-heat-load",
+    "name": "Room Heat Load (EN 12831-1)",
+    "summary": "Works out the design heat load of every heated room from the zones and the elements around them, asking only for what the model cannot tell.",
+    "category": "zones-areas",
+    "tags": ["heat-load", "heating", "en-12831", "zones", "u-value", "energy", "excel", "csv"],
+    "author": { "name": "willi weltmaister", "github": "weltmaister" },
+    "license": "MIT",
+    "entry": "RoomHeatLoad.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version."
+        }
+    ]
+}

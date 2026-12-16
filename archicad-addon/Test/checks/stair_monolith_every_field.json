@@ -1,0 +1,506 @@
+{
+  "title": "Stairs: CreateStairs and ModifyStairs write every field of the monolithic structure of the flight and the landing (thinning, building material, chained surfaces, surfaces, line types, pens, cut fill pens, drainings), two values each, and GetDetailsOfElements reads each back; Archicad keeps no side fill, surface, uniform drainings or bottom oversize of the monolith's own (CreateStairs fails such a stair), and a side structure stays a stringer, so ModifyStairs answers those as errors and puts the stair back (docs/limits, field coverage #3117)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a line type to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "save": { "firstLine": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a line type"}]
+    },
+    {
+      "id": "two line types of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck stair monolith line type A"}, {"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck stair monolith line type B"}] },
+      "save": { "line0": "attributeIds[0].attributeId.guid", "line1": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "line type A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "line type B made" }
+      ]
+    },
+    {
+      "id": "a fill to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Fill" },
+      "save": { "firstFill": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a fill"}]
+    },
+    {
+      "id": "two fills of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck stair monolith fill A"}, {"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck stair monolith fill B"}] },
+      "save": { "fill0": "attributeIds[0].attributeId.guid", "fill1": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "fill B made"}]
+    },
+    {
+      "id": "a surface to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Surface" },
+      "save": { "firstSurface": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a surface"}]
+    },
+    {
+      "id": "two surfaces of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck stair monolith surface A"}, {"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck stair monolith surface B"}] },
+      "save": { "surf0": "attributeIds[0].attributeId.guid", "surf1": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "surface A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "surface B made"}]
+    },
+    {
+      "id": "a building material to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "BuildingMaterial" },
+      "save": { "firstBuildingMaterial": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a building material"}]
+    },
+    {
+      "id": "two building materials of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": {"guid": "${firstBuildingMaterial}"}, "newName": "TapirCheck stair monolith building material A" },
+          { "attributeId": {"guid": "${firstBuildingMaterial}"}, "newName": "TapirCheck stair monolith building material B" }
+        ]
+      },
+      "save": { "bm0": "attributeIds[0].attributeId.guid", "bm1": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "building material A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "building material B made" }
+      ]
+    },
+    {
+      "id": "create a straight stair with the settings",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [{"x": 800.0, "y": 780.0}, {"x": 806.0, "y": 780.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "structures": [
+              {
+                "role": "Run",
+                "side": "UnderSide",
+                "structureType": "Monolith",
+                "monolith": {
+                  "thinning": false,
+                  "materialsChained": false,
+                  "buildingMaterialId": { "guid": "${bm0}" },
+                  "cutLineTypeId": { "guid": "${line0}" },
+                  "lineTypeId": { "guid": "${line1}" },
+                  "cutLinePen": 11,
+                  "pen": 12,
+                  "cutFillPen": { "overridden": true, "penIndex": 13 },
+                  "cutFillBackgroundPen": { "overridden": true, "penIndex": 14 },
+                  "drainings": [
+                    { "side": "Left", "enabled": true, "width": 0.04, "offset": 0.01, "horizontalDepth": 0.02, "verticalDepth": 0.03, "material": {"overridden": true, "attributeId": {"guid": "${surf1}"}} },
+                    { "side": "Right", "enabled": true, "width": 0.05, "offset": 0.02, "horizontalDepth": 0.03, "verticalDepth": 0.04, "material": {"overridden": true, "attributeId": {"guid": "${surf1}"}} }
+                  ],
+                  "topMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} },
+                  "leftMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} },
+                  "rightMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} },
+                  "bottomMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} }
+                }
+              },
+              {
+                "role": "Landing",
+                "side": "UnderSide",
+                "structureType": "Monolith",
+                "monolith": {
+                  "thinning": false,
+                  "materialsChained": false,
+                  "buildingMaterialId": { "guid": "${bm0}" },
+                  "cutLineTypeId": { "guid": "${line0}" },
+                  "lineTypeId": { "guid": "${line1}" },
+                  "cutLinePen": 11,
+                  "pen": 12,
+                  "cutFillPen": { "overridden": true, "penIndex": 13 },
+                  "cutFillBackgroundPen": { "overridden": true, "penIndex": 14 },
+                  "drainings": [
+                    { "side": "Left", "enabled": true, "width": 0.04, "offset": 0.01, "horizontalDepth": 0.02, "verticalDepth": 0.03, "material": {"overridden": true, "attributeId": {"guid": "${surf1}"}} },
+                    { "side": "Right", "enabled": true, "width": 0.05, "offset": 0.02, "horizontalDepth": 0.03, "verticalDepth": 0.04, "material": {"overridden": true, "attributeId": {"guid": "${surf1}"}} }
+                  ],
+                  "topMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} },
+                  "leftMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} },
+                  "rightMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} },
+                  "bottomMaterial": { "overridden": true, "attributeId": {"guid": "${surf0}"} }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "every monolith field of the run and the landing read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.structures[2].structureType", "eq": "Monolith", "name": "run is monolithic" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.thinning", "eq": false, "name": "run thinning" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.materialsChained", "eq": false, "name": "run materialsChained" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.buildingMaterialId.guid", "eq": "${bm0}", "name": "run buildingMaterialId" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutLineTypeId.guid", "eq": "${line0}", "name": "run cutLineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.lineTypeId.guid", "eq": "${line1}", "name": "run lineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutLinePen", "eq": 11, "name": "run cutLinePen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.pen", "eq": 12, "name": "run pen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutFillPen.penIndex", "eq": 13, "name": "run cutFillPen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutFillBackgroundPen.penIndex", "eq": 14, "name": "run cutFillBackgroundPen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].side", "eq": "Left", "name": "run draining 0 side" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].enabled", "eq": true, "name": "run Left draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].width", "approx": 0.04, "tol": 1e-06, "name": "run Left draining width" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].offset", "approx": 0.01, "tol": 1e-06, "name": "run Left draining offset" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].horizontalDepth", "approx": 0.02, "tol": 1e-06, "name": "run Left draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].verticalDepth", "approx": 0.03, "tol": 1e-06, "name": "run Left draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].material.attributeId.guid", "eq": "${surf1}", "name": "run Left draining material" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].side", "eq": "Right", "name": "run draining 1 side" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].enabled", "eq": true, "name": "run Right draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].width", "approx": 0.05, "tol": 1e-06, "name": "run Right draining width" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].offset", "approx": 0.02, "tol": 1e-06, "name": "run Right draining offset" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].horizontalDepth", "approx": 0.03, "tol": 1e-06, "name": "run Right draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].verticalDepth", "approx": 0.04, "tol": 1e-06, "name": "run Right draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].material.attributeId.guid", "eq": "${surf1}", "name": "run Right draining material" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.topMaterial.attributeId.guid", "eq": "${surf0}", "name": "run topMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.topMaterial.overridden", "eq": true, "name": "run topMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.leftMaterial.attributeId.guid", "eq": "${surf0}", "name": "run leftMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.leftMaterial.overridden", "eq": true, "name": "run leftMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.rightMaterial.attributeId.guid", "eq": "${surf0}", "name": "run rightMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.rightMaterial.overridden", "eq": true, "name": "run rightMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.bottomMaterial.attributeId.guid", "eq": "${surf0}", "name": "run bottomMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.bottomMaterial.overridden", "eq": true, "name": "run bottomMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].structureType", "eq": "Monolith", "name": "landing is monolithic" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.thinning", "eq": false, "name": "landing thinning" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.materialsChained", "eq": false, "name": "landing materialsChained" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.buildingMaterialId.guid", "eq": "${bm0}", "name": "landing buildingMaterialId" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutLineTypeId.guid", "eq": "${line0}", "name": "landing cutLineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.lineTypeId.guid", "eq": "${line1}", "name": "landing lineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutLinePen", "eq": 11, "name": "landing cutLinePen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.pen", "eq": 12, "name": "landing pen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutFillPen.penIndex", "eq": 13, "name": "landing cutFillPen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutFillBackgroundPen.penIndex", "eq": 14, "name": "landing cutFillBackgroundPen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].side", "eq": "Left", "name": "landing draining 0 side" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].enabled", "eq": true, "name": "landing Left draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].width", "approx": 0.04, "tol": 1e-06, "name": "landing Left draining width" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].offset", "approx": 0.01, "tol": 1e-06, "name": "landing Left draining offset" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].horizontalDepth", "approx": 0.02, "tol": 1e-06, "name": "landing Left draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].verticalDepth", "approx": 0.03, "tol": 1e-06, "name": "landing Left draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].material.attributeId.guid", "eq": "${surf1}", "name": "landing Left draining material" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].side", "eq": "Right", "name": "landing draining 1 side" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].enabled", "eq": true, "name": "landing Right draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].width", "approx": 0.05, "tol": 1e-06, "name": "landing Right draining width" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].offset", "approx": 0.02, "tol": 1e-06, "name": "landing Right draining offset" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].horizontalDepth", "approx": 0.03, "tol": 1e-06, "name": "landing Right draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].verticalDepth", "approx": 0.04, "tol": 1e-06, "name": "landing Right draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].material.attributeId.guid", "eq": "${surf1}", "name": "landing Right draining material" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.topMaterial.attributeId.guid", "eq": "${surf0}", "name": "landing topMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.topMaterial.overridden", "eq": true, "name": "landing topMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.leftMaterial.attributeId.guid", "eq": "${surf0}", "name": "landing leftMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.leftMaterial.overridden", "eq": true, "name": "landing leftMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.rightMaterial.attributeId.guid", "eq": "${surf0}", "name": "landing rightMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.rightMaterial.overridden", "eq": true, "name": "landing rightMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.bottomMaterial.attributeId.guid", "eq": "${surf0}", "name": "landing bottomMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.bottomMaterial.overridden", "eq": true, "name": "landing bottomMaterial overridden" }
+      ]
+    },
+    {
+      "id": "the side fill and uniform drainings Archicad gave the flight's monolith",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [],
+      "save": { "sideFill": "detailsOfElements[0].details.structures[2].monolith.sideFillId.guid" }
+    },
+    {
+      "id": "ModifyStairs writes other values into every monolith field of the run and the landing",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "structures": [
+              {
+                "role": "Run",
+                "side": "UnderSide",
+                "structureType": "Monolith",
+                "monolith": {
+                  "thinning": true,
+                  "materialsChained": true,
+                  "buildingMaterialId": { "guid": "${bm1}" },
+                  "cutLineTypeId": { "guid": "${line1}" },
+                  "lineTypeId": { "guid": "${line0}" },
+                  "cutLinePen": 31,
+                  "pen": 32,
+                  "cutFillPen": { "overridden": true, "penIndex": 33 },
+                  "cutFillBackgroundPen": { "overridden": true, "penIndex": 34 },
+                  "drainings": [
+                    { "side": "Left", "enabled": false, "width": 0.06, "offset": 0.03, "horizontalDepth": 0.04, "verticalDepth": 0.05, "material": {"overridden": true, "attributeId": {"guid": "${surf0}"}} },
+                    { "side": "Right", "enabled": false, "width": 0.06, "offset": 0.03, "horizontalDepth": 0.04, "verticalDepth": 0.05, "material": {"overridden": true, "attributeId": {"guid": "${surf0}"}} }
+                  ],
+                  "topMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} },
+                  "leftMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} },
+                  "rightMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} },
+                  "bottomMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} }
+                }
+              },
+              {
+                "role": "Landing",
+                "side": "UnderSide",
+                "structureType": "Monolith",
+                "monolith": {
+                  "thinning": true,
+                  "materialsChained": true,
+                  "buildingMaterialId": { "guid": "${bm1}" },
+                  "cutLineTypeId": { "guid": "${line1}" },
+                  "lineTypeId": { "guid": "${line0}" },
+                  "cutLinePen": 31,
+                  "pen": 32,
+                  "cutFillPen": { "overridden": true, "penIndex": 33 },
+                  "cutFillBackgroundPen": { "overridden": true, "penIndex": 34 },
+                  "drainings": [
+                    { "side": "Left", "enabled": false, "width": 0.06, "offset": 0.03, "horizontalDepth": 0.04, "verticalDepth": 0.05, "material": {"overridden": true, "attributeId": {"guid": "${surf0}"}} },
+                    { "side": "Right", "enabled": false, "width": 0.06, "offset": 0.03, "horizontalDepth": 0.04, "verticalDepth": 0.05, "material": {"overridden": true, "attributeId": {"guid": "${surf0}"}} }
+                  ],
+                  "topMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} },
+                  "leftMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} },
+                  "rightMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} },
+                  "bottomMaterial": { "overridden": true, "attributeId": {"guid": "${surf1}"} }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "every monolith field read back changed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.structures[2].structureType", "eq": "Monolith", "name": "run is monolithic" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.thinning", "eq": true, "name": "run thinning" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.materialsChained", "eq": true, "name": "run materialsChained" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.buildingMaterialId.guid", "eq": "${bm1}", "name": "run buildingMaterialId" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutLineTypeId.guid", "eq": "${line1}", "name": "run cutLineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.lineTypeId.guid", "eq": "${line0}", "name": "run lineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutLinePen", "eq": 31, "name": "run cutLinePen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.pen", "eq": 32, "name": "run pen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutFillPen.penIndex", "eq": 33, "name": "run cutFillPen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.cutFillBackgroundPen.penIndex", "eq": 34, "name": "run cutFillBackgroundPen" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].side", "eq": "Left", "name": "run draining 0 side" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].enabled", "eq": false, "name": "run Left draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].width", "approx": 0.06, "tol": 1e-06, "name": "run Left draining width" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].offset", "approx": 0.03, "tol": 1e-06, "name": "run Left draining offset" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].horizontalDepth", "approx": 0.04, "tol": 1e-06, "name": "run Left draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].verticalDepth", "approx": 0.05, "tol": 1e-06, "name": "run Left draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[0].material.attributeId.guid", "eq": "${surf0}", "name": "run Left draining material" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].side", "eq": "Right", "name": "run draining 1 side" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].enabled", "eq": false, "name": "run Right draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].width", "approx": 0.06, "tol": 1e-06, "name": "run Right draining width" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].offset", "approx": 0.03, "tol": 1e-06, "name": "run Right draining offset" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].horizontalDepth", "approx": 0.04, "tol": 1e-06, "name": "run Right draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].verticalDepth", "approx": 0.05, "tol": 1e-06, "name": "run Right draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.drainings[1].material.attributeId.guid", "eq": "${surf0}", "name": "run Right draining material" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.topMaterial.attributeId.guid", "eq": "${surf1}", "name": "run topMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.topMaterial.overridden", "eq": true, "name": "run topMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.leftMaterial.attributeId.guid", "eq": "${surf1}", "name": "run leftMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.leftMaterial.overridden", "eq": true, "name": "run leftMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.rightMaterial.attributeId.guid", "eq": "${surf1}", "name": "run rightMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.rightMaterial.overridden", "eq": true, "name": "run rightMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.bottomMaterial.attributeId.guid", "eq": "${surf1}", "name": "run bottomMaterial" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.bottomMaterial.overridden", "eq": true, "name": "run bottomMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].structureType", "eq": "Monolith", "name": "landing is monolithic" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.thinning", "eq": true, "name": "landing thinning" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.materialsChained", "eq": true, "name": "landing materialsChained" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.buildingMaterialId.guid", "eq": "${bm1}", "name": "landing buildingMaterialId" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutLineTypeId.guid", "eq": "${line1}", "name": "landing cutLineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.lineTypeId.guid", "eq": "${line0}", "name": "landing lineTypeId" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutLinePen", "eq": 31, "name": "landing cutLinePen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.pen", "eq": 32, "name": "landing pen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutFillPen.penIndex", "eq": 33, "name": "landing cutFillPen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.cutFillBackgroundPen.penIndex", "eq": 34, "name": "landing cutFillBackgroundPen" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].side", "eq": "Left", "name": "landing draining 0 side" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].enabled", "eq": false, "name": "landing Left draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].width", "approx": 0.06, "tol": 1e-06, "name": "landing Left draining width" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].offset", "approx": 0.03, "tol": 1e-06, "name": "landing Left draining offset" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].horizontalDepth", "approx": 0.04, "tol": 1e-06, "name": "landing Left draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].verticalDepth", "approx": 0.05, "tol": 1e-06, "name": "landing Left draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[0].material.attributeId.guid", "eq": "${surf0}", "name": "landing Left draining material" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].side", "eq": "Right", "name": "landing draining 1 side" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].enabled", "eq": false, "name": "landing Right draining enabled" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].width", "approx": 0.06, "tol": 1e-06, "name": "landing Right draining width" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].offset", "approx": 0.03, "tol": 1e-06, "name": "landing Right draining offset" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].horizontalDepth", "approx": 0.04, "tol": 1e-06, "name": "landing Right draining horizontalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].verticalDepth", "approx": 0.05, "tol": 1e-06, "name": "landing Right draining verticalDepth" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.drainings[1].material.attributeId.guid", "eq": "${surf0}", "name": "landing Right draining material" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.topMaterial.attributeId.guid", "eq": "${surf1}", "name": "landing topMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.topMaterial.overridden", "eq": true, "name": "landing topMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.leftMaterial.attributeId.guid", "eq": "${surf1}", "name": "landing leftMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.leftMaterial.overridden", "eq": true, "name": "landing leftMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.rightMaterial.attributeId.guid", "eq": "${surf1}", "name": "landing rightMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.rightMaterial.overridden", "eq": true, "name": "landing rightMaterial overridden" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.bottomMaterial.attributeId.guid", "eq": "${surf1}", "name": "landing bottomMaterial" },
+        { "path": "detailsOfElements[0].details.structures[5].monolith.bottomMaterial.overridden", "eq": true, "name": "landing bottomMaterial overridden" }
+      ]
+    },
+    {
+      "id": "a side fill, a surface and uniform drainings of the monolith's own are not kept",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "structures": [{"role": "Run", "side": "UnderSide", "monolith": {"sideFillId": {"guid": "${fill1}"}, "surfaceMaterialId": {"guid": "${surf1}"}, "uniformDrainings": true}}]}]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "structures[Run UnderSide].monolith.sideFillId is another fill", "name": "the error says: sideFillId is another fill" },
+        { "path": "executionResults[0].error.message", "contains": "structures[Run UnderSide].monolith.surfaceMaterialId is another surface", "name": "the error says: surfaceMaterialId is another surface" },
+        { "path": "executionResults[0].error.message", "contains": "structures[Run UnderSide].monolith.uniformDrainings is false", "name": "the error says: uniformDrainings is false" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "the error says: put back as it was" }
+      ]
+    },
+    {
+      "id": "the monolith's side fill, surface and uniform drainings read back as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.structures[2].monolith.sideFillId.guid", "eq": "${sideFill}", "name": "side fill kept" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.surfaceMaterialId", "exists": false, "name": "still no surface of its own" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.uniformDrainings", "eq": false, "name": "uniform drainings kept false" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.pen", "eq": 32, "name": "the other monolith values kept" }
+      ]
+    },
+    {
+      "id": "a bottom oversize of the monolith's own is not kept",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "structures": [{"role": "Run", "side": "UnderSide", "monolith": {"bottomOversize": 0.03}}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "structures[Run UnderSide].monolith.bottomOversize is 0", "name": "bottomOversize: the error names the field" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "bottomOversize: the stair is put back" }
+      ]
+    },
+    {
+      "id": "the bottom oversize read back as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.structures[2].monolith.bottomOversize", "approx": 0.0, "tol": 1e-06, "name": "bottom oversize kept 0"}]
+    },
+    {
+      "id": "a side structure cannot be monolithic: structureType Monolith alone is refused",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "structures": [{"role": "Run", "side": "LeftSide", "structureType": "Monolith"}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "structures[Run LeftSide].structureType was not kept", "name": "the error names the structure type" }
+      ]
+    },
+    {
+      "id": "and with monolith data",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "structures": [{"role": "Landing", "side": "RightSide", "structureType": "Monolith", "monolith": {"pen": 9}}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "structures[Landing RightSide].structureType", "name": "the error names the structure type of the landing" }
+      ]
+    },
+    {
+      "id": "the side structures are still stringers",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.structures[0].structureType", "eq": "Side", "name": "run left side kept a stringer" },
+        { "path": "detailsOfElements[0].details.structures[4].structureType", "eq": "Side", "name": "landing right side kept a stringer" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.pen", "eq": 32, "name": "run monolith pen kept" }
+      ]
+    },
+    {
+      "id": "CreateStairs keeps the monolith thickness of a thinned monolith",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [{"x": 810.0, "y": 780.0}, {"x": 816.0, "y": 780.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "structures": [{"role": "Run", "side": "UnderSide", "structureType": "Monolith", "monolith": {"thinning": true, "monolithThickness": 0.2}}]
+          }
+        ]
+      },
+      "save": { "t": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "thinned stair created"}]
+    },
+    {
+      "id": "the thickness of the thinned monolith read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${t}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.structures[2].monolith.thinning", "eq": true, "name": "thinning on" },
+        { "path": "detailsOfElements[0].details.structures[2].monolith.monolithThickness", "approx": 0.2, "tol": 1e-06, "name": "monolith thickness 0.2" }
+      ]
+    },
+    {
+      "id": "CreateStairs with a bottom oversize fails the item and makes no stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [{"x": 820.0, "y": 780.0}, {"x": 826.0, "y": 780.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "structures": [{"role": "Run", "side": "UnderSide", "structureType": "Monolith", "monolith": {"bottomOversize": 0.03}}]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "structures[Run UnderSide].monolith.bottomOversize is 0", "name": "CreateStairs: the error names bottomOversize" },
+        { "path": "elements[0].elementId", "exists": false, "name": "CreateStairs: no stair made" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${line0}"}} },
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${line1}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill0}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fill1}"}} },
+          { "attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${surf0}"}} },
+          { "attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${surf1}"}} },
+          { "attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bm0}"}} },
+          { "attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bm1}"}} }
+        ]
+      }
+    }
+  ]
+}

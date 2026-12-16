@@ -197,6 +197,7 @@ class RunInstalledTest(unittest.TestCase):
                 mock.patch.object(r, "crash_reporter_running", return_value=False), \
                 mock.patch.object(r, "archicad_running", side_effect=lambda exe: state["running"]), \
                 mock.patch.object(r, "archicad_label", return_value="26 INT"), \
+                mock.patch.object(r, "remember_language"), \
                 mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
                 mock.patch.object(r.Installation, "__init__", lambda self, ac, addon_list=None: setattr(self, "ac", ac)), \
                 mock.patch.object(r.Installation, "install"), \

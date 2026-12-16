@@ -1,5 +1,5 @@
 {
-  "title": "Create commands put a new element on the Archicad layer when the layer of its tool defaults is not in the project, as in an office template (#3738), and still refuse an explicit layerIndex of a missing layer",
+  "title": "Create commands refuse a new element whose tool defaults name a layer the project does not have, as in an office template (#3738): the error names the layer and where it came from, and nothing is put on another layer; with layerIndex 1 the element is created on that layer, and an explicit layerIndex of a missing layer is still refused",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -113,9 +113,12 @@
           { "begCoordinate": { "x": 2700.0, "y": 2700.0 }, "endCoordinate": { "x": 2705.0, "y": 2700.0 }, "zCoordinate": 0.0, "height": 2.5, "floorIndex": 0 }
         ]
       },
-      "save": { "wall": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no wall created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the Wall tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
       ]
     },
     {
@@ -126,9 +129,12 @@
           { "floorIndex": 0, "coordinates": [ { "x": 2700.0, "y": 2710.0 }, { "x": 2705.0, "y": 2710.0 } ] }
         ]
       },
-      "save": { "railing": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no railing created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the Railing tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "SetLayerOfElementDefaults", "name": "the error says to put the tool defaults on a layer (the command has no layerIndex)" }
       ]
     },
     {
@@ -139,9 +145,12 @@
           { "floorIndex": 0, "height": 2.0, "coordinates": [ { "x": 2700.0, "y": 2720.0 }, { "x": 2704.0, "y": 2720.0 } ] }
         ]
       },
-      "save": { "curtainWall": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no curtain wall created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the CurtainWall tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "SetLayerOfElementDefaults", "name": "the error says to put the tool defaults on a layer (the command has no layerIndex)" }
       ]
     },
     {
@@ -152,9 +161,12 @@
           { "startCoordinate": { "x": 2730.0, "y": 2695.0 }, "endCoordinate": { "x": 2730.0, "y": 2705.0 }, "floorIndex": 0 }
         ]
       },
-      "save": { "section": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no section created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the CutPlane tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "SetLayerOfElementDefaults", "name": "the error says to put the tool defaults on a layer (the command has no layerIndex)" }
       ]
     },
     {
@@ -170,9 +182,12 @@
           }
         ]
       },
-      "save": { "detail": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "detail marker created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no detail marker created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the Detail tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "SetLayerOfElementDefaults", "name": "the error says to put the tool defaults on a layer (the command has no layerIndex)" }
       ]
     },
     {
@@ -184,9 +199,12 @@
             "begCoordinate": { "x": 2750, "y": 2700 }, "midCoordinate": { "x": 2751, "y": 2701 }, "endCoordinate": { "x": 2753, "y": 2701 } }
         ]
       },
-      "save": { "label": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no label created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the Label tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
       ]
     },
     {
@@ -197,9 +215,12 @@
           { "coordinates": [ { "x": 2760.0, "y": 2700.0 }, { "x": 2764.0, "y": 2700.0 }, { "x": 2764.0, "y": 2704.0 }, { "x": 2760.0, "y": 2704.0 } ], "floorInd": 0 }
         ]
       },
-      "save": { "hatch": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no hatch created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the Hatch tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
       ]
     },
     {
@@ -210,9 +231,12 @@
           { "coordinates": [ { "x": 2770.0, "y": 2700.0 }, { "x": 2776.0, "y": 2700.0 }, { "x": 2776.0, "y": 2703.0 } ] }
         ]
       },
-      "save": { "polyline": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no polyline created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the PolyLine tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
       ]
     },
     {
@@ -223,9 +247,12 @@
           { "origin": { "x": 2780.0, "y": 2700.0 }, "radius": 1.0, "floorInd": 0 }
         ]
       },
-      "save": { "circle": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no circle created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the Circle tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
       ]
     },
     {
@@ -244,22 +271,109 @@
           }
         ]
       },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId", "exists": false, "name": "no mesh created" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${missingIndex} (header.layer, from the Mesh tool defaults)", "name": "the error names the missing layer and the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
+      ]
+    },
+    {
+      "id": "Wall with layerIndex 1",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "layerIndex": 1, "begCoordinate": { "x": 2700.0, "y": 2700.0 }, "endCoordinate": { "x": 2705.0, "y": 2700.0 }, "zCoordinate": 0.0, "height": 2.5, "floorIndex": 0 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "Label with layerIndex 1",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "layerIndex": 1, "labelClass": "Text", "text": "Tapir 3738",
+            "begCoordinate": { "x": 2750, "y": 2700 }, "midCoordinate": { "x": 2751, "y": 2701 }, "endCoordinate": { "x": 2753, "y": 2701 } }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "Hatch with layerIndex 1",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          { "layerIndex": 1, "coordinates": [ { "x": 2760.0, "y": 2700.0 }, { "x": 2764.0, "y": 2700.0 }, { "x": 2764.0, "y": 2704.0 }, { "x": 2760.0, "y": 2704.0 } ], "floorInd": 0 }
+        ]
+      },
+      "save": { "hatch": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
+      ]
+    },
+    {
+      "id": "Polyline with layerIndex 1",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "layerIndex": 1, "coordinates": [ { "x": 2770.0, "y": 2700.0 }, { "x": 2776.0, "y": 2700.0 }, { "x": 2776.0, "y": 2703.0 } ] }
+        ]
+      },
+      "save": { "polyline": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "Circle with layerIndex 1",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "layerIndex": 1, "origin": { "x": 2780.0, "y": 2700.0 }, "radius": 1.0, "floorInd": 0 }
+        ]
+      },
+      "save": { "circle": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
+      ]
+    },
+    {
+      "id": "Mesh with layerIndex 1",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "layerIndex": 1,
+            "floorIndex": 0,
+            "polygonCoordinates": [
+              { "x": 2790.0, "y": 2700.0, "z": 0.0 },
+              { "x": 2794.0, "y": 2700.0, "z": 0.0 },
+              { "x": 2794.0, "y": 2704.0, "z": 0.0 },
+              { "x": 2790.0, "y": 2704.0, "z": 0.0 }
+            ]
+          }
+        ]
+      },
       "save": { "mesh": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true, "name": "mesh created" }
       ]
     },
     {
-      "id": "every new element is on the Archicad layer",
+      "id": "each element created with layerIndex 1 is on layer 1",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {
         "elements": [
           { "elementId": { "guid": "${wall}" } },
-          { "elementId": { "guid": "${railing}" } },
-          { "elementId": { "guid": "${curtainWall}" } },
-          { "elementId": { "guid": "${section}" } },
-          { "elementId": { "guid": "${detail}" } },
           { "elementId": { "guid": "${label}" } },
           { "elementId": { "guid": "${hatch}" } },
           { "elementId": { "guid": "${polyline}" } },
@@ -268,16 +382,12 @@
         ]
       },
       "expect": [
-        { "path": "detailsOfElements[0].layerIndex", "eq": 1, "name": "Wall on the Archicad layer" },
-        { "path": "detailsOfElements[1].layerIndex", "eq": 1, "name": "Railing on the Archicad layer" },
-        { "path": "detailsOfElements[2].layerIndex", "eq": 1, "name": "CurtainWall on the Archicad layer" },
-        { "path": "detailsOfElements[3].layerIndex", "eq": 1, "name": "Section on the Archicad layer" },
-        { "path": "detailsOfElements[4].layerIndex", "eq": 1, "name": "DetailMarker on the Archicad layer" },
-        { "path": "detailsOfElements[5].layerIndex", "eq": 1, "name": "Label on the Archicad layer" },
-        { "path": "detailsOfElements[6].layerIndex", "eq": 1, "name": "Hatch on the Archicad layer" },
-        { "path": "detailsOfElements[7].layerIndex", "eq": 1, "name": "Polyline on the Archicad layer" },
-        { "path": "detailsOfElements[8].layerIndex", "eq": 1, "name": "Circle on the Archicad layer" },
-        { "path": "detailsOfElements[9].layerIndex", "eq": 1, "name": "Mesh on the Archicad layer" }
+        { "path": "detailsOfElements[0].layerIndex", "eq": 1, "name": "Wall on layer 1" },
+        { "path": "detailsOfElements[1].layerIndex", "eq": 1, "name": "Label on layer 1" },
+        { "path": "detailsOfElements[2].layerIndex", "eq": 1, "name": "Hatch on layer 1" },
+        { "path": "detailsOfElements[3].layerIndex", "eq": 1, "name": "Polyline on layer 1" },
+        { "path": "detailsOfElements[4].layerIndex", "eq": 1, "name": "Circle on layer 1" },
+        { "path": "detailsOfElements[5].layerIndex", "eq": 1, "name": "Mesh on layer 1" }
       ]
     },
     {

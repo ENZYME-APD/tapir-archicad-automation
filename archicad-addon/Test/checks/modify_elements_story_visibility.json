@@ -351,7 +351,6 @@
             "elementId": {
               "guid": "${slab}"
             },
-            "isAutoOnStoryVisibility": false,
             "visibility": {
               "showOnHome": true,
               "showAllAbove": false,

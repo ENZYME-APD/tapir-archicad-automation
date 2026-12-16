@@ -36,7 +36,7 @@
       "creates": false,
       "params": {
         "hatchesData": [
-          { "coordinates": [ { "x": 1100.0, "y": 1100.0 }, { "x": 1102.0, "y": 1100.0 }, { "x": 1102.0, "y": 1102.0 }, { "x": 1100.0, "y": 1102.0 } ] }
+          { "layerIndex": 1, "coordinates": [ { "x": 1100.0, "y": 1100.0 }, { "x": 1102.0, "y": 1100.0 }, { "x": 1102.0, "y": 1102.0 }, { "x": 1100.0, "y": 1102.0 } ] }
         ],
         "databaseId": { "guid": "${docDb}" }
       },
@@ -50,7 +50,7 @@
       "command": "CreateHatches",
       "params": {
         "hatchesData": [
-          { "coordinates": [ { "x": 1110.0, "y": 1100.0 }, { "x": 1112.0, "y": 1100.0 }, { "x": 1112.0, "y": 1102.0 }, { "x": 1110.0, "y": 1102.0 } ] }
+          { "layerIndex": 1, "coordinates": [ { "x": 1110.0, "y": 1100.0 }, { "x": 1112.0, "y": 1100.0 }, { "x": 1112.0, "y": 1102.0 }, { "x": 1110.0, "y": 1102.0 } ] }
         ]
       },
       "save": { "planHatch": "elements[0].elementId.guid" },

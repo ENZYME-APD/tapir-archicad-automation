@@ -235,6 +235,7 @@ class EarlyTest(StateDir):
     def gh(self, reported=()):
         gh = mock.Mock()
         gh.already_reported.side_effect = lambda number, sha, version, login: number in reported
+        gh.failed_tests.return_value = []
         gh.check_paths.side_effect = lambda number, folder: {1: [F + "a.json"], 2: [F + "b.json", F + "b2.json"],
                                                               3: []}[number]
         gh.related.side_effect = lambda sha: None if sha == W else {"checks": [], "every": False, "why": ""}
@@ -299,6 +300,26 @@ class EarlyTest(StateDir):
         _, _, seen, posted = self.run_bundle(gh, [row("b.json", True), row("b2.json", True)], versions=["27", "30"])
         self.assertEqual(seen["order"], ["b.json", "b2.json"])  # 1 is tested on AC27 only
         self.assertEqual(sorted(posted), [2, 9])
+
+    def test_a_member_whose_head_already_failed_is_not_tested_again(self):
+        gh = self.gh()
+        gh.failed_tests.side_effect = lambda sha: ["AC30"] if sha == A else []
+        _, _, seen, posted = self.run_bundle(gh, [row("b.json", True), row("b2.json", True), row("main.json", True)])
+        # 1 failed on AC30: its checks no longer go first (a.json runs only as member 3 runs every check)
+        self.assertEqual(seen["order"][:2], ["b.json", "b2.json"])
+        self.assertEqual(sorted(posted), [2, 3, 9])
+        gh = self.gh()
+        gh.failed_tests.return_value = ["AC29"]
+        result, run, _, posted = self.run_bundle(gh, [row("main.json", True)])
+        run.assert_not_called()
+        self.assertIn("every member already failed", result["text"])
+        gh = self.gh()
+        gh.failed_tests.return_value = ["AC29"]
+        with mock.patch.object(r, "bundle_vouched", return_value=True), \
+                mock.patch.object(r, "fetch_build", return_value=(Path("b.apx"), "")), \
+                mock.patch.object(r, "run_installed", return_value=([row("main.json", True)], "2.2.2", "30 GER")) as run:
+            r.test_bundle(gh, CFG, bundle_pull(), r.bundle_manifest(CFG, bundle_pull()), AC30, "me", True, retest=True)
+        run.assert_called_once()  # --retest tests it all the same
 
     def test_a_member_already_reported_on_this_version_is_not_tested_again(self):
         gh = self.gh(reported=(1, 2))

@@ -15,7 +15,8 @@
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
 // My scripts lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders
-// and repositories added to Documents/Tapir/config.json), filtered on the left by source, Updates available and Hidden.
+// and repositories added to Documents/Tapir/config.json), filtered on the left by source, by category, Updates
+// available and Hidden.
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
 // dropdown, makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
 // marketplace script or deletes an own file: both are moved to Documents/Tapir/removed-scripts, which Undo takes them
@@ -25,11 +26,14 @@
 // the palette lists the copy in its place, also after Tapir is updated. New script..., Add scripts... (a file, a
 // folder, a GitHub repository) and a right-click menu are there too.
 //
-// Get scripts is the marketplace, the scripts listed on https://archicad-api.com/scripts/, filtered by category, New
-// and Not installed, in the Scripts page's orders. It reads the catalogue that tools/generate_catalogue.py writes to
+// Get scripts is the marketplace, the scripts listed on https://archicad-api.com/scripts/, filtered by category, New,
+// Not installed and Built-in before Tapir 2.2 (the scripts every palette listed until 2.1.0), in the Scripts page's
+// orders. It reads the catalogue that tools/generate_catalogue.py writes to
 // the site-data branch, from raw.githubusercontent.com (never through GitHub's API), when the window opens and on
 // Refresh; Documents/Tapir/config.json's marketplaceCatalogueUrl overrides the address for testing. The last good copy
-// is kept in Documents/Tapir/marketplace/catalogue.json and shown when the fetch fails.
+// is kept in Documents/Tapir/marketplace/catalogue.json and shown when the fetch fails. Every file of the repository it
+// reads from jsDelivr (cdn.jsdelivr.net/gh/...) or GitHub (raw.githubusercontent.com) it reads from the other of the
+// two when the first fails (#4054: a network that blocks jsDelivr).
 //
 // Install downloads the chosen version's entry file at its pinned commit, checks its SHA-256 against the catalogue
 // before anything is written, asks once per author whether their scripts may run, and writes it to
@@ -64,6 +68,8 @@ public:
         GS::UniString    url;
         GS::UniString    sha256;
         GS::UniString    date;   // the day it came out, YYYY-MM-DD (the catalogue's date); empty when unknown
+        GS::UniString    time;   // the moment it came out, YYYY-MM-DDTHH:MM:SSZ in UTC (the catalogue's time); empty
+                                 // in a catalogue from before it had times. Orders the scripts of one day.
         // A kept built-in script's version (#3047), copied from this file instead of downloaded: the built-in
         // script the Tapir Palette lists. Its version is the hash of its code (MarketplaceInstalls::BuiltInVersion).
         IO::Location     localFile;
@@ -112,7 +118,7 @@ public:
     // The update check without the window: the Tapir Palette's repository download thread fetches the catalogue
     // when scripts are installed, at every start and on "Reload scripts..." (#3395 left updates unknown until the
     // Script Manager was opened). CatalogueUrl: the catalogue's address (the config's marketplaceCatalogueUrl, else
-    // the site-data branch). FetchCatalogue: downloads it; uses no Archicad API function and no resource, so it runs
+    // the site-data branch). FetchCatalogue: downloads it (from jsDelivr when GitHub fails); uses no Archicad API function and no resource, so it runs
     // on that thread; false when it could not be fetched. ApplyFetchedCatalogue, on the main thread: keeps it as the
     // cached catalogue and marks the installed scripts that have an update, as opening the window does; the palette
     // shows "(update available)" after their names once it lists its scripts again. Nothing happens when the
@@ -134,7 +140,7 @@ private:
     DG::CheckBox         keepCheckBox;   // Keep this version
     DG::LeftText         catalogueTimeText;
     DG::Button           refreshButton;
-    DG::SingleSelListBox categoryList;   // the filters: sources or categories, then Updates, Hidden, New, Not installed
+    DG::SingleSelListBox categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
     DG::CheckBox         fitsCheckBox;
     DG::SingleSelListBox scriptList;
     DG::LeftText         nameText;
@@ -205,6 +211,7 @@ private:
     // index into CategoryKeys, as the codes of those change when the list changes. Kept while the window exists.
     DGUserData               mineFilter = 1;
     GS::UniString            selectedSource;
+    short                    selectedMineCategory = -1;
     DGUserData               getFilter = 1;
     short                    selectedCategory = -1;
     std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, 0 for the gap between groups

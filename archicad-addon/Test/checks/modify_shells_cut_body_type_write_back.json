@@ -1,0 +1,147 @@
+{
+  "title": "ModifyShells takes back the trimming body (cutBodyType) GetDetailsOfElements read, Editable too (#4127)",
+  "minTapir": "3.0.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "an extruded shell",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "structureType": "Basic",
+            "thickness": 0.2,
+            "basePlane": { "origin": { "x": 940.0, "y": 900.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966 } ]
+            },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "Upward Extrusion: set",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "cutBodyType": "UpwardsExtrusion" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Upward Extrusion set" }
+      ]
+    },
+    {
+      "id": "Upward Extrusion: read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cutBodyType", "eq": "UpwardsExtrusion" }
+      ],
+      "save": { "readUp": "detailsOfElements[0].details.cutBodyType" }
+    },
+    {
+      "id": "Upward Extrusion: the value read written back unchanged",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "cutBodyType": "${readUp}" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "the value read is taken back" }
+      ]
+    },
+    {
+      "id": "Upward Extrusion: still there after the write-back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cutBodyType", "eq": "UpwardsExtrusion" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
+      ]
+    },
+    {
+      "id": "Editable: set on an Upward Extrusion shell",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "cutBodyType": "Editable" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result, not a schema error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Editable set" }
+      ]
+    },
+    {
+      "id": "Editable: read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cutBodyType", "eq": "Editable" }
+      ],
+      "save": { "readEditable": "detailsOfElements[0].details.cutBodyType" }
+    },
+    {
+      "id": "Editable: the value read written back unchanged (the reported case)",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "cutBodyType": "${readEditable}", "thickness": 0.2 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result, not a schema error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "the Editable read is taken back" }
+      ]
+    },
+    {
+      "id": "Editable: still there after the write-back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cutBodyType", "eq": "Editable", "name": "Editable kept" },
+        { "path": "detailsOfElements[0].details.shellClass", "eq": "Extruded", "name": "shell class kept" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
+      ]
+    },
+    {
+      "id": "Downward Extrusion: back from Editable",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "cutBodyType": "DownwardsExtrusion" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Downward Extrusion set" }
+      ]
+    },
+    {
+      "id": "Downward Extrusion: read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cutBodyType", "eq": "DownwardsExtrusion" }
+      ]
+    }
+  ]
+}

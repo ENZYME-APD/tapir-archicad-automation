@@ -1591,7 +1591,10 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get drawing defaults.");
     }
-    UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
+    const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &item, false);
+    if (missingLayer.HasValue ()) {
+        return missingLayer.Get ();
+    }
 
     element.drawing.drawingGuid = sourceGuid;
     // An explicit nameType wins; a name alone means CustomName (the historic behavior of this

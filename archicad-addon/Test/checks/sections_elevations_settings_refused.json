@@ -1,0 +1,176 @@
+{
+  "title": "SetSectionsAndElevationsDetails refuses the shadow fill, its pens and the uncut surface fill type of a Section's and an Elevation's marked distant area (Archicad keeps the shadow's) and whether its segment is active or in drawing mode, which Archicad does not keep, puts the element back and reads it back; the Interior Elevation segment switches are refused for them",
+  "minTapir": "3.0.1",
+  "requiresEmpty": ["CutPlane"],
+  "steps": [
+    { "id": "floor plan, story 0", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },
+    {
+      "id": "a fill to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Fill" },
+      "save": { "firstFill": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a fill"}]
+    },
+    {
+      "id": "two fills of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck section refused fill A"}, {"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck section refused fill B"}] },
+      "save": { "fi1": "attributeIds[0].attributeId.guid", "fi2": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "fill B made"}]
+    },
+    {
+      "id": "a section",
+      "command": "CreateSections",
+      "params": { "sectionsData": [{"startCoordinate": {"x": 1780.0, "y": 1684.0}, "endCoordinate": {"x": 1780.0, "y": 1692.0}, "depth": 3.0, "name": "TapirCheck distant area s", "floorIndex": 0}] },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "section created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "an elevation",
+      "command": "CreateElevations",
+      "params": { "elevationsData": [{"startCoordinate": {"x": 1790.0, "y": 1684.0}, "endCoordinate": {"x": 1798.0, "y": 1684.0}, "depth": 3.0, "name": "TapirCheck distant area e", "floorIndex": 0}] },
+      "save": { "e": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "elevation created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "a marked distant area with a shadow fill of its own (the distant area's fill follows it)",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markedDistantArea": true, "effectVectorShadow": true, "shadowFillId": {"guid": "${fi1}"}, "shadowFillPenIndex": 30, "shadowFillBackgroundPenIndex": 31} },
+          { "elementId": {"guid": "${e}"}, "details": {"markedDistantArea": true, "effectVectorShadow": true, "shadowFillId": {"guid": "${fi1}"}, "shadowFillPenIndex": 30, "shadowFillBackgroundPenIndex": 31} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: shadow fill kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: shadow fill kept"}]
+    },
+    {
+      "id": "the distant area settings before",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "save": {
+        "s_distantAreaShadowFillId": "detailsOfElements[0].distantAreaShadowFillId.guid",
+        "s_distantAreaShadowFillPenIndex": "detailsOfElements[0].distantAreaShadowFillPenIndex",
+        "s_distantAreaShadowFillBackgroundPenIndex": "detailsOfElements[0].distantAreaShadowFillBackgroundPenIndex",
+        "s_distantAreaUncutSurfaceFillType": "detailsOfElements[0].distantAreaUncutSurfaceFillType",
+        "e_distantAreaShadowFillId": "detailsOfElements[1].distantAreaShadowFillId.guid",
+        "e_distantAreaShadowFillPenIndex": "detailsOfElements[1].distantAreaShadowFillPenIndex",
+        "e_distantAreaShadowFillBackgroundPenIndex": "detailsOfElements[1].distantAreaShadowFillBackgroundPenIndex",
+        "e_distantAreaUncutSurfaceFillType": "detailsOfElements[1].distantAreaUncutSurfaceFillType",
+        "s_isActive": "detailsOfElements[0].isActive",
+        "s_isInDrawingMode": "detailsOfElements[0].isInDrawingMode",
+        "e_isActive": "detailsOfElements[1].isActive",
+        "e_isInDrawingMode": "detailsOfElements[1].isInDrawingMode"
+      },
+      "expect": [{"path": "detailsOfElements[0].markedDistantArea", "eq": true, "name": "section: marked distant area"}, {"path": "detailsOfElements[1].markedDistantArea", "eq": true, "name": "elevation: marked distant area"}]
+    },
+    {
+      "id": "the distant area's shadow fill, its pens and its uncut surface fill type, each alone (written with ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, and read back); whether the segment is active or in drawing mode, each alone",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"distantAreaShadowFillId": {"guid": "${fi2}"}} },
+          { "elementId": {"guid": "${s}"}, "details": {"distantAreaShadowFillPenIndex": 22} },
+          { "elementId": {"guid": "${s}"}, "details": {"distantAreaShadowFillBackgroundPenIndex": 23} },
+          { "elementId": {"guid": "${s}"}, "details": {"distantAreaUncutSurfaceFillType": "MaterialColorNonShaded"} },
+          { "elementId": {"guid": "${e}"}, "details": {"distantAreaShadowFillId": {"guid": "${fi2}"}} },
+          { "elementId": {"guid": "${e}"}, "details": {"distantAreaShadowFillPenIndex": 22} },
+          { "elementId": {"guid": "${e}"}, "details": {"distantAreaShadowFillBackgroundPenIndex": 23} },
+          { "elementId": {"guid": "${e}"}, "details": {"distantAreaUncutSurfaceFillType": "MaterialColorNonShaded"} },
+          { "elementId": {"guid": "${s}"}, "details": {"isActive": false} },
+          { "elementId": {"guid": "${s}"}, "details": {"isInDrawingMode": true} },
+          { "elementId": {"guid": "${e}"}, "details": {"isActive": false} },
+          { "elementId": {"guid": "${e}"}, "details": {"isInDrawingMode": true} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "section: distantAreaShadowFillId refused, Archicad does not keep it" },
+        { "path": "executionResults[0].error.message", "contains": "distantAreaShadowFillId", "name": "section: distantAreaShadowFillId: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "section: distantAreaShadowFillId: put back" },
+        { "path": "executionResults[1].success", "eq": false, "name": "section: distantAreaShadowFillPenIndex refused, Archicad does not keep it" },
+        { "path": "executionResults[1].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "section: distantAreaShadowFillPenIndex: the error names it" },
+        { "path": "executionResults[1].error.message", "contains": "put back as it was", "name": "section: distantAreaShadowFillPenIndex: put back" },
+        { "path": "executionResults[2].success", "eq": false, "name": "section: distantAreaShadowFillBackgroundPenIndex refused, Archicad does not keep it" },
+        { "path": "executionResults[2].error.message", "contains": "distantAreaShadowFillBackgroundPenIndex", "name": "section: distantAreaShadowFillBackgroundPenIndex: the error names it" },
+        { "path": "executionResults[2].error.message", "contains": "put back as it was", "name": "section: distantAreaShadowFillBackgroundPenIndex: put back" },
+        { "path": "executionResults[3].success", "eq": false, "name": "section: distantAreaUncutSurfaceFillType refused, Archicad does not keep it" },
+        { "path": "executionResults[3].error.message", "contains": "distantAreaUncutSurfaceFillType", "name": "section: distantAreaUncutSurfaceFillType: the error names it" },
+        { "path": "executionResults[3].error.message", "contains": "put back as it was", "name": "section: distantAreaUncutSurfaceFillType: put back" },
+        { "path": "executionResults[4].success", "eq": false, "name": "elevation: distantAreaShadowFillId refused, Archicad does not keep it" },
+        { "path": "executionResults[4].error.message", "contains": "distantAreaShadowFillId", "name": "elevation: distantAreaShadowFillId: the error names it" },
+        { "path": "executionResults[4].error.message", "contains": "put back as it was", "name": "elevation: distantAreaShadowFillId: put back" },
+        { "path": "executionResults[5].success", "eq": false, "name": "elevation: distantAreaShadowFillPenIndex refused, Archicad does not keep it" },
+        { "path": "executionResults[5].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "elevation: distantAreaShadowFillPenIndex: the error names it" },
+        { "path": "executionResults[5].error.message", "contains": "put back as it was", "name": "elevation: distantAreaShadowFillPenIndex: put back" },
+        { "path": "executionResults[6].success", "eq": false, "name": "elevation: distantAreaShadowFillBackgroundPenIndex refused, Archicad does not keep it" },
+        { "path": "executionResults[6].error.message", "contains": "distantAreaShadowFillBackgroundPenIndex", "name": "elevation: distantAreaShadowFillBackgroundPenIndex: the error names it" },
+        { "path": "executionResults[6].error.message", "contains": "put back as it was", "name": "elevation: distantAreaShadowFillBackgroundPenIndex: put back" },
+        { "path": "executionResults[7].success", "eq": false, "name": "elevation: distantAreaUncutSurfaceFillType refused, Archicad does not keep it" },
+        { "path": "executionResults[7].error.message", "contains": "distantAreaUncutSurfaceFillType", "name": "elevation: distantAreaUncutSurfaceFillType: the error names it" },
+        { "path": "executionResults[7].error.message", "contains": "put back as it was", "name": "elevation: distantAreaUncutSurfaceFillType: put back" },
+        { "path": "executionResults[8].success", "eq": false, "name": "section: isActive refused, Archicad does not keep it" },
+        { "path": "executionResults[8].error.message", "contains": "isActive", "name": "section: isActive: the error names it" },
+        { "path": "executionResults[8].error.message", "contains": "put back as it was", "name": "section: isActive: put back" },
+        { "path": "executionResults[9].success", "eq": false, "name": "section: isInDrawingMode refused, Archicad does not keep it" },
+        { "path": "executionResults[9].error.message", "contains": "isInDrawingMode", "name": "section: isInDrawingMode: the error names it" },
+        { "path": "executionResults[9].error.message", "contains": "put back as it was", "name": "section: isInDrawingMode: put back" },
+        { "path": "executionResults[10].success", "eq": false, "name": "elevation: isActive refused, Archicad does not keep it" },
+        { "path": "executionResults[10].error.message", "contains": "isActive", "name": "elevation: isActive: the error names it" },
+        { "path": "executionResults[10].error.message", "contains": "put back as it was", "name": "elevation: isActive: put back" },
+        { "path": "executionResults[11].success", "eq": false, "name": "elevation: isInDrawingMode refused, Archicad does not keep it" },
+        { "path": "executionResults[11].error.message", "contains": "isInDrawingMode", "name": "elevation: isInDrawingMode: the error names it" },
+        { "path": "executionResults[11].error.message", "contains": "put back as it was", "name": "elevation: isInDrawingMode: put back" }
+      ]
+    },
+    {
+      "id": "read back as they were",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].distantAreaShadowFillId.guid", "eq": "${s_distantAreaShadowFillId}", "name": "section: distantAreaShadowFillId as it was" },
+        { "path": "detailsOfElements[0].distantAreaShadowFillPenIndex", "eq": "${s_distantAreaShadowFillPenIndex}", "name": "section: distantAreaShadowFillPenIndex as it was" },
+        { "path": "detailsOfElements[0].distantAreaShadowFillBackgroundPenIndex", "eq": "${s_distantAreaShadowFillBackgroundPenIndex}", "name": "section: distantAreaShadowFillBackgroundPenIndex as it was" },
+        { "path": "detailsOfElements[0].distantAreaUncutSurfaceFillType", "eq": "${s_distantAreaUncutSurfaceFillType}", "name": "section: distantAreaUncutSurfaceFillType as it was" },
+        { "path": "detailsOfElements[1].distantAreaShadowFillId.guid", "eq": "${e_distantAreaShadowFillId}", "name": "elevation: distantAreaShadowFillId as it was" },
+        { "path": "detailsOfElements[1].distantAreaShadowFillPenIndex", "eq": "${e_distantAreaShadowFillPenIndex}", "name": "elevation: distantAreaShadowFillPenIndex as it was" },
+        { "path": "detailsOfElements[1].distantAreaShadowFillBackgroundPenIndex", "eq": "${e_distantAreaShadowFillBackgroundPenIndex}", "name": "elevation: distantAreaShadowFillBackgroundPenIndex as it was" },
+        { "path": "detailsOfElements[1].distantAreaUncutSurfaceFillType", "eq": "${e_distantAreaUncutSurfaceFillType}", "name": "elevation: distantAreaUncutSurfaceFillType as it was" },
+        { "path": "detailsOfElements[0].isActive", "eq": "${s_isActive}", "name": "section: isActive as it was" },
+        { "path": "detailsOfElements[0].isInDrawingMode", "eq": "${s_isInDrawingMode}", "name": "section: isInDrawingMode as it was" },
+        { "path": "detailsOfElements[1].isActive", "eq": "${e_isActive}", "name": "elevation: isActive as it was" },
+        { "path": "detailsOfElements[1].isInDrawingMode", "eq": "${e_isInDrawingMode}", "name": "elevation: isInDrawingMode as it was" }
+      ]
+    },
+    {
+      "id": "the switches of an Interior Elevation segment are not settings of a Section or an Elevation",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${s}"}, "details": {"showCutElements": true}}, {"elementId": {"guid": "${e}"}, "details": {"solidOperationsOnZones": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "section: showCutElements refused" },
+        { "path": "executionResults[0].error.message", "contains": "Interior Elevation segment only", "name": "section: says why" },
+        { "path": "executionResults[1].success", "eq": false, "name": "elevation: solidOperationsOnZones refused" },
+        { "path": "executionResults[1].error.message", "contains": "Interior Elevation segment only", "name": "elevation: says why" }
+      ]
+    },
+    {
+      "id": "a new section does not take them",
+      "command": "CreateSections",
+      "params": { "sectionsData": [{"startCoordinate": {"x": 1784.0, "y": 1684.0}, "endCoordinate": {"x": 1784.0, "y": 1692.0}, "floorIndex": 0, "details": {"distantAreaShadowFillPenIndex": 22}}] },
+      "expect": [{"path": "elements[0].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "refused when made, named"}]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [{"attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fi1}"}}}, {"attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fi2}"}}}] }
+    }
+  ]
+}

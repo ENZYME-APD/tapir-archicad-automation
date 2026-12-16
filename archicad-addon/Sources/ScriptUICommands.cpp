@@ -1,5 +1,8 @@
 #include "ScriptUICommands.hpp"
 #include "ScriptUIPalette.hpp"
+#include "TapirPalette.hpp"
+
+#include <algorithm>
 
 // The input keys that pick the Script UI window, shared by the Script UI commands (issue #1819).
 static const char* ScriptUIWindowInputProperties = R"(
@@ -233,4 +236,79 @@ GS::ObjectState GetScriptUIResultCommand::Execute (const GS::ObjectState& parame
     }
     response.Add ("isOpen", isOpen);
     return response;
+}
+
+ShowScriptProgressCommand::ShowScriptProgressCommand () :
+    CommandBase (CommonSchema::NotUsed)
+{
+}
+
+GS::String ShowScriptProgressCommand::GetName () const
+{
+    return "ShowScriptProgress";
+}
+
+GS::Optional<GS::UniString> ShowScriptProgressCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "text": {
+                "type": "string",
+                "description": "What the script is doing, shown in place of the script pop-up, e.g. 'Numbering doors' or 'Check 12 of 35: walls'."
+            },
+            "done": {
+                "type": "integer",
+                "description": "How many of total are done. Accepted for older scripts; the palette shows a spinner, no count.",
+                "minimum": 0
+            },
+            "total": {
+                "type": "integer",
+                "description": "How many steps there are. Accepted for older scripts; the palette shows a spinner, no count.",
+                "minimum": 0
+            },
+            "end": {
+                "type": "boolean",
+                "description": "true: the script is done; the palette puts its buttons back. The progress also goes away when a script the palette started ends. Default: false."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    })";
+}
+
+GS::Optional<GS::UniString> ShowScriptProgressCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "shown": {
+                "type": "boolean",
+                "description": "The Tapir Palette is open and shows the progress. false when it is closed: the script runs on as before."
+            },
+            "stopRequested": {
+                "type": "boolean",
+                "description": "The user clicked the red Stop button since the script began showing its progress. The script should stop at its next safe point and then call this command with end."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["shown", "stopRequested"]
+    })";
+}
+
+GS::ObjectState ShowScriptProgressCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    bool end = false;
+    parameters.Get ("end", end);
+    if (end) {
+        TapirPalette::EndScriptProgress ();
+        return GS::ObjectState ("shown", false, "stopRequested", false);
+    }
+
+    GS::UniString text;
+    parameters.Get ("text", text);
+    // done and total are accepted; the palette shows a spinner and the text, no count.
+    bool stopRequested = false;
+    const bool shown = TapirPalette::ShowScriptProgress (text, stopRequested);
+    return GS::ObjectState ("shown", shown, "stopRequested", stopRequested);
 }

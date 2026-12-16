@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the custom scheme fields of a revision Change",
+    "de": "Die benutzerdefinierten Schemafelder eines Change der Revision setzen",
+    "es": "Fijar los campos de esquema personalizados de un Change de revisión",
+    "fr": "Renseigner les champs de schéma personnalisés d’un Change de révision",
+    "hi": "Revision Change के custom scheme fields सेट करना",
+    "it": "Impostare i campi personalizzati dello schema di un Change di revisione",
+    "ja": "リビジョンの Change のカスタムスキームのフィールドを設定する",
+    "zh": "设置修订 Change 的自定义方案字段"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Fill them in Archicad&rsquo;s Change Manager; <a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> reads them back.",
+    "de": "Füllen Sie sie im Change Manager von Archicad aus; <a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> liest sie wieder aus.",
+    "es": "Rellénelos en el Change Manager de Archicad; <a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> los vuelve a leer.",
+    "fr": "Remplissez-les dans le Change Manager d’Archicad ; <a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> les relit.",
+    "hi": "इन्हें Archicad के Change Manager में भरें; <a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> इन्हें वापस पढ़ता है।",
+    "it": "Compilateli nel Change Manager di Archicad; <a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> li rilegge.",
+    "ja": "Archicad の Change Manager で入力してください。<a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> で読み戻せます。",
+    "zh": "请在 Archicad 的 Change Manager 中填写；<a href=\"../archicad-addon/#GetRevisionChanges\">GetRevisionChanges</a> 可以读回它们。"
+  },
+  "evidence": "<code>API_RVMChange::customData</code> (<code>APIdefs_Database.h</code>) is only filled by the reading functions; no <code>ACAPI_Revision_*</code> functions (<code>ACAPI_Database.h</code>, AC27&ndash;AC30; <code>APIDb_*RVM*ID</code> in AC25&ndash;AC26) writes a Change, and <code>API_ChangeMarkerType</code> has only <code>changeId</code> and <code>changeName</code> (AC25&ndash;AC30).",
+  "issues": [
+    2658
+  ]
+}

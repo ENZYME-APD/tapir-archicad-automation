@@ -1243,90 +1243,7 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetRawResponseSche
             "items": {
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "index": {
-                                "type": "integer",
-                                "description": "The index of the model view option combination, the one SetViewOptions takes as modelViewOptionIndex."
-                            },
-                            "modelViewOptionId": {
-                                "$ref": "#/ModelViewOptionId",
-                                "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name then."
-                            },
-                            "name": {
-                                "type": "string",
-                                "description": "The name of the model view option combination."
-                            },
-                            "modelViewOptions": {
-                                "type": "object",
-                                "description": "The fields of API_ModelViewOptions stored in the combination, with the curtainWall, stair and railing parts as nested objects: the same fields as viewOptions.modelViewOptions of GetViewOptions. Values are the numeric API constants; attribute indices are plain integers.",
-                                "properties": {
-                                    "railing": {
-                                        "$ref": "#/RailingModelViewOptions"
-                                    }
-                                },
-                                "additionalProperties": true
-                            },
-                            "gdlOptions": {
-                                "type": "array",
-                                "description": "The model view options that library parts add to the combination (the library part settings of the Model View Options dialog, e.g. of doors, windows and objects), with their GDL parameter values.",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the option set, e.g. the name of the library global settings part."
-                                        },
-                                        "guid": {
-                                            "type": "object",
-                                            "description": "The unique id of the option set.",
-                                            "properties": {
-                                                "guid": {
-                                                    "$ref": "#/Guid"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "guid"
-                                            ]
-                                        },
-                                        "supersetGuid": {
-                                            "type": "object",
-                                            "description": "The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.",
-                                            "properties": {
-                                                "guid": {
-                                                    "$ref": "#/Guid"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "guid"
-                                            ]
-                                        },
-                                        "parameters": {
-                                            "type": "array",
-                                            "description": "The GDL parameters of the option set with their values in this combination.",
-                                            "items": {
-                                                "$ref": "#/StoredGDLParameter"
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "guid",
-                                        "parameters"
-                                    ]
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "index",
-                            "name",
-                            "modelViewOptions",
-                            "gdlOptions"
-                        ]
+                        "$ref": "#/ModelViewOptionDetails"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -2145,6 +2062,33 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             }
         }
 
+        // A caller that turns the stored zoom off (saveFlags.zoom false, or the legacy saveZoom
+        // false without a zoom box) gets no stored zoom (#3581): the identity transformation is
+        // what a view without a stored zoom shows anyway, so rotation 0 without a translation
+        // needs nothing kept; any other transformation cannot be kept, and nothing is written.
+        if (transformationGiven) {
+            bool zoomOff = false;
+            bool zoomFlag = true;
+            if (zoomOS == nullptr && viewSettingsOS->Get ("saveZoom", zoomFlag)) {
+                zoomOff = !zoomFlag;
+            }
+            const GS::ObjectState* zoomFlagsOS = viewSettingsOS->Get ("saveFlags");
+            if (zoomFlagsOS != nullptr && zoomFlagsOS->Get ("zoom", zoomFlag)) {
+                zoomOff = !zoomFlag;
+            }
+            if (zoomOff) {
+                const double* tmx = navigatorView.tr.tmx;
+                const bool identity = fabs (tmx[0] - 1.0) < 1e-12 && fabs (tmx[1]) < 1e-12 && fabs (tmx[4]) < 1e-12 &&
+                                      fabs (tmx[5] - 1.0) < 1e-12 && fabs (tmx[3]) < 1e-12 && fabs (tmx[7]) < 1e-12;
+                if (!identity) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                        "Archicad keeps the rotation and translation of a view only together with a stored zoom, so they cannot be given with saveFlags.zoom (or saveZoom) false. Nothing was written."));
+                    continue;
+                }
+                transformationGiven = false;
+            }
+        }
+
         // Archicad keeps the transformation only together with a stored zoom, and answers
         // success while dropping it otherwise (#3581). So, as SetViewRotation does, giving
         // rotation or translation turns the stored zoom on, with the extent of the view's
@@ -2304,17 +2248,8 @@ GS::Optional<GS::UniString> GetActiveGraphicalOverrideCombinationCommand::GetRaw
         "description": "The graphic override combination applied to the current window. Empty when the current window has no combination applied.",
         "properties": {
             "combinationId": {
-                "type": "object",
-                "description": "The identifier of the graphic override combination.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/GraphicOverrideCombinationId",
+                "description": "The identifier of the graphic override combination."
             },
             "name": {
                 "type": "string",
@@ -2369,17 +2304,8 @@ GS::Optional<GS::UniString> SetActiveGraphicalOverrideCombinationCommand::GetInp
         "description": "The graphic override combination to apply, given by id or by name.",
         "properties": {
             "combinationId": {
-                "type": "object",
-                "description": "The identifier of the graphic override combination, as returned by GetActiveGraphicalOverrideCombination.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/GraphicOverrideCombinationId",
+                "description": "The identifier of the graphic override combination, as returned by GetActiveGraphicalOverrideCombination."
             },
             "name": {
                 "type": "string",
@@ -5139,6 +5065,16 @@ static bool IsProjectMapWorksheetOrDetail (const API_Guid& guid, const API_Navig
 static GS::UniString NavigatorItemTypeToString (API_NavigatorItemTypeID t);
 static bool GetNavigatorChildren (const API_Guid& parentGuid, GS::Array<API_NavigatorItem>& children);
 
+#ifdef ServerMainVers_2700
+static bool IsAddOnViewpoint (const API_Guid& guid)
+{
+    // The struct owns its data handle and disposes of it.
+    API_NavigatorAddOnViewPointData viewPointData;
+    viewPointData.guid = guid;
+    return ACAPI_Navigator_GetNavigatorVPItem (&viewPointData) == NoError;
+}
+#endif
+
 GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // Flush any pending navigator state from a preceding Create/Rename before walking the
@@ -5167,6 +5103,28 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "navigatorItemId is corrupt or missing."));
             continue;
         }
+
+#ifdef ServerMainVers_2700
+        // The viewpoints of CreateAddOnViewpoints are not in the navigator trees that
+        // GetNavigatorItemOfGuid searches, so they are recognised and deleted here (#3926).
+        if (IsAddOnViewpoint (guid)) {
+            if (dryRun) {
+                executionResults (CreateSuccessfulExecutionResult ());
+                continue;
+            }
+            const GSErrCode vpErr = ACAPI_Navigator_DeleteNavigatorVPItem (&guid);
+            if (vpErr == APIERR_NOACCESSRIGHT) {
+                executionResults (CreateFailedExecutionResult (vpErr, "Roots and groups of add-on viewpoints can't be deleted in a Teamwork project."));
+            } else if (vpErr != NoError) {
+                executionResults (CreateFailedExecutionResult (vpErr, "Failed to delete the add-on viewpoint."));
+            } else if (IsAddOnViewpoint (guid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The add-on viewpoint was not deleted, because Archicad refused to delete it."));
+            } else {
+                executionResults (CreateSuccessfulExecutionResult ());
+            }
+            continue;
+        }
+#endif
 
         API_NavigatorItem navItem = {};
         const GSErrCode getErr = GetNavigatorItemOfGuid (guid, navItem);
@@ -6470,6 +6428,12 @@ GS::ObjectState CreateAddOnViewpointsCommand::Execute (const GS::ObjectState& pa
         }
         if (err != NoError) {
             viewpoints (CreateErrorResponse (err, "Failed to create the add-on viewpoint."));
+            continue;
+        }
+        // Archicad answers NoError and creates nothing for a parent that is
+        // not an add-on viewpoint; the guid of the new item then stays null.
+        if (viewPointData.guid == APINULLGuid) {
+            viewpoints (CreateErrorResponse (APIERR_BADPARS, "Archicad did not create the add-on viewpoint; check that parentViewpointId is an existing add-on viewpoint."));
             continue;
         }
 
