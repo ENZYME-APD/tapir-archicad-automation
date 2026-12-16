@@ -4123,6 +4123,7 @@ def RunGuiInstaller (args):
             badgeFont = self.app.fonts['badge']
             textWidth = -(-badgeFont.measure (statusText) // badgeFont.measure ('0'))
             self.statusLabel.configure (text = statusText, fg = COLORS[foreground], bg = COLORS[background], width = max (self.statusWidth, textWidth))
+            self.app.ScheduleFitToContent ()
             if progressFraction is None:
                 self.progressBar.configure (bg = COLORS['surface'])
                 self.progressBar.SetFraction (0.0)
@@ -4138,7 +4139,11 @@ def RunGuiInstaller (args):
             self.title (GetText ('installerTitle'))
             self.configure (bg = COLORS['window'])
             self.minsize (Px (560), 0)
-            self.resizable (True, False)
+            # Taller is allowed too: on macOS the window did not always grow
+            # when the Archicad versions were added, and a window that could
+            # not be made taller hid them and the Install button (#4235).
+            self.resizable (True, True)
+            self.isFitScheduled = False
             self.rows = []
             self.releaseInfo = None
             self.isWorking = False
@@ -4223,10 +4228,11 @@ def RunGuiInstaller (args):
             self.messageLabel.pack (fill = 'x', pady = Px (10))
             self.resultLabel = tkinter.Label (bodyFrame, text = '', font = self.fonts['body'], anchor = 'w', justify = 'left', padx = Px (12), pady = Px (9), bg = COLORS['window'])
 
-            # Footer
-            tkinter.Frame (self, bg = COLORS['border'], height = Px (1)).pack (fill = 'x')
+            # Footer, packed at the bottom before the body, so that a window
+            # too short for the body still shows the buttons (#4235).
             footerFrame = tkinter.Frame (self, bg = COLORS['surface'])
-            footerFrame.pack (fill = 'x')
+            footerFrame.pack (fill = 'x', side = 'bottom', before = bodyFrame)
+            tkinter.Frame (self, bg = COLORS['border'], height = Px (1)).pack (fill = 'x', side = 'bottom', before = bodyFrame)
             footerContentFrame = tkinter.Frame (footerFrame, bg = COLORS['surface'])
             footerContentFrame.pack (fill = 'x', padx = Px (24), pady = Px (14))
             self.selectionLabel = tkinter.Label (footerContentFrame, text = '', font = self.fonts['small'], bg = COLORS['surface'], fg = COLORS['mutedText'])
@@ -4259,6 +4265,33 @@ def RunGuiInstaller (args):
 
         def RunOnUiThread (self, function):
             self.after (0, function)
+
+        def ScheduleFitToContent (self):
+            # Called whenever the content changes: fits once the changes of
+            # this turn of the event loop are laid out.
+            if not self.isFitScheduled:
+                self.isFitScheduled = True
+                self.after_idle (self.FitToContent)
+
+        def FitToContent (self):
+            # Tk on macOS does not always grow a shown window when content is
+            # added to it, so the window was as tall as it was while it
+            # detected the installations, and the Archicad versions and the
+            # Install button were cut off (#4235). The window is sized here
+            # instead: as tall as its content (at most the screen), and at
+            # least as wide as its content and as the user made it.
+            self.isFitScheduled = False
+            try:
+                self.update_idletasks ()
+                screenHeight = self.winfo_screenheight () - Px (80)
+                height = min (self.winfo_reqheight (), screenHeight)
+                width = max (self.winfo_reqwidth (), self.winfo_width ())
+                self.minsize (Px (560), height)
+                if self.winfo_height () != height or self.winfo_width () != width:
+                    self.geometry ('{}x{}'.format (width, height))
+            except tkinter.TclError:
+                # The window is being closed.
+                pass
 
         def OnCloseRequested (self):
             # Does what the Close button does: closes the window, or cancels
@@ -4342,6 +4375,7 @@ def RunGuiInstaller (args):
                     bg = COLORS['window'], fg = COLORS['accent'], cursor = 'hand2', anchor = 'w')
                 manualLabel.pack (fill = 'x')
                 manualLabel.bind ('<Button-1>', lambda event : webbrowser.open (MANUAL_INSTALL_URL))
+                self.ScheduleFitToContent ()
                 return
             self.messageLabel.pack_forget ()
             for installation in installations:
@@ -4382,6 +4416,7 @@ def RunGuiInstaller (args):
                 wrapLength = max (wrapLength, self.rowsFrame.winfo_width () - Px (24))
             self.resultLabel.configure (text = resultText, fg = COLORS[foreground], bg = COLORS[background], wraplength = wrapLength)
             self.resultLabel.pack (fill = 'x', pady = (Px (4), 0))
+            self.ScheduleFitToContent ()
 
         def UpdateButtonStates (self):
             selectedCount = len (self.GetSelectedRows ())
@@ -4398,6 +4433,7 @@ def RunGuiInstaller (args):
                 row.UpdateLook ()
             for modeButton in self.installModeButtons:
                 modeButton.configure (state = 'disabled' if self.isWorking else 'normal')
+            self.ScheduleFitToContent ()
 
         def OnInstallModeChanged (self):
             if self.isWorking:
@@ -4407,6 +4443,7 @@ def RunGuiInstaller (args):
             self.resultLabel.pack_forget ()
             for row in self.rows:
                 row.ShowInstallMode ()
+            self.ScheduleFitToContent ()
 
         def CanWorkInInstallMode (self):
             # "For all users" on Windows starts the installer again as
