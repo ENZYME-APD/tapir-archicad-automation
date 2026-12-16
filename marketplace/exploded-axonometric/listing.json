@@ -1,0 +1,18 @@
+{
+    "slug": "exploded-axonometric",
+    "name": "Exploded Axonometric",
+    "summary": "Draws each story alone in the 3D window with the same axonometry and stacks the pictures into one exploded view with dashed lines between them.",
+    "category": "navigator-views",
+    "tags": ["3d", "axonometry", "exploded-view", "presentation", "stories", "image"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "ExplodedAxonometric.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version."
+        }
+    ]
+}
