@@ -25,10 +25,11 @@ Run it again on the same walls and it replaces what it placed there before.
    no wall is selected.
 6. *Help* opens a short guide to the fields in a window of its own.
 
-The outer face is found like this: when the selected walls of a story form a closed loop, it is
-the face outside the loop. Otherwise it is the face farther from the centre of the selected
-walls. If it picks the wrong side, tick *Clad the other side of the selected walls* and place
-again.
+Walls joined end to end are clad on one side all along, so the cladding never jumps from one
+face to the other at a joint. When they form a closed loop, that side is outside the loop.
+Otherwise it is the side that most of the run (by length) has away from its centre. If it picks
+the wrong side, select any wall of that run, tick *Clad the other side of the selected walls* and
+place again: the whole run moves to the other side.
 
 ## The cladding object
 
@@ -105,7 +106,8 @@ In the window:
   far it reaches out from the wall, and deletes it. Type a value (in metres) to skip this.
 - *Gap from the wall face*: 0 m.
 - *Longest piece on curved walls*: 1.0 m. A curved wall is covered with straight pieces no
-  longer than this, touching the curve from outside.
+  longer than this, and short enough to stand off the curve by no more than 10 mm. The
+  pieces touch the curve from outside.
 - *Clad the other side of the selected walls*: off.
 
 At the top of the script:
