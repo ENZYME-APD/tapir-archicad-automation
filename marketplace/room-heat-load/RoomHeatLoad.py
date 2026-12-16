@@ -485,8 +485,10 @@ class ModelReader:
         for detail in self._of_type("Roof", ["floorIndex", "details"]):
             self._add_roof(detail)
         # a shell covering a room is its roof as well
-        for detail in self._of_type("Shell", ["floorIndex", "details", "floorPlanPolygons"]):
-            self._add_shell(detail)
+        shells = self._of_type("Shell", ["floorIndex", "details", "floorPlanPolygons"])
+        footprints = self._footprints([s["elementId"] for s in shells])
+        for detail in shells:
+            self._add_shell(detail, footprints.get(detail["elementId"]["guid"]))
         self.progress(_("Reading the terrain..."), 6, steps)
         # the terrain is often on a hidden layer: every mesh is read
         for detail in self._of_type("Mesh", ["floorIndex", "details"], visible=False):
@@ -654,11 +656,34 @@ class ModelReader:
                            "pitch": math.degrees(float(angle))})
         self._base_of(guid, d, thickness)
 
-    def _add_shell(self, detail: dict) -> None:
-        """ A shell as a roof: its floor plan outline, its thickness and construction. Its pitch is not read. """
+    def _footprints(self, ids: list[dict]) -> dict[str, Polygon]:
+        """ The plan view of the 3D bounding box of each element, by GUID. A shell over a hall lies above the floor
+        plan cut plane, so it has no cut fill to take its outline from. """
+        footprints = {}
+        for chunk in batched(ids, 200):
+            try:
+                boxes = run_tapir("Get3DBoundingBoxes", {"elements": [{"elementId": i} for i in chunk]}).get(
+                    "boundingBoxes3D", [])
+            except ArchicadError as e:
+                print(f"Cannot read the 3D bounding boxes: {e}")
+                continue
+            for element_id, item in zip(chunk, boxes):
+                box = item.get("boundingBox3D") if isinstance(item, dict) else None
+                if not box:
+                    continue
+                x0, y0, x1, y1 = (float(box[k]) for k in ("xMin", "yMin", "xMax", "yMax"))
+                if x1 - x0 > EPSILON and y1 - y0 > EPSILON:
+                    footprints[element_id["guid"]] = Polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+        return footprints
+
+    def _add_shell(self, detail: dict, footprint: Polygon | None = None) -> None:
+        """ A shell as a roof: the plan view of its 3D bounding box (its cut fill when that cannot be read), its
+        thickness and construction. Its pitch is not read. """
         d = detail.get("details") or {}
-        body = element_body(detail)
-        polygon = largest_polygon(body) if body is not None else None
+        polygon = footprint
+        if polygon is None:
+            body = element_body(detail)
+            polygon = largest_polygon(body) if body is not None else None
         if polygon is None:
             return
         guid = detail["elementId"]["guid"]
