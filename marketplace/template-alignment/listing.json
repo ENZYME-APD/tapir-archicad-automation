@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.1.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Can give the template's attributes the template's index, moving the project's attributes in their way. Finds similar names behind office prefixes. Reads decisions back from the exported Excel workbook. German window when Archicad is German. Lists MEP Systems, shows which Layer Combinations views use, and reports an attribute Archicad did not delete or replace instead of calling it done."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",
