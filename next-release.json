@@ -21,6 +21,10 @@
     {
      "text": "The new Escape Travel Distances script in the Script Manager measures the shortest walking route from the farthest point of every room to the nearest exit, draws it on the plan with its length and flags the rooms over your limit in red.",
      "highlight": false
+    },
+    {
+     "text": "The new Evacuation Simulation script in the Script Manager simulates everyone on a story walking out with JuPedSim, giving the evacuation time, the flow through each exit and a map of where crowds form.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -53,7 +57,7 @@
      "highlight": false
     }
    ],
-   "count": 8
+   "count": 9
   },
   {
    "key": "commands",
@@ -119,6 +123,7 @@
   "Curtain Wall Panel Numbering",
   "Cut and Fill",
   "Escape Travel Distances",
+  "Evacuation Simulation (JuPedSim)",
   "Flattened PDF Publisher",
   "Room Heat Load (EN 12831-1)",
   "Template Alignment",

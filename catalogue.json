@@ -658,6 +658,50 @@
       "downloads": 0
     },
     {
+      "slug": "evacuation-simulation",
+      "name": "Evacuation Simulation (JuPedSim)",
+      "summary": "Simulates every person of a story walking to the nearest exit with JuPedSim: evacuation time, flow per door and a map of where crowds form.",
+      "category": "quality-assurance",
+      "tags": [
+        "evacuation",
+        "fire-escape",
+        "pedestrian",
+        "simulation",
+        "jupedsim",
+        "exits",
+        "density",
+        "zones"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "EvacuationSimulation.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "First version.",
+          "commit": "9546837a9858a21ac7e149833c2f90bfcf4f63ad",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@9546837a9858a21ac7e149833c2f90bfcf4f63ad/marketplace/evacuation-simulation/EvacuationSimulation.py",
+          "sha256": "e69e1428f9cdf5b22b63d05f92fb27f648f874fc5f88be95dac6148c5faf8b4b",
+          "date": "2026-12-16",
+          "time": "2026-12-16T01:41:44Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "flattened-pdf-publisher",
       "name": "Flattened PDF Publisher",
       "summary": "Publishes a Publisher Set and turns its PDFs into flattened (Print as Image) PDFs that open fast, with the same page sizes.",
