@@ -1,0 +1,133 @@
+{
+  "title": "GetGridElements returns the start and end point of each grid line, and CreateAssociativeDimensions attaches a dimension to two grid elements by their snap points, which follows a grid when it moves (#4201)",
+  "minTapir": "3.0.1",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "two grids along X, 10 m long, 6 m apart",
+      "command": "CreateGridElements",
+      "params": {
+        "gridElements": [
+          { "begCoordinate": { "x": 850, "y": 850 }, "endCoordinate": { "x": 860, "y": 850 }, "floorIndex": 0 },
+          { "begCoordinate": { "x": 850, "y": 856 }, "endCoordinate": { "x": 860, "y": 856 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "g0": "elements[0].elementId.guid", "g1": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "grid 0 created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "grid 1 created" }
+      ]
+    },
+    {
+      "id": "end points of the grid lines read back",
+      "command": "GetGridElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "gridElements", "len": 2, "name": "two grids" },
+        { "path": "gridElements[*].begCoordinate.x", "contains": 850.0, "name": "the grids start at x = 850" },
+        { "path": "gridElements[*].begCoordinate.y", "contains": 850.0, "name": "grid 0 starts at y = 850" },
+        { "path": "gridElements[*].begCoordinate.y", "contains": 856.0, "name": "grid 1 starts at y = 856" },
+        { "path": "gridElements[*].endCoordinate.x", "contains": 860.0, "name": "the grids end at x = 860, 10 m along +X" },
+        { "path": "gridElements[*].endCoordinate.y", "contains": 850.0, "name": "grid 0 ends at y = 850" },
+        { "path": "gridElements[*].endCoordinate.y", "contains": 856.0, "name": "grid 1 ends at y = 856" }
+      ]
+    },
+    {
+      "id": "snap points of the two grids",
+      "command": "GetSnapPointsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${g0}" } },
+          { "elementId": { "guid": "${g1}" } }
+        ]
+      },
+      "save": {
+        "i0": "snapPointsOfElements[0].snapPoints[0].inIndex",
+        "y0": "snapPointsOfElements[0].snapPoints[0].coordinate.y",
+        "i1": "snapPointsOfElements[1].snapPoints[0].inIndex",
+        "y1": "snapPointsOfElements[1].snapPoints[0].coordinate.y"
+      },
+      "expect": [
+        { "path": "snapPointsOfElements[0].snapPoints[0].inIndex", "exists": true, "name": "grid 0 has a snap point with its subindex" },
+        { "path": "snapPointsOfElements[1].snapPoints[0].inIndex", "exists": true, "name": "grid 1 has a snap point with its subindex" }
+      ]
+    },
+    {
+      "id": "a dimension along Y between the two grids, by their snap points",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 846.0, "y": 850.0 },
+            "direction": { "x": 0.0, "y": 1.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${g0}" }, "inIndex": "${i0}" },
+              { "elementId": { "guid": "${g1}" }, "inIndex": "${i1}" }
+            ]
+          }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "the dimension is attached to both grids and measures the 6 m between them",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${g0}", "name": "first point attached to grid 0" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${g1}", "name": "second point attached to grid 1" },
+        { "path": "dimensionsData[0].witnessPoints[0].coordinate.y", "approx": "${y0}", "tol": 0.0001, "name": "first point at grid 0's snap point" },
+        { "path": "dimensionsData[0].witnessPoints[1].coordinate.y", "approx": "${y1}", "tol": 0.0001, "name": "second point at grid 1's snap point" },
+        { "path": "dimensionsData[0].witnessPoints[1].dimensionValue", "approx": 6.0, "tol": 0.0001, "name": "measures the 6 m between the grids" }
+      ]
+    },
+    {
+      "id": "grid 1 moves 2 m along +Y",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          { "elementId": { "guid": "${g1}" }, "moveVector": { "x": 0, "y": 2, "z": 0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "grid 1 moved" }
+      ]
+    },
+    {
+      "id": "the dimension followed grid 1",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "save": { "y1moved": "dimensionsData[0].witnessPoints[1].coordinate.y" },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "still two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${g1}", "name": "second point still attached to grid 1" },
+        { "path": "dimensionsData[0].witnessPoints[1].dimensionValue", "approx": 8.0, "tol": 0.0001, "name": "now measures 8 m" }
+      ]
+    },
+    {
+      "id": "the moved point is 2 m further along Y",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "expr": "${y1moved} - ${y1}", "approx": 2.0, "tol": 0.0001, "name": "the point moved with grid 1" }
+      ]
+    }
+  ]
+}
