@@ -1,0 +1,253 @@
+{
+  "title": "Set3DWindowSettings: the size of the 3D window, read back in the next calls and after a zoom set in a call of its own, for several sizes (#4211)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "the window the check starts in, put back at the end",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": { "window0": "currentWindowType", "database0": "databaseId", "database0Guid": "databaseId.guid" }
+    },
+    {
+      "id": "3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "3DModel"
+      }
+    },
+    {
+      "id": "the settings before",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": {
+        "h0": "hSize",
+        "v0": "vSize",
+        "zx0": "zoomScaleX",
+        "zy0": "zoomScaleY",
+        "dx0": "zoomDispX",
+        "dy0": "zoomDispY"
+      },
+      "expect": [
+        { "path": "hSize", "gt": 0, "name": "the 3D window has a width" },
+        { "path": "vSize", "gt": 0, "name": "the 3D window has a height" }
+      ]
+    },
+    {
+      "id": "case 1: 720 x 540",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 720, "vSize": 540 },
+      "expect": [
+        { "path": "hSize", "eq": 720, "name": "answer: hSize" },
+        { "path": "vSize", "eq": 540, "name": "answer: vSize" }
+      ]
+    },
+    {
+      "id": "case 1: read the size in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 720, "name": "hSize kept" },
+        { "path": "vSize", "eq": 540, "name": "vSize kept" }
+      ]
+    },
+    {
+      "id": "case 1: a zoom in a call of its own",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "zoomScaleX": 0.5, "zoomScaleY": 0.5, "zoomDispX": 0.25, "zoomDispY": -0.25 },
+      "expect": [
+        { "path": "hSize", "eq": 720, "name": "answer: hSize kept by the zoom" },
+        { "path": "vSize", "eq": 540, "name": "answer: vSize kept by the zoom" }
+      ]
+    },
+    {
+      "id": "case 1: read the size and the zoom in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 720, "name": "hSize kept after the zoom" },
+        { "path": "vSize", "eq": 540, "name": "vSize kept after the zoom" },
+        { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleX kept" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "zoomDispX kept" }
+      ]
+    },
+    {
+      "id": "case 2: an odd size, 701 x 523",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 701, "vSize": 523 },
+      "expect": [
+        { "path": "hSize", "eq": 701, "name": "answer: hSize" },
+        { "path": "vSize", "eq": 523, "name": "answer: vSize" }
+      ]
+    },
+    {
+      "id": "case 2: read the size in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 701, "name": "hSize kept" },
+        { "path": "vSize", "eq": 523, "name": "vSize kept" }
+      ]
+    },
+    {
+      "id": "case 2: a zoom in a call of its own",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "zoomScaleX": 0.5, "zoomScaleY": 0.5, "zoomDispX": 0.25, "zoomDispY": -0.25 },
+      "expect": [
+        { "path": "hSize", "eq": 701, "name": "answer: hSize kept by the zoom" },
+        { "path": "vSize", "eq": 523, "name": "answer: vSize kept by the zoom" }
+      ]
+    },
+    {
+      "id": "case 2: read the size and the zoom in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 701, "name": "hSize kept after the zoom" },
+        { "path": "vSize", "eq": 523, "name": "vSize kept after the zoom" },
+        { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleX kept" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "zoomDispX kept" }
+      ]
+    },
+    {
+      "id": "case 3 (reported, AC30 GER read 641): 640 x 480",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 640, "vSize": 480 },
+      "expect": [
+        { "path": "hSize", "eq": 640, "name": "answer: hSize" },
+        { "path": "vSize", "eq": 480, "name": "answer: vSize" }
+      ]
+    },
+    {
+      "id": "case 3: read the size in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 640, "name": "hSize kept" },
+        { "path": "vSize", "eq": 480, "name": "vSize kept" }
+      ]
+    },
+    {
+      "id": "case 3: a zoom in a call of its own",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "zoomScaleX": 0.5, "zoomScaleY": 0.5, "zoomDispX": 0.25, "zoomDispY": -0.25 },
+      "expect": [
+        { "path": "hSize", "eq": 640, "name": "answer: hSize kept by the zoom" },
+        { "path": "vSize", "eq": 480, "name": "answer: vSize kept by the zoom" }
+      ]
+    },
+    {
+      "id": "case 3: read the size and the zoom in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 640, "name": "hSize kept after the zoom" },
+        { "path": "vSize", "eq": 480, "name": "vSize kept after the zoom" },
+        { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleX kept" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "zoomDispX kept" }
+      ]
+    },
+    {
+      "id": "case 4 (reported, AC26 GER read the height 1 larger): the size the window had",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": "${h0}", "vSize": "${v0}" },
+      "save": { "h4a": "hSize", "v4a": "vSize" },
+      "expect": [
+        { "expr": "${h4a} - ${h0}", "approx": 0, "tol": 0, "name": "answer: width as before the check" },
+        { "expr": "${v4a} - ${v0}", "approx": 0, "tol": 0, "name": "answer: height as before the check" }
+      ]
+    },
+    {
+      "id": "case 4: read the size in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": { "h4b": "hSize", "v4b": "vSize" },
+      "expect": [
+        { "expr": "${h4b} - ${h0}", "approx": 0, "tol": 0, "name": "width kept" },
+        { "expr": "${v4b} - ${v0}", "approx": 0, "tol": 0, "name": "height kept" }
+      ]
+    },
+    {
+      "id": "case 4: the zoom it had, in a call of its own",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "zoomScaleX": "${zx0}", "zoomScaleY": "${zy0}", "zoomDispX": "${dx0}", "zoomDispY": "${dy0}" },
+      "save": { "h4c": "hSize", "v4c": "vSize" },
+      "expect": [
+        { "expr": "${h4c} - ${h0}", "approx": 0, "tol": 0, "name": "answer: width kept by the zoom" },
+        { "expr": "${v4c} - ${v0}", "approx": 0, "tol": 0, "name": "answer: height kept by the zoom" }
+      ]
+    },
+    {
+      "id": "case 4: read the size and the zoom in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": { "h4d": "hSize", "v4d": "vSize", "zx4d": "zoomScaleX", "dx4d": "zoomDispX" },
+      "expect": [
+        { "expr": "${h4d} - ${h0}", "approx": 0, "tol": 0, "name": "width kept after the zoom" },
+        { "expr": "${v4d} - ${v0}", "approx": 0, "tol": 0, "name": "height kept after the zoom" },
+        { "expr": "${zx4d} - ${zx0}", "approx": 0, "tol": 1e-6, "name": "zoomScaleX as before the check" },
+        { "expr": "${dx4d} - ${dx0}", "approx": 0, "tol": 1e-6, "name": "zoomDispX as before the check" }
+      ]
+    },
+    {
+      "id": "put back: the window the check started in",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "${window0}", "databaseId": "${database0}" }
+    },
+    {
+      "id": "put back: read the window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "${window0}", "name": "the window the check started in" },
+        { "path": "databaseId.guid", "eq": "${database0Guid}", "name": "its database" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "3DModel" }
+    },
+    {
+      "command": "Set3DWindowSettings",
+      "params": {
+        "hSize": "${h0}",
+        "vSize": "${v0}"
+      }
+    },
+    {
+      "command": "Set3DWindowSettings",
+      "params": {
+        "zoomScaleX": "${zx0}",
+        "zoomScaleY": "${zy0}",
+        "zoomDispX": "${dx0}",
+        "zoomDispY": "${dy0}"
+      }
+    },
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "${window0}", "databaseId": "${database0}" }
+    }
+  ]
+}
