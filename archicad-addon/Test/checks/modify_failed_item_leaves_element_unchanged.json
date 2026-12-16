@@ -1,6 +1,7 @@
 {
   "title": "A Modify item that fails after it wrote something leaves the element as it was: beams and columns stay on their story, meshes, morphs, roofs, shells and hatches keep every setting, a flipped shell is flipped back; a setting Archicad does not keep on a shell is another case: it fails the item naming the setting, and the rest of the item stays written",
   "minTapir": "3.0.1",
+  "minArchicad": "27",
   "steps": [
     {
       "id": "a building material",

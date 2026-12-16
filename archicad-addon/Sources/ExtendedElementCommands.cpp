@@ -6303,6 +6303,45 @@ static GS::Optional<GS::UniString> GetUnappliedShellBaseFillOrientation (const A
     return "Archicad did not apply floorFill.orientation " + list + " to the " + elementName + ": Archicad does not keep them when the API changes a Roof or Shell, and the API has no other way to set them (see https://archicad-api.com/limits/).";
 }
 
+// Archicad answers a cover fill orientation type it does not take on a Roof or Shell (Centered, with
+// an inner radius) by storing another one: neither the type asked for nor the one the element had, but
+// Global (Archicad 26 GER, 30 INT and 30 GER, the baseline results of 16 Dec 2026 on #3759). That is an
+// orientation nobody asked for, so the one the element had before the item is written back, and the
+// read-back after it (GetUnappliedShellBaseFillOrientation) names what stayed. Only the orientation:
+// the rest of the item stays written. A type Archicad kept, or left as it was, is not touched (#3233).
+// original is the element before the item's first write.
+void PutBackReplacedShellBaseFillOrientation (const API_Guid& guid, const API_Element& original, const GS::ObjectState& item)
+{
+    GS::ObjectState floorFillOs;
+    GS::ObjectState orientationOs;
+    if (!item.Get ("floorFill", floorFillOs) || !floorFillOs.Get ("orientation", orientationOs) || !orientationOs.Contains ("type")) {
+        return;
+    }
+    API_Element stored = {};
+    stored.header.guid = guid;
+    if (ACAPI_Element_Get (&stored) != NoError) {
+        return;
+    }
+    const bool isRoof = GetElemTypeId (stored.header) == API_RoofID;
+    const API_HatchOrientation& before = isRoof ? original.roof.shellBase.hatchOrientation : original.shell.shellBase.hatchOrientation;
+    API_HatchOrientation& now = isRoof ? stored.roof.shellBase.hatchOrientation : stored.shell.shellBase.hatchOrientation;
+    const API_HatchOrientation asked = GetHatchOrientationFromObjectState (orientationOs, now);
+    if (now.type == asked.type || now.type == before.type) {
+        return;
+    }
+    // The element as the item left it, with the orientation it had: PutGivenFieldsBack then puts back
+    // nothing else (the story, the layer and a shell's flip are the stored ones).
+    now = before;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (isRoof) {
+        TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_RoofType, shellBase.hatchOrientation);
+    } else {
+        TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_ShellType, shellBase.hatchOrientation);
+    }
+    PutGivenFieldsBack (stored, mask);
+}
+
 // The floor plan settings of a changed Roof or Shell that Archicad did not apply: the story
 // visibilities (#3091), the cover fill orientation (#3233) and the shared settings of
 // ApplyShellBaseSettings, each named in one message.
@@ -27889,6 +27928,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 }
                 // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091),
                 // the cover fill orientation, e.g. its origin (#3233), and the shared settings.
+                PutBackReplacedShellBaseFillOrientation (roofGuid, writes.Original (), item);
                 const auto visibilityError = GetUnappliedShellBaseFloorPlanSettings (roofGuid, item, "Roof");
                 if (visibilityError.HasValue ()) {
                     return notKeptResult (visibilityError.Get ());
@@ -29243,6 +29283,7 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             // The story visibilities Archicad did not apply, e.g. the contour's showOnHome (#3091),
             // the cover fill orientation (#3233) and the Junction Order, home story link and edge
             // trim (#3693), read back: a value Archicad does not keep is not reported as done.
+            PutBackReplacedShellBaseFillOrientation (element.header.guid, writes.Original (), item);
             GS::Optional<GS::UniString> visibilityError = GetUnappliedShellBaseFloorPlanSettings (element.header.guid, item, "Shell");
             if (!visibilityError.HasValue () && (level.HasValue () || item.Contains ("distortionDirection"))) {
                 if (ACAPI_Element_Get (&stored) != NoError) {
