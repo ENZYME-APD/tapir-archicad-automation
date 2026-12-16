@@ -1,13 +1,13 @@
 {
- "generatedAt": "2026-12-15 14:24 UTC",
+ "generatedAt": "2026-12-16 02:53 UTC",
  "counts": {
   "done": 840,
   "open": 2,
   "not applicable": 4
  },
  "parameters": {
-  "all": 757,
-  "partial": 20,
+  "all": 753,
+  "partial": 24,
   "json": 63
  },
  "items": [
@@ -4099,7 +4099,7 @@
    "id": "SetElementFields",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
+   "brief": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5585,7 +5585,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 50,
+   "parameterCount": 51,
    "coveredParameters": [
     "stairsData",
     "stairsData.baseLineArcs",
@@ -5616,6 +5616,7 @@
     "stairsData.inputDirection",
     "stairsData.layerIndex",
     "stairsData.leftBoundary",
+    "stairsData.linkToSettings",
     "stairsData.monolithStructureSymbols",
     "stairsData.numberingType",
     "stairsData.reflectedCeilingPlanLayout",
@@ -6307,7 +6308,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 29,
+   "parameterCount": 30,
    "coveredParameters": [
     "skylightsWithDetails",
     "skylightsWithDetails.anchorPoint",
@@ -6339,7 +6340,8 @@
     "skylightsWithDetails.useObjectLineTypes",
     "skylightsWithDetails.useObjectMaterials",
     "skylightsWithDetails.useObjectPens",
-    "skylightsWithDetails.useObjectSectionAttributes"
+    "skylightsWithDetails.useObjectSectionAttributes",
+    "skylightsWithDetails.wallCutUsing"
    ],
    "pullRequests": [],
    "issues": []
@@ -6608,7 +6610,7 @@
    "id": "ModifyAssociativeDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
-   "brief": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
+   "brief": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position, the reset to the automatic text position and a leader line of that text alone (useLeaderLine, leaderLine), as a text dragged away by hand gets; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
    "status": "done",
    "reason": "",
    "components": [
@@ -7098,11 +7100,13 @@
     }
    ],
    "parameters": "partial",
-   "parameterCount": 22,
+   "parameterCount": 28,
    "coveredParameters": [
     "databaseId",
     "hatchesWithDetails",
     "hatchesWithDetails.arcs",
+    "hatchesWithDetails.areaTextLeaderPoints.begin",
+    "hatchesWithDetails.areaTextLeaderPoints.end",
     "hatchesWithDetails.backgroundColor",
     "hatchesWithDetails.buildingMaterialId",
     "hatchesWithDetails.contourLineTypeId",
@@ -7120,7 +7124,11 @@
     "hatchesWithDetails.showArea"
    ],
    "missingParameters": [
+    "hatchesWithDetails.areaTextContent",
+    "hatchesWithDetails.areaTextLayerId",
     "hatchesWithDetails.areaTextLeaderLine",
+    "hatchesWithDetails.areaTextLeaderPoints",
+    "hatchesWithDetails.areaTextLeaderPoints.middle",
     "hatchesWithDetails.areaTextPen",
     "hatchesWithDetails.areaTextSize",
     "hatchesWithDetails.contourPenWeight"
@@ -7561,8 +7569,8 @@
      "path": "Components/ElementsComponents/CreateAngleDimensionsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 21,
+   "parameters": "partial",
+   "parameterCount": 23,
    "coveredParameters": [
     "angleDimensionsData",
     "angleDimensionsData.arcPosition",
@@ -7586,7 +7594,10 @@
     "angleDimensionsData.witnessValue",
     "databaseId"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "angleDimensionsData.customText",
+    "angleDimensionsData.textContent"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -7682,8 +7693,8 @@
      "path": "Components/ElementsComponents/ModifyAngleDimensionsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 13,
+   "parameters": "partial",
+   "parameterCount": 15,
    "coveredParameters": [
     "angleDimensionsWithDetails",
     "angleDimensionsWithDetails.elementId",
@@ -7699,7 +7710,10 @@
     "angleDimensionsWithDetails.witnessForm",
     "angleDimensionsWithDetails.witnessValue"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "angleDimensionsWithDetails.customText",
+    "angleDimensionsWithDetails.textContent"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -7774,7 +7788,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 49,
+   "parameterCount": 50,
    "coveredParameters": [
     "wallsWithDetails",
     "wallsWithDetails.aboveViewLinePen",
@@ -7826,6 +7840,7 @@
     "wallsWithDetails.zoneRel"
    ],
    "missingParameters": [
+    "wallsWithDetails.connectionPriority",
     "wallsWithDetails.endThickness"
    ],
    "pullRequests": [],
@@ -7849,7 +7864,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 48,
+   "parameterCount": 50,
    "coveredParameters": [
     "beamsWithDetails",
     "beamsWithDetails.anchorPoint",
@@ -7892,6 +7907,8 @@
     "beamsWithDetails.hiddenLineTypeId",
     "beamsWithDetails.holeDefaults",
     "beamsWithDetails.isAutoOnStoryVisibility",
+    "beamsWithDetails.junctionSequence",
+    "beamsWithDetails.linkToSettings",
     "beamsWithDetails.overheadProjectionMode",
     "beamsWithDetails.referenceLinePen",
     "beamsWithDetails.referenceLineTypeId",
@@ -7981,7 +7998,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 48,
+   "parameterCount": 49,
    "coveredParameters": [
     "columnsWithDetails",
     "columnsWithDetails.aboveViewLinePen",
@@ -8031,6 +8048,7 @@
    "missingParameters": [
     "columnsWithDetails.begCut",
     "columnsWithDetails.endCut",
+    "columnsWithDetails.linkToSettings",
     "columnsWithDetails.segments",
     "columnsWithDetails.zoneRel"
    ],
@@ -8051,7 +8069,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 34,
+   "parameterCount": 39,
    "coveredParameters": [
     "windowsWithDetails",
     "windowsWithDetails.aboveViewLinePen",
@@ -8083,12 +8101,17 @@
    "missingParameters": [
     "windowsWithDetails.directionType",
     "windowsWithDetails.fixPoint",
+    "windowsWithDetails.jambDepthHead",
+    "windowsWithDetails.jambDepthLeft",
+    "windowsWithDetails.jambDepthRight",
+    "windowsWithDetails.jambDepthSill",
     "windowsWithDetails.revealDepthLocation",
     "windowsWithDetails.subFloorThickness",
     "windowsWithDetails.surfaceId",
     "windowsWithDetails.useObjectMaterials",
     "windowsWithDetails.verticalLink",
-    "windowsWithDetails.verticalLinkStoryIndex"
+    "windowsWithDetails.verticalLinkStoryIndex",
+    "windowsWithDetails.wallCutUsing"
    ],
    "pullRequests": [],
    "issues": []
@@ -8107,7 +8130,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 34,
+   "parameterCount": 39,
    "coveredParameters": [
     "doorsWithDetails",
     "doorsWithDetails.aboveViewLinePen",
@@ -8139,12 +8162,17 @@
    "missingParameters": [
     "doorsWithDetails.directionType",
     "doorsWithDetails.fixPoint",
+    "doorsWithDetails.jambDepthHead",
+    "doorsWithDetails.jambDepthLeft",
+    "doorsWithDetails.jambDepthRight",
+    "doorsWithDetails.jambDepthSill",
     "doorsWithDetails.revealDepthLocation",
     "doorsWithDetails.subFloorThickness",
     "doorsWithDetails.surfaceId",
     "doorsWithDetails.useObjectMaterials",
     "doorsWithDetails.verticalLink",
-    "doorsWithDetails.verticalLinkStoryIndex"
+    "doorsWithDetails.verticalLinkStoryIndex",
+    "doorsWithDetails.wallCutUsing"
    ],
    "pullRequests": [],
    "issues": []
@@ -8255,7 +8283,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 44,
+   "parameterCount": 47,
    "coveredParameters": [
     "roofsWithDetails",
     "roofsWithDetails.angle",
@@ -8286,6 +8314,7 @@
     "roofsWithDetails.cutFillPen",
     "roofsWithDetails.displayOption",
     "roofsWithDetails.edgeSideMaterials",
+    "roofsWithDetails.edgeTrim",
     "roofsWithDetails.edgeTrims",
     "roofsWithDetails.edgeTrims.trimType",
     "roofsWithDetails.edgeTypes",
@@ -8293,6 +8322,8 @@
     "roofsWithDetails.fitSkylightToCurve",
     "roofsWithDetails.floorFill",
     "roofsWithDetails.isAutoOnStoryVisibility",
+    "roofsWithDetails.junctionOrder",
+    "roofsWithDetails.linkToSettings",
     "roofsWithDetails.materialsChained",
     "roofsWithDetails.sectionContourLineTypeId",
     "roofsWithDetails.sectionContourPen",
@@ -8321,7 +8352,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 49,
+   "parameterCount": 53,
    "coveredParameters": [
     "shellsWithDetails",
     "shellsWithDetails.buildingMaterialId",
@@ -8329,6 +8360,7 @@
     "shellsWithDetails.elementId",
     "shellsWithDetails.holes",
     "shellsWithDetails.isFlipped",
+    "shellsWithDetails.level",
     "shellsWithDetails.slantAngle",
     "shellsWithDetails.structureType",
     "shellsWithDetails.thickness"
@@ -8348,13 +8380,16 @@
     "shellsWithDetails.defaultEdgeType",
     "shellsWithDetails.displayOption",
     "shellsWithDetails.distortionAngle",
+    "shellsWithDetails.distortionDirection",
     "shellsWithDetails.edgeMaterials",
+    "shellsWithDetails.edgeTrim",
     "shellsWithDetails.extrusionLength",
     "shellsWithDetails.extrusionVector",
     "shellsWithDetails.fillVisibility",
     "shellsWithDetails.floorFill",
     "shellsWithDetails.isAutoOnStoryVisibility",
     "shellsWithDetails.junctionOrder",
+    "shellsWithDetails.linkToSettings",
     "shellsWithDetails.materialsChained",
     "shellsWithDetails.morphingRule",
     "shellsWithDetails.profile",
@@ -8664,7 +8699,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 35,
+   "parameterCount": 49,
    "coveredParameters": [
     "curtainWallsWithDetails",
     "curtainWallsWithDetails.aboveViewLinePen",
@@ -8698,10 +8733,24 @@
     "curtainWallsWithDetails.zCoordinate"
    ],
    "missingParameters": [
+    "curtainWallsWithDetails.accessoryType",
     "curtainWallsWithDetails.boundaryFrame",
+    "curtainWallsWithDetails.boundaryFrameClass",
+    "curtainWallsWithDetails.boundaryFramePosition",
     "curtainWallsWithDetails.cornerFrame",
+    "curtainWallsWithDetails.cornerFrameClass",
+    "curtainWallsWithDetails.cutFillBackgroundPen",
+    "curtainWallsWithDetails.cutFillPen",
     "curtainWallsWithDetails.distanceInside",
     "curtainWallsWithDetails.distanceOutside",
+    "curtainWallsWithDetails.junctionPlacement",
+    "curtainWallsWithDetails.junctionType",
+    "curtainWallsWithDetails.linkToSettings",
+    "curtainWallsWithDetails.segment",
+    "curtainWallsWithDetails.segment.geometry",
+    "curtainWallsWithDetails.segment.segmentId",
+    "curtainWallsWithDetails.segment.settings",
+    "curtainWallsWithDetails.segmentDefaults",
     "curtainWallsWithDetails.zoneRel"
    ],
    "pullRequests": [],
@@ -8720,8 +8769,8 @@
      "path": "Components/ElementsComponents/ModifyCurtainWallFramesComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 5,
+   "parameters": "partial",
+   "parameterCount": 8,
    "coveredParameters": [
     "framesWithDetails",
     "framesWithDetails.classIndex",
@@ -8729,7 +8778,11 @@
     "framesWithDetails.frameId",
     "framesWithDetails.type"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "framesWithDetails.classFields",
+    "framesWithDetails.geometry",
+    "framesWithDetails.settings"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -8746,14 +8799,19 @@
      "path": "Components/ElementsComponents/ModifyCurtainWallPanelsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 3,
+   "parameters": "partial",
+   "parameterCount": 7,
    "coveredParameters": [
     "panelsWithDetails",
     "panelsWithDetails.classIndex",
     "panelsWithDetails.panelId"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "panelsWithDetails.centroid",
+    "panelsWithDetails.className",
+    "panelsWithDetails.isDefaultSubElement",
+    "panelsWithDetails.isHidden"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -8808,7 +8866,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 39,
+   "parameterCount": 40,
    "coveredParameters": [
     "stairsWithDetails",
     "stairsWithDetails.elementId",
@@ -8830,6 +8888,7 @@
     "stairsWithDetails.headroom",
     "stairsWithDetails.inputDirection",
     "stairsWithDetails.leftBoundary",
+    "stairsWithDetails.linkToSettings",
     "stairsWithDetails.monolithStructureSymbols",
     "stairsWithDetails.numberingType",
     "stairsWithDetails.reflectedCeilingPlanLayout",
@@ -9106,7 +9165,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 23,
+   "parameterCount": 24,
    "coveredParameters": [
     "zonesWithDetails",
     "zonesWithDetails.allowOverlap",
@@ -9127,6 +9186,7 @@
     "zonesWithDetails.topOffset"
    ],
    "missingParameters": [
+    "zonesWithDetails.boundaryMethod",
     "zonesWithDetails.linkToSettings",
     "zonesWithDetails.polygonDisplay",
     "zonesWithDetails.reducePercent",
@@ -15654,7 +15714,7 @@
     }
    ],
    "parameters": "partial",
-   "parameterCount": 12,
+   "parameterCount": 13,
    "coveredParameters": [
     "detailMarkersWithDetails",
     "detailMarkersWithDetails.angle",
@@ -15669,7 +15729,8 @@
     "detailMarkersWithDetails.polygonArcs"
    ],
    "missingParameters": [
-    "detailMarkersWithDetails.constructionElementsOnly"
+    "detailMarkersWithDetails.constructionElementsOnly",
+    "detailMarkersWithDetails.markerReference"
    ],
    "pullRequests": [],
    "issues": []
@@ -17232,7 +17293,7 @@
    "id": "GetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "brief": "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.",
+   "brief": "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.",
    "status": "done",
    "reason": "",
    "components": [
@@ -17254,7 +17315,7 @@
    "id": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "brief": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
+   "brief": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
    "status": "done",
    "reason": "",
    "components": [
