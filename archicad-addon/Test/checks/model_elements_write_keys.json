@@ -751,7 +751,6 @@
         "slabsWithDetails": [
           {
             "elementId": { "guid": "${slab}" },
-            "isAutoOnStoryVisibility": false,
             "visibility": { "showOnHome": true, "showAllAbove": true, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 2 },
             "fillVisibility": { "showOnHome": false, "showAllAbove": false, "showAllBelow": true, "showRelAbove": 1, "showRelBelow": 0 }
           }
@@ -785,7 +784,6 @@
         "slabsWithDetails": [
           {
             "elementId": { "guid": "${slab}" },
-            "isAutoOnStoryVisibility": false,
             "visibility": { "showOnHome": false, "showAllAbove": false, "showAllBelow": true, "showRelAbove": 1, "showRelBelow": 0 },
             "fillVisibility": { "showOnHome": true, "showAllAbove": true, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 2 }
           }
