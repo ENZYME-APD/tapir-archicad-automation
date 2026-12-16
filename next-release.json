@@ -39,9 +39,13 @@
     {
      "text": "The marketplace script Curtain Wall Panel Numbering numbers curtain wall panels by row and column on the facade, writes the IDs, labels the panels and lists them with their size, area and class for Excel.",
      "highlight": false
+    },
+    {
+     "text": "A new marketplace script, Flattened PDF Publisher, publishes a Publisher Set and turns its PDFs into flattened (Print as Image) PDFs that open fast on tablets and in e-mail.",
+     "highlight": false
     }
    ],
-   "count": 6
+   "count": 7
   },
   {
    "key": "commands",
@@ -107,6 +111,7 @@
   "Curtain Wall Panel Numbering",
   "Cut and Fill",
   "Escape Travel Distances",
+  "Flattened PDF Publisher",
   "Template Alignment",
   "Wall Cladding Auto-Place",
   "Wheelchair Turning Circle"

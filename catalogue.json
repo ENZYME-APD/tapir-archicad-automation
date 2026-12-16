@@ -638,6 +638,49 @@
       "downloads": 0
     },
     {
+      "slug": "flattened-pdf-publisher",
+      "name": "Flattened PDF Publisher",
+      "summary": "Publishes a Publisher Set and turns its PDFs into flattened (Print as Image) PDFs that open fast, with the same page sizes.",
+      "category": "documentation-layouts",
+      "tags": [
+        "publisher-sets",
+        "pdf",
+        "flatten",
+        "print-as-image",
+        "publishing",
+        "layouts",
+        "excel",
+        "csv"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "FlattenedPdfPublisher.py",
+      "changes": "files",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.1",
+          "changelog": "First version.",
+          "commit": "3c846b4e07605bb213c3d867a7502a3f32b31ee1",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@3c846b4e07605bb213c3d867a7502a3f32b31ee1/marketplace/flattened-pdf-publisher/FlattenedPdfPublisher.py",
+          "sha256": "b253df15e7a74f94ba3bc3cacf4e4e7cedd21d59e64e2c50602ab86a9f8c0d0a",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "hatch-to-3d",
       "name": "Hatch to 3D",
       "summary": "Turns selected floor plan hatches into Morph volumes, with each height taken from the hatch's foreground fill pen or its Element ID.",
