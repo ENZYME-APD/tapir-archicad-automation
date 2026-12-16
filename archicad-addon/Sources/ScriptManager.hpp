@@ -68,6 +68,8 @@ public:
         GS::UniString    url;
         GS::UniString    sha256;
         GS::UniString    date;   // the day it came out, YYYY-MM-DD (the catalogue's date); empty when unknown
+        GS::UniString    time;   // the moment it came out, YYYY-MM-DDTHH:MM:SSZ in UTC (the catalogue's time); empty
+                                 // in a catalogue from before it had times. Orders the scripts of one day.
         // A kept built-in script's version (#3047), copied from this file instead of downloaded: the built-in
         // script the Tapir Palette lists. Its version is the hash of its code (MarketplaceInstalls::BuiltInVersion).
         IO::Location     localFile;
