@@ -1222,6 +1222,49 @@
       "downloads": 57
     },
     {
+      "slug": "room-heat-load",
+      "name": "Room Heat Load (EN 12831-1)",
+      "summary": "Works out the design heat load of every heated room from the zones and the elements around them, asking only for what the model cannot tell.",
+      "category": "zones-areas",
+      "tags": [
+        "heat-load",
+        "heating",
+        "en-12831",
+        "zones",
+        "u-value",
+        "energy",
+        "excel",
+        "csv"
+      ],
+      "author": {
+        "name": "willi weltmaister",
+        "github": "weltmaister"
+      },
+      "license": "MIT",
+      "entry": "RoomHeatLoad.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "First version.",
+          "commit": "0eebb407541b109a52b11c0cacfdf74f3e1e161b",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@0eebb407541b109a52b11c0cacfdf74f3e1e161b/marketplace/room-heat-load/RoomHeatLoad.py",
+          "sha256": "d3d2a86ef2cb1ddb897a56b69bd4c30bd428186251eb68842ec5c4525b335cf7",
+          "date": "2026-12-15"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "run-lengths",
       "name": "Run Lengths",
       "summary": "Totals the lengths of MEP pipe, duct and cable runs and of the 2D lines drawn for them, side by side, and saves the table as CSV or Excel.",
@@ -1584,6 +1627,21 @@
       "entry": "TemplateAlignment.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.1.0",
+          "archicadVersions": [
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.2.0",
+          "changelog": "Can give the template's attributes the template's index, moving the project's attributes in their way. Finds similar names behind office prefixes. Reads decisions back from the exported Excel workbook. German window when Archicad is German. Lists MEP Systems, shows which Layer Combinations views use, and reports an attribute Archicad did not delete or replace instead of calling it done.",
+          "commit": "9649cdd27b5e64dd88e7928b95f5beeb1cc7d116",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@9649cdd27b5e64dd88e7928b95f5beeb1cc7d116/marketplace/template-alignment/TemplateAlignment.py",
+          "sha256": "21aa0d47895b5bfe38e865bd3b12a2ee9a88e2ae237b721a7e262d267585ffd1",
+          "date": "2026-12-15"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [

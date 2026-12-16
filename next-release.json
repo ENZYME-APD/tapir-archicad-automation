@@ -43,9 +43,17 @@
     {
      "text": "A new marketplace script, Flattened PDF Publisher, publishes a Publisher Set and turns its PDFs into flattened (Print as Image) PDFs that open fast on tablets and in e-mail.",
      "highlight": false
+    },
+    {
+     "text": "The Room Heat Load marketplace script works out the design heat load of every heated room after EN 12831-1 (German annex first) from the zones and the walls, windows, slabs and roofs around them, in German or English, with an Excel report that says where every value comes from.",
+     "highlight": false
+    },
+    {
+     "text": "The Template Alignment marketplace script can give the template's attributes their template index, finds similar names behind office prefixes, reads decisions back from Excel and speaks German in a German Archicad.",
+     "highlight": false
     }
    ],
-   "count": 7
+   "count": 8
   },
   {
    "key": "commands",
@@ -112,6 +120,7 @@
   "Cut and Fill",
   "Escape Travel Distances",
   "Flattened PDF Publisher",
+  "Room Heat Load (EN 12831-1)",
   "Template Alignment",
   "Wall Cladding Auto-Place",
   "Wheelchair Turning Circle"
