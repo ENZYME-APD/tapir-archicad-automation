@@ -1,0 +1,441 @@
+{
+  "title": "SetRenovationStatusOfElements sets the renovation status of a wall, a window, a morph and a dimension by name, GetRenovationStatusOfElements reads it back, the Renovation Status category agrees, a window in a New wall keeps its wall's status and the command says so, and a dry run changes nothing",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 1600.0,
+              "y": 1600.0
+            },
+            "endCoordinate": {
+              "x": 1606.0,
+              "y": 1600.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "w": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "wall created"
+        }
+      ]
+    },
+    {
+      "id": "a window in the wall",
+      "command": "CreateWindows",
+      "stopOnFail": true,
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": {
+              "guid": "${w}"
+            },
+            "centerOffset": 3.0,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "win": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "window created"
+        }
+      ]
+    },
+    {
+      "id": "a box morph",
+      "command": "CreateMorphs",
+      "stopOnFail": true,
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 1610.0,
+              "y": 1600.0,
+              "z": 0.0
+            },
+            "size": {
+              "x": 2.0,
+              "y": 2.0,
+              "z": 1.0
+            }
+          }
+        ]
+      },
+      "save": {
+        "m": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "morph created"
+        }
+      ]
+    },
+    {
+      "id": "a dimension between the faces of the wall",
+      "command": "CreateAssociativeDimensions",
+      "stopOnFail": true,
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": {
+              "x": 1608.0,
+              "y": 1600.0
+            },
+            "direction": {
+              "x": 0.0,
+              "y": 1.0
+            },
+            "floorIndex": 0,
+            "witnessPoints": [
+              {
+                "elementId": {
+                  "guid": "${w}"
+                },
+                "line": true,
+                "inIndex": 10
+              },
+              {
+                "elementId": {
+                  "guid": "${w}"
+                },
+                "line": true,
+                "inIndex": 20
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "d": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "dimension created"
+        }
+      ]
+    },
+    {
+      "id": "the wall becomes Existing (a template may give new elements another status)",
+      "command": "SetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithRenovationStatus": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            },
+            "renovationStatus": "Existing"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "wall set"
+        }
+      ]
+    },
+    {
+      "id": "window Demolished in its Existing wall, morph Demolished, dimension New; a bogus guid is refused",
+      "command": "SetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithRenovationStatus": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "renovationStatus": "Demolished"
+          },
+          {
+            "elementId": {
+              "guid": "${m}"
+            },
+            "renovationStatus": "Demolished"
+          },
+          {
+            "elementId": {
+              "guid": "${d}"
+            },
+            "renovationStatus": "New"
+          },
+          {
+            "elementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            },
+            "renovationStatus": "New"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "window set (its wall is Existing)"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "morph set (the built-in property refuses a morph)"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "dimension set (the built-in property refuses a dimension)"
+        },
+        {
+          "path": "executionResults[3].success",
+          "eq": false,
+          "name": "bogus guid refused"
+        }
+      ]
+    },
+    {
+      "id": "read back by name: the window has a status of its own in an Existing wall",
+      "command": "GetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${win}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${m}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${d}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "renovationStatuses[0].renovationStatus",
+          "eq": "Existing",
+          "name": "wall still Existing"
+        },
+        {
+          "path": "renovationStatuses[1].renovationStatus",
+          "eq": "Demolished",
+          "name": "window is Demolished"
+        },
+        {
+          "path": "renovationStatuses[2].renovationStatus",
+          "eq": "Demolished",
+          "name": "morph is Demolished"
+        },
+        {
+          "path": "renovationStatuses[3].renovationStatus",
+          "eq": "New",
+          "name": "dimension is New"
+        },
+        {
+          "path": "renovationStatuses[4].error.message",
+          "exists": true,
+          "name": "bogus guid gets an error item"
+        }
+      ]
+    },
+    {
+      "id": "the wall becomes New",
+      "command": "SetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithRenovationStatus": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            },
+            "renovationStatus": "New"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "wall set"
+        }
+      ]
+    },
+    {
+      "id": "the window in a New wall cannot keep a status of its own: Archicad keeps New, and the command says so instead of a silent success",
+      "command": "SetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithRenovationStatus": [
+          {
+            "elementId": {
+              "guid": "${win}"
+            },
+            "renovationStatus": "Existing"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "kept status reported as a failure (was success)"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "status of its wall",
+          "name": "the message says why"
+        }
+      ]
+    },
+    {
+      "id": "the Renovation Status category agrees: wall New, window New with its wall",
+      "command": "GetCategoryValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${win}"
+            }
+          }
+        ],
+        "categories": [
+          "RenovationStatus"
+        ]
+      },
+      "expect": [
+        {
+          "path": "categoryValuesOfElements[0].categoryValues[0].categoryValueId.guid",
+          "eq": "913BE5A9-C24C-DD41-AE08-079792A58CF6",
+          "name": "the category reads the wall as New"
+        },
+        {
+          "path": "categoryValuesOfElements[1].categoryValues[0].categoryValueId.guid",
+          "eq": "913BE5A9-C24C-DD41-AE08-079792A58CF6",
+          "name": "the category reads the window as New"
+        }
+      ]
+    },
+    {
+      "id": "a dry run reports the change and changes nothing",
+      "command": "SetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "dryRun": true,
+        "elementsWithRenovationStatus": [
+          {
+            "elementId": {
+              "guid": "${m}"
+            },
+            "renovationStatus": "Existing"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "dryRun",
+          "eq": true,
+          "name": "dry run flagged"
+        },
+        {
+          "path": "executionResults[0].wouldChange.oldValue",
+          "eq": "Demolished",
+          "name": "old status reported"
+        },
+        {
+          "path": "executionResults[0].wouldChange.newValue",
+          "eq": "Existing",
+          "name": "new status reported"
+        }
+      ]
+    },
+    {
+      "id": "the morph is still Demolished after the dry run",
+      "command": "GetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${m}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "renovationStatuses[0].renovationStatus",
+          "eq": "Demolished",
+          "name": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "setting the status an element already has succeeds",
+      "command": "SetRenovationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithRenovationStatus": [
+          {
+            "elementId": {
+              "guid": "${d}"
+            },
+            "renovationStatus": "New"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "same status is a success"
+        }
+      ]
+    }
+  ]
+}
