@@ -55,9 +55,13 @@
     {
      "text": "The Template Alignment marketplace script can give the template's attributes their template index, finds similar names behind office prefixes, reads decisions back from Excel and speaks German in a German Archicad.",
      "highlight": false
+    },
+    {
+     "text": "The new marketplace script Visibility Graph Analysis does a space syntax visibility analysis of a story in Archicad, drawing connectivity or visual integration as a colour map on the plan and listing them per zone.",
+     "highlight": false
     }
    ],
-   "count": 9
+   "count": 10
   },
   {
    "key": "commands",
@@ -127,6 +131,7 @@
   "Flattened PDF Publisher",
   "Room Heat Load (EN 12831-1)",
   "Template Alignment",
+  "Visibility Graph Analysis",
   "Wall Cladding Auto-Place",
   "Wheelchair Turning Circle"
  ],
