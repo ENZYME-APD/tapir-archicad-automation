@@ -1836,8 +1836,11 @@ MANAGER = "Add-On Manager"  # twin: runner_macos.MANAGER
 SCHEME = "lan.null2://"  # twin: runner_macos.SCHEME (what Archicad writes for a path on the startup disk)
 
 
+# Only ASCII characters are percent-encoded: Archicad 25 reads each %XX as one character, so it does not
+# find an add-on in a folder like "C:/Users/Ünal" when the Ü is written as the UTF-8 bytes %C3%9C.
 def to_url(path):  # twin: runner_windows.to_url
-    return "lan.flat:///" + urllib.parse.quote(str(path).replace("\\", "/"), safe="/:")
+    path = str(path).replace("\\", "/")
+    return "lan.flat:///" + "".join(c if ord(c) > 127 else urllib.parse.quote(c, safe="/:") for c in path)
 
 
 def from_url(url):  # twin: runner_windows.from_url
