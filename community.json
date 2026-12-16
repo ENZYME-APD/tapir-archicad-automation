@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T02:31:32Z",
+ "generatedAt": "2026-12-16T14:18:38Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,21 +428,21 @@
   }
  ],
  "totals": {
-  "commits": 1902,
-  "discordMessages": 13316,
-  "discordMembers": 758,
+  "commits": 1906,
+  "discordMessages": 13328,
+  "discordMembers": 761,
   "discordMembersChange": {
-   "diff": 88,
+   "diff": 91,
    "days": 30
   },
-  "participants": 644
+  "participants": 649
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 407,
-   "reports": 216,
+   "commits": 408,
+   "reports": 217,
    "tests": 33,
    "since": "2026-10",
    "releases": 9,
@@ -472,6 +472,7 @@
     "Copy Settings to Selection",
     "Curtain Wall Panel Numbering",
     "Cut and Fill",
+    "Department Adjacency and Travel Check",
     "Distribution Board Schedule",
     "Door and Window Numbering by Zone",
     "Drawing Status Report",
@@ -508,7 +509,7 @@
    ],
    "assisted": 72,
    "pulls": {
-    "count": 345,
+    "count": 346,
     "largest": [
      {
       "number": 4152,
@@ -598,9 +599,9 @@
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 64,
-   "reports": 31,
-   "tests": 315,
+   "commits": 65,
+   "reports": 32,
+   "tests": 321,
    "since": "2026-05",
    "releases": 15,
    "commands": {
@@ -925,8 +926,8 @@
   {
    "name": "cmartif",
    "login": "cmartif",
-   "commits": 42,
-   "reports": 26,
+   "commits": 43,
+   "reports": 27,
    "tests": 0,
    "since": "2026-11",
    "releases": 5,
@@ -1498,6 +1499,48 @@
    "role": "contributor"
   },
   {
+   "name": "Barancsuk Ádám",
+   "login": "brncsk",
+   "commits": 8,
+   "reports": 1,
+   "tests": 0,
+   "since": "2026-09",
+   "releases": 3,
+   "commands": {
+    "built": {
+     "count": 2,
+     "areas": [
+      "IFC",
+      "projects"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "scripts",
+    "tests"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 8,
+    "largest": [
+     {
+      "number": 672,
+      "title": "IFCFileOperation: save with a named export translator; add GetIFCExportTranslators"
+     },
+     {
+      "number": 3404,
+      "title": "GetGraphicOverrideRules, GetGraphicOverrideCombinations: run on Archicad 25 and 26"
+     },
+     {
+      "number": 671,
+      "title": "Add SaveProjectAsArchive command"
+     }
+    ]
+   },
+   "role": "contributor"
+  },
+  {
    "name": "radry",
    "login": "radry",
    "commits": 7,
@@ -1575,47 +1618,6 @@
      {
       "number": 9,
       "title": "Archicad AddOn"
-     }
-    ]
-   },
-   "role": "contributor"
-  },
-  {
-   "name": "Barancsuk Ádám",
-   "login": "brncsk",
-   "commits": 7,
-   "reports": 1,
-   "tests": 0,
-   "since": "2026-09",
-   "releases": 3,
-   "commands": {
-    "built": {
-     "count": 2,
-     "areas": [
-      "IFC",
-      "projects"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "scripts"
-   ],
-   "assisted": 100,
-   "pulls": {
-    "count": 7,
-    "largest": [
-     {
-      "number": 672,
-      "title": "IFCFileOperation: save with a named export translator; add GetIFCExportTranslators"
-     },
-     {
-      "number": 3404,
-      "title": "GetGraphicOverrideRules, GetGraphicOverrideCombinations: run on Archicad 25 and 26"
-     },
-     {
-      "number": 671,
-      "title": "Add SaveProjectAsArchive command"
      }
     ]
    },
@@ -1700,6 +1702,39 @@
    "role": "maintainer"
   },
   {
+   "name": "AhnHG",
+   "login": "Archi-AHG",
+   "commits": 6,
+   "reports": 0,
+   "tests": 0,
+   "since": "2026-12",
+   "scripts": [
+    "Wall Cladding Auto-Place"
+   ],
+   "parts": [
+    "scripts"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 3,
+    "largest": [
+     {
+      "number": 4162,
+      "title": "Marketplace: Wall Cladding Auto-Place"
+     },
+     {
+      "number": 4221,
+      "title": "Marketplace: Wall Cladding Auto-Place 1.1.0 (choose the object by selecting it)"
+     },
+     {
+      "number": 4165,
+      "title": "Marketplace: Wall Cladding Auto-Place 1.0.1 (Help window, README examples)"
+     }
+    ]
+   },
+   "role": "contributor"
+  },
+  {
    "name": "Scott Yost",
    "login": "Yostage",
    "commits": 6,
@@ -1736,15 +1771,6 @@
      }
     ]
    },
-   "role": "contributor"
-  },
-  {
-   "name": "KaarlePuo",
-   "login": "kaarlepuo",
-   "commits": 3,
-   "reports": 3,
-   "tests": 0,
-   "since": "2026-12",
    "role": "contributor"
   }
  ],
@@ -1907,7 +1933,7 @@
   },
   {
    "date": "2026-12-16",
-   "members": 758
+   "members": 761
   }
  ]
 }

@@ -114,6 +114,18 @@
    "visitors": 368,
    "clones": 2417,
    "cloners": 197
+  },
+  "2026-12-14": {
+   "views": 1021,
+   "visitors": 522,
+   "clones": 4123,
+   "cloners": 245
+  },
+  "2026-12-15": {
+   "views": 947,
+   "visitors": 502,
+   "clones": 6752,
+   "cloners": 305
   }
  },
  "snapshots": [
@@ -941,118 +953,118 @@
    "referrers": [
     {
      "site": "Google",
-     "views": 1201,
-     "visitors": 837
+     "views": 1202,
+     "visitors": 822
     },
     {
      "site": "github.com",
-     "views": 878,
-     "visitors": 595
+     "views": 875,
+     "visitors": 608
     },
     {
      "site": "archicad-api.com",
-     "views": 528,
-     "visitors": 359
+     "views": 552,
+     "visitors": 381
     },
     {
      "site": "youtube.com",
-     "views": 162,
-     "visitors": 119
+     "views": 171,
+     "visitors": 122
     },
     {
      "site": "chatgpt.com",
-     "views": 129,
-     "visitors": 96
+     "views": 154,
+     "visitors": 113
     },
     {
      "site": "Bing",
      "views": 126,
-     "visitors": 102
+     "visitors": 100
     },
     {
      "site": "pypi.org",
-     "views": 78,
-     "visitors": 60
+     "views": 70,
+     "visitors": 56
     },
     {
      "site": "DuckDuckGo",
-     "views": 25,
-     "visitors": 19
+     "views": 26,
+     "visitors": 18
     },
     {
      "site": "yandex.ru",
-     "views": 25,
+     "views": 23,
      "visitors": 18
     },
     {
      "site": "glama.ai",
-     "views": 24,
-     "visitors": 17
+     "views": 21,
+     "visitors": 14
     }
    ],
    "paths": [
     {
      "path": "/",
      "title": "Overview",
-     "views": 3933,
-     "visitors": 2490
+     "views": 3970,
+     "visitors": 2531
     },
     {
      "path": "/releases",
      "title": "/releases",
-     "views": 2081,
-     "visitors": 1326
+     "views": 2121,
+     "visitors": 1366
     },
     {
      "path": "/releases/tag/2.2.0",
      "title": "/releases/tag/2.2.0",
-     "views": 654,
-     "visitors": 499
+     "views": 726,
+     "visitors": 540
     },
     {
      "path": "/releases/tag/2.1.0",
      "title": "/releases/tag/2.1.0",
-     "views": 323,
+     "views": 324,
      "visitors": 244
     },
     {
-     "path": "/releases/tag/2.0.2",
-     "title": "/releases/tag/2.0.2",
-     "views": 246,
-     "visitors": 191
+     "path": "/releases/tag/3.0.0",
+     "title": "/releases/tag/3.0.0",
+     "views": 240,
+     "visitors": 202
     },
     {
      "path": "/tree/main/archicad-addon",
      "title": "/tree/main/archicad-addon",
      "views": 187,
-     "visitors": 147
+     "visitors": 151
     },
     {
      "path": "/issues",
      "title": "/issues",
-     "views": 180,
-     "visitors": 85
+     "views": 179,
+     "visitors": 93
+    },
+    {
+     "path": "/releases/tag/2.0.2",
+     "title": "/releases/tag/2.0.2",
+     "views": 143,
+     "visitors": 112
     },
     {
      "path": "/actions/metrics/performance",
      "title": "/actions/metrics/performance",
-     "views": 137,
+     "views": 139,
      "visitors": 1
-    },
-    {
-     "path": "/releases/tag/2.0.1",
-     "title": "/releases/tag/2.0.1",
-     "views": 125,
-     "visitors": 71
     },
     {
      "path": "/pulls",
      "title": "/pulls",
-     "views": 123,
-     "visitors": 45
+     "views": 118,
+     "visitors": 48
     }
    ]
   }
  ],
- "generatedAt": "2026-12-16T02:32:14Z"
+ "generatedAt": "2026-12-16T14:19:17Z"
 }

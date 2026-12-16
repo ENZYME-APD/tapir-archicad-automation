@@ -1,9 +1,9 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T02:32:06Z",
+ "generatedAt": "2026-12-16T14:19:07Z",
  "totals": {
-  "people": 62,
-  "places": 54,
+  "people": 63,
+  "places": 55,
   "countries": 33
  },
  "places": [
@@ -357,6 +357,14 @@
    "people": 1
   },
   {
+   "name": "Seattle",
+   "country": "United States",
+   "countryCode": "US",
+   "lat": 47.6,
+   "lon": -122.33,
+   "people": 1
+  },
+  {
    "name": "Serbia",
    "country": "Serbia",
    "countryCode": "RS",
@@ -462,7 +470,7 @@
   {
    "name": "United States",
    "code": "US",
-   "people": 6
+   "people": 7
   },
   {
    "name": "Germany",
@@ -984,6 +992,14 @@
    "countryCode": "CL",
    "lat": -33.44,
    "lon": -70.65,
+   "kind": "settlement"
+  },
+  "seattle": {
+   "name": "Seattle",
+   "country": "United States",
+   "countryCode": "US",
+   "lat": 47.6,
+   "lon": -122.33,
    "kind": "settlement"
   },
   "serbia": {
