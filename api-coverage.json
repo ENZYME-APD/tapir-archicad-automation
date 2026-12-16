@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-16 08:49 UTC",
+ "generatedAt": "2026-12-16 21:22 UTC",
  "versions": [
   25,
   26,
@@ -5679,7 +5679,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    }
+   ],
    "issues": []
   },
   {
@@ -5785,6 +5790,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4226,
+     "title": "CreateAssociativeDimensions: content and customText per witness point"
+    },
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    },
     {
      "number": 3932,
      "title": "TriangulatePolygonsOfElements: never answer an empty convexPolygons list as success (#3921)"
@@ -6730,8 +6743,21 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4220,
+     "title": "Add SetRenovationStatusOfElements and GetRenovationStatusOfElements"
+    },
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    }
+   ],
    "issues": [
+    {
+     "number": 4218,
+     "title": "Template Alignment 1.1.0: attributes used by windows/doors cannot be replaced or moved, reindex touches undecided types (second real-project test)"
+    },
     {
      "number": 4104,
      "title": "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"
@@ -6851,6 +6877,10 @@
    "pullRequests": [],
    "issues": [
     {
+     "number": 4230,
+     "title": "Interior Elevation Numbering segments"
+    },
+    {
      "number": 3567,
      "title": "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID"
     }
@@ -6934,7 +6964,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 4230,
+     "title": "Interior Elevation Numbering segments"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_Create",
@@ -6955,6 +6990,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4226,
+     "title": "CreateAssociativeDimensions: content and customText per witness point"
+    },
     {
      "number": 4062,
      "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
@@ -7237,6 +7276,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4220,
+     "title": "Add SetRenovationStatusOfElements and GetRenovationStatusOfElements"
+    },
     {
      "number": 4062,
      "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
@@ -7553,7 +7596,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4234,
+     "title": "Camera Set check reads the sets with GetCameras, which works before Archicad 29"
+    }
+   ],
    "issues": []
   },
   {
@@ -7736,6 +7784,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4220,
+     "title": "Add SetRenovationStatusOfElements and GetRenovationStatusOfElements"
+    },
+    {
      "number": 3862,
      "title": "GetMEPPorts: say \"The element is not an MEP element.\" for an Object, a wall and so on"
     },
@@ -7789,7 +7841,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    }
+   ],
    "issues": []
   },
   {
@@ -11728,7 +11785,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    }
+   ],
    "issues": []
   },
   {
@@ -11797,7 +11859,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    }
+   ],
    "issues": []
   },
   {
@@ -11909,7 +11976,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    }
+   ],
    "issues": []
   },
   {
@@ -12381,7 +12453,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4219,
+     "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
+    }
+   ],
    "issues": []
   },
   {
@@ -20999,7 +21076,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 4229,
+     "title": "Write IFC properties on Archicad 28, 29 and 30 (elements, IfcBuilding, stories), as SetIFCPropertiesOfElements does on 25–27"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_ShapePrims",
@@ -25311,6 +25393,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4226,
+     "title": "CreateAssociativeDimensions: content and customText per witness point"
+    },
     {
      "number": 4164,
      "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
@@ -37576,6 +37662,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4234,
+     "title": "Camera Set check reads the sets with GetCameras, which works before Archicad 29"
+    },
+    {
+     "number": 4226,
+     "title": "CreateAssociativeDimensions: content and customText per witness point"
+    },
+    {
+     "number": 4220,
+     "title": "Add SetRenovationStatusOfElements and GetRenovationStatusOfElements"
+    },
     {
      "number": 4113,
      "title": "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"
