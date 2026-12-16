@@ -665,7 +665,8 @@ def main() -> None:
 
     ttk.Label(body, text="Library part name").grid(row=0, column=0, sticky="w", pady=3, padx=(0, 10))
     fields["part"] = tk.StringVar(value=DEFAULT_PART or (recent[0] if recent else ""))
-    ttk.Combobox(body, textvariable=fields["part"], values=recent).grid(row=0, column=1, sticky="ew", pady=3)
+    combo = ttk.Combobox(body, textvariable=fields["part"], values=recent)
+    combo.grid(row=0, column=1, sticky="ew", pady=3)
 
     def use_selected():
         objects = selected_objects()
@@ -754,6 +755,7 @@ def main() -> None:
             settings["recent"] = ([part] + [n for n in recent if n != part])[:RECENT]
             recent[:] = settings["recent"]
             settings_save(settings)
+            combo.configure(values=recent)
         made = sum(1 for r in result if "elementId" in r)
         errors = item_errors(result)
         text = f"Placed {made} of {len(pieces)} objects on {len(walls)} walls" + (f", deleted {removed} old ones." if removed else ".")
