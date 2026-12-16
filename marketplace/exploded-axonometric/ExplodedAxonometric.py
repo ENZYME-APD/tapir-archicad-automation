@@ -7,7 +7,7 @@
 # category = "navigator-views"
 # archicad-versions = [27, 28, 29, 30]
 # min-tapir-version = "3.0.0"
-# changes = "files"
+# changes = "model"
 # ///
 
 """
@@ -28,8 +28,13 @@ How it works:
      the lowest story at the bottom, and saved as one PNG.
   4. The 3D window gets its projection, story filter and zoom back.
 
-Nothing in the project changes. The picture is as large as the 3D window, and
-drawn in its current 3D style: pick a style with a plain background.
+The picture changes nothing in the project. It is as large as the 3D window,
+and drawn in its current 3D style: pick a style with a plain background.
+
+'Make live layout' makes the same view out of Archicad's own parts instead, so
+that it follows the model: one 3D Document per story, each showing that story
+alone with the same axonometry, placed as Drawings above each other on a new
+layout. These are new items in the project (3D Documents, a layout, Drawings).
 """
 
 import os
@@ -60,6 +65,10 @@ DEFAULT_GAP = 100           # percent of the tallest story's drawn height: the s
 BACKGROUND_TOLERANCE = 10   # how far a channel may be from the background colour and still be background
 CONNECTOR_COLOUR = (70, 70, 70, 255)
 ZOOM_KEYS = ("zoomScaleX", "zoomScaleY", "zoomDispX", "zoomDispY")
+LIVE_NAME = "Exploded Axonometric"
+PAPERS = {"A3 portrait": (297, 420), "A2 portrait": (420, 594), "A1 portrait": (594, 841), "A0 portrait": (841, 1189)}
+DEFAULT_PAPER = "A1 portrait"
+DEFAULT_LIVE_DISTANCE = 100  # mm on the layout between the same point of two stories, added to their real distance
 
 
 # ---------------------------------------------------------------------------
@@ -254,14 +263,108 @@ def capture_stories(stories: list[dict], projection: str, azimuth: float, trim: 
 
 
 # ---------------------------------------------------------------------------
+#  Archicad: a live exploded view of 3D Documents on a layout
+# ---------------------------------------------------------------------------
+
+def axonometry_matrix(projection: str, azimuth: float) -> list[float]:
+    """ The 3x4 matrix of the chosen axonometry, read from the 3D window, which is put back as it was. """
+    window = run_tapir("GetCurrentWindowType")
+    run_tapir("ChangeWindow", {"windowType": "3DModel"})
+    original = run_tapir("Get3DProjectionSettings")
+    try:
+        if projection == CURRENT_VIEW:
+            if original.get("isPersp"):
+                raise ArchicadError("The 3D window shows a perspective, whose stories cannot be stacked. Pick an "
+                                    "axonometry under Projection.")
+            return original["axonometric"]["transformationMatrix"]
+        run_tapir("Set3DProjectionSettings", {"axonometry": {"projectionType": projection, "azimuth": azimuth}})
+        return run_tapir("Get3DProjectionSettings")["axonometric"]["transformationMatrix"]
+    finally:
+        restore = []
+        if projection != CURRENT_VIEW:
+            key, value = ("perspective", original.get("perspective")) if original.get("isPersp") else \
+                         ("axonometry", original.get("axonometric"))
+            restore.append(("Set3DProjectionSettings", {key: value}))
+        if window.get("currentWindowType") != "3DModel" and window.get("databaseId"):
+            restore.append(("ChangeWindow", {"databaseId": window["databaseId"]}))
+        for command, parameters in restore:
+            try:
+                run_tapir(command, parameters)
+            except ArchicadError as e:
+                print(f"The 3D window could not be put back completely: {e}")
+
+
+def first_item(items: list[dict], what: str) -> dict:
+    if not items or "error" in items[0]:
+        error = (items[0]["error"] if items else {}) or {}
+        raise ArchicadError(f"{what}: {error.get('message', 'Archicad made nothing.')}")
+    return items[0]
+
+
+def make_live(stories: list[dict], projection: str, azimuth: float, trim: bool, paper: tuple[int, int],
+              distance_mm: float, on_step) -> tuple[int, list[str]]:
+    """ Makes a 3D Document per story and places them as Drawings above each other on a new layout. Returns the
+    number of Drawings placed and what went wrong with the others. """
+    matrix = axonometry_matrix(projection, azimuth)
+    documents = []
+    problems = []
+    for done, story in enumerate(stories):
+        if on_step(f"3D Document of {story_label(story)}...", done):
+            raise ArchicadError("Stopped. The 3D Documents made so far are in the Project Map.")
+        name = f"Exploded {story_label(story)}"
+        try:
+            created = first_item(run_tapir("Create3DDocuments", {"documentsData": [
+                {"name": name, "referenceId": f"EXP{story['index']}"}]}).get("databases", []), name)
+            if "navigatorItemId" not in created:
+                raise ArchicadError(f"{name}: the new 3D Document was not found in the Project Map.")
+            run_tapir("Set3DDocumentSettings", {"navigatorItemId": created["navigatorItemId"], "settings": {
+                "projectionSetting": {"isPersp": False, "axono": {"tranmat": matrix}},
+                "filterAndCutSettings": {"allStories": False, "firstStory3D": story["index"],
+                                         "lastStory3D": story["index"], "trimToStoryRange": trim}}})
+            documents.append((name, created["navigatorItemId"]))
+        except ArchicadError as e:
+            problems.append(str(e))
+    if not documents:
+        raise ArchicadError("No 3D Document could be made: " + "; ".join(problems))
+
+    on_step("Making the layout...", len(stories))
+    width, height = paper
+    layout = first_item(run_tapir("CreateLayout", {"layoutsData": [{
+        "layoutName": LIVE_NAME, "masterLayoutName": LIVE_NAME, "position": "last",
+        "paperWidth": width, "paperHeight": height}]}).get("databases", []), "The layout")
+    if "databaseId" not in layout:
+        raise ArchicadError("The layout: " + (layout.get("error") or {}).get("message", "Archicad made none."))
+
+    # Each Drawing is placed by its own origin, which 3D Documents of one projection share, so the stories stand
+    # exactly above each other; every story is raised by the distance above the one below it.
+    drawings = run_tapir("CreateDrawings", {"drawingsData": [{
+        "navigatorItemId": item, "layoutDatabaseId": layout["databaseId"], "name": name,
+        "position": {"x": width / 2000.0, "y": 0.12 + index * distance_mm / 1000.0},
+        "scale": 1, "angle": 0, "useOwnOriginAsAnchor": True,
+    } for index, (name, item) in enumerate(documents)]}).get("elements", [])
+    placed = 0
+    for (name, _item), drawing in zip(documents, drawings):
+        if "error" in drawing:
+            problems.append(f"{name}: {(drawing['error'] or {}).get('message', 'not placed')}")
+        else:
+            placed += 1
+    try:
+        run_tapir("ChangeWindow", {"databaseId": layout["databaseId"]})
+    except ArchicadError as e:
+        print(f"The layout could not be opened: {e}")
+    return placed, problems
+
+
+# ---------------------------------------------------------------------------
 #  The window
 # ---------------------------------------------------------------------------
 
 class App:
     def __init__(self):
         self.window = ScriptWindow(SCRIPT_NAME, "Draws each story alone in the 3D window, with the same axonometry, "
-                                   "and stacks the pictures into one exploded view. Changes nothing in the project.",
-                                   min_width=520, min_height=560)
+                                   "and stacks them into one exploded view: as a picture, which changes nothing in "
+                                   "the project, or live, as 3D Documents on a new layout.",
+                                   min_width=560, min_height=640)
         body = self.window.body
         body.columnconfigure(1, weight=1)
         body.rowconfigure(1, weight=1)
@@ -303,8 +406,19 @@ class App:
         ttk.Entry(body, textvariable=self.folder).grid(row=9, column=1, sticky="ew", padx=6, pady=(8, 0))
         ttk.Button(body, text="Browse...", command=self.browse).grid(row=9, column=2, pady=(8, 0))
 
+        ttk.Separator(body).grid(row=10, column=0, columnspan=3, sticky="ew", pady=8)
+        ttk.Label(body, text="Live layout, paper:").grid(row=11, column=0, sticky="w")
+        self.paper = tk.StringVar(value=DEFAULT_PAPER)
+        ttk.Combobox(body, textvariable=self.paper, values=list(PAPERS), state="readonly",
+                     width=18).grid(row=11, column=1, sticky="w", padx=6, pady=2)
+        ttk.Label(body, text="Live layout, distance (mm):").grid(row=12, column=0, sticky="w")
+        self.live_distance = tk.StringVar(value=str(DEFAULT_LIVE_DISTANCE))
+        ttk.Spinbox(body, textvariable=self.live_distance, from_=0, to=1000, increment=10,
+                    width=6).grid(row=12, column=1, sticky="w", padx=6, pady=2)
+
         self.stories: list[dict] = []
-        self.window.add_button("Make exploded view", self.make, primary=True)
+        self.window.add_button("Make live layout", self.make_live)
+        self.window.add_button("Make picture", self.make, primary=True)
 
     def browse(self) -> None:
         folder = filedialog.askdirectory(parent=self.window.root, initialdir=self.folder.get() or str(Path.home()))
@@ -328,12 +442,44 @@ class App:
             raise ArchicadError(f"{name} must be between {low:g} and {high:g}.")
         return value
 
-    def make(self) -> None:
+    def picked_stories(self) -> list[dict]:
         top_first = list(reversed(self.stories))
         picked = [top_first[i] for i in self.story_list.curselection()]
         picked.sort(key=lambda s: s.get("level", 0.0))
         if not picked:
             raise ArchicadError("Pick at least one story.")
+        return picked
+
+    def make_live(self) -> None:
+        picked = self.picked_stories()
+        azimuth = self.number(self.azimuth.get(), "The azimuth", -360, 360)
+        distance = self.number(self.live_distance.get(), "The distance on the layout", 0, 1000)
+        if not self.window.ask_ok_cancel(SCRIPT_NAME, f"This adds {len(picked)} 3D Documents and a layout named "
+                                         f"'{LIVE_NAME}' with their Drawings to the project. Go on?"):
+            return
+
+        def step(text: str, done: int) -> bool:
+            self.window.set_status(text)
+            self.window.root.update()
+            return show_progress(text, done, len(picked) + 1)
+
+        with self.window.busy("Reading the projection..."):
+            try:
+                placed, problems = make_live(picked, self.projection.get(), azimuth, self.trim.get(),
+                                             PAPERS[self.paper.get()], distance, step)
+            finally:
+                end_progress()
+        for problem in problems:
+            print(problem)
+        if problems:
+            self.window.set_status(f"{placed} of {len(picked)} stories are on the layout '{LIVE_NAME}'. "
+                                   f"First problem: {problems[0]}", "warning")
+        else:
+            self.window.set_status(f"The layout '{LIVE_NAME}' holds the {placed} stories. Select its Drawings "
+                                   "together to move them on the sheet.", "ok")
+
+    def make(self) -> None:
+        picked = self.picked_stories()
         azimuth = self.number(self.azimuth.get(), "The azimuth", -360, 360)
         gap = self.number(self.gap.get(), "The distance", 10, 400)
         folder = Path(self.folder.get().strip() or ".").expanduser()
