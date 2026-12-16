@@ -1115,7 +1115,7 @@ class RailingAutoFix:
     def _read_back(self, settings: dict, plans: list[dict], outcomes: dict) -> None:
         """ Reads the changed railings again and lists, per railing, what Archicad kept and what still fails. """
         limits, options = settings["limits"], settings["options"]
-        elements = [p["railing"]["elementId"] for p in plans]
+        elements = [{"elementId": p["railing"]["elementId"]} for p in plans]
         fresh = {r["guid"]: r for r in read_railings(elements, settings["widthNames"], limits["balusterWidth"])}
         kept_rows = [r for r in self.rows if r["railing"]["guid"] not in {p["railing"]["guid"] for p in plans}]
         new_rows = []
