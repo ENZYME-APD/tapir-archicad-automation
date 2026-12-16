@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 67 |  |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1448 | 1447 |  |  |  | 1 | 10 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-16 02:53 UTC.
+Archicad 25–30 DevKits; updated 2026-12-16 08:49 UTC.
 
 | | Status |
 |---|---|
@@ -462,8 +462,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 ## Navigator
 
 - ✅ `ACAPI_Navigator_ChangeCurrLayerComb` – Activates a layer combination. <sub>(was `APIEnv_ChangeCurrLayerCombID`)</sub>
-- ✅ `ACAPI_Navigator_ChangeLayoutSets` – Changes the settings of the current layout in Archicad. <sub>(was `APIEnv_ChangeLayoutSetsID`)</sub>
-- ✅ `ACAPI_Navigator_ChangeNavigatorItem` – Modifies the given Project Navigator item. <sub>(was `APINavigator_ChangeNavigatorItemID`)</sub>
+- ✅ `ACAPI_Navigator_ChangeLayoutSets` – Changes the settings of the current layout in Archicad. <sub>(was `APIEnv_ChangeLayoutSetsID`)</sub> — [#4207](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4207 "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)")
+- ✅ `ACAPI_Navigator_ChangeNavigatorItem` – Modifies the given Project Navigator item. <sub>(was `APINavigator_ChangeNavigatorItemID`)</sub> — [#4207](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4207 "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)")
 - ✅ `ACAPI_Navigator_ChangeNavigatorVPItem` – Changes an existing Navigator viewpoint root, group or leaf node in the Project Map. <sub>(was `APINavigator_ChangeNavigatorVPItemID`)</sub>
 - ✅ `ACAPI_Navigator_ChangeNavigatorView` – Sets the given Project Navigator item and its view settings. <sub>(was `APINavigator_ChangeNavigatorViewID`)</sub> — [#688](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/688 "SetViewSettings fails at ACAPI_Navigator_ChangeNavigatorView (-2130313113) even when writing a view's current values")
 - ✅ `ACAPI_Navigator_ChangeStructureDisplay` – Changes the partial structure display options for the current database. <sub>(was `APIEnv_ChangeStructureDisplayID`)</sub>
@@ -598,11 +598,11 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Database_GetInteriorElevationDatabases` – Returns all the interior elevation databases in the project. <sub>(was `APIDb_GetInteriorElevationDatabasesID`)</sub>
 - ✅ `ACAPI_Database_GetLayoutDatabases` – Returns the list of unique IDs of all layout databases. <sub>(was `APIDb_GetLayoutDatabasesID`)</sub>
 - ✅ `ACAPI_Database_GetLocOrigo` – Returns the local origin of the current database. <sub>(was `APIDb_GetLocOrigoID`)</sub>
-- ✅ `ACAPI_Database_GetMasterLayoutDatabases` – Returns the list of unique IDs of all master layout databases. <sub>(was `APIDb_GetMasterLayoutDatabasesID`)</sub>
+- ✅ `ACAPI_Database_GetMasterLayoutDatabases` – Returns the list of unique IDs of all master layout databases. <sub>(was `APIDb_GetMasterLayoutDatabasesID`)</sub> — [#4207](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4207 "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)")
 - ✅ `ACAPI_Database_GetSectionDatabases` – Returns all the section databases in the project. <sub>(was `APIDb_GetSectionDatabasesID`)</sub>
 - ✅ `ACAPI_Database_GetWorksheetDatabases` – Returns the list of unique IDs of all detail databases. <sub>(was `APIDb_GetWorksheetDatabasesID`)</sub>
 - ✅ `ACAPI_Database_JsonQuery` – Helper function to call various functions inside Archicad. <sub>(was `APIDb_JsonQueryID`)</sub>
-- ✅ `ACAPI_Database_ModifyDatabase` – Modifies the parameters of an independent detail, worksheet, layout or master layout database. <sub>(was `APIDb_ModifyDatabaseID`)</sub>
+- ✅ `ACAPI_Database_ModifyDatabase` – Modifies the parameters of an independent detail, worksheet, layout or master layout database. <sub>(was `APIDb_ModifyDatabaseID`)</sub> — [#4207](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4207 "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)")
 - ✅ `ACAPI_Database_NewDatabase` – Creates a new independent detail, worksheet, layout or master layout database. <sub>(was `APIDb_NewDatabaseID`)</sub>
 - ✅ `ACAPI_Database_RebuildCurrentDatabase` – Rebuilds the current database, even it's associated window is in the background. <sub>(was `APIDb_RebuildCurrentDatabaseID`)</sub>
 - ➖ `ACAPI_Database_RebuildWindowValidator` – Sets the element and checksum list for an already added validator with given guid. <sub>(was `APIDb_RebuildWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
@@ -871,7 +871,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Window_CloseWindow` – Closes a window. <sub>(was `APIDb_CloseWindowID`)</sub>
 - ➖ `ACAPI_Window_DestroyWindowValidator` – Destroys an already registered validator for the given guid. <sub>(was `APIDb_DestroyWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
 - ✅ `ACAPI_Window_GetCurrentWindow` – Returns the identifier of the current (active) window. <sub>(was `APIDb_GetCurrentWindowID`)</sub> — [#4039](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4039 "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back")
-- ✅ `ACAPI_Window_GetDatabaseInfo` – Retrieves information of the given database. <sub>(was `APIDb_GetDatabaseInfoID`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Window_GetDatabaseInfo` – Retrieves information of the given database. <sub>(was `APIDb_GetDatabaseInfoID`)</sub> — [#4207](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4207 "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_Window_GetGridSettings` – Returns the grid setting parameters of the current database. <sub>(was `APIDb_GetGridSettingsID`)</sub>
 - ➖ `ACAPI_Window_GetOwnWindows` – Returns the ids of the opened windows in an array. <sub>(was `APIDb_GetOwnWindowsID`)</sub> *(the add-on's own windows (user interface))*
 - ➖ `ACAPI_Window_NewWindow` – Opens a new window. <sub>(was `APIDb_NewWindowID`)</sub> *(the add-on's own windows (user interface))*

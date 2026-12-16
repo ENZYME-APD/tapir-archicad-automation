@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-16 02:53 UTC",
+ "generatedAt": "2026-12-16 08:49 UTC",
  "versions": [
   25,
   26,
@@ -5139,7 +5139,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4207,
+     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
+    }
+   ],
    "issues": []
   },
   {
@@ -5231,7 +5236,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4207,
+     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
+    }
+   ],
    "issues": []
   },
   {
@@ -13612,7 +13622,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4207,
+     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
+    }
+   ],
    "issues": []
   },
   {
@@ -13635,7 +13650,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4207,
+     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
+    }
+   ],
    "issues": []
   },
   {
@@ -20039,6 +20059,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4207,
+     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
