@@ -153,6 +153,10 @@
     {
      "text": "ModifyCurtainWallFrames sets the panel connection hole depth and the library part of a single curtain wall frame, and ModifyCurtainWalls the library part of the default junction.",
      "highlight": false
+    },
+    {
+     "text": "GetGridElements gives the start and end point of every grid line, and a dimension made with CreateAssociativeDimensions can be attached to grid elements by their snap points, so it follows the grid.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -192,7 +196,8 @@
   "Changing part of a curtain wall frame's contour no longer fails when the frame already has a negative value in another part.",
   "ModifyBeams, ModifyColumns, ModifyMeshes, ModifyMorphs, ModifyRoofs, ModifyShells, ModifyZones, ModifyHatches: an item that fails after its first write leaves the element as it was",
   "ModifyRailings takes the library part of a post, a rail, a top rail and a rail end in German and other translated Archicads, where it answered that the Railing Rail Component subtype is not in the loaded libraries.",
-  "GetDetailsOfElements returns the library part (libPart) of a placed railing post and top rail, which it left out."
+  "GetDetailsOfElements returns the library part (libPart) of a placed railing post and top rail, which it left out.",
+  "Get3DBoundingBoxes gives a placed Object or Lamp the size of the body its 3D script builds, so a changed script shows after RefreshElements."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
