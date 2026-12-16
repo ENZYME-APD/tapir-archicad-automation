@@ -1451,6 +1451,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.1.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "Works on large real projects: reads only what the current view shows (layer combination and renovation filter); zones that hold other zones (plot, gross area) and zone categories you mark are no longer taken as rooms or neighbours; room types can be set per zone category; linings, plaster walls and screeds drawn as elements of their own count together with the wall or slab behind them; the rooms above and below are found by height, not by storey number; ceiling or floor area with a slab but no zone beyond is no longer counted as outside air; the ground level comes from the terrain meshes, also on hidden layers; B' is worked out per building; the ventilation uses Archicad's zone volume; the external outline is built where short edges made it fail; only the picked rooms and their unheated neighbours are worked out.",
+          "commit": "6e5a40e90a4022b7e0a3e66860f36be421fc8651",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@6e5a40e90a4022b7e0a3e66860f36be421fc8651/marketplace/room-heat-load/RoomHeatLoad.py",
+          "sha256": "d23e78b198a96cb40d30b1e8382e41c66ad87e6ddae018096b4a9b0f2e8ce642",
+          "date": "2026-12-16",
+          "time": "2026-12-16T08:51:49Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,

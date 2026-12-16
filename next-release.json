@@ -197,7 +197,10 @@
   "ModifyBeams, ModifyColumns, ModifyMeshes, ModifyMorphs, ModifyRoofs, ModifyShells, ModifyZones, ModifyHatches: an item that fails after its first write leaves the element as it was",
   "ModifyRailings takes the library part of a post, a rail, a top rail and a rail end in German and other translated Archicads, where it answered that the Railing Rail Component subtype is not in the loaded libraries.",
   "GetDetailsOfElements returns the library part (libPart) of a placed railing post and top rail, which it left out.",
-  "Get3DBoundingBoxes gives a placed Object or Lamp the size of the body its 3D script builds, so a changed script shows after RefreshElements."
+  "Get3DBoundingBoxes gives a placed Object or Lamp the size of the body its 3D script builds, so a changed script shows after RefreshElements.",
+  "ModifyRoofs and ModifyShells no longer leave a roof's or shell's cover fill orientation Global when Archicad refuses the type asked for; the fill keeps the orientation it had.",
+  "ModifyRoofs and ModifyShells no longer change a roof's or shell's cover fill to Global when Archicad refuses part of the fill orientation they were given.",
+  "The Room Heat Load script no longer takes plot and gross-area zones, hidden elements, linings and storey numbers for rooms and walls, which made its result far too low on real projects."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
