@@ -64,14 +64,18 @@ MAX_OPENINGS = 4
 
 HELP = """\
 1. Select the walls to clad on the floor plan.
-2. Type the name of the cladding object in Library part name, exactly as the Object Settings dialog shows it.
+2. Choose the cladding object, one of three ways:
+   - select one placed object of it on the floor plan and press Use selected;
+   - or select it together with the walls (it is used, not clad);
+   - or type its name in Library part name, exactly as the Object Settings dialog shows it (the list keeps the last ones used).
 3. Press Place. The script says what it will place and delete before it changes anything.
 
 THE FIELDS
+Use the settings of the selected object - the pieces get all the settings of the object chosen with Use selected or selected with the walls (its materials, pens, sub-frame and so on); only the length, height, mitre and openings are set for each piece. Off: the object's defaults.
 Library part name - the object to place. Its length is A, its height ZZYZX; its origin is at the start of the piece, on the face touching the wall, at the bottom; it runs along +x and reaches out from the wall along +y.
 Thickness - how far the object reaches out from the wall, in metres. Empty: the script places the object once at the origin, measures it and deletes it. Butt-jointed corners need it.
 Gap from the wall face - space between the wall and the cladding (an air gap or a sub-frame), in metres.
-Longest piece on curved walls - a curved wall is covered with straight pieces no longer than this.
+Longest piece on curved walls - a curved wall is covered with straight pieces no longer than this, and short enough to stand off the curve by no more than 10 mm.
 Clad the other side - tick it when the cladding comes out on the inside of the walls.
 
 CORNERS AND OPENINGS
@@ -79,12 +83,12 @@ An object with the mitre parameters (see MITRE at the top of the script) is mitr
 An object with the opening parameters op1On..op4On gets the windows and doors as openings. Any other object is split beside, below and above them.
 
 WHICH SIDE IS OUTSIDE
-When the selected walls of a story form a closed loop, the outside is outside the loop. Otherwise it is the side farther from the centre of the selected walls. Select a whole loop for the best result.
+Walls joined end to end are clad on one side all along, so the cladding does not jump from one face to the other at a joint. When they form a closed loop, that side is outside the loop. Otherwise it is the side that most of the run of walls (by length) faces away from the centre with. If it is the wrong side, select any wall of that run, tick Clad the other side and press Place: the whole run moves to the other side.
 
 RUNNING IT AGAIN
 Place on the same walls again: the objects this script placed there before are deleted and placed anew (after you change the walls, for example).
 Remove placed: deletes what the script placed on the selected walls, or on every wall when no wall is selected. Objects placed by hand are never touched.
-The list of placed objects is kept in Documents/Tapir/wall_cladding_auto_place.json.
+The list of placed objects is kept in Documents/Tapir/wall_cladding_auto_place.json, the last names used in wall_cladding_auto_place_settings.json next to it.
 
 UNDO
 The new objects are one undo step; deleting the old ones is another.
@@ -93,7 +97,10 @@ More: archicad-api.com/scripts/?s=wall-cladding-auto-place
 """
 
 STATE_FILE = Path.home() / "Documents" / "Tapir" / "wall_cladding_auto_place.json"
+SETTINGS_FILE = Path.home() / "Documents" / "Tapir" / "wall_cladding_auto_place_settings.json"
+RECENT = 10  # library part names remembered in the list
 TOL = 0.02  # m, walls whose ends are closer than this are taken as connected
+MAX_BULGE = 0.01  # m, the most a straight piece may stand off a curved wall (more pieces when needed)
 
 
 # ---- vectors ----
@@ -149,6 +156,52 @@ def delete_placed(state: dict, wall_ids: list[str]) -> int:
 
 # ---- the library part ----
 
+# Parameters never copied from a sample object: the script sets them for each piece.
+NOT_COPIED_TYPES = {"Title", "Separator"}
+
+
+def settings_load() -> dict:
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def settings_save(settings: dict) -> None:
+    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SETTINGS_FILE.write_text(json.dumps(settings, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def selected_objects() -> list[tuple[dict, str]]:
+    """ (element, library part name) of the selected objects. """
+    elements = run_tapir("GetSelectedElements").get("elements", [])
+    if not elements:
+        return []
+    details = run_tapir("GetDetailsOfElements", {"elements": elements})["detailsOfElements"]
+    out = []
+    for e, d in zip(elements, details):
+        if d.get("type") != "Object":
+            continue
+        lp = d.get("details", {}).get("libPart") or d.get("details", {}).get("libraryPart") or {}
+        name = lp.get("name") if isinstance(lp, dict) else lp
+        if name:
+            out.append((e, name))
+    return out
+
+
+def sample_parameters(element: dict) -> dict:
+    """ The settings of a placed object, without those the script sets for each piece. """
+    result = run_tapir("GetGDLParametersOfElements", {"elements": [element]})["gdlParametersOfElements"][0]
+    skip = {"A", "ZZYZX"} | set(MITRE.values())
+    out = {}
+    for prm in result.get("parameters", []):
+        name, value = prm["name"], prm.get("value")
+        if (name in skip or prm.get("type") in NOT_COPIED_TYPES or name.lower().startswith("ac_")
+                or (name.startswith("op") and name[2:3].isdigit()) or value is None or isinstance(value, list)):
+            continue
+        out[name] = value
+    return out
+
 def part_parameters(name: str) -> dict:
     try:
         result = run_tapir("GetGDLParametersOfLibraryParts", {"libraryParts": [{"libraryPartName": name}]})
@@ -158,10 +211,12 @@ def part_parameters(name: str) -> dict:
     return {p["name"]: p.get("value") for p in params}
 
 
-def measure_thickness(name: str, floor: int) -> float:
+def measure_thickness(name: str, floor: int, params: dict | None = None) -> float:
     """ Places the object once, reads how far it reaches out (+y), and deletes it again. """
-    created = run_tapir("CreateObjects", {"objectsData": [{"libraryPartName": name, "floorIndex": floor,
-                                                            "coordinates": {"x": 0, "y": 0, "z": 0}, "angle": 0}]})
+    probe = {"libraryPartName": name, "floorIndex": floor, "coordinates": {"x": 0, "y": 0, "z": 0}, "angle": 0}
+    if params:
+        probe["parameters"] = [{"name": k, "value": v} for k, v in params.items()]
+    created = run_tapir("CreateObjects", {"objectsData": [probe]})
     element = created["elements"][0]
     if "elementId" not in element:
         raise ArchicadError(f"Could not place '{name}' to measure it: {item_errors(created['elements'])}")
@@ -259,33 +314,39 @@ def inside(p, poly) -> bool:
     return c
 
 
-def outer_face(w: Wall, poly, centre, flip: bool) -> None:
-    """ Finds the outer face: outside the loop, or away from the centre of an open chain of walls. """
+def guess_out_left(w: Wall, poly, centre) -> bool:
+    """ Whether the outer face is on the left of the wall's own direction (start to end): outside the
+    loop, or the side farther from centre. """
     if abs(w.arc) > 1e-6:
-        rs = [dist(p, w.c) for p in w.pts] or [w.R - w.t / 2, w.R + w.t / 2]
         dd = nrm(sub(w.e, w.b))
         mid = mul(add(w.b, w.e), 0.5)
-        rdir0 = nrm(sub(mid, w.c)) if dist(mid, w.c) > 1e-6 else left(dd)
-        bulge = add(w.c, mul(rdir0, w.R))
-        rdir = nrm(sub(bulge, w.c))
+        rdir = nrm(sub(mid, w.c)) if dist(mid, w.c) > 1e-6 else left(dd)
+        bulge = add(w.c, mul(rdir, w.R))
         probe_out = add(bulge, mul(rdir, w.t + 0.05))
         probe_in = add(bulge, mul(rdir, -(w.t + 0.05)))
         away = (not inside(probe_out, poly)) if poly else dist(probe_out, centre) > dist(probe_in, centre)
-        if flip:
-            away = not away
-        w.kind = "arc"
-        w.away = away  # the outer face is the convex one
-        w.Rf = max(rs) if away else min(rs)
-        return
+        # arcAngle > 0 bulges to the right of the direction, so the convex face is the right one
+        return away != (w.arc > 0)
     d = nrm(sub(w.e, w.b))
     n = left(d)
     m = mul(add(w.b, w.e), 0.5)
     s = [dot(sub(p, w.b), n) for p in w.pts] or [-w.t / 2, w.t / 2]
     po = add(m, mul(n, max(s) + 0.05))
     pi_ = add(m, mul(n, min(s) - 0.05))
-    out_left = (not inside(po, poly)) if poly else dist(po, centre) > dist(pi_, centre)
-    if flip:
-        out_left = not out_left
+    return (not inside(po, poly)) if poly else dist(po, centre) > dist(pi_, centre)
+
+
+def set_face(w: Wall, out_left: bool) -> None:
+    """ Sets up the outer face on the left (True) or right of the wall's own direction. """
+    if abs(w.arc) > 1e-6:
+        rs = [dist(p, w.c) for p in w.pts] or [w.R - w.t / 2, w.R + w.t / 2]
+        w.kind = "arc"
+        w.away = out_left != (w.arc > 0)  # the outer face is the convex one
+        w.Rf = max(rs) if w.away else min(rs)
+        return
+    d = nrm(sub(w.e, w.b))
+    n = left(d)
+    s = [dot(sub(p, w.b), n) for p in w.pts] or [-w.t / 2, w.t / 2]
     off = max(s) if out_left else min(s)
     w.kind = "line"
     w.P = add(w.b, mul(n, off))             # a point on the outer face
@@ -293,6 +354,51 @@ def outer_face(w: Wall, poly, centre, flip: bool) -> None:
     w.ref0, w.ref1 = (w.b, w.e) if out_left else (w.e, w.b)
     ts = [dot(sub(p, w.P), w.u) for p in w.pts]
     w.t0, w.t1 = (min(ts), max(ts)) if ts else (dot(sub(w.ref0, w.P), w.u), dot(sub(w.ref1, w.P), w.u))
+
+
+def wall_length(w: Wall) -> float:
+    return w.R * abs(w.arc) if abs(w.arc) > 1e-6 else dist(w.b, w.e)
+
+
+def choose_sides(ws: list[Wall], flips: set) -> None:
+    """ Walls joined end to end are clad on the same side all along: one decision per chain of
+    walls, by the length of wall that votes for each side, so a winding chain does not switch
+    sides from one wall to the next. A chain with a selected wall in flips is clad on the other side. """
+    seen = set()
+    for root in ws:
+        if root.id in seen:
+            continue
+        # walk the chain, giving each wall its direction along the chain (fwd: start to end)
+        root.fwd = True
+        chain, todo = [root], [root]
+        seen.add(root.id)
+        while todo:
+            a = todo.pop()
+            a_start, a_end = (a.b, a.e) if a.fwd else (a.e, a.b)
+            for b in ws:
+                if b.id in seen:
+                    continue
+                if dist(b.b, a_end) < TOL or dist(b.e, a_end) < TOL:
+                    b.fwd = dist(b.b, a_end) < TOL          # b starts where a ends
+                elif dist(b.b, a_start) < TOL or dist(b.e, a_start) < TOL:
+                    b.fwd = dist(b.e, a_start) < TOL        # b ends where a starts
+                else:
+                    continue
+                seen.add(b.id)
+                chain.append(b)
+                todo.append(b)
+        poly = ref_poly(chain)
+        ends = [p for w in chain for p in (w.b, w.e)]
+        centre = (sum(p[0] for p in ends) / len(ends), sum(p[1] for p in ends) / len(ends))
+        vote = 0.0
+        for w in chain:
+            left_of_chain = guess_out_left(w, poly, centre) == w.fwd
+            vote += wall_length(w) * (1 if left_of_chain else -1)
+        side = vote >= 0
+        if any(w.id.upper() in flips for w in chain):
+            side = not side
+        for w in chain:
+            set_face(w, side == w.fwd)
 
 
 def arc_dir(w: Wall):
@@ -367,6 +473,8 @@ def face_pieces(w: Wall, seg: float):
     if abs(dd - da) > 1:
         dd += math.copysign(2 * math.pi, da)
     n = max(1, math.ceil(abs(dd) * w.Rf / seg))
+    if w.Rf > MAX_BULGE:  # also short enough that a piece stands off the curve by no more than MAX_BULGE
+        n = max(n, math.ceil(abs(dd) / (2 * math.acos(1 - MAX_BULGE / w.Rf)) - 1e-9))
     # convex face: pieces touch the arc from outside (do not cut into the wall); concave: chords
     rv = w.Rf / math.cos(abs(dd) / n / 2) if w.away else w.Rf
     vs = [add(w.c, (rv * math.cos(aS + dd * k / n), rv * math.sin(aS + dd * k / n))) for k in range(n + 1)]
@@ -546,11 +654,7 @@ def plan(walls: list[Wall], cfg: dict, flips: set) -> list[dict]:
     placed = []
     for floor in sorted({w.floor for w in walls}):
         ws = [w for w in walls if w.floor == floor]
-        poly = ref_poly(ws)
-        ends = [p for w in ws for p in (w.b, w.e)]
-        centre = (sum(p[0] for p in ends) / len(ends), sum(p[1] for p in ends) / len(ends))
-        for w in ws:
-            outer_face(w, poly, centre, w.id.upper() in flips)
+        choose_sides(ws, flips)
         for w in ws:
             w.prev = w.next = None
         for a in ws:
@@ -567,9 +671,15 @@ def plan(walls: list[Wall], cfg: dict, flips: set) -> list[dict]:
             (a0, a1), (b0, b1) = w.pieces[-1], w.next.pieces[0]
             ua, ub = dirof((a0, a1)), dirof((b0, b1))
             den = crs(ua, ub)
-            if abs(den) < 1e-9:
+            if abs(den) < 1e-6:  # (nearly) in line: meet halfway
+                if dist(a1, b0) < 0.05:
+                    P = mul(add(a1, b0), 0.5)
+                    w.pieces[-1] = (a0, P)
+                    w.next.pieces[0] = (P, b1)
                 continue
             P = add(a0, mul(ua, crs(sub(b0, a0), ub) / den))
+            if dist(P, a1) >= 1.0 and dist(a1, b0) < 0.05:  # almost in line: meet halfway
+                P = mul(add(a1, b0), 0.5)
             if dist(P, a1) < 1.0:
                 w.pieces[-1] = (a0, P)
                 w.next.pieces[0] = (P, b1)
@@ -605,24 +715,61 @@ def main() -> None:
     body = win.body
     body.columnconfigure(1, weight=1)
     fields = {}
-    rows = [("part", "Library part name", DEFAULT_PART),
-            ("thick", "Thickness (empty: measured)", DEFAULT_THICKNESS),
+    settings = settings_load()
+    recent = [n for n in settings.get("recent", []) if isinstance(n, str)]
+    sample = {"element": None, "name": "", "params": {}}
+
+    ttk.Label(body, text="Library part name").grid(row=0, column=0, sticky="w", pady=3, padx=(0, 10))
+    fields["part"] = tk.StringVar(value=DEFAULT_PART or (recent[0] if recent else ""))
+    combo = ttk.Combobox(body, textvariable=fields["part"], values=recent)
+    combo.grid(row=0, column=1, sticky="ew", pady=3)
+
+    def use_selected():
+        objects = selected_objects()
+        names = sorted({n for _, n in objects})
+        if not names:
+            win.set_status("Select one placed object of the cladding, then press Use selected.", "error")
+            return
+        if len(names) > 1:
+            win.set_status("More than one kind of object is selected: " + ", ".join(names), "error")
+            return
+        take_sample(objects[0][0], names[0])
+        win.set_status(f"'{names[0]}' with the settings of the selected object. Now select the walls and press "
+                       "Place.", "success")
+
+    def take_sample(element, name):
+        sample.update(element=element, name=name, params=sample_parameters(element))
+        fields["part"].set(name)
+
+    ttk.Button(body, text="Use selected", command=win.guarded(use_selected)).grid(row=0, column=2, padx=(6, 0))
+    rows = [("thick", "Thickness (empty: measured)", DEFAULT_THICKNESS),
             ("gap", "Gap from the wall face", DEFAULT_GAP),
             ("seg", "Longest piece on curved walls", DEFAULT_SEGMENT)]
-    for r, (key, label, value) in enumerate(rows):
+    for r, (key, label, value) in enumerate(rows, start=1):
         ttk.Label(body, text=label).grid(row=r, column=0, sticky="w", pady=3, padx=(0, 10))
         var = tk.StringVar(value=value)
-        ttk.Entry(body, textvariable=var).grid(row=r, column=1, sticky="ew", pady=3)
+        ttk.Entry(body, textvariable=var).grid(row=r, column=1, columnspan=2, sticky="ew", pady=3)
         fields[key] = var
+    copy_var = tk.BooleanVar(value=True)
+    ttk.Checkbutton(body, text="Use the settings of the selected object (from Use selected, or selected with the "
+                    "walls)", variable=copy_var).grid(row=len(rows) + 1, column=0, columnspan=3, sticky="w",
+                                                      pady=(8, 0))
     flip_var = tk.BooleanVar(value=False)
     ttk.Checkbutton(body, text="Clad the other side of the selected walls (when the outside is guessed wrong)",
-                    variable=flip_var).grid(row=len(rows), column=0, columnspan=2, sticky="w", pady=(8, 0))
+                    variable=flip_var).grid(row=len(rows) + 2, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
     def place():
         part = fields["part"].get().strip()
+        objects = selected_objects()
+        names = sorted({n for _, n in objects})
+        if len(names) == 1 and (not part or part == names[0]):
+            take_sample(objects[0][0], names[0])  # an object selected with the walls is the sample
+            part = names[0]
         if not part:
-            win.set_status("Type the name of the library part to place.", "error")
+            win.set_status("Type the name of the library part, or select one placed object of it with the walls.",
+                           "error")
             return
+        params = sample["params"] if copy_var.get() and sample["name"] == part else {}
         guids = selected_walls()
         if not guids:
             win.set_status("No wall is selected. Select the walls to clad, then press Place.", "error")
@@ -636,15 +783,16 @@ def main() -> None:
             info = part_parameters(part)
             walls = read_walls(guids)
             if thick is None:
-                thick = measure_thickness(part, walls[0].floor)
-            cfg = {"params": {}, "gap": gap, "seg": seg, "thick": thick,
+                thick = measure_thickness(part, walls[0].floor, params)
+            cfg = {"params": params, "gap": gap, "seg": seg, "thick": thick,
                    "mitre": all(p in info for p in MITRE.values()),
                    "ops": all(f"op1{s}" in info for s in ("On", "X", "Sill", "W", "H"))}
             pieces = plan(walls, cfg, set(guids) if flip_var.get() else set())
         state = state_load()
         before = len(existing([g for w in guids for g in state.get(w, [])]))
         message = (f"Place {len(pieces)} '{part}' objects on {len(walls)} walls "
-                   f"({thick * 1000:.0f} mm thick, corners {'mitred' if cfg['mitre'] else 'butt-jointed'})")
+                   f"({thick * 1000:.0f} mm thick, corners {'mitred' if cfg['mitre'] else 'butt-jointed'}"
+                   f"{', with the settings of the selected object' if params else ''})")
         message += f", and delete the {before} objects this script placed on them before?" if before else "?"
         if not win.ask_ok_cancel(SCRIPT_NAME, message):
             win.set_status("Nothing changed.")
@@ -660,6 +808,10 @@ def main() -> None:
                 if "elementId" in r:
                     state.setdefault(p["wall"], []).append(r["elementId"]["guid"])
             state_save(state)
+            settings["recent"] = ([part] + [n for n in recent if n != part])[:RECENT]
+            recent[:] = settings["recent"]
+            settings_save(settings)
+            combo.configure(values=recent)
         made = sum(1 for r in result if "elementId" in r)
         errors = item_errors(result)
         text = f"Placed {made} of {len(pieces)} objects on {len(walls)} walls" + (f", deleted {removed} old ones." if removed else ".")

@@ -8,18 +8,28 @@ Run it again on the same walls and it replaces what it placed there before.
 
 1. Select the walls to clad on the floor plan.
 2. Run the script.
-3. Type the name of the cladding object in *Library part name*, exactly as the Object Settings
-   dialog shows it. It must be in a loaded library.
+3. Choose the cladding object, one of three ways:
+   - select one placed object of it on the floor plan and press *Use selected*;
+   - or select one placed object of it together with the walls: it is taken as the sample and is
+     not clad;
+   - or type its name in *Library part name*, exactly as the Object Settings dialog shows it. The
+     list keeps the last ten names used.
+
+   With *Use the settings of the selected object* ticked, the pieces get all the settings of that
+   sample (materials, pens, sub-frame and so on). Only the length, the height, the mitres and the
+   openings are set for each piece. Set up one object the way you want it, then clad the walls with
+   it.
 4. Press *Place*. The script says how many objects it will place, and how many earlier ones it
    will delete, before it changes anything.
 5. *Remove placed* deletes what the script placed on the selected walls, or on every wall when
    no wall is selected.
 6. *Help* opens a short guide to the fields in a window of its own.
 
-The outer face is found like this: when the selected walls of a story form a closed loop, it is
-the face outside the loop. Otherwise it is the face farther from the centre of the selected
-walls. If it picks the wrong side, tick *Clad the other side of the selected walls* and place
-again.
+Walls joined end to end are clad on one side all along, so the cladding never jumps from one
+face to the other at a joint. When they form a closed loop, that side is outside the loop.
+Otherwise it is the side that most of the run (by length) has away from its centre. If it picks
+the wrong side, select any wall of that run, tick *Clad the other side of the selected walls* and
+place again: the whole run moves to the other side.
 
 ## The cladding object
 
@@ -90,12 +100,14 @@ their own, and each piece goes to its wall's story and layer.
 
 In the window:
 
-- *Library part name*: empty.
+- *Library part name*: the name used last, or empty the first time.
+- *Use the settings of the selected object*: on. Off: the pieces get the object's defaults.
 - *Thickness*: empty. The script then places the object once at the project origin, reads how
   far it reaches out from the wall, and deletes it. Type a value (in metres) to skip this.
 - *Gap from the wall face*: 0 m.
 - *Longest piece on curved walls*: 1.0 m. A curved wall is covered with straight pieces no
-  longer than this, touching the curve from outside.
+  longer than this, and short enough to stand off the curve by no more than 10 mm. The
+  pieces touch the curve from outside.
 - *Clad the other side of the selected walls*: off.
 
 At the top of the script:
@@ -114,9 +126,11 @@ At the top of the script:
   undo step.
 - It deletes the objects it placed earlier on the same walls. That is a separate undo step.
 - Measuring the thickness places one object and deletes it again.
-- It writes one file, `Documents/Tapir/wall_cladding_auto_place.json`. The file lists the
-  objects it placed for each wall, so it knows what to replace or remove. Objects you delete
-  yourself are skipped.
+- It writes two files in `Documents/Tapir`: `wall_cladding_auto_place.json` lists the objects it
+  placed for each wall, so it knows what to replace or remove (objects you delete yourself are
+  skipped), and `wall_cladding_auto_place_settings.json` keeps the last names used.
+- The sample object is only read: it is not moved, changed or deleted, unless this script placed
+  it on one of the walls being clad, when it is replaced like the others.
 
 ## Limits
 
