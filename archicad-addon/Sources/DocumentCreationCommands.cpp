@@ -2614,16 +2614,50 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
                     layoutDbInfo.typeID = dbInfo.typeID;
                 }
                 SetUCharProperty (&item, "layoutName", layoutDbInfo.name);
-                err = ACAPI_Database_ModifyDatabase (&layoutDbInfo);
-                if (err != NoError) {
-                    executionResults.Push (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the name of the %s: ACAPI_Database_ModifyDatabase refused it.", layoutKind)));
-                    continue;
+                // A master layout has no master of its own: whatever the read above left in
+                // masterLayoutUnId would ask ACAPI_Database_ModifyDatabase to change its master.
+                if (isMasterLayout) {
+                    layoutDbInfo.masterLayoutUnId.elemSetId = APINULLGuid;
                 }
-                const GS::Optional<GS::UniString> nameAfterRename = GetLayoutDatabaseName (dbInfo);
-                if (!nameAfterRename.HasValue () || nameAfterRename.Get () != requestedLayoutName) {
-                    executionResults.Push (CreateFailedExecutionResult (APIERR_GENERAL,
-                        GS::UniString::Printf ("The name of the %s was not changed to the requested layoutName: ACAPI_Database_ModifyDatabase answered NoError, but the %s kept the name \"%T\".",
-                                               layoutKind, layoutKind, (nameAfterRename.HasValue () ? nameAfterRename.Get () : GS::UniString ()).ToPrintf ())));
+                const GSErrCode modifyErr = ACAPI_Database_ModifyDatabase (&layoutDbInfo);
+                GS::Optional<GS::UniString> nameAfterRename = GetLayoutDatabaseName (dbInfo);
+                bool renamed = modifyErr == NoError && nameAfterRename.HasValue () && nameAfterRename.Get () == requestedLayoutName;
+
+                // Archicad 30 refuses to rename a master layout through its database with APIERR_GENERAL
+                // (#4206), so it is renamed through its Layout Book item instead, as the Navigator does.
+                // When its database still has the old name afterwards, the item is put back.
+                GSErrCode navErr = NoError;
+                if (!renamed && isMasterLayout) {
+                    const GS::Optional<API_NavigatorItem> masterNavItem = FindMasterLayoutNavigatorItem (dbInfo.databaseUnId);
+                    if (masterNavItem.HasValue ()) {
+                        API_NavigatorItem renamedNavItem = masterNavItem.Get ();
+                        GS::ucsncpy (renamedNavItem.uName, requestedLayoutName.ToUStr (), GS::ArraySize (renamedNavItem.uName));
+                        renamedNavItem.uName[GS::ArraySize (renamedNavItem.uName) - 1] = 0;
+                        navErr = ACAPI_Navigator_ChangeNavigatorItem (&renamedNavItem);
+                        nameAfterRename = GetLayoutDatabaseName (dbInfo);
+                        renamed = navErr == NoError && nameAfterRename.HasValue () && nameAfterRename.Get () == requestedLayoutName;
+                        if (!renamed && navErr == NoError) {
+                            API_NavigatorItem originalNavItem = masterNavItem.Get ();
+                            ACAPI_Navigator_ChangeNavigatorItem (&originalNavItem);
+                            nameAfterRename = GetLayoutDatabaseName (dbInfo);
+                        }
+                    } else {
+                        navErr = APIERR_BADID;
+                    }
+                }
+
+                if (!renamed) {
+                    const GS::UniString keptName = nameAfterRename.HasValue () ? nameAfterRename.Get () : GS::UniString ();
+                    GS::UniString message = modifyErr != NoError
+                        ? GS::UniString::Printf ("Failed to change the name of the %s: ACAPI_Database_ModifyDatabase refused it (error %d)", layoutKind, static_cast<int> (modifyErr))
+                        : GS::UniString::Printf ("The name of the %s was not changed to the requested layoutName: ACAPI_Database_ModifyDatabase answered NoError", layoutKind);
+                    if (isMasterLayout) {
+                        message += navErr != NoError
+                            ? GS::UniString::Printf (", and renaming its Layout Book item failed (error %d)", static_cast<int> (navErr))
+                            : GS::UniString (", and renaming its Layout Book item did not rename its database either");
+                    }
+                    message += GS::UniString::Printf (". The %s kept the name \"%T\".", layoutKind, keptName.ToPrintf ());
+                    executionResults.Push (CreateFailedExecutionResult (modifyErr != NoError ? modifyErr : APIERR_GENERAL, message));
                     continue;
                 }
             }
