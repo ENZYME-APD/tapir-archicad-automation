@@ -19,12 +19,18 @@ in a German, Austrian or Swiss Archicad, English otherwise. You can also pick th
 1. Every room needs a zone, and so does every unheated space (a garage, an unheated staircase, an
    attic) whose temperature matters. Update the zones so that they reach the inner faces of their
    walls.
-2. Run the script. It reads the model and shows four tabs:
-   - **Project**: the national data set, the measurement basis, the ventilation, the inputs the
-     model cannot tell, and per storey what lies outside its rooms. Enter the **design external
+2. Open the view with the layer combination and renovation filter of the heat load (the existing
+   or the new building, without the site plan's layers if you like). The script reads only the
+   elements this view shows; untick *Read only the elements the current view shows* on the Project
+   tab and press **Read model** to read everything.
+3. Run the script. It reads the model and shows four tabs:
+   - **Project**: the national data set, the measurement basis, the ventilation, where the ground
+     level comes from, the inputs the model cannot tell, what the zones of each **zone category**
+     are, and per storey what lies outside its rooms. Enter the **design external
      temperature θe** and the **annual mean external temperature θm,e** of the site. These two
      have no default.
-   - **Rooms**: every zone with its type (heated, unheated, or outside, such as a balcony), its
+   - **Rooms**: every zone with its zone category and its type (heated, unheated, outside such as
+     a balcony, or *not a room*, which is ignored: a plot, a building's gross area), its
      internal temperature θint, minimum air change n_min and heating-up allowance f_RH.
      Double-click a value to change it. Clear it to go back to the suggestion.
    - **Constructions**: every construction with what is behind it (outside air, the ground, or
@@ -34,13 +40,16 @@ in a German, Austrian or Swiss Archicad, English otherwise. You can also pick th
    - **Results**: per room the transmission loss split by building element, the ventilation loss,
      the heating-up allowance, the design heat load Φ_HL in W and in W/m², and sums per storey and
      for the building. Double-click a room to select its zone.
-3. Press **Calculate**. The note above the results says the measurement basis and whether the
+4. Check the zone categories on the Project tab: set the type once for a category (*Not a room* for
+   the site plan's and the gross area's categories, *Unheated* for cellars or attics), and every zone
+   of it follows, unless you gave a room its own type.
+5. Press **Calculate**. The note above the results says the measurement basis and whether the
    result follows the norm, and if not, why.
-4. **Export...** saves an Excel workbook with six sheets: *Rooms*, *Boundaries* (every boundary
+6. **Export...** saves an Excel workbook with six sheets: *Rooms*, *Boundaries* (every boundary
    with its area, U-value, the source of the U-value and its heat loss), *Storeys*, *Inputs* (every
    input with its value, unit, source and reference), *Constructions* and *Report*. A CSV file holds
    the rooms only.
-5. **Write to model...** (optional) writes the design heat load, the specific heat load and the
+7. **Write to model...** (optional) writes the design heat load, the specific heat load and the
    internal temperature into zone properties you pick on the Results tab. The properties must
    already exist: create them in the Property Manager as number or text properties available for
    zones. They then appear in schedules and in IFC.
@@ -52,7 +61,8 @@ keeps your earlier answers.
 
 To calculate one building or part of a larger model, select its zones in Archicad and press **Use
 selected zones**, then pick *Only the picked zones*. The rooms around them still count as neighbours,
-each with its own temperature.
+each with its own temperature. Only the picked rooms and the unheated rooms next to them are worked
+out, so a large model is calculated in the time of the rooms you picked.
 
 ## Settings
 
@@ -72,11 +82,12 @@ each with its own temperature.
 | Annual variation factor f_g1 | 1.45 | EN 12831-1, a commonly published value |
 | Groundwater factor G_w | 1.0 | 1.15 when groundwater is less than 1 m below the floor |
 | Thermal conductivity of the ground λg | 2.0 W/(mK) | EN ISO 13370, clay or silt |
-| Ground level | 0 (project zero) | |
+| Elements read | only those the current view shows (layer combination and renovation filter) | |
+| Ground level | from the terrain meshes, also on hidden layers; else 0 (project zero) | |
 | Room temperature | 24 °C bathrooms, 20 °C other rooms | commonly published values; check them against your annex |
-| Room type | heated; *unheated* for names with garage or carport, *outside* for balconies, terraces and loggias | |
-| Storeys: exterior walls touch | the ground below storey 0, outside air from storey 0 up | |
-| Storeys: floor with no room below | the ground up to storey 0 and on the lowest storey with rooms, outside air above | |
+| Room type | your entry for the room, else your entry for its zone category, else: *not a room* for a zone that holds other zones (a plot, a gross area); *outside* for balconies, terraces and loggias; *unheated* for garages, carports, cellars (Keller), attics (Dachraum, Dachboden), cold stores, lift shafts and shafts; heated otherwise, read from the zone's name and its category's name | |
+| Storeys: exterior walls touch | by the ground level: the ground below it, outside air above it | |
+| Storeys: floor with no room below | by the ground level: the ground when the room's floor is at most 0.5 m above it, outside air higher up | |
 
 Suggested U-values where the model gives none are those of the reference building of the German
 Buildings Energy Act (GEG 2020 Anlage 1): exterior wall 0.28, wall or floor to the ground 0.35, roof
@@ -135,27 +146,51 @@ norm, which counts the ventilation of the whole building differently.
 
 ## How the boundaries are found
 
+- **Rooms and neighbours**: zones marked *not a room* (by you, by their zone category, or suggested
+  because they hold other zones, such as a plot or a building's gross area) are left out: they are
+  neither calculated nor anybody's neighbour. Where zones still overlap, the smallest is the room.
+  A neighbour beside a room must share at least 30 cm of its height.
 - **Walls**: the outline of each zone is probed every 25 cm, looking outwards. The first wall or
   curtain wall whose face is within 12 cm of the outline is the boundary there, if its height
-  overlaps the zone's. The zone found just beyond its far face is the neighbour. With no zone
-  there, it is outside air, or the ground on a storey whose exterior walls touch the ground (below
-  ground level). A stretch with no wall but another zone behind it is an open connection and loses
-  nothing. A stretch with neither counts as outside air, with an *unknown construction* to fill in.
+  overlaps the zone's, together with every wall lying against it (within 10 cm): a plaster wall or
+  a timber lining in front of a wall, an insulation drawn as a wall of its own. Their thermal
+  resistances add up; a thin layer without a thermal conductivity is left out of the sum and named
+  in the notes. The room found beyond the last of them (12, 35 or 80 cm further) is the neighbour.
+  With no room there, it is outside air above the ground level and the ground below it, the wall's
+  area split at the ground level. A stretch with no wall but another zone behind it is an open
+  connection and loses nothing. A stretch with neither counts as outside air, with an *unknown
+  construction* to fill in.
 - **Windows and doors** in straight walls: width × height, taken off the wall they sit in. With a
-  zone on both sides of the wall the opening is between those rooms, with a zone on one side only it
+  room on both sides of the wall the opening is between those rooms, with a room on one side only it
   is to outside air.
-- **Floors and ceilings**: the overlap with the zones of the storey below and above is between rooms.
-  The rest of the floor is on the ground or over outside air, as the storey says. The rest of the
-  ceiling is to outside air. The construction is the slab whose top (floor) or bottom (ceiling) is
-  within 60 cm of the zone's bottom or top. A ceiling with no slab takes the roof above the zone,
-  with its area multiplied by 1 / cos(pitch).
+- **Floors and ceilings**: the rooms below and above are found by height, not by storey number: a
+  room whose top (below) or bottom (above) is within 1.6 m of the room's bottom or top, the nearest
+  first, each taking the part it covers. Floor or ceiling area within 60 cm of such a room (under
+  the walls between the rooms above) goes to that room too. Of the rest, a part over (under) which
+  another slab lies, on a floor where other rooms within 10 m stand, is a space without a zone, such
+  as a corridor: it is taken at the room's own temperature and loses nothing, with a note to give it
+  a zone if it is colder. An attic or crawl space with no rooms at all stays outside air. The rest of the
+  floor is on the ground or over outside air, the rest of the ceiling to outside air. The
+  construction is the slab whose top (floor) or bottom (ceiling) is within 60 cm of the zone's
+  bottom or top, with every slab lying against it (a screed, an insulation, a plaster slab, the
+  layers of a roof drawn as slabs). A ceiling with no slab takes the roof above the zone, with its
+  area multiplied by 1 / cos(pitch).
+- **Ground level**: the terrain at each room, from the largest mesh under it (at least four times
+  the room's area): its points nearest the room, at story level + mesh level + the point's height.
+  Where no mesh is under the room, the *Ground level* input.
+- **B'** of a floor on the ground: of the building the room stands in, the rooms at the same level
+  whose outlines (closed over the walls between them) form one piece, not of every zone of the storey.
+- **Volume**: Archicad's zone volume, which roofs and solid operations cut, where it is smaller than
+  the zone's outline × height.
 - **Measurement basis**:
   - *Internal dimensions*: the zone outline and its height.
   - *External dimensions*: each edge of the zone moved outwards to the outer face of an exterior
-    wall (outside air or ground) or to the axis of a wall between rooms. Heights are storey heights
-    (level to level). The top storey runs to the top of its ceiling or roof, and a floor on the
-    ground or over outside air adds its slab's thickness. Floor and ceiling areas to the ground and
-    outside air use the moved outline. The volume for the ventilation is always the internal one.
+    wall (outside air or ground) or to the axis of a wall between rooms. Where short edges (a
+    pilaster, a niche, a reveal) make the moved edges cross, the outline is closed over them and
+    every edge is lengthened by the same factor. Heights run from the room's floor to the top of
+    its ceiling or roof (level to level), and a floor on the ground or over outside air adds its
+    slabs' thickness. Floor and ceiling areas to the ground and outside air use the moved outline.
+    The volume for the ventilation is always the internal one.
 
 ## What it changes
 
@@ -178,14 +213,18 @@ properties in one Undo step. It writes these files:
 - A wall's U-value is the same along its length: thermal bridges are covered by ΔU_TB only.
 - Zones over two storeys, rooms whose ceiling height varies, and zones drawn to the walls'
   reference lines are approximated.
+- A wall with no room behind it faces outside air (or the ground): a shaft or a gap without a zone
+  of its own between two buildings counts as outside. Give such spaces a zone.
+- The room types are suggested from the zone names, which are in the project's language; check them
+  on the Rooms tab, or set them per zone category.
 - Units: metres, square metres, W and °C.
 - Teamwork: the script only reads, so it works on any project. Writing properties needs the zones
   reserved.
 
 ## Example: one room checked by hand
 
-A single heated room in a project with one storey, storey 0 at level 0 (delete the other storeys of
-the template, or the external height becomes the template's storey height):
+A single heated room on storey 0 at level 0, with no mesh under it (the ground level is then the
+*Ground level* input, 0):
 
 - two building materials made for the test: *HL 0.10* with a thermal conductivity of 0.10 W/(mK)
   and *HL 0.06* with 0.06 W/(mK);
