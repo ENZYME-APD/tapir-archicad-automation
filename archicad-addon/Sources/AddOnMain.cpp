@@ -1313,7 +1313,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateAssociativeDimensionsCommand> (
             elementCommands, "1.4.0",
-            "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted again."
+            "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element, and can carry its own dimension text (content and customText, as GetDimensionData returns them), e.g. a prefix before the measured value of a level mark. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine, witnessExtensionLine or a witness point's text fails with the settings named and is deleted again."
         );
         err |= RegisterCommand<CreateAssociativeDimensionsOnSectionCommand> (
             elementCommands, "1.4.0",

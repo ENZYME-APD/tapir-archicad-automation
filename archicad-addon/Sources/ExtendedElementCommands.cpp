@@ -2206,6 +2206,39 @@ static GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteT
         "end", Create2DCoordinateObjectState (note.endC));
 }
 
+// Reads the content and customText of a witness point's text (an item of ModifyAssociativeDimensions'
+// witnessPointTexts or of CreateAssociativeDimensions' witnessPoints, #4225) into text. A customText
+// without content makes the witness point show the custom text. Returns the error of an invalid value.
+static GS::Optional<GS::UniString> ParseWitnessPointContent (const GS::ObjectState& item, WitnessPointText& text)
+{
+    GS::UniString content;
+    if (item.Get ("content", content)) {
+        if (content == "MeasuredValue") {
+            text.contentType = API_NoteContent_Measured;
+        } else if (content == "CustomText") {
+            text.contentType = API_NoteContent_Custom;
+        } else {
+            return "Unknown 'content' value: " + content;
+        }
+    }
+
+    GS::UniString customText;
+    if (item.Get ("customText", customText)) {
+        if (customText.Contains (MeasuredValuePlaceholder ())) {
+            const GS::Optional<GS::UniString> keyword = GetMeasuredValueKeyword ();
+            if (!keyword.HasValue ()) {
+                return "This Archicad version gives no autotext for the measured value, so 'customText' cannot contain " + MeasuredValuePlaceholder () + ".";
+            }
+            customText.ReplaceAll (MeasuredValuePlaceholder (), keyword.Get ());
+        }
+        text.customText = customText;
+        if (!text.contentType.HasValue ()) {
+            text.contentType = API_NoteContent_Custom;
+        }
+    }
+    return {};
+}
+
 // Reads ModifyAssociativeDimensions' witnessPointTexts. A customText without content makes the
 // witness point show the custom text. memo holds the witness points as read, to know which texts
 // have a leader line already. Returns the error response of an invalid value.
@@ -2232,30 +2265,9 @@ static GS::Optional<GS::ObjectState> ParseWitnessPointTexts (const GS::ObjectSta
             }
         }
 
-        GS::UniString content;
-        if (item.Get ("content", content)) {
-            if (content == "MeasuredValue") {
-                text.contentType = API_NoteContent_Measured;
-            } else if (content == "CustomText") {
-                text.contentType = API_NoteContent_Custom;
-            } else {
-                return CreateErrorResponse (APIERR_BADPARS, "Unknown 'content' value: " + content);
-            }
-        }
-
-        GS::UniString customText;
-        if (item.Get ("customText", customText)) {
-            if (customText.Contains (MeasuredValuePlaceholder ())) {
-                const GS::Optional<GS::UniString> keyword = GetMeasuredValueKeyword ();
-                if (!keyword.HasValue ()) {
-                    return CreateErrorResponse (APIERR_BADPARS, "This Archicad version gives no autotext for the measured value, so 'customText' cannot contain " + MeasuredValuePlaceholder () + ".");
-                }
-                customText.ReplaceAll (MeasuredValuePlaceholder (), keyword.Get ());
-            }
-            text.customText = customText;
-            if (!text.contentType.HasValue ()) {
-                text.contentType = API_NoteContent_Custom;
-            }
+        const GS::Optional<GS::UniString> contentError = ParseWitnessPointContent (item, text);
+        if (contentError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, contentError.Get ());
         }
 
         bool superscript = false;
@@ -2483,6 +2495,92 @@ static void CheckWitnessPointTexts (const GS::Array<WitnessPointText>& texts, co
             }
         }
     }
+}
+
+// Reads the content and customText of CreateAssociativeDimensions' witness points (#4225), each
+// with index its place in witnessPoints. Points without either are left out. Returns the error of
+// an invalid value.
+static GS::Optional<GS::UniString> ParseCreatedWitnessPointTexts (const GS::Array<GS::ObjectState>& witnessPointsData, GS::Array<WitnessPointText>& result)
+{
+    for (UIndex i = 0; i < witnessPointsData.GetSize (); ++i) {
+        WitnessPointText text;
+        text.index = static_cast<Int32> (i);
+        const GS::Optional<GS::UniString> error = ParseWitnessPointContent (witnessPointsData[i], text);
+        if (error.HasValue ()) {
+            return GS::UniString::Printf ("Witness point %d: ", text.index) + error.Get ();
+        }
+        if (text.contentType.HasValue () || text.customText.HasValue ()) {
+            result.Push (text);
+        }
+    }
+    return {};
+}
+
+// Writes the texts of ParseCreatedWitnessPointTexts into the witness points of a new dimension's
+// memo, before it is created. Each point's note was copied from the dimension's defNote
+// (SetWitnessPointDefaults), so its contentUStr may be the defNote's: it is replaced, not deleted.
+static void ApplyCreatedWitnessPointTexts (const GS::Array<WitnessPointText>& texts, const API_Element& element, API_ElementMemo& memo)
+{
+    if (memo.dimElems == nullptr || *memo.dimElems == nullptr) {
+        return;
+    }
+    for (const WitnessPointText& text : texts) {
+        if (text.index >= element.dimension.nDimElem) {
+            continue;
+        }
+        API_NoteType& note = (*memo.dimElems)[text.index].note;
+        if (text.contentType.HasValue ()) {
+            note.contentType = text.contentType.Get ();
+        }
+        if (text.customText.HasValue ()) {
+            note.contentUStr = new GS::UniString (text.customText.Get ());
+        }
+    }
+}
+
+// Reads a new dimension's witness points back with their autotexts as keys and names (each with a
+// leading space) the texts of ParseCreatedWitnessPointTexts that Archicad did not keep. Archicad may
+// reorder the witness points along the dimension line, and each point keeps its own note, so every
+// text written must be on a stored point of its own: those with a custom text are paired first.
+static GS::UniString GetCreatedWitnessPointTextsNotKept (const API_Guid& guid, const GS::Array<WitnessPointText>& texts)
+{
+    if (texts.IsEmpty ()) {
+        return {};
+    }
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (GetDimensionMemoWithAutoTextKeys (guid, memo) != NoError || memo.dimElems == nullptr || *memo.dimElems == nullptr) {
+        return " the witness point texts (they could not be read back)";
+    }
+    const UIndex nDimElems = static_cast<UIndex> (BMhGetSize (reinterpret_cast<GSHandle> (memo.dimElems)) / sizeof (API_DimElem));
+    GS::Array<bool> used;
+    for (UIndex i = 0; i < nDimElems; ++i) {
+        used.Push (false);
+    }
+
+    GS::UniString notKept;
+    for (const bool withCustomText : { true, false }) {
+        for (const WitnessPointText& text : texts) {
+            if (text.customText.HasValue () != withCustomText) {
+                continue;
+            }
+            bool found = false;
+            for (UIndex i = 0; i < nDimElems && !found; ++i) {
+                const API_NoteType& note = (*memo.dimElems)[i].note;
+                if (used[i] ||
+                    (text.contentType.HasValue () && note.contentType != text.contentType.Get ()) ||
+                    (text.customText.HasValue () && !DimensionNoteTextMatches (GetDimensionNoteText (note), text.customText.Get ()))) {
+                    continue;
+                }
+                used[i] = true;
+                found = true;
+            }
+            if (!found) {
+                notKept += GS::UniString::Printf (" witnessPoints[%d].", text.index) + (text.customText.HasValue () ? "customText" : "content");
+            }
+        }
+    }
+    return notKept;
 }
 
 // One item of ModifyAssociativeDimensions' witnessPointCoordinates, as read from the input.
@@ -21446,6 +21544,15 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             if (invalidWitnessPoint) {
                 continue;
             }
+            // The dimension text of each witness point, as GetDimensionData reads it (#4225).
+            GS::Array<WitnessPointText> witnessPointTexts;
+            {
+                auto textsError = ParseCreatedWitnessPointTexts (witnessPointsData, witnessPointTexts);
+                if (textsError.HasValue ()) {
+                    elements.Push (CreateErrorResponse (APIERR_BADPARS, textsError.Get ()));
+                    continue;
+                }
+            }
 
             API_Element element = {};
             API_ElementMemo memo = {};
@@ -21496,8 +21603,17 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             }
             // The witness extension line is kept by every witness point (#3133).
             ApplyDimensionSettingsToWitnessPoints (data, element, memo);
+            ApplyCreatedWitnessPointTexts (witnessPointTexts, element, memo);
 
-            GSErrCode err = ACAPI_Element_Create (&element, &memo);
+            GSErrCode err = NoError;
+            if (witnessPointTexts.IsEmpty ()) {
+                err = ACAPI_Element_Create (&element, &memo);
+            } else {
+                // Written with the autotext flag off, as ModifyAssociativeDimensions writes the
+                // texts, so their autotexts are kept as keys (#3914).
+                const DimensionAutoTextKeysScope autoTextKeys;
+                err = ACAPI_Element_Create (&element, &memo);
+            }
             if (err != NoError) {
                 // The hint about wall faces only where a point is on one: it misled on wall
                 // reference line end points (inIndex 1 and 2 without line, #4006).
@@ -21531,7 +21647,8 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 continue;
             }
 
-            const GS::UniString notKept = GetCreatedDimensionSettingsNotKept (data, element);
+            const GS::UniString notKept = GetCreatedDimensionSettingsNotKept (data, element) +
+                GetCreatedWitnessPointTextsNotKept (element.header.guid, witnessPointTexts);
             if (!notKept.IsEmpty ()) {
                 elements.Push (DeleteDimensionWithSettingsNotKept (element.header.guid, notKept));
                 continue;
