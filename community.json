@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-15T22:59:49Z",
+ "generatedAt": "2026-12-16T02:31:32Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,11 +428,11 @@
   }
  ],
  "totals": {
-  "commits": 1856,
+  "commits": 1902,
   "discordMessages": 13316,
   "discordMembers": 758,
   "discordMembersChange": {
-   "diff": 91,
+   "diff": 88,
    "days": 30
   },
   "participants": 644
@@ -441,8 +441,8 @@
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 356,
-   "reports": 211,
+   "commits": 407,
+   "reports": 216,
    "tests": 33,
    "since": "2026-10",
    "releases": 9,
@@ -475,21 +475,27 @@
     "Distribution Board Schedule",
     "Door and Window Numbering by Zone",
     "Drawing Status Report",
+    "Drawing Title Unifier",
     "Electrical and Plumbing Check",
     "Escape Travel Distances",
+    "Evacuation Simulation (JuPedSim)",
+    "Flattened PDF Publisher",
     "Material Take-Off",
     "Missing Library Parts",
     "Object Counter",
     "Place Symbols in Rooms",
     "Property Value Exporter",
     "Property Value Importer",
+    "Room Acoustics (RT60, C50, D50)",
     "Room Finishes Schedule",
     "Run Lengths",
     "Sheet Index Export",
     "Story Setup",
+    "Structural Scheme Check",
     "Symbol Legend",
     "Electrical and Plumbing Symbol Numbering",
     "Find and Replace in Texts",
+    "Visibility Graph Analysis",
     "Wall Clearance",
     "Wheelchair Turning Circle",
     "Zone Area Check"
@@ -500,10 +506,14 @@
     "addon",
     "website"
    ],
-   "assisted": 70,
+   "assisted": 72,
    "pulls": {
-    "count": 342,
+    "count": 345,
     "largest": [
+     {
+      "number": 4152,
+      "title": "Field coverage: set (or prove Archicad refuses) the 1306 element fields Tapir could only read"
+     },
      {
       "number": 4059,
       "title": "Website: How Tapir works, a page for developers with a code finder"
@@ -511,10 +521,6 @@
      {
       "number": 4031,
       "title": "Limits page: one file per row, generated page and translations, no more merge conflicts"
-     },
-     {
-      "number": 3555,
-      "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
      }
     ]
    },
@@ -592,8 +598,8 @@
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 62,
-   "reports": 29,
+   "commits": 64,
+   "reports": 31,
    "tests": 315,
    "since": "2026-05",
    "releases": 15,
@@ -607,6 +613,7 @@
     }
    },
    "scripts": [
+    "Room Heat Load (EN 12831-1)",
     "Template Alignment"
    ],
    "parts": [
@@ -1896,6 +1903,10 @@
   },
   {
    "date": "2026-12-15",
+   "members": 758
+  },
+  {
+   "date": "2026-12-16",
    "members": 758
   }
  ]

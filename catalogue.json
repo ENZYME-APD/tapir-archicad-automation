@@ -39,7 +39,7 @@
           "time": "2026-11-12T11:59:17Z"
         }
       ],
-      "downloads": 80
+      "downloads": 88
     },
     {
       "slug": "building-material-property-audit",
@@ -80,7 +80,7 @@
           "time": "2026-11-07T01:14:07Z"
         }
       ],
-      "downloads": 62
+      "downloads": 70
     },
     {
       "slug": "bulk-view-renamer",
@@ -175,7 +175,7 @@
           "time": "2026-11-07T01:22:57Z"
         }
       ],
-      "downloads": 70
+      "downloads": 79
     },
     {
       "slug": "classification-overview",
@@ -215,7 +215,7 @@
           "time": "2026-11-07T01:14:07Z"
         }
       ],
-      "downloads": 61
+      "downloads": 70
     },
     {
       "slug": "contour-mesh",
@@ -250,7 +250,7 @@
           "time": "2026-11-07T01:08:00Z"
         }
       ],
-      "downloads": 37
+      "downloads": 45
     },
     {
       "slug": "copy-settings-to-selection",
@@ -290,7 +290,7 @@
           "time": "2026-11-07T01:22:57Z"
         }
       ],
-      "downloads": 56
+      "downloads": 64
     },
     {
       "slug": "curtain-wall-panel-numbering",
@@ -420,7 +420,7 @@
           "time": "2026-11-07T01:40:24Z"
         }
       ],
-      "downloads": 49
+      "downloads": 57
     },
     {
       "slug": "door-window-numbering-by-zone",
@@ -477,7 +477,7 @@
           "time": "2026-11-07T01:14:07Z"
         }
       ],
-      "downloads": 58
+      "downloads": 66
     },
     {
       "slug": "drawing-status-report",
@@ -571,7 +571,7 @@
           "time": "2026-11-07T01:14:07Z"
         }
       ],
-      "downloads": 54
+      "downloads": 68
     },
     {
       "slug": "drawing-title-unifier",
@@ -654,7 +654,7 @@
           "time": "2026-11-07T01:48:00Z"
         }
       ],
-      "downloads": 49
+      "downloads": 57
     },
     {
       "slug": "escape-travel-distances",
@@ -822,7 +822,7 @@
           "time": "2026-12-03T13:24:51Z"
         }
       ],
-      "downloads": 48
+      "downloads": 58
     },
     {
       "slug": "label-finder",
@@ -858,7 +858,7 @@
           "time": "2026-11-30T13:30:27Z"
         }
       ],
-      "downloads": 60
+      "downloads": 69
     },
     {
       "slug": "material-take-off",
@@ -899,7 +899,7 @@
           "time": "2026-11-07T01:30:56Z"
         }
       ],
-      "downloads": 71
+      "downloads": 79
     },
     {
       "slug": "missing-library-parts",
@@ -941,7 +941,7 @@
           "time": "2026-11-07T01:30:56Z"
         }
       ],
-      "downloads": 64
+      "downloads": 77
     },
     {
       "slug": "object-counter",
@@ -985,7 +985,7 @@
           "time": "2026-11-07T01:40:24Z"
         }
       ],
-      "downloads": 67
+      "downloads": 77
     },
     {
       "slug": "place-symbols-in-rooms",
@@ -1027,7 +1027,7 @@
           "time": "2026-11-07T01:40:24Z"
         }
       ],
-      "downloads": 63
+      "downloads": 71
     },
     {
       "slug": "property-value-exporter",
@@ -1067,7 +1067,7 @@
           "time": "2026-11-07T01:22:57Z"
         }
       ],
-      "downloads": 58
+      "downloads": 65
     },
     {
       "slug": "property-value-importer",
@@ -1107,7 +1107,7 @@
           "time": "2026-11-07T21:18:28Z"
         }
       ],
-      "downloads": 55
+      "downloads": 62
     },
     {
       "slug": "reduce-polyline-points",
@@ -1149,7 +1149,7 @@
           "time": "2026-11-26T02:58:45Z"
         }
       ],
-      "downloads": 58
+      "downloads": 69
     },
     {
       "slug": "relink-drawing-keep-placement",
@@ -1188,7 +1188,7 @@
           "time": "2026-11-18T21:03:37Z"
         }
       ],
-      "downloads": 62
+      "downloads": 69
     },
     {
       "slug": "room-acoustics",
@@ -1340,7 +1340,7 @@
           "changelog": "First version: floor finishes and ceilings."
         }
       ],
-      "downloads": 58
+      "downloads": 67
     },
     {
       "slug": "room-finishes-schedule",
@@ -1381,7 +1381,7 @@
           "time": "2026-11-07T01:30:56Z"
         }
       ],
-      "downloads": 57
+      "downloads": 65
     },
     {
       "slug": "room-heat-load",
@@ -1486,7 +1486,7 @@
           "time": "2026-11-07T01:40:24Z"
         }
       ],
-      "downloads": 52
+      "downloads": 62
     },
     {
       "slug": "sheet-index-export",
@@ -1526,7 +1526,7 @@
           "time": "2026-11-07T01:22:57Z"
         }
       ],
-      "downloads": 48
+      "downloads": 55
     },
     {
       "slug": "stories-to-stl",
@@ -1609,7 +1609,7 @@
           "time": "2026-12-03T13:57:46Z"
         }
       ],
-      "downloads": 57
+      "downloads": 68
     },
     {
       "slug": "story-setup",
@@ -1650,7 +1650,7 @@
           "time": "2026-11-07T01:30:56Z"
         }
       ],
-      "downloads": 49
+      "downloads": 61
     },
     {
       "slug": "structural-scheme-check",
@@ -1735,7 +1735,7 @@
           "time": "2026-11-08T06:19:43Z"
         }
       ],
-      "downloads": 58
+      "downloads": 66
     },
     {
       "slug": "symbol-numbering-by-circuit-and-zone",
@@ -1779,7 +1779,7 @@
           "time": "2026-11-08T06:14:44Z"
         }
       ],
-      "downloads": 53
+      "downloads": 61
     },
     {
       "slug": "tapir-note",
@@ -1819,7 +1819,7 @@
           "time": "2026-11-20T22:19:26Z"
         }
       ],
-      "downloads": 56
+      "downloads": 65
     },
     {
       "slug": "template-alignment",
@@ -1915,7 +1915,7 @@
           "time": "2026-11-07T01:14:07Z"
         }
       ],
-      "downloads": 65
+      "downloads": 75
     },
     {
       "slug": "visibility-graph-analysis",
@@ -2050,7 +2050,7 @@
           "time": "2026-11-07T01:48:00Z"
         }
       ],
-      "downloads": 58
+      "downloads": 67
     },
     {
       "slug": "wheelchair-turning-circle",
@@ -2170,7 +2170,7 @@
           "time": "2026-11-07T01:22:57Z"
         }
       ],
-      "downloads": 67
+      "downloads": 77
     },
     {
       "slug": "zone-area-dashboard",
@@ -2267,7 +2267,7 @@
           "time": "2026-11-07T22:55:03Z"
         }
       ],
-      "downloads": 57
+      "downloads": 66
     },
     {
       "slug": "zones-to-walls-and-slabs",
@@ -2401,7 +2401,7 @@
           "time": "2026-11-07T22:02:27Z"
         }
       ],
-      "downloads": 65
+      "downloads": 76
     }
   ]
 }

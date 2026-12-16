@@ -101,6 +101,54 @@
     {
      "text": "The new Drawing Title Unifier script finds the drawings on your layouts whose titles have another font, size, pen or flip, and gives them all the title style of the drawing you pick, in one Undo step.",
      "highlight": false
+    },
+    {
+     "text": "CreateStairs and ModifyStairs set a stair's home story link (linkToSettings), and ModifyStairs no longer answers success when a stair structure keeps its type.",
+     "highlight": false
+    },
+    {
+     "text": "SetDetailsOfElements hides or shows one placed tread, riser or structure of a stair, and CreateStairs no longer answers success for a stair setting Archicad did not keep.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWalls sets the cut fill pens of a curtain wall, and ModifyCurtainWallFrames the pens, line type, building material, surface, angle, priority and hole width of a single frame.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWalls sets a curtain wall's home story difference, default segment pen and grid angle and a segment's pen, category and grid angle, and ModifyCurtainWallPanels hides or shows a panel.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRoofs and ModifyShells set the Junction Order, the home story link and the edge trim of a roof or shell, and GetDetailsOfElements reads the trim of each shell edge.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyShells sets the base level of a shell and the shear direction of a revolved shell.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings sets the slant angle, skew angle and relative skewing of a railing segment and the library part of its top rail.",
+     "highlight": false
+    },
+    {
+     "text": "SetInteriorElevationsDetails sets every setting of an Interior Elevation segment, SetSectionsAndElevationsDetails and ModifyDetailMarkers link a Section, Elevation, Detail or Worksheet marker to a Project Map viewpoint, and ModifyDetailMarkers sets a Detail or Worksheet marker's Marker Reference.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCameras' sun keys are each written and read back, SetElementFields writes cameras and pictures and names the fields Archicad refuses, and the limits page lists the dimension, Drawing, picture and camera values Archicad does not keep.",
+     "highlight": false
+    },
+    {
+     "text": "CreateAngleDimensions and ModifyAngleDimensions set the custom text of an angle dimension, and the dimension commands write a text layer and report it when Archicad does not keep it.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyBeams, ModifyColumns, ModifyMeshes, ModifyWindows, ModifyDoors and ModifyZones take more of the settings GetDetailsOfElements returns (home story link, window and door insets, inherited gables, zone boundary method), read them back, and fail an item naming a setting Archicad does not keep.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWallFrames sets the panel connection hole depth and the library part of a single curtain wall frame, and ModifyCurtainWalls the library part of the default junction.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -134,7 +182,13 @@
   "DeleteElements says an element on a hidden layer was not deleted because its layer is hidden, instead of calling the element itself locked.",
   "ChangeTextContent says that the text's layer is hidden or locked (or the text is locked) when it cannot change the content, instead of only \"Failed to change the content.\"",
   "CreateOpenings on Archicad 30 makes a rectangular opening whose width and height GetOpeningDetails reads and SetOpeningDetails changes, instead of a polygonal one without them.",
-  "The Script Manager's Updated order lists the newest scripts first, also among scripts that came out on the same day."
+  "The Script Manager's Updated order lists the newest scripts first, also among scripts that came out on the same day.",
+  "ModifyRoofs and ModifyShells leave a roof or shell as it was when Archicad does not keep a story visibility, cover fill orientation or edge surface given, instead of writing the rest of the item; CreateShells keeps a given slantAngle.",
+  "SetElementFields names the fields Archicad refused to change, instead of only saying that it refused.",
+  "Changing part of a curtain wall frame's contour no longer fails when the frame already has a negative value in another part.",
+  "ModifyBeams, ModifyColumns, ModifyMeshes, ModifyMorphs, ModifyRoofs, ModifyShells, ModifyZones, ModifyHatches: an item that fails after its first write leaves the element as it was",
+  "ModifyRailings takes the library part of a post, a rail, a top rail and a rail end in German and other translated Archicads, where it answered that the Railing Rail Component subtype is not in the loaded libraries.",
+  "GetDetailsOfElements returns the library part (libPart) of a placed railing post and top rail, which it left out."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
