@@ -1,0 +1,489 @@
+{
+  "title": "Dimensions: SetElementFields fails naming the text layer, the default text, the leader line points, the 3D placement, the arc base point and the measured radius Archicad does not keep, and they read back as before",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "a layer of the check's own for the text layer writes",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": { "layerDataArray": [{"name": "Tapir check dimension text layer refused", "isHidden": false, "isLocked": false}], "overwriteExisting": true },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created"}]
+    },
+    {
+      "id": "its index",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [{"attributeId": {"guid": "${layer}"}}] },
+      "save": { "lay": "layers[0].index" },
+      "expect": [{"path": "layers[0].index", "exists": true, "name": "layer index read"}]
+    },
+    {
+      "id": "linear dimension",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [{"referencePoint": {"x": 1700.0, "y": 839.0}, "direction": {"x": 1.0, "y": 0.0}, "floorIndex": 0, "witnessPoints": [{"coordinate": {"x": 1700.0, "y": 840.0}}, {"coordinate": {"x": 1703.0, "y": 840.0}}]}]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "linear dimension created"}]
+    },
+    {
+      "id": "angle dimension",
+      "command": "CreateAngleDimensions",
+      "params": {
+        "angleDimensionsData": [
+          {
+            "firstLine": { "begCoordinate": {"x": 1710.0, "y": 900.0}, "endCoordinate": {"x": 1714.0, "y": 900.0} },
+            "secondLine": { "begCoordinate": {"x": 1710.0, "y": 900.0}, "endCoordinate": {"x": 1713.4641016, "y": 902.0} },
+            "arcPosition": { "x": 1712.8977775, "y": 900.7764571 },
+            "smallArc": true,
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "a": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "angle dimension created"}]
+    },
+    {
+      "id": "level dimension",
+      "command": "CreateLevelDimensions",
+      "params": { "levelDimensionsData": [{"position": {"x": 1720.0, "y": 880.0}, "level": 1.0, "floorIndex": 0}] },
+      "save": { "lv": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "level dimension created"}]
+    },
+    {
+      "id": "a circle for the radial dimension",
+      "command": "CreateCircles",
+      "params": { "circlesData": [{"origin": {"x": 1730.0, "y": 900.0}, "radius": 2.0, "floorInd": 0}] },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "circle created"}]
+    },
+    {
+      "id": "radial dimension",
+      "command": "CreateRadialDimensions",
+      "params": { "radialDimensionsData": [{"elementId": {"guid": "${c}"}, "dimensionLineEnd": {"x": 1733.0, "y": 900.0}}] },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "radial dimension created"}]
+    },
+    {
+      "id": "linear: before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${d}"}}],
+        "fields": [
+          "defNote.noteLayer",
+          "defNote.content",
+          "defNote.begC.x",
+          "defNote.begC.y",
+          "defNote.midC.x",
+          "defNote.midC.y",
+          "defNote.endC.x",
+          "defNote.endC.y",
+          "refC3D.x",
+          "refC3D.y",
+          "refC3D.z",
+          "direction3D.x",
+          "direction3D.y",
+          "direction3D.z",
+          "normVect3D.x",
+          "normVect3D.y",
+          "normVect3D.z",
+          "arcBase.loc.x",
+          "arcBase.loc.y",
+          "arcBase.loc3D.x",
+          "arcBase.loc3D.y",
+          "arcBase.loc3D.z"
+        ]
+      },
+      "save": {
+        "d_v_defNote_noteLayer": "elementFields[0].fields.defNote.noteLayer",
+        "d_v_defNote_content": "elementFields[0].fields.defNote.content",
+        "d_v_defNote_begC_x": "elementFields[0].fields.defNote.begC.x",
+        "d_v_defNote_begC_y": "elementFields[0].fields.defNote.begC.y",
+        "d_v_defNote_midC_x": "elementFields[0].fields.defNote.midC.x",
+        "d_v_defNote_midC_y": "elementFields[0].fields.defNote.midC.y",
+        "d_v_defNote_endC_x": "elementFields[0].fields.defNote.endC.x",
+        "d_v_defNote_endC_y": "elementFields[0].fields.defNote.endC.y",
+        "d_v_refC3D_x": "elementFields[0].fields.refC3D.x",
+        "d_v_refC3D_y": "elementFields[0].fields.refC3D.y",
+        "d_v_refC3D_z": "elementFields[0].fields.refC3D.z",
+        "d_v_direction3D_x": "elementFields[0].fields.direction3D.x",
+        "d_v_direction3D_y": "elementFields[0].fields.direction3D.y",
+        "d_v_direction3D_z": "elementFields[0].fields.direction3D.z",
+        "d_v_normVect3D_x": "elementFields[0].fields.normVect3D.x",
+        "d_v_normVect3D_y": "elementFields[0].fields.normVect3D.y",
+        "d_v_normVect3D_z": "elementFields[0].fields.normVect3D.z",
+        "d_v_arcBase_loc_x": "elementFields[0].fields.arcBase.loc.x",
+        "d_v_arcBase_loc_y": "elementFields[0].fields.arcBase.loc.y",
+        "d_v_arcBase_loc3D_x": "elementFields[0].fields.arcBase.loc3D.x",
+        "d_v_arcBase_loc3D_y": "elementFields[0].fields.arcBase.loc3D.y",
+        "d_v_arcBase_loc3D_z": "elementFields[0].fields.arcBase.loc3D.z"
+      },
+      "expect": [{"path": "elementFields[0].fields.defNote.noteLayer", "exists": true, "name": "linear: before read"}]
+    },
+    {
+      "id": "linear: SetElementFields writes each",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${d}"}, "fields": {"defNote.noteLayer": "${lay}"} },
+          { "elementId": {"guid": "${d}"}, "fields": {"defNote.content": "TAPIR"} },
+          { "elementId": {"guid": "${d}"}, "fields": {"defNote.begC.x": 1701.25, "defNote.begC.y": 838.5, "defNote.midC.x": 1701.75, "defNote.midC.y": 838.25, "defNote.endC.x": 1702.25, "defNote.endC.y": 838.0} },
+          {
+            "elementId": { "guid": "${d}" },
+            "fields": { "refC3D.x": 1701.5, "refC3D.y": 837.5, "refC3D.z": 0.75, "direction3D.x": 0.0, "direction3D.y": 1.0, "direction3D.z": 0.0, "normVect3D.x": 0.0, "normVect3D.y": 0.0, "normVect3D.z": 1.0 }
+          },
+          { "elementId": {"guid": "${d}"}, "fields": {"arcBase.loc.x": 1701.0, "arcBase.loc.y": 835.0, "arcBase.loc3D.x": 1701.0, "arcBase.loc3D.y": 835.0, "arcBase.loc3D.z": 0.5} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "linear: the text layer is refused" },
+        { "path": "executionResults[0].error.message", "contains": "defNote.noteLayer", "name": "linear: the text layer: the error names defNote.noteLayer" },
+        { "path": "executionResults[1].success", "eq": false, "name": "linear: the default text content is refused" },
+        { "path": "executionResults[1].error.message", "contains": "defNote.content", "name": "linear: the default text content: the error names defNote.content" },
+        { "path": "executionResults[2].success", "eq": false, "name": "linear: the leader line points of the default text are refused" },
+        { "path": "executionResults[2].error.message", "contains": "defNote.begC.x", "name": "linear: the leader line points of the default text: the error names defNote.begC.x" },
+        { "path": "executionResults[3].success", "eq": false, "name": "linear: the 3D placement is refused" },
+        { "path": "executionResults[3].error.message", "contains": "refC3D.x", "name": "linear: the 3D placement: the error names refC3D.x" },
+        { "path": "executionResults[4].success", "eq": false, "name": "linear: the arc base point is refused" },
+        { "path": "executionResults[4].error.message", "contains": "arcBase.loc.x", "name": "linear: the arc base point: the error names arcBase.loc.x" }
+      ]
+    },
+    {
+      "id": "linear: after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${d}"}}],
+        "fields": [
+          "defNote.noteLayer",
+          "defNote.content",
+          "defNote.begC.x",
+          "defNote.begC.y",
+          "defNote.midC.x",
+          "defNote.midC.y",
+          "defNote.endC.x",
+          "defNote.endC.y",
+          "refC3D.x",
+          "refC3D.y",
+          "refC3D.z",
+          "direction3D.x",
+          "direction3D.y",
+          "direction3D.z",
+          "normVect3D.x",
+          "normVect3D.y",
+          "normVect3D.z",
+          "arcBase.loc.x",
+          "arcBase.loc.y",
+          "arcBase.loc3D.x",
+          "arcBase.loc3D.y",
+          "arcBase.loc3D.z"
+        ]
+      },
+      "expect": [
+        { "path": "elementFields[0].fields.defNote.noteLayer", "approx": "${d_v_defNote_noteLayer}", "name": "linear: defNote.noteLayer as before" },
+        { "path": "elementFields[0].fields.defNote.content", "name": "linear: defNote.content as before", "eq": "${d_v_defNote_content}" },
+        { "path": "elementFields[0].fields.defNote.begC.x", "approx": "${d_v_defNote_begC_x}", "name": "linear: defNote.begC.x as before" },
+        { "path": "elementFields[0].fields.defNote.begC.y", "approx": "${d_v_defNote_begC_y}", "name": "linear: defNote.begC.y as before" },
+        { "path": "elementFields[0].fields.defNote.midC.x", "approx": "${d_v_defNote_midC_x}", "name": "linear: defNote.midC.x as before" },
+        { "path": "elementFields[0].fields.defNote.midC.y", "approx": "${d_v_defNote_midC_y}", "name": "linear: defNote.midC.y as before" },
+        { "path": "elementFields[0].fields.defNote.endC.x", "approx": "${d_v_defNote_endC_x}", "name": "linear: defNote.endC.x as before" },
+        { "path": "elementFields[0].fields.defNote.endC.y", "approx": "${d_v_defNote_endC_y}", "name": "linear: defNote.endC.y as before" },
+        { "path": "elementFields[0].fields.refC3D.x", "approx": "${d_v_refC3D_x}", "name": "linear: refC3D.x as before" },
+        { "path": "elementFields[0].fields.refC3D.y", "approx": "${d_v_refC3D_y}", "name": "linear: refC3D.y as before" },
+        { "path": "elementFields[0].fields.refC3D.z", "approx": "${d_v_refC3D_z}", "name": "linear: refC3D.z as before" },
+        { "path": "elementFields[0].fields.direction3D.x", "approx": "${d_v_direction3D_x}", "name": "linear: direction3D.x as before" },
+        { "path": "elementFields[0].fields.direction3D.y", "approx": "${d_v_direction3D_y}", "name": "linear: direction3D.y as before" },
+        { "path": "elementFields[0].fields.direction3D.z", "approx": "${d_v_direction3D_z}", "name": "linear: direction3D.z as before" },
+        { "path": "elementFields[0].fields.normVect3D.x", "approx": "${d_v_normVect3D_x}", "name": "linear: normVect3D.x as before" },
+        { "path": "elementFields[0].fields.normVect3D.y", "approx": "${d_v_normVect3D_y}", "name": "linear: normVect3D.y as before" },
+        { "path": "elementFields[0].fields.normVect3D.z", "approx": "${d_v_normVect3D_z}", "name": "linear: normVect3D.z as before" },
+        { "path": "elementFields[0].fields.arcBase.loc.x", "approx": "${d_v_arcBase_loc_x}", "name": "linear: arcBase.loc.x as before" },
+        { "path": "elementFields[0].fields.arcBase.loc.y", "approx": "${d_v_arcBase_loc_y}", "name": "linear: arcBase.loc.y as before" },
+        { "path": "elementFields[0].fields.arcBase.loc3D.x", "approx": "${d_v_arcBase_loc3D_x}", "name": "linear: arcBase.loc3D.x as before" },
+        { "path": "elementFields[0].fields.arcBase.loc3D.y", "approx": "${d_v_arcBase_loc3D_y}", "name": "linear: arcBase.loc3D.y as before" },
+        { "path": "elementFields[0].fields.arcBase.loc3D.z", "approx": "${d_v_arcBase_loc3D_z}", "name": "linear: arcBase.loc3D.z as before" }
+      ]
+    },
+    {
+      "id": "angle: before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}], "fields": ["note.noteLayer"] },
+      "save": { "a_v_note_noteLayer": "elementFields[0].fields.note.noteLayer" },
+      "expect": [{"path": "elementFields[0].fields.note.noteLayer", "exists": true, "name": "angle: before read"}]
+    },
+    {
+      "id": "angle: 3D points before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}] },
+      "save": {
+        "a3_firstLine_begCoordinate3D_x": "detailsOfElements[0].details.firstLine.begCoordinate3D.x",
+        "a3_firstLine_begCoordinate3D_y": "detailsOfElements[0].details.firstLine.begCoordinate3D.y",
+        "a3_firstLine_begCoordinate3D_z": "detailsOfElements[0].details.firstLine.begCoordinate3D.z",
+        "a3_firstLine_endCoordinate3D_x": "detailsOfElements[0].details.firstLine.endCoordinate3D.x",
+        "a3_firstLine_endCoordinate3D_y": "detailsOfElements[0].details.firstLine.endCoordinate3D.y",
+        "a3_firstLine_endCoordinate3D_z": "detailsOfElements[0].details.firstLine.endCoordinate3D.z",
+        "a3_secondLine_begCoordinate3D_x": "detailsOfElements[0].details.secondLine.begCoordinate3D.x",
+        "a3_secondLine_begCoordinate3D_y": "detailsOfElements[0].details.secondLine.begCoordinate3D.y",
+        "a3_secondLine_begCoordinate3D_z": "detailsOfElements[0].details.secondLine.begCoordinate3D.z",
+        "a3_secondLine_endCoordinate3D_x": "detailsOfElements[0].details.secondLine.endCoordinate3D.x",
+        "a3_secondLine_endCoordinate3D_y": "detailsOfElements[0].details.secondLine.endCoordinate3D.y",
+        "a3_secondLine_endCoordinate3D_z": "detailsOfElements[0].details.secondLine.endCoordinate3D.z"
+      },
+      "expect": [{"path": "detailsOfElements[0].details.firstLine.begCoordinate3D.x", "exists": true, "name": "angle: 3D points read"}]
+    },
+    {
+      "id": "angle: SetElementFields writes each",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${a}"}, "fields": {"note.noteLayer": "${lay}"} },
+          {
+            "elementId": { "guid": "${a}" },
+            "fields": {
+              "base[0].loc3D.x": 1711.5,
+              "base[0].loc3D.y": 901.5,
+              "base[0].loc3D.z": 0.75,
+              "base[1].loc3D.x": 1711.5,
+              "base[1].loc3D.y": 901.5,
+              "base[1].loc3D.z": 0.75,
+              "base[2].loc3D.x": 1711.5,
+              "base[2].loc3D.y": 901.5,
+              "base[2].loc3D.z": 0.75,
+              "base[3].loc3D.x": 1711.5,
+              "base[3].loc3D.y": 901.5,
+              "base[3].loc3D.z": 0.75
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "angle: the text layer is refused" },
+        { "path": "executionResults[0].error.message", "contains": "note.noteLayer", "name": "angle: the text layer: the error names note.noteLayer" },
+        { "path": "executionResults[1].success", "eq": false, "name": "angle: the 3D points are refused" },
+        { "path": "executionResults[1].error.message", "contains": "base[0].loc3D.x", "name": "angle: the 3D points: the error names base[0].loc3D.x" }
+      ]
+    },
+    {
+      "id": "angle: ModifyAngleDimensions writes the text layer",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": { "angleDimensionsWithDetails": [{"elementId": {"guid": "${a}"}, "textBox": {"layerId": {"guid": "${layer}"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "angle: ModifyAngleDimensions fails the text layer Archicad does not keep" },
+        { "path": "executionResults[0].error.message", "contains": "textBox.layerId", "name": "angle: the error names textBox.layerId" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "angle: the dimension is put back" }
+      ]
+    },
+    {
+      "id": "angle: CreateAngleDimensions writes the text layer",
+      "command": "CreateAngleDimensions",
+      "params": {
+        "angleDimensionsData": [
+          {
+            "firstLine": { "begCoordinate": {"x": 1740.0, "y": 900.0}, "endCoordinate": {"x": 1744.0, "y": 900.0} },
+            "secondLine": { "begCoordinate": {"x": 1740.0, "y": 900.0}, "endCoordinate": {"x": 1743.4641016, "y": 902.0} },
+            "arcPosition": { "x": 1742.8977775, "y": 900.7764571 },
+            "smallArc": true,
+            "floorIndex": 0,
+            "textBox": { "layerId": {"guid": "${layer}"} }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "textBox.layerId", "name": "angle: CreateAngleDimensions fails the text layer Archicad does not keep, naming textBox.layerId" },
+        { "path": "elements[0].error.message", "contains": "so it was not created", "name": "angle: the new dimension is deleted" }
+      ]
+    },
+    {
+      "id": "angle: after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}], "fields": ["note.noteLayer"] },
+      "expect": [{"path": "elementFields[0].fields.note.noteLayer", "approx": "${a_v_note_noteLayer}", "name": "angle: note.noteLayer as before"}]
+    },
+    {
+      "id": "angle: 3D points after, as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${a}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.firstLine.begCoordinate3D.x", "approx": "${a3_firstLine_begCoordinate3D_x}", "name": "angle: firstLine.begCoordinate3D.x as before" },
+        { "path": "detailsOfElements[0].details.firstLine.begCoordinate3D.y", "approx": "${a3_firstLine_begCoordinate3D_y}", "name": "angle: firstLine.begCoordinate3D.y as before" },
+        { "path": "detailsOfElements[0].details.firstLine.begCoordinate3D.z", "approx": "${a3_firstLine_begCoordinate3D_z}", "name": "angle: firstLine.begCoordinate3D.z as before" },
+        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.x", "approx": "${a3_firstLine_endCoordinate3D_x}", "name": "angle: firstLine.endCoordinate3D.x as before" },
+        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.y", "approx": "${a3_firstLine_endCoordinate3D_y}", "name": "angle: firstLine.endCoordinate3D.y as before" },
+        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.z", "approx": "${a3_firstLine_endCoordinate3D_z}", "name": "angle: firstLine.endCoordinate3D.z as before" },
+        { "path": "detailsOfElements[0].details.secondLine.begCoordinate3D.x", "approx": "${a3_secondLine_begCoordinate3D_x}", "name": "angle: secondLine.begCoordinate3D.x as before" },
+        { "path": "detailsOfElements[0].details.secondLine.begCoordinate3D.y", "approx": "${a3_secondLine_begCoordinate3D_y}", "name": "angle: secondLine.begCoordinate3D.y as before" },
+        { "path": "detailsOfElements[0].details.secondLine.begCoordinate3D.z", "approx": "${a3_secondLine_begCoordinate3D_z}", "name": "angle: secondLine.begCoordinate3D.z as before" },
+        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.x", "approx": "${a3_secondLine_endCoordinate3D_x}", "name": "angle: secondLine.endCoordinate3D.x as before" },
+        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.y", "approx": "${a3_secondLine_endCoordinate3D_y}", "name": "angle: secondLine.endCoordinate3D.y as before" },
+        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.z", "approx": "${a3_secondLine_endCoordinate3D_z}", "name": "angle: secondLine.endCoordinate3D.z as before" }
+      ]
+    },
+    {
+      "id": "level: before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${lv}"}}],
+        "fields": [
+          "note1.noteLayer",
+          "note2.noteLayer",
+          "note1.begC.x",
+          "note1.begC.y",
+          "note1.midC.x",
+          "note1.midC.y",
+          "note1.endC.x",
+          "note1.endC.y",
+          "note2.begC.x",
+          "note2.begC.y",
+          "note2.midC.x",
+          "note2.midC.y",
+          "note2.endC.x",
+          "note2.endC.y"
+        ]
+      },
+      "save": {
+        "l_v_note1_noteLayer": "elementFields[0].fields.note1.noteLayer",
+        "l_v_note2_noteLayer": "elementFields[0].fields.note2.noteLayer",
+        "l_v_note1_begC_x": "elementFields[0].fields.note1.begC.x",
+        "l_v_note1_begC_y": "elementFields[0].fields.note1.begC.y",
+        "l_v_note1_midC_x": "elementFields[0].fields.note1.midC.x",
+        "l_v_note1_midC_y": "elementFields[0].fields.note1.midC.y",
+        "l_v_note1_endC_x": "elementFields[0].fields.note1.endC.x",
+        "l_v_note1_endC_y": "elementFields[0].fields.note1.endC.y",
+        "l_v_note2_begC_x": "elementFields[0].fields.note2.begC.x",
+        "l_v_note2_begC_y": "elementFields[0].fields.note2.begC.y",
+        "l_v_note2_midC_x": "elementFields[0].fields.note2.midC.x",
+        "l_v_note2_midC_y": "elementFields[0].fields.note2.midC.y",
+        "l_v_note2_endC_x": "elementFields[0].fields.note2.endC.x",
+        "l_v_note2_endC_y": "elementFields[0].fields.note2.endC.y"
+      },
+      "expect": [{"path": "elementFields[0].fields.note1.noteLayer", "exists": true, "name": "level: before read"}]
+    },
+    {
+      "id": "level: SetElementFields writes each",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${lv}"}, "fields": {"note1.noteLayer": "${lay}"} },
+          { "elementId": {"guid": "${lv}"}, "fields": {"note2.noteLayer": "${lay}"} },
+          { "elementId": {"guid": "${lv}"}, "fields": {"note1.begC.x": 1721.25, "note1.begC.y": 878.5, "note1.midC.x": 1721.75, "note1.midC.y": 878.25, "note1.endC.x": 1722.25, "note1.endC.y": 878.0} },
+          { "elementId": {"guid": "${lv}"}, "fields": {"note2.begC.x": 1721.25, "note2.begC.y": 879.5, "note2.midC.x": 1721.75, "note2.midC.y": 879.25, "note2.endC.x": 1722.25, "note2.endC.y": 879.0} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "level: the text layer is refused" },
+        { "path": "executionResults[0].error.message", "contains": "note1.noteLayer", "name": "level: the text layer: the error names note1.noteLayer" },
+        { "path": "executionResults[1].success", "eq": false, "name": "level: the second text layer is refused" },
+        { "path": "executionResults[1].error.message", "contains": "note2.noteLayer", "name": "level: the second text layer: the error names note2.noteLayer" },
+        { "path": "executionResults[2].success", "eq": false, "name": "level: the leader line points of the text are refused" },
+        { "path": "executionResults[2].error.message", "contains": "note1.begC.x", "name": "level: the leader line points of the text: the error names note1.begC.x" },
+        { "path": "executionResults[3].success", "eq": false, "name": "level: the leader line points of the second text are refused" },
+        { "path": "executionResults[3].error.message", "contains": "note2.begC.x", "name": "level: the leader line points of the second text: the error names note2.begC.x" }
+      ]
+    },
+    {
+      "id": "level: after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${lv}"}}],
+        "fields": [
+          "note1.noteLayer",
+          "note2.noteLayer",
+          "note1.begC.x",
+          "note1.begC.y",
+          "note1.midC.x",
+          "note1.midC.y",
+          "note1.endC.x",
+          "note1.endC.y",
+          "note2.begC.x",
+          "note2.begC.y",
+          "note2.midC.x",
+          "note2.midC.y",
+          "note2.endC.x",
+          "note2.endC.y"
+        ]
+      },
+      "expect": [
+        { "path": "elementFields[0].fields.note1.noteLayer", "approx": "${l_v_note1_noteLayer}", "name": "level: note1.noteLayer as before" },
+        { "path": "elementFields[0].fields.note2.noteLayer", "approx": "${l_v_note2_noteLayer}", "name": "level: note2.noteLayer as before" },
+        { "path": "elementFields[0].fields.note1.begC.x", "approx": "${l_v_note1_begC_x}", "name": "level: note1.begC.x as before" },
+        { "path": "elementFields[0].fields.note1.begC.y", "approx": "${l_v_note1_begC_y}", "name": "level: note1.begC.y as before" },
+        { "path": "elementFields[0].fields.note1.midC.x", "approx": "${l_v_note1_midC_x}", "name": "level: note1.midC.x as before" },
+        { "path": "elementFields[0].fields.note1.midC.y", "approx": "${l_v_note1_midC_y}", "name": "level: note1.midC.y as before" },
+        { "path": "elementFields[0].fields.note1.endC.x", "approx": "${l_v_note1_endC_x}", "name": "level: note1.endC.x as before" },
+        { "path": "elementFields[0].fields.note1.endC.y", "approx": "${l_v_note1_endC_y}", "name": "level: note1.endC.y as before" },
+        { "path": "elementFields[0].fields.note2.begC.x", "approx": "${l_v_note2_begC_x}", "name": "level: note2.begC.x as before" },
+        { "path": "elementFields[0].fields.note2.begC.y", "approx": "${l_v_note2_begC_y}", "name": "level: note2.begC.y as before" },
+        { "path": "elementFields[0].fields.note2.midC.x", "approx": "${l_v_note2_midC_x}", "name": "level: note2.midC.x as before" },
+        { "path": "elementFields[0].fields.note2.midC.y", "approx": "${l_v_note2_midC_y}", "name": "level: note2.midC.y as before" },
+        { "path": "elementFields[0].fields.note2.endC.x", "approx": "${l_v_note2_endC_x}", "name": "level: note2.endC.x as before" },
+        { "path": "elementFields[0].fields.note2.endC.y", "approx": "${l_v_note2_endC_y}", "name": "level: note2.endC.y as before" }
+      ]
+    },
+    {
+      "id": "radial: before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}], "fields": ["note.noteLayer", "dimVal", "note.begC.x", "note.begC.y", "note.midC.x", "note.midC.y", "note.endC.x", "note.endC.y"] },
+      "save": {
+        "r_v_note_noteLayer": "elementFields[0].fields.note.noteLayer",
+        "r_v_dimVal": "elementFields[0].fields.dimVal",
+        "r_v_note_begC_x": "elementFields[0].fields.note.begC.x",
+        "r_v_note_begC_y": "elementFields[0].fields.note.begC.y",
+        "r_v_note_midC_x": "elementFields[0].fields.note.midC.x",
+        "r_v_note_midC_y": "elementFields[0].fields.note.midC.y",
+        "r_v_note_endC_x": "elementFields[0].fields.note.endC.x",
+        "r_v_note_endC_y": "elementFields[0].fields.note.endC.y"
+      },
+      "expect": [{"path": "elementFields[0].fields.note.noteLayer", "exists": true, "name": "radial: before read"}]
+    },
+    {
+      "id": "radial: SetElementFields writes each",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${r}"}, "fields": {"note.noteLayer": "${lay}"} },
+          { "elementId": {"guid": "${r}"}, "fields": {"dimVal": 3.5} },
+          { "elementId": {"guid": "${r}"}, "fields": {"note.begC.x": 1731.25, "note.begC.y": 898.5, "note.midC.x": 1731.75, "note.midC.y": 898.25, "note.endC.x": 1732.25, "note.endC.y": 898.0} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "radial: the text layer is refused" },
+        { "path": "executionResults[0].error.message", "contains": "note.noteLayer", "name": "radial: the text layer: the error names note.noteLayer" },
+        { "path": "executionResults[1].success", "eq": false, "name": "radial: the measured radius is refused" },
+        { "path": "executionResults[1].error.message", "contains": "dimVal", "name": "radial: the measured radius: the error names dimVal" },
+        { "path": "executionResults[2].success", "eq": false, "name": "radial: the leader line points of the text are refused" },
+        { "path": "executionResults[2].error.message", "contains": "note.begC.x", "name": "radial: the leader line points of the text: the error names note.begC.x" }
+      ]
+    },
+    {
+      "id": "radial: after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}], "fields": ["note.noteLayer", "dimVal", "note.begC.x", "note.begC.y", "note.midC.x", "note.midC.y", "note.endC.x", "note.endC.y"] },
+      "expect": [
+        { "path": "elementFields[0].fields.note.noteLayer", "approx": "${r_v_note_noteLayer}", "name": "radial: note.noteLayer as before" },
+        { "path": "elementFields[0].fields.dimVal", "approx": "${r_v_dimVal}", "name": "radial: dimVal as before" },
+        { "path": "elementFields[0].fields.note.begC.x", "approx": "${r_v_note_begC_x}", "name": "radial: note.begC.x as before" },
+        { "path": "elementFields[0].fields.note.begC.y", "approx": "${r_v_note_begC_y}", "name": "radial: note.begC.y as before" },
+        { "path": "elementFields[0].fields.note.midC.x", "approx": "${r_v_note_midC_x}", "name": "radial: note.midC.x as before" },
+        { "path": "elementFields[0].fields.note.midC.y", "approx": "${r_v_note_midC_y}", "name": "radial: note.midC.y as before" },
+        { "path": "elementFields[0].fields.note.endC.x", "approx": "${r_v_note_endC_x}", "name": "radial: note.endC.x as before" },
+        { "path": "elementFields[0].fields.note.endC.y", "approx": "${r_v_note_endC_y}", "name": "radial: note.endC.y as before" }
+      ]
+    }
+  ]
+}

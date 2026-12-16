@@ -1,6 +1,6 @@
 {
-  "title": "SetElementFields refuses, before Archicad sees it, the fields Archicad refuses whatever their value (#3054): the library part of a zone (use ChangeLibraryPartOfElements) and the leader line of a level dimension's note, even when the value is the one GetElementFields just read; GetElementFieldDefinitions lists them as read-only with the reason, and the other fields stay writable",
-  "minTapir": "2.0.2",
+  "title": "SetElementFields and the fields Archicad refuses whatever their value (#3054): the library part of a zone (use ChangeLibraryPartOfElements) is refused before Archicad sees it, listed as read-only with the reason; the leader line of a level dimension's note is written and Archicad refuses it, even the value GetElementFields just read, and the error says why; the other fields stay writable",
+  "minTapir": "3.0.1",
   "minArchicad": "29",
   "steps": [
     {
@@ -92,7 +92,7 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "note1.useLeaderLine is refused before Archicad sees it" },
+        { "path": "executionResults[0].success", "eq": false, "name": "note1.useLeaderLine is refused by Archicad, even the value just read" },
         { "path": "executionResults[0].error.message", "contains": "leader line", "name": "the message says why" },
         { "path": "executionResults[1].success", "eq": false, "name": "a coordinate of note2's leader line is refused too" }
       ]

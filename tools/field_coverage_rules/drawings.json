@@ -1,5 +1,5 @@
 {
-    "_comment": "Field coverage rules of drawings and fills; see README.md in this folder.",
+    "_comment": "Field coverage rules of drawings, fills, pictures and section elements; see README.md in this folder.",
     "notNeeded": [
         {
             "struct": "API_DrawingType",
@@ -16,6 +16,78 @@
             ],
             "reason": "the version stamp of the fill orientation record, not a setting",
             "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_DrawingType",
+            "paths": [
+                "pageNumberX",
+                "pageNumberY"
+            ],
+            "reason": "a count: the number of pages a multi-page Drawing has",
+            "note": "APIdefs_Elements.h (AC30), API_DrawingType: pageNumberX 'Number of pages in x direction, when isMultiPageDrawing set.', pageNumberY 'Number of pages in y direction, when isMultiPageDrawing set.'"
+        },
+        {
+            "struct": "API_DrawingType",
+            "paths": [
+                "isScheduleAdjusted"
+            ],
+            "reason": "an internal parameter of the Interactive Element Schedule add-on",
+            "note": "APIdefs_Elements.h (AC30), API_DrawingType: isScheduleAdjusted 'Internal parameter used by the Interactive Element Schedule add-on - output only.'"
+        },
+        {
+            "struct": "API_DrawingType",
+            "paths": [
+                "title.guid"
+            ],
+            "reason": "the id of the placed title element",
+            "note": "APIdefs_Elements.h (AC30), API_DrawingTitle: guid 'Guid of title element (the placed object).'"
+        },
+        {
+            "struct": "API_SectElemType",
+            "paths": [
+                "parentGuid",
+                "parentType.*"
+            ],
+            "reason": "the owner: the model element a section element shows",
+            "note": "APIdefs_Elements.h (AC30), API_SectElemType ('Describes an element in the section window'): parentType 'Parent elem type.', parentGuid 'Parent elem GUID.'"
+        },
+        {
+            "struct": "API_DrawingType",
+            "paths": [
+                "offset.*",
+                "parentOriginalScale",
+                "storedInProject"
+            ],
+            "reason": "output only: values Archicad computes for a placed Drawing",
+            "note": "APIdefs_Elements.h (AC30), API_DrawingType: offset 'If the drawing is clipped with frame polygon offset is equal to pos else the subvector of pos and the coordinate of anchor. Output only parameter.'; parentOriginalScale 'Parent scale while drawing creation (used in updating image and pdf type drawings) - output only.'; storedInProject 'Drawing is stored in the project file - output only.' (drawing_and_picture_fields_refused.json still shows a write reads back unchanged.)"
+        },
+        {
+            "struct": "API_PictureType",
+            "paths": [
+                "mime",
+                "colorDepth",
+                "origBox.*"
+            ],
+            "reason": "values Archicad takes from the image: output only, or ignored when the picture is created",
+            "note": "APIdefs_Elements.h (AC30), API_PictureType: mime 'MIME string identifying the image format (output only).'; the struct's table of creation parameters marks origBox ('Original box of the picture.') and colorDepth ('Color depth of the image') 'ignored'. (drawing_and_picture_fields_refused.json still shows a write reads back unchanged.)"
+        }
+    ],
+    "refused": [
+        {
+            "struct": "API_DrawingType",
+            "paths": [
+                "bounds.*",
+                "pageOffset.*",
+                "sortIndex",
+                "isMultiPageDrawing"
+            ],
+            "reason": "values Archicad sets from the Drawing's source and placement: a value written reads back unchanged",
+            "limits": "Set the bounds, page offset, sort index or multi-page flag of a placed Drawing",
+            "check": {
+                "file": "drawing_and_picture_fields_refused.json",
+                "row": "drawing: bounds.xMin is refused"
+            },
+            "note": "APIdefs_Elements.h (AC30), API_DrawingType: bounds 'Boundary box.'; sortIndex 'Sort index.'; isMultiPageDrawing and pageOffset for a Drawing split into pages (no 'output only' in the header, so refused, not notNeeded). Archicad 30 INT 3001: written alone on a placed Drawing with ACAPI_Element_Change and with ACAPI_Element_ChangeParameters (mask bit set), read back unchanged. Each field has its own row in the check."
         }
     ]
 }

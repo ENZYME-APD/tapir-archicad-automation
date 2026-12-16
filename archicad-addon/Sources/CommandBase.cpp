@@ -879,13 +879,15 @@ API_CoverFillTransformation GetCoverFillTransformationFromObjectState (const GS:
     }
     GS::ObjectState xAxisOs;
     if (os.Get ("xAxis", xAxisOs)) {
-        xAxisOs.Get ("x", transformation.xAxis.x);
-        xAxisOs.Get ("y", transformation.xAxis.y);
+        const API_Coord xAxis = Get2DCoordinateFromObjectState (xAxisOs);
+        transformation.xAxis.x = xAxis.x;
+        transformation.xAxis.y = xAxis.y;
     }
     GS::ObjectState yAxisOs;
     if (os.Get ("yAxis", yAxisOs)) {
-        yAxisOs.Get ("x", transformation.yAxis.x);
-        yAxisOs.Get ("y", transformation.yAxis.y);
+        const API_Coord yAxis = Get2DCoordinateFromObjectState (yAxisOs);
+        transformation.yAxis.x = yAxis.x;
+        transformation.yAxis.y = yAxis.y;
     }
     return transformation;
 }
@@ -2526,7 +2528,10 @@ GS::Optional<GS::UniString> ApplyColumnVeneer (const GS::ObjectState& veneer, AP
 
     segment.venType = venType;
     segment.venBuildingMaterial = venBuildingMaterial;
-    veneer.Get ("thickness", segment.venThick);
+    double thickness = segment.venThick;
+    if (veneer.Get ("thickness", thickness)) {
+        segment.venThick = thickness;
+    }
     return GS::NoValue;
 }
 

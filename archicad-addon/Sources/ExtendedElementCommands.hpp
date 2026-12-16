@@ -3,6 +3,7 @@
 #include "CommandBase.hpp"
 #include "ElementCreationCommands.hpp"
 #include "ObjectState.hpp"
+#include <initializer_list>
 
 GS::Optional<GS::UniString> BuildMeshPolyMemoFromGeometry (
     API_Element& elem,
@@ -805,10 +806,11 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 // Writes the fields of fieldMask of wanted on the stored element (wanted.header.guid) and reads
-// them back: with ACAPI_Element_Change, and once more with ACAPI_Element_ChangeParameters when
-// Archicad did not keep one, and then with every mask bit set (the whole element as stored, with the
-// fields of fieldMask). notKept compares what was written with what was read back and names the
-// fields of fieldMask that differ (empty: all kept). Answers an empty text when every field was kept;
+// them back, until a write path keeps them all: ACAPI_Element_Change with fieldMask, the same with every
+// byte of each given field marked (Archicad keeps some fields only then), ACAPI_Element_ChangeParameters,
+// and ACAPI_Element_Change with every mask bit set. wanted must be original with only the given fields
+// changed, since the last one writes it whole. notKept compares what was written with what was read back
+// and names the given fields that differ (empty: all kept). Answers an empty text when every field was kept;
 // otherwise the element is put back as original (the element as read before the change) with
 // PutElementBack, the same comparer telling whether it reads as before, and the text names the
 // fields Archicad did not keep and whether the element was put back. err is the error code to
@@ -817,13 +819,13 @@ public:
 GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_Element& wanted, const API_Element& fieldMask,
                                        const ElementCompare& notKept, GSErrCode& err, bool putBack = true);
 
-// For a create command's GetSettingsNotKept: reads the new element back and compares the fields of
-// fieldMask with requested (notKept); the ones Archicad did not keep at the create are written once
-// more on the new element with ChangeFieldsAndReadBack (both write paths). Answers an empty text when
-// every field is kept in the end, otherwise one that names those that are not (the caller deletes the
-// new element).
-GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Guid& newElementGuid, const API_Element& fieldMask,
-                                      const ElementCompare& notKept);
+// For a create command's GetSettingsNotKept: reads the new element back, lets apply write the given
+// fields into a copy of it (and mark them in a mask), and writes those that differ (notKept) once more
+// with ChangeFieldsAndReadBack (every write path). Answers an empty text when every field is kept in the
+// end, otherwise one that names those that are not (the caller deletes the new element).
+GS::UniString KeepFieldsOfNewElement (const API_Guid& newElementGuid,
+                                      const std::function<void (API_Element& wanted, API_Element& mask)>& apply,
+                                      const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept);
 
 // For a create command's GetSettingsNotKeptAfterCommand: reads the element back, lets apply write the
 // given fields into a copy of it (and mark them in a mask), and answers notKept (wanted, read back,
@@ -831,3 +833,98 @@ GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Gu
 GS::UniString FieldsNotKeptOnElement (const API_Guid& elementGuid,
                                       const std::function<void (API_Element& wanted, API_Element& mask)>& apply,
                                       const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept);
+
+// The given fields (marked in mask, every byte of each compared) that differ between an element as it was
+// and as it is: their paths, or an empty text.
+GS::UniString CompareGivenFields (const API_Element& before, const API_Element& after, const API_Element& mask);
+
+// Puts the fields of mask, and the home story and layer, of an element back as they were in original, with
+// the given memo parts, and reads them back: empty when it reads as before, otherwise what did not. A shell
+// that was flipped is flipped back first (Archicad keeps isFlipped only when the shell is created).
+// memoOnItsOwn writes the memo with ACAPI_Element_ChangeMemo, as the outline of a single-plane roof is written.
+// maskAsWritten is the mask the fields were written with (first bytes only). Before Archicad 29, where there
+// is no field table and mask marks the 8 bytes around each written field, the fields are put back with it
+// first, and with mask only when they do not read back.
+GS::UniString PutGivenFieldsBack (const API_Element& original, const API_Element& mask, const API_ElementMemo* originalMemo = nullptr,
+                                  UInt64 memoMask = 0, bool memoOnItsOwn = false, const API_Element* maskAsWritten = nullptr);
+
+// PutGivenFieldsBack, and then every byte of the element's type compared (its struct holds no pointers).
+GS::UniString PutWholeElementBack (const API_Element& original, const API_Element& mask, size_t typeSize,
+                                   const API_ElementMemo* originalMemo, UInt64 memoMask, const API_Element* maskAsWritten = nullptr);
+
+// What an item of a Modify command wrote so far: the element as it was before the first write, the fields
+// written since (one mask for all writes) and the memo parts as they were. PutBackIfFailed puts all of it
+// back when the item fails after a write.
+class ElementWrites {
+public:
+    ElementWrites (const API_Element& original, const char* what);
+    ~ElementWrites ();
+    ElementWrites (const ElementWrites&) = delete;
+    ElementWrites& operator= (const ElementWrites&) = delete;
+
+    // Adds the fields of a write: those of fieldMask, and those wanted holds another value of than before;
+    // withMemo when it wrote the memo parts of KeepMemo too (only then they are put back).
+    void                Add (const API_Element& before, const API_Element& wanted, const API_Element& fieldMask, bool withMemo = false);
+    // Copies the fields written so far, as they are stored now, into the element the rest of the item is
+    // written from: Archicad reads more of it than the masked fields.
+    void                TakeWrittenFields (API_Element& element) const;
+    // Keeps the memo parts as they are now, before a write changes them.
+    GSErrCode           KeepMemo (UInt64 parts, bool changedOnItsOwn = false);
+    // Something else of the item was written, which is not put back.
+    void                AddOther () { otherWritten = true; }
+    // Forgets the writes: they were put back, or cannot be.
+    void                Clear ();
+
+    bool                Any () const { return written; }
+    const API_Element&  Original () const { return original; }
+    const API_Element&  Mask () const { return mask; }
+    // The masks of the writes as they were given to Add, without the bytes Add marks around them.
+    const API_Element&  MaskAsWritten () const { return maskAsWritten; }
+    const API_ElementMemo&  OriginalMemo () const { return originalMemo; }
+    GS::UniString       PutBack () const;
+    // The result of the item: a failed one after a write is put back first and says so.
+    GS::ObjectState     PutBackIfFailed (const GS::ObjectState& result);
+
+private:
+    API_Element         original;
+    API_Element         mask = {};
+    API_Element         maskAsWritten = {};
+    API_ElementMemo     originalMemo = {};
+    UInt64              memoMask = 0;
+    bool                memoOnItsOwn = false;
+    bool                memoWritten = false;
+    bool                written = false;
+    bool                otherWritten = false;
+    const char*         what;
+};
+
+// Calls PutBackIfFailed for the result an item pushes while this object lives, on every path out of it.
+class PutBackOnFailedResult {
+public:
+    PutBackOnFailedResult (GS::Array<GS::ObjectState>& results, ElementWrites& writes) : results (results), writes (writes), first (results.GetSize ()) {}
+    ~PutBackOnFailedResult ()
+    {
+        if (results.GetSize () > first) {
+            results[first] = writes.PutBackIfFailed (results[first]);
+        }
+    }
+    PutBackOnFailedResult (const PutBackOnFailedResult&) = delete;
+    PutBackOnFailedResult& operator= (const PutBackOnFailedResult&) = delete;
+
+private:
+    GS::Array<GS::ObjectState>& results;
+    ElementWrites&              writes;
+    UIndex                      first;
+};
+
+// For a Modify command: lets apply write the given keys of an item into a copy of element and mark
+// them in a mask (it answers whether any was given), and writes them on their own, first, with
+// ChangeFieldsAndReadBack (every write path), reading them back with notKept (wanted, read back,
+// mask); types are the element types that take them (another one fails the item). When Archicad did not keep one, answers the failed result to give for the item (naming the
+// fields; the element is put back as it was and read back); otherwise answers nothing, with the write added
+// to writes, whose PutBackIfFailed puts it back when the item fails later. Call it after the item was
+// validated. what names the element ("beam").
+GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (const API_Element& element, const char* what, std::initializer_list<API_ElemTypeID> types,
+                                                           const std::function<bool (API_Element& wanted, API_Element& mask)>& apply,
+                                                           const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept,
+                                                           ElementWrites& writes);

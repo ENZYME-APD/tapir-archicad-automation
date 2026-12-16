@@ -15,6 +15,7 @@
 #include "Folder.hpp"
 #endif
 
+#include <memory>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -1435,7 +1436,7 @@ GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_Eleme
     return {};
 }
 
-GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details, bool withBoundaryMethod)
 {
     GS::ObjectState coverFill;
     details.Get ("coverFill", coverFill);
@@ -1450,7 +1451,11 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     details.Get ("linkToSettings", linkToSettings);
     Int32 homeStoryDifference = 0;
     const bool hasHomeStoryDifference = linkToSettings.Get ("homeStoryDifference", homeStoryDifference);
-    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference) {
+    bool newCreationMode = false;
+    const bool hasNewCreationMode = linkToSettings.Get ("newCreationMode", newCreationMode);
+    GS::UniString boundaryMethod;
+    const bool hasBoundaryMethod = withBoundaryMethod && details.Get ("boundaryMethod", boundaryMethod);
+    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference && !hasNewCreationMode && !hasBoundaryMethod) {
         return {};
     }
 
@@ -1482,6 +1487,12 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     }
     if (hasHomeStoryDifference && zone.linkToSettings.homeStoryDifference != homeStoryDifference) {
         add (GS::UniString::Printf ("linkToSettings.homeStoryDifference (it stayed %d)", static_cast<int> (zone.linkToSettings.homeStoryDifference)));
+    }
+    if (hasNewCreationMode && zone.linkToSettings.newCreationMode != newCreationMode) {
+        add (GS::UniString ("linkToSettings.newCreationMode (it stayed ") + (zone.linkToSettings.newCreationMode ? "true" : "false") + ")");
+    }
+    if (hasBoundaryMethod && zone.refLineFlag != (boundaryMethod == "ReferenceLine")) {
+        add (GS::UniString ("boundaryMethod (it stayed ") + (zone.refLineFlag ? "ReferenceLine" : "InnerEdge") + ")");
     }
     if (list.IsEmpty ()) {
         return {};
@@ -1996,25 +2007,26 @@ static GS::Optional<GS::ObjectState> ApplyZoneLetterSize (const GS::ObjectState&
 }
 
 // The link of the zone to its home story (linkToSettings, #3773). Applied by CreateZones (no
-// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements. newCreationMode
-// is an instruction for creating an element, which Archicad does not keep on a change (measured
-// by the field round trip audit), so it is refused there instead of being reported as applied.
+// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements, which read it back
+// (GetUnappliedZoneSettings): a value Archicad does not keep fails the item, and the zone is put back.
 static GS::Optional<GS::ObjectState> ApplyZoneLinkToSettings (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask)
 {
     const GS::ObjectState* linkOS = details.Get ("linkToSettings");
     if (linkOS == nullptr) {
         return {};
     }
-    if (mask != nullptr && linkOS->Contains ("newCreationMode")) {
-        return CreateErrorResponse (APIERR_BADPARS, "linkToSettings.newCreationMode only applies when a zone is created (CreateZones); Archicad does not keep it on an existing zone.");
-    }
     Int32 homeStoryDifference = zone.linkToSettings.homeStoryDifference;
     if (linkOS->Get ("homeStoryDifference", homeStoryDifference)) {
         zone.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
     }
-    linkOS->Get ("newCreationMode", zone.linkToSettings.newCreationMode);
+    bool newCreationMode = false;
+    if (linkOS->Get ("newCreationMode", newCreationMode)) {
+        zone.linkToSettings.newCreationMode = newCreationMode;
+    }
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ZoneType, linkToSettings);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings.homeStoryDifference);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings.newCreationMode);
     }
     return {};
 }
@@ -2083,6 +2095,17 @@ GS::Optional<GS::ObjectState> ApplyZoneSettings (const GS::ObjectState& details,
     const GS::Optional<GS::ObjectState> linkError = ApplyZoneLinkToSettings (details, element.zone, &mask);
     if (linkError.HasValue ()) {
         return linkError;
+    }
+
+    // How an automatic zone finds its boundary: the walls' reference lines or their inner edges
+    // (refLineFlag), as GetDetailsOfElements returns it; read back by GetUnappliedZoneSettings.
+    GS::UniString boundaryMethod;
+    if (details.Get ("boundaryMethod", boundaryMethod)) {
+        if (boundaryMethod != "ReferenceLine" && boundaryMethod != "InnerEdge") {
+            return CreateErrorResponse (APIERR_BADPARS, "boundaryMethod must be ReferenceLine or InnerEdge.");
+        }
+        element.zone.refLineFlag = boundaryMethod == "ReferenceLine";
+        ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, refLineFlag);
     }
 
     return ApplyZoneLevels (details, element.zone, &mask);
@@ -2588,7 +2611,8 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetInputParametersSchema () cons
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
                         "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
                         "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
-                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode, an instruction for creating an element, is written and read back too: Archicad does not keep it on an existing zone, so the item fails and the zone is put back as it was." },
+                        "boundaryMethod": { "type": "string", "enum": [ "ReferenceLine", "InnerEdge" ], "description": "How an automatic zone finds its boundary: the reference lines of the walls around it or their inner edges, as GetDetailsOfElements returns it. Written on its own, last, with every write path of the API, and read back: Archicad keeps it on an automatic zone; on a manual zone it keeps none, and the item fails, naming it, and the zone is put back as it was." },
                         "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
                         "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
                         "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
@@ -2618,6 +2642,27 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetRawResponseSchema () const
         "additionalProperties": false,
         "required": ["executionResults"]
     })";
+}
+
+// boundaryMethod of ModifyZones (refLineFlag), written on its own, after the other keys, and read back
+// with every write path (WriteFieldsFirstAndReadBack).
+static bool ApplyZoneFieldsWrittenLast (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    GS::UniString boundaryMethod;
+    if (!item.Get ("boundaryMethod", boundaryMethod) || (boundaryMethod != "ReferenceLine" && boundaryMethod != "InnerEdge")) {
+        return false;
+    }
+    wanted.zone.refLineFlag = boundaryMethod == "ReferenceLine";
+    ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, refLineFlag);
+    return true;
+}
+
+static GS::UniString ZoneFieldsWrittenLastNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    if (!item.Contains ("boundaryMethod") || wanted.zone.refLineFlag == got.zone.refLineFlag) {
+        return {};
+    }
+    return GS::UniString ("boundaryMethod (it stayed ") + (got.zone.refLineFlag ? "ReferenceLine" : "InnerEdge") + ")";
 }
 
 GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -2656,8 +2701,8 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // The zone as it was, to put it back when Archicad does not keep a cover fill origin or angle.
-            const API_Element original = element;
+            // The zone as it was before the first write, put back with one mask for every write when the item fails.
+            ElementWrites writes (element, "zone");
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             auto settingsError = ApplyZoneSettings (item, element, mask);
@@ -2665,6 +2710,11 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 executionResults (CreateFailedExecutionResult (*settingsError));
                 continue;
             }
+
+            // The boundary method is written last: in the command that changed it, Archicad 30 refuses any
+            // further change of an automatic zone, so it could not be put back when another setting is refused.
+            element.zone.refLineFlag = writes.Original ().zone.refLineFlag;
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_ZoneType, refLineFlag);
 
             // Without geometry no memo is passed, so the polygon is kept as it is.
             API_ElementMemo memo = {};
@@ -2699,9 +2749,7 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 memoMask = APIMemoMask_Polygon;
             }
 
-            API_ElementMemo originalMemo = {};
-            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
-            if (memoMask != 0 && ACAPI_Element_GetMemo (element.header.guid, &originalMemo, memoMask) != NoError) {
+            if (memoMask != 0 && writes.KeepMemo (memoMask) != NoError) {
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the polygon of the zone before the change, so nothing was changed."));
                 continue;
             }
@@ -2720,13 +2768,32 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 executionResults (CreateFailedExecutionResult (err, "The zone was modified, but Archicad did not apply topOffset."));
                 continue;
             }
-            const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item);
+            if (item.GetFieldCount () > 2 || !item.Contains ("boundaryMethod")) {
+                writes.Add (writes.Original (), element, mask, memoMask != 0);
+            }
+            const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item, false);
             if (unappliedError.HasValue ()) {
-                const GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask,
-                    [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
-                    [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_ZoneType), memoMask != 0 ? &writes.OriginalMemo () : nullptr, memoMask, &writes.MaskAsWritten ());
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                 continue;
+            }
+
+            {
+                API_Element stored = {};
+                stored.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&stored);
+                if (err != NoError) {
+                    executionResults (writes.PutBackIfFailed (CreateFailedExecutionResult (err, "Failed to read the zone back after the change.")));
+                    continue;
+                }
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (stored, "zone", { API_ZoneID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyZoneFieldsWrittenLast (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return ZoneFieldsWrittenLastNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    executionResults (writes.PutBackIfFailed (fieldsError.Get ()));
+                    continue;
+                }
             }
 
             changeReporter.MarkChanged (element.header.guid);
@@ -4330,7 +4397,14 @@ GS::Optional<GS::ObjectState> CreatePicturesCommand::SetTypeSpecificParameters (
     parameters.Get ("mirrored", picture.mirrored);
     picture.transparent = false;
     parameters.Get ("transparent", picture.transparent);
-    GS::ucscpy (picture.pictName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
+    // The name, cut to what pictName holds and ended with 0 (the Figure's name, which ModifyPictures
+    // keeps or changes through this function too).
+    const USize nameLength = GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1);
+    const auto nameChars = name.ToUStr (0, nameLength);
+    for (USize i = 0; i < nameLength; ++i) {
+        picture.pictName[i] = nameChars.Get ()[i];
+    }
+    picture.pictName[nameLength] = 0;
 
     if (memo.pictHdl != nullptr) {
         BMKillHandle ((GSHandle*) &memo.pictHdl);
@@ -4730,17 +4804,11 @@ GS::UniString CreateHatchesCommand::GetSettingsNotKeptAfterCommand (const API_Gu
 // The contour's line weight given to CreateHatches (#3693): written once more on the new hatch
 // (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters) when the create did not keep it, and
 // the item fails (the new hatch is deleted) when Archicad still does not keep it.
-GS::UniString CreateHatchesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+GS::UniString CreateHatchesCommand::GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    API_Element scratch = requestedElement;
-    API_Element fieldMask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
-    bool given = false;
-    ApplyHatchContourPenWeight (parameters, scratch, fieldMask, given);
-    if (!given) {
-        return {};
-    }
-    return KeepFieldsOfNewElement (requestedElement, newElementGuid, fieldMask, HatchContourPenWeightNotKept);
+    return KeepFieldsOfNewElement (newElementGuid,
+        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyHatchContourPenWeight (parameters, wanted, mask, given); },
+        [] (const API_Element& wanted, const API_Element& got, const API_Element& /*mask*/) { return HatchContourPenWeightNotKept (wanted, got); });
 }
 
 ModifyHatchesCommand::ModifyHatchesCommand () :
@@ -4785,6 +4853,24 @@ GS::Optional<GS::UniString> ModifyHatchesCommand::GetInputParametersSchema () co
                     "holes": {
                         "$ref": "#/Holes2D",
                         "description": "The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes."
+                    },
+                    "areaTextLeaderPoints": {
+                        "type": "object",
+                        "description": "The points of the leader line of the area text (note.begC, midC and endC of the Archicad API), as GetElementFields reads them. Written on their own, first, with every write path of the API, and read back: Archicad keeps none of them, so the item fails, naming them, and the hatch is put back as it was (see the limits page).",
+                        "properties": {
+                            "begin": { "$ref": "#/Coordinate2D" },
+                            "middle": { "$ref": "#/Coordinate2D" },
+                            "end": { "$ref": "#/Coordinate2D" }
+                        },
+                        "additionalProperties": false
+                    },
+                    "areaTextContent": {
+                        "type": "string",
+                        "description": "The text of the area text (note.content), at most 63 bytes. Written and read back as areaTextLeaderPoints: Archicad keeps none (it writes the area itself)."
+                    },
+                    "areaTextLayerId": {
+                        "$ref": "#/AttributeId",
+                        "description": "The layer of the area text (note.noteLayer). Written and read back as areaTextLeaderPoints: Archicad keeps none."
                     },)") + HatchSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -4844,13 +4930,142 @@ static bool IsSameColor (const API_RGBColor& color1, const API_RGBColor& color2)
            std::abs (color1.f_blue - color2.f_blue) < tolerance;
 }
 
+// The keys of ModifyHatches written on their own, first, and read back (WriteFieldsFirstAndReadBack):
+// the distortion and the origin of the fill orientation of a hatch that shows it, and the leader line
+// points, the text and the layer of the area text (note.begC, midC, endC, content, noteLayer).
+static bool HatchOrientationWrittenFirst (const GS::ObjectState& item, const API_HatchType& hatch, GS::ObjectState& orientationOs)
+{
+    if (!item.Get ("fillOrientation", orientationOs) || !HatchKeepsFillOrientation (hatch)) {
+        return false;
+    }
+    return orientationOs.Contains ("origin") || orientationOs.Contains ("matrix00") || orientationOs.Contains ("matrix10") ||
+           orientationOs.Contains ("matrix01") || orientationOs.Contains ("matrix11") || orientationOs.Contains ("innerRadius");
+}
+
+static bool ApplyHatchFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool given = false;
+    GS::ObjectState orientationOs;
+    if (HatchOrientationWrittenFirst (item, wanted.hatch, orientationOs)) {
+        API_HatchOrientation orientation = wanted.hatch.hatchOrientation;
+        ApplyHatchFillOrientation (orientationOs, orientation);
+        wanted.hatch.hatchOrientation.type = orientation.type;
+        wanted.hatch.hatchOrientation.flags = orientation.flags;
+        wanted.hatch.hatchOrientation.origo.x = orientation.origo.x;
+        wanted.hatch.hatchOrientation.origo.y = orientation.origo.y;
+        wanted.hatch.hatchOrientation.matrix00 = orientation.matrix00;
+        wanted.hatch.hatchOrientation.matrix10 = orientation.matrix10;
+        wanted.hatch.hatchOrientation.matrix01 = orientation.matrix01;
+        wanted.hatch.hatchOrientation.matrix11 = orientation.matrix11;
+        wanted.hatch.hatchOrientation.innerRadius = orientation.innerRadius;
+        TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_HatchType, hatchOrientation);
+        given = true;
+    }
+    const GS::ObjectState* leader = item.Get ("areaTextLeaderPoints");
+    if (leader != nullptr) {
+        const GS::ObjectState* begin = leader->Get ("begin");
+        const GS::ObjectState* middle = leader->Get ("middle");
+        const GS::ObjectState* end = leader->Get ("end");
+        if (begin != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*begin);
+            wanted.hatch.note.begC.x = c.x;
+            wanted.hatch.note.begC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.begC);
+        }
+        if (middle != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*middle);
+            wanted.hatch.note.midC.x = c.x;
+            wanted.hatch.note.midC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.midC);
+        }
+        if (end != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*end);
+            wanted.hatch.note.endC.x = c.x;
+            wanted.hatch.note.endC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.endC);
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    GS::UniString content;
+    if (item.Get ("areaTextContent", content)) {
+        wanted.hatch.note.contentUStr = nullptr;
+        std::strncpy (wanted.hatch.note.content, content.ToCStr (0, MaxUSize, CC_UTF8).Get (), sizeof (wanted.hatch.note.content) - 1);
+        wanted.hatch.note.content[sizeof (wanted.hatch.note.content) - 1] = '\0';
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.content);
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    const GS::ObjectState* layerId = item.Get ("areaTextLayerId");
+    if (layerId != nullptr) {
+        wanted.hatch.note.noteLayer = GetAttributeIndexFromGuid (API_LayerID, GetGuidFromObjectState (*layerId));
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.noteLayer);
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    return given;
+}
+
+static GS::UniString HatchFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& text) {
+        list += (list.IsEmpty () ? "" : ", ") + text;
+    };
+    const auto same = [] (double a, double b) { return std::abs (a - b) <= 1e-6; };
+    GS::ObjectState orientationOs;
+    if (item.Get ("fillOrientation", orientationOs)) {
+        const API_HatchOrientation& w = wanted.hatch.hatchOrientation;
+        const API_HatchOrientation& g = got.hatch.hatchOrientation;
+        // A fill given as Global follows the project origin and axes: Archicad does not use an origin or
+        // a matrix given with it and may reset them, so they are not compared (as after the main change).
+        const bool isGlobal = orientationOs.Contains ("type") && w.type == API_HatchGlobal;
+        if (!isGlobal && orientationOs.Contains ("origin") && (!same (w.origo.x, g.origo.x) || !same (w.origo.y, g.origo.y))) {
+            add (GS::UniString::Printf ("fillOrientation.origin (it stayed %g, %g)", g.origo.x, g.origo.y));
+        }
+        const std::pair<const char*, std::pair<double, double>> values[] = {
+            { "matrix00", { w.matrix00, g.matrix00 } }, { "matrix10", { w.matrix10, g.matrix10 } },
+            { "matrix01", { w.matrix01, g.matrix01 } }, { "matrix11", { w.matrix11, g.matrix11 } },
+            { "innerRadius", { w.innerRadius, g.innerRadius } }
+        };
+        for (const auto& value : values) {
+            if (isGlobal && std::strcmp (value.first, "innerRadius") != 0) {
+                continue;
+            }
+            if (orientationOs.Contains (value.first) && !same (value.second.first, value.second.second)) {
+                add (GS::UniString::Printf ("fillOrientation.%s (it stayed %g)", value.first, value.second.second));
+            }
+        }
+    }
+    const GS::ObjectState* leader = item.Get ("areaTextLeaderPoints");
+    if (leader != nullptr) {
+        const std::pair<const char*, std::pair<API_Coord, API_Coord>> points[] = {
+            { "begin", { wanted.hatch.note.begC, got.hatch.note.begC } },
+            { "middle", { wanted.hatch.note.midC, got.hatch.note.midC } },
+            { "end", { wanted.hatch.note.endC, got.hatch.note.endC } }
+        };
+        for (const auto& point : points) {
+            if (leader->Contains (point.first) && (!same (point.second.first.x, point.second.second.x) || !same (point.second.first.y, point.second.second.y))) {
+                add (GS::UniString::Printf ("areaTextLeaderPoints.%s (it stayed %g, %g)", point.first, point.second.second.x, point.second.second.y));
+            }
+        }
+    }
+    if (item.Contains ("areaTextContent") && std::strncmp (wanted.hatch.note.content, got.hatch.note.content, sizeof (wanted.hatch.note.content)) != 0) {
+        add (GS::UniString ("areaTextContent (it stayed \"") + GS::UniString (got.hatch.note.content, CC_UTF8) + "\")");
+    }
+    if (item.Contains ("areaTextLayerId") && !(wanted.hatch.note.noteLayer == got.hatch.note.noteLayer)) {
+        add (GS::UniString::Printf ("areaTextLayerId (it stayed layer %d)", static_cast<int> (GetAttributeIndex (got.hatch.note.noteLayer))));
+    }
+    return list;
+}
+
 // Changes one hatch: the settings through ApplyHatchSettings, as in CreateHatches, and the polygon
 // through the memo in the layout BuildHatchPolygonMemo writes for CreateHatches and SetDetailsOfElements
 // (ACAPI_Element_Change edits the polygon of a hatch, ACAPinc.h), in one ACAPI_Element_Change. The hatch
 // is read back, so a value Archicad did not keep is reported as a failure. Archicad may store a new
 // outline from another point or in the other direction, so the polygon is compared by its bounding box,
 // its number of contours (the outline and the holes) and its number of arcs.
-static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
+static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item, std::unique_ptr<ElementWrites>& writes)
 {
     const GS::ObjectState* elementId = item.Get ("elementId");
     if (elementId == nullptr) {
@@ -4895,31 +5110,7 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
         }
     }
 
-    // The contour's line weight (#3693) is written first, on its own, and read back: when Archicad
-    // does not keep it the item fails, naming it, and the hatch is put back as it was before anything
-    // else of the item is written.
-    {
-        API_Element wanted = element;
-        API_Element fieldMask = {};
-        ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
-        bool given = false;
-        ApplyHatchContourPenWeight (item, wanted, fieldMask, given);
-        if (given) {
-            GSErrCode fieldErr = NoError;
-            const GS::UniString notKept = ChangeFieldsAndReadBack (element, wanted, fieldMask, HatchContourPenWeightNotKept, fieldErr);
-            if (!notKept.IsEmpty ()) {
-                return CreateFailedExecutionResult (fieldErr, "The hatch was not changed: " + notKept);
-            }
-            err = ACAPI_Element_Get (&element);
-            if (err != NoError) {
-                return CreateFailedExecutionResult (err, "Failed to read the hatch back after its contourPenWeight was changed.");
-            }
-            if (item.GetFieldCount () <= 2) {
-                return CreateSuccessfulExecutionResult ();
-            }
-        }
-    }
-
+    writes.reset (new ElementWrites (element, "hatch"));
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     const GS::Optional<GS::ObjectState> settingsError = ApplyHatchSettings (item, element, &mask);
@@ -4945,6 +5136,51 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
         memoMask = APIMemoMask_Polygon;
     }
 
+    API_Element stored = writes->Original ();
+    // The contour's line weight (#3693) is written first, on its own, and read back: when Archicad
+    // does not keep it the item fails, naming it, and the hatch is put back as it was before anything
+    // else of the item is written.
+    {
+        API_Element wanted = stored;
+        API_Element fieldMask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+        bool given = false;
+        ApplyHatchContourPenWeight (item, wanted, fieldMask, given);
+        if (given) {
+            GSErrCode fieldErr = NoError;
+            const GS::UniString notKept = ChangeFieldsAndReadBack (stored, wanted, fieldMask, HatchContourPenWeightNotKept, fieldErr);
+            if (!notKept.IsEmpty ()) {
+                return CreateFailedExecutionResult (fieldErr, "The hatch was not changed: " + notKept);
+            }
+            writes->Add (stored, wanted, fieldMask);
+            err = ACAPI_Element_Get (&stored);
+            if (err != NoError) {
+                return CreateFailedExecutionResult (err, "Failed to read the hatch back after its contourPenWeight was changed.");
+            }
+            if (item.GetFieldCount () <= 2) {
+                return CreateSuccessfulExecutionResult ();
+            }
+        }
+    }
+
+    // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+    {
+        const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (stored, "hatch", { API_HatchID },
+            [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyHatchFieldsWrittenFirst (item, wanted, fieldMask); },
+            [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return HatchFieldsWrittenFirstNotKept (item, wanted, got); },
+            *writes);
+        if (fieldsError.HasValue ()) {
+            return fieldsError.Get ();
+        }
+        const bool onlyFieldsWrittenFirst = writes->Any () && !item.Contains ("coordinates") &&
+            static_cast<Int32> (item.GetFieldCount ()) <= 1 + (item.Contains ("areaTextLeaderPoints") ? 1 : 0) + (item.Contains ("areaTextContent") ? 1 : 0) + (item.Contains ("areaTextLayerId") ? 1 : 0);
+        if (onlyFieldsWrittenFirst) {
+            return CreateSuccessfulExecutionResult ();
+        }
+    }
+
+    writes->TakeWrittenFields (element);
+    writes->AddOther ();
     err = ACAPI_Element_Change (&element, &mask, memoMask != 0 ? &memo : nullptr, memoMask, true);
     if (err != NoError) {
         const GS::UniString refusal = DescribeElementEditRefusal (err, element.header);
@@ -5082,7 +5318,12 @@ GS::ObjectState ModifyHatchesCommand::Execute (const GS::ObjectState& parameters
 
     const GS::Optional<GS::ObjectState> databaseError = CallUndoableModifyInDatabase (parameters, "ModifyHatches", [&] () {
         for (const GS::ObjectState& item : itemsWithDetails) {
-            const GS::ObjectState result = ModifyOneHatch (item);
+            // What the item wrote first is put back when it fails later (ElementWrites).
+            std::unique_ptr<ElementWrites> writes;   // not std::optional: Archicad 25 and 26 build as C++14
+            GS::ObjectState result = ModifyOneHatch (item, writes);
+            if (writes != nullptr) {
+                result = writes->PutBackIfFailed (result);
+            }
             changeReporter.MarkChangedIfSucceeded (item, result);
             executionResults (result);
         }
@@ -5174,7 +5415,10 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
 
     GS::Array<GS::ObjectState> coordinates;
     parameters.Get ("coordinates", coordinates);
-    parameters.Get ("closed", element.spline.closed);
+    bool closed = false;
+    if (parameters.Get ("closed", closed)) {
+        element.spline.closed = closed;
+    }
     element.spline.autoSmooth = true; // bezierDirs handle-editing not supported by this command
 
     const Int32 nPoints = (Int32) coordinates.GetSize ();
@@ -6676,7 +6920,14 @@ GS::ObjectState ModifyPicturesCommand::Execute (const GS::ObjectState& parameter
             GS::UniString name;
             if (item.Get ("name", name)) {
                 anyChange = anyChange || name != GS::UniString (picture.pictName);
-                GS::ucscpy (picture.pictName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
+                // The name, cut to what pictName holds and ended with 0 (the Figure's name, which ModifyPictures
+    // keeps or changes through this function too).
+    const USize nameLength = GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1);
+    const auto nameChars = name.ToUStr (0, nameLength);
+    for (USize i = 0; i < nameLength; ++i) {
+        picture.pictName[i] = nameChars.Get ()[i];
+    }
+    picture.pictName[nameLength] = 0;
             }
 
             if (!anyChange) {
@@ -12124,6 +12375,14 @@ CreateAngleDimensionsCommand::CreateAngleDimensionsCommand () :
 // both take with the same keys and GetDetailsOfElements returns (#3133), written by
 // ApplyAngleDimensionSettings.
 static const char* AngleDimensionSettingsSchemaProperties = R"(
+                    "textContent": {
+                        "$ref": "#/LevelDimensionTextContent",
+                        "description": "Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as GetDetailsOfElements returns it (API note.contentType). Optional parameter; giving customText alone also switches to Custom."
+                    },
+                    "customText": {
+                        "type": "string",
+                        "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'ANGLE <MEASUREDVALUE>', written with the autotext flag off and read back. Cannot be given with textContent 'Measured'. Optional parameter."
+                    },
                     "onlyDimensionText": {
                         "type": "boolean",
                         "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
@@ -12509,10 +12768,19 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
     if (given && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, framePen);
     }
-    // The layer of the text (noteLayer) is only read: Archicad kept the old one when an angle
-    // dimension was created or modified with another (community test of #3686, AC27).
-    if (noteOS.Contains ("layerId")) {
-        return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' cannot be written: Archicad does not keep the layer of a dimension text. Leave it out; GetDetailsOfElements returns it.");
+    // The layer of the text (noteLayer) is written, and the caller reads it back: Archicad kept the
+    // old one when an angle dimension was created or modified with another (community test of
+    // #3686, AC27), so the item then fails naming layerId and the dimension is put back.
+    const GS::ObjectState* layerIdOS = noteOS.Get ("layerId");
+    if (layerIdOS != nullptr) {
+        const API_AttributeIndex layer = GetAttributeIndexFromGuid (API_LayerID, GetGuidFromObjectState (*layerIdOS));
+        if (layer == ACAPI_CreateAttributeIndex (-1)) {
+            return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' is not a layer of the project.");
+        }
+        note.noteLayer = layer;
+        if (noteMask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, noteLayer);
+        }
     }
 
     GS::UniString name;
@@ -12637,6 +12905,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
         }
     };
     check ("textAngle", std::abs (got.noteAngle - wanted.noteAngle) > tolerance);
+    check ("layerId", got.noteLayer != wanted.noteLayer);
     check ("opaque", got.opaque != wanted.opaque);
     check ("frame", got.frame != wanted.frame);
     check ("backgroundPen", got.backgroundPen != wanted.backgroundPen);
@@ -12666,6 +12935,7 @@ GS::UniString CompareWrittenDimensionNoteFields (const API_NoteType& noteMask, c
     };
     const auto apart = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
     add ("noteAngle", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteAngle), apart (before.noteAngle, after.noteAngle));
+    add ("noteLayer", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteLayer), before.noteLayer != after.noteLayer);
     add ("noteSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteSize), apart (before.noteSize, after.noteSize));
     add ("notePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, notePen), before.notePen != after.notePen);
     add ("opaque", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, opaque), before.opaque != after.opaque);
@@ -12744,14 +13014,62 @@ static GS::UniString GetAngleDimensionSettingsNotKept (const GS::ObjectState& pa
     if (textBox != nullptr) {
         notKept += GetDimensionNoteNotKept (*textBox, wanted.note, got.note, "textBox");
     }
+    check ("textContent", got.note.contentType != wanted.note.contentType);
+    if (parameters.Contains ("customText") && !parameters.Contains ("textContent") && got.note.contentType != wanted.note.contentType) {
+        notKept += " customText";
+    }
     return notKept;
+}
+
+GS::UniString ReadAngleDimensionCustomText (const API_Guid& guid)
+{
+    bool savedAutoTextFlag = true;
+    if (ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) != NoError) {
+        return {};
+    }
+    bool offAutoTextFlag = false;
+    ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+    const GS::OnExit flagGuard ([&savedAutoTextFlag] () { ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag); });
+    GS::UniString content;
+    API_Element reread = {};
+    reread.header.guid = guid;
+    reread.angleDimension.note.contentUStr = &content;
+    if (ACAPI_Element_Get (&reread) != NoError) {
+        return {};
+    }
+    return GetLevelDimensionNoteContent (reread.angleDimension.note, content);
+}
+
+// The custom text given (customText) when Archicad keeps another one; empty when it kept it.
+static GS::UniString GetAngleDimensionCustomTextNotKept (const GS::ObjectState& parameters, const API_Guid& guid)
+{
+    GS::UniString given;
+    if (!parameters.Get ("customText", given)) {
+        return {};
+    }
+    return ReadAngleDimensionCustomText (guid) == given ? GS::UniString () : GS::UniString (" customText");
 }
 
 // The settings CreateAngleDimensions and ModifyAngleDimensions both take beside the geometry:
 // smallArc, pen, textHeight and textPen, and those of AngleDimensionSettingsSchemaProperties (#3133).
 // Sets their bits in mask when it is not nullptr.
-static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask)
+static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask, GS::UniString& customTextStorage)
 {
+    // The text content and custom text (note.contentType, contentUStr), as level dimensions take them.
+    bool contentTypeChanged = false;
+    bool textChanged = false;
+    const auto contentError = ApplyLevelDimensionNoteContent (parameters, "textContent", "customText", element.angleDimension.note, customTextStorage, contentTypeChanged, textChanged);
+    if (contentError.HasValue ()) {
+        return contentError;
+    }
+    if (mask != nullptr && contentTypeChanged) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.contentType);
+    }
+    if (mask != nullptr && textChanged) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.content);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.contentUStr);
+    }
+
     if (parameters.Get ("smallArc", element.angleDimension.smallArc) && mask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, smallArc);
     }
@@ -12912,7 +13230,8 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
         return layerError;
     }
 
-    return ApplyAngleDimensionSettings (parameters, element, nullptr);
+    customText.Clear ();
+    return ApplyAngleDimensionSettings (parameters, element, nullptr, customText);
 }
 
 // With a section or elevation window active, ACAPI_Element_Create of a dimension can report
@@ -12933,7 +13252,8 @@ GS::UniString CreateAngleDimensionsCommand::GetSettingsNotKept (const API_Elemen
     if (ACAPI_Element_Get (&created) != NoError) {
         return " (the new angle dimension could not be read back)";
     }
-    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false);
+    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false) +
+        GetAngleDimensionCustomTextNotKept (parameters, newElementGuid);
 }
 
 ModifyAngleDimensionsCommand::ModifyAngleDimensionsCommand () :
@@ -13053,13 +13373,33 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
 
-            const auto settingsError = ApplyAngleDimensionSettings (item, element, &mask);
+            GS::UniString customText;
+            const auto settingsError = ApplyAngleDimensionSettings (item, element, &mask, customText);
             if (settingsError.HasValue ()) {
                 executionResults (CreateFailedExecutionResult (settingsError.Get ()));
                 continue;
             }
 
+            // The custom text is written with the autotext flag off, as CreateAngleDimensions
+            // creates it, so its Autotext keys stay keys; the text as it was is kept for the put-back.
+            const bool textGiven = ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.contentUStr);
+            // A custom text is kept, put back and compared also when only textContent was given: Archicad
+            // drops it when the dimension goes back to the measured value.
+            const bool hadCustomText = original.angleDimension.note.contentType == API_NoteContent_Custom;
+            GS::UniString originalText;
+            if (textGiven || hadCustomText) {
+                originalText = ReadAngleDimensionCustomText (element.header.guid);
+            }
+            bool savedAutoTextFlag = true;
+            const bool flagRead = ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) == NoError;
+            if (flagRead && textGiven) {
+                bool offAutoTextFlag = false;
+                ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+            }
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+            if (flagRead && textGiven) {
+                ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+            }
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the angle dimension.", err, element.header)));
                 continue;
@@ -13073,10 +13413,22 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                 executionResults (CreateFailedExecutionResult (err, "Failed to read the angle dimension back after the change."));
                 continue;
             }
-            const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true);
+            const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true) +
+                GetAngleDimensionCustomTextNotKept (item, element.header.guid);
             if (!notApplied.IsEmpty ()) {
-                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
-                    [&mask] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                API_Element putBack = original;
+                putBack.angleDimension.note.contentUStr = textGiven || hadCustomText ? &originalText : nullptr;
+                API_Element putBackMask = mask;
+                if (hadCustomText) {
+                    ACAPI_ELEMENT_MASK_SET (putBackMask, API_AngleDimensionType, note.contentType);
+                    ACAPI_ELEMENT_MASK_SET (putBackMask, API_AngleDimensionType, note.contentUStr);
+                }
+                if (flagRead && (textGiven || hadCustomText)) {
+                    bool offAutoTextFlag = false;
+                    ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+                }
+                const GS::UniString notPutBack = PutElementBack (putBack, putBackMask, nullptr, 0,
+                    [&mask, textGiven, hadCustomText, &originalText] (const API_Element& before, const API_Element& after) -> GS::UniString {
                         const API_AngleDimensionType& b = before.angleDimension;
                         const API_AngleDimensionType& a = after.angleDimension;
                         GS::UniString differs;
@@ -13095,12 +13447,17 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                         add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
                         add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
                         add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        add ("textContent", hadCustomText || ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.contentType), b.note.contentType != a.note.contentType);
+                        add ("customText", textGiven || hadCustomText, ReadAngleDimensionCustomText (after.header.guid) != originalText);
                         const GS::UniString note = CompareWrittenDimensionNoteFields (mask.angleDimension.note, b.note, a.note, "textBox");
                         if (!note.IsEmpty ()) {
                             differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
                         }
                         return differs;
                     });
+                if (flagRead && (textGiven || hadCustomText)) {
+                    ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+                }
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "." +
                     (notPutBack.IsEmpty () ? GS::UniString (" The angle dimension was put back as it was.") : " The angle dimension was not put back as it was: " + notPutBack + ".")));
                 continue;
