@@ -1571,6 +1571,49 @@
       "downloads": 49
     },
     {
+      "slug": "structural-scheme-check",
+      "name": "Structural Scheme Check",
+      "summary": "Scheme-stage column loads from Voronoi tributary areas down to the foundation, and each story's centres of mass and rigidity with the EC8 plan check.",
+      "category": "quality-assurance",
+      "tags": [
+        "structure",
+        "columns",
+        "loads",
+        "tributary-area",
+        "voronoi",
+        "seismic",
+        "eurocode"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "StructuralSchemeCheck.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "First version.",
+          "commit": "1645633b2127eb563489f70cca2e7bbe0f05183e",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@1645633b2127eb563489f70cca2e7bbe0f05183e/marketplace/structural-scheme-check/StructuralSchemeCheck.py",
+          "sha256": "90620752d2317dfb80e9b430325d66184280c209f11624b2c568d5239aa95343",
+          "date": "2026-12-16",
+          "time": "2026-12-16T02:06:09Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "symbol-legend",
       "name": "Symbol Legend",
       "summary": "Draws a legend of the objects and lamps placed on a story in a new worksheet: one symbol each, with its name or description and optionally its count.",

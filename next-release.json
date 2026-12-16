@@ -59,9 +59,13 @@
     {
      "text": "The new marketplace script Visibility Graph Analysis does a space syntax visibility analysis of a story in Archicad, drawing connectivity or visual integration as a colour map on the plan and listing them per zone.",
      "highlight": false
+    },
+    {
+     "text": "The Structural Scheme Check script on the Scripts page estimates each column's tributary area and load down to the foundation, suggests a column size and footing, and finds each story's centres of mass and rigidity with the Eurocode 8 regularity check in plan, as a scheme-stage estimate for architects.",
+     "highlight": false
     }
    ],
-   "count": 10
+   "count": 11
   },
   {
    "key": "commands",
@@ -121,7 +125,8 @@
   "CreateWalls puts a polygonal wall's reference line on the edge from begCoordinate to endCoordinate, so its endCoordinate reads back right and ModifyWalls takes a new outline without them.",
   "DeleteElements says an element on a hidden layer was not deleted because its layer is hidden, instead of calling the element itself locked.",
   "ChangeTextContent says that the text's layer is hidden or locked (or the text is locked) when it cannot change the content, instead of only \"Failed to change the content.\"",
-  "CreateOpenings on Archicad 30 makes a rectangular opening whose width and height GetOpeningDetails reads and SetOpeningDetails changes, instead of a polygonal one without them."
+  "CreateOpenings on Archicad 30 makes a rectangular opening whose width and height GetOpeningDetails reads and SetOpeningDetails changes, instead of a polygonal one without them.",
+  "The Script Manager's Updated order lists the newest scripts first, also among scripts that came out on the same day."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
@@ -130,6 +135,7 @@
   "Evacuation Simulation (JuPedSim)",
   "Flattened PDF Publisher",
   "Room Heat Load (EN 12831-1)",
+  "Structural Scheme Check",
   "Template Alignment",
   "Visibility Graph Analysis",
   "Wall Cladding Auto-Place",
