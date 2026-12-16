@@ -1,0 +1,18 @@
+{
+    "slug": "pen-standard",
+    "name": "Pen Standard",
+    "summary": "Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.",
+    "category": "element-data-properties",
+    "tags": ["pens", "graphics", "standard", "cut-fill", "drafting", "batch", "excel", "csv"],
+    "author": { "name": "willi weltmaister", "github": "weltmaister" },
+    "license": "MIT",
+    "entry": "PenStandard.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version."
+        }
+    ]
+}
