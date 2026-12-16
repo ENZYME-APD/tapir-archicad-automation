@@ -6587,6 +6587,32 @@ static GS::UniString CompareShellBase (const API_Element& before, const API_Elem
     return differs;
 }
 
+// The shellBase of a Roof or Shell.
+static const API_ShellBaseType& ShellBaseOf (const API_Element& element)
+{
+    return GetElemTypeId (element.header) == API_RoofID ? element.roof.shellBase : element.shell.shellBase;
+}
+
+// Of a cover fill orientation given (wanted), the parts Archicad kept (got), the others as they were (before).
+static API_HatchOrientation KeptHatchOrientation (const API_HatchOrientation& before, const API_HatchOrientation& wanted, const API_HatchOrientation& got)
+{
+    const auto same = [] (double a, double b) { return std::abs (a - b) <= 1e-9; };
+    API_HatchOrientation kept = before;
+    if (got.type == wanted.type) {
+        kept.type = wanted.type;
+    }
+    if (got.flags == wanted.flags && IsSame2DCoordinate (got.origo, wanted.origo)) {
+        kept.flags = wanted.flags;
+        kept.origo = wanted.origo;
+    }
+    if (same (got.matrix00, wanted.matrix00)) { kept.matrix00 = wanted.matrix00; }
+    if (same (got.matrix10, wanted.matrix10)) { kept.matrix10 = wanted.matrix10; }
+    if (same (got.matrix01, wanted.matrix01)) { kept.matrix01 = wanted.matrix01; }
+    if (same (got.matrix11, wanted.matrix11)) { kept.matrix11 = wanted.matrix11; }
+    if (same (got.innerRadius, wanted.innerRadius)) { kept.innerRadius = wanted.innerRadius; }
+    return kept;
+}
+
 // Writes the shellBase settings a Modify item gives that Archicad may not keep (the floor plan keys
 // of ApplyShellBaseFloorPlanAndSection, with the story visibilities and the cover fill orientation,
 // and those of ApplyShellBaseSettings) on their own, before the rest of the item, and reads them back:
@@ -6596,10 +6622,13 @@ static GS::UniString CompareShellBase (const API_Element& before, const API_Elem
 // this write is undone, so nothing of its other write paths stays; the item then goes on and writes the
 // settings with the rest of its keys, and what it reads back at its end
 // (GetUnappliedShellBaseFloorPlanSettings) names the one not kept, with the rest written, as before
-// these settings were written first (#3091, #3233). Answers an error text when the element cannot be
-// read or a value is wrong.
+// these settings were written first (#3091, #3233). The cover fill orientation the rest of the item
+// writes (itemBase, the shellBase of the element the item writes) then keeps only the parts of the given
+// orientation Archicad kept here, the others as they were: written again in full, Archicad 26 and 30
+// turned a fill given as Centered into a Global one and nothing put it back (#4213). Answers an error text
+// when the element cannot be read or a value is wrong.
 template <typename ElemType>
-GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (ElementWrites& writes, const GS::ObjectState& item, const char* elementName)
+GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (ElementWrites& writes, const GS::ObjectState& item, const char* elementName, API_ShellBaseType& itemBase)
 {
     static const char* const keys[] = { "visibility", "fillVisibility", "isAutoOnStoryVisibility", "floorFill", "cutFillPen", "cutFillBackgroundPen",
         "sectionContourPen", "contourPen", "aboveViewLinePen", "sectionContourLineTypeId", "contourLineTypeId", "aboveViewLineTypeId",
@@ -6651,6 +6680,14 @@ GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (ElementWrites& writes, 
     if (notKept.IsEmpty ()) {
         writes.Add (current, wanted, writtenMask);
         return {};
+    }
+    const GS::ObjectState* floorFillOs = item.Get ("floorFill");
+    if (floorFillOs != nullptr && floorFillOs->Contains ("orientation")) {
+        API_Element got = {};
+        got.header.guid = guid;
+        itemBase.hatchOrientation = ACAPI_Element_Get (&got) == NoError
+            ? KeptHatchOrientation (ShellBaseOf (current).hatchOrientation, base.hatchOrientation, ShellBaseOf (got).hatchOrientation)
+            : ShellBaseOf (current).hatchOrientation;
     }
     if (!writes.Any ()) {
         // The item's first write: undone through the item's own record, which holds the memo parts kept
@@ -28020,7 +28057,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
             // did not keep is named by what the item reads back at its end (checkSegmentation), with
             // the rest of the item written (#3091, #3233, #3693).
             {
-                const GS::Optional<GS::UniString> writeError = WriteShellBaseSettingsFirst<API_RoofType> (writes, item, "Roof");
+                const GS::Optional<GS::UniString> writeError = WriteShellBaseSettingsFirst<API_RoofType> (writes, item, "Roof", element.roof.shellBase);
                 if (writeError.HasValue ()) {
                     results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, writeError.Get ()));
                     continue;
@@ -29246,7 +29283,7 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             // did not keep is named by what the item reads back at its end, with the rest of the item
             // written (#3091, #3233, #3693).
             {
-                const GS::Optional<GS::UniString> writeError = WriteShellBaseSettingsFirst<API_ShellType> (writes, item, "Shell");
+                const GS::Optional<GS::UniString> writeError = WriteShellBaseSettingsFirst<API_ShellType> (writes, item, "Shell", element.shell.shellBase);
                 if (writeError.HasValue ()) {
                     results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, writeError.Get ()));
                     continue;
