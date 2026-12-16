@@ -1393,7 +1393,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetGridElementsCommand> (
             elementCommands, "1.7.2",
-            "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters. Needs Archicad 26 or later."
+            "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters. A dimension attaches to a grid element like to any object: its snap points from GetSnapPointsOfElements give the inIndex of a CreateAssociativeDimensions witness point. Needs Archicad 26 or later."
         );
         err |= RegisterCommand<CreateGridElementsCommand> (
             elementCommands, "1.7.2",

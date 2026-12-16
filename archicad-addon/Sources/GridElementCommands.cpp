@@ -126,7 +126,15 @@ GS::ObjectState DescribeGridElement (const API_Element& element, API_AddParType*
     pos.Add ("y", element.object.pos.y);
     os.Add ("pos", pos);
     os.Add ("angle", element.object.angle);
-    os.Add ("length", GridLength (element, params));
+    const double length = GridLength (element, params);
+    os.Add ("length", length);
+    // The two ends of the grid line (#4201): the insertion point and the point length away along
+    // the angle; a mirrored object (reflected) draws its A size the other way from the insertion point.
+    const double along = element.object.reflected ? -length : length;
+    os.Add ("begCoordinate", Create2DCoordinateObjectState (element.object.pos));
+    os.Add ("endCoordinate", Create2DCoordinateObjectState (API_Coord {
+        element.object.pos.x + along * std::cos (element.object.angle),
+        element.object.pos.y + along * std::sin (element.object.angle) }));
     os.Add ("xRatio", element.object.xRatio);
     os.Add ("yRatio", element.object.yRatio);
     os.Add ("useXYFixSize", element.object.useXYFixSize);
@@ -140,29 +148,6 @@ GS::ObjectState DescribeGridElement (const API_Element& element, API_AddParType*
 }
 
 #endif
-
-// The fields of one grid element in the responses of GetGridElementDefaults and GetGridElements.
-const char* GridElementDetailsSchema = R"(
-        "elementId": { "$ref": "#/ElementId", "description": "The grid element. The zero GUID for the tool defaults." },
-        "variation": { "type": "string", "description": "Four-character variation of the object: 'GREL' for a grid element." },
-        "floorIndex": { "type": "integer", "description": "Home story index." },
-        "layerIndex": { "type": "integer", "description": "Layer attribute index." },
-        "pos": { "$ref": "#/Coordinate2D", "description": "Insertion point: the start of the grid line." },
-        "angle": { "type": "number", "description": "Direction of the grid line in radians." },
-        "length": { "type": "number", "description": "Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it." },
-        "xRatio": { "type": "number", "description": "The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A." },
-        "yRatio": { "type": "number", "description": "The object's yRatio as stored, like xRatio for the B size." },
-        "useXYFixSize": { "type": "boolean", "description": "Whether xRatio and yRatio hold the sizes themselves." },
-        "level": { "type": "number", "description": "Elevation of the object from its home story." },
-        "libInd": { "type": "integer", "description": "Library part index." },
-        "libraryPartName": { "type": "string", "description": "Localized name of the library part." },
-        "parameters": {
-            "type": "array",
-            "description": "GDL parameters, separators left out. Only when requested.",
-            "items": {
-                "$ref": "#/GridParameterDetails"
-            }
-        })";
 
 } // namespace
 
@@ -191,12 +176,7 @@ GS::Optional<GS::UniString> GetGridElementDefaultsCommand::GetInputParametersSch
 
 GS::Optional<GS::UniString> GetGridElementDefaultsCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "properties": {)") + GridElementDetailsSchema + R"(
-        },
-        "required": ["variation", "floorIndex", "layerIndex", "pos", "angle", "length", "xRatio", "yRatio", "useXYFixSize", "level", "libInd", "libraryPartName", "parameters"]
-    })";
+    return R"({"$ref": "#/GridElementDetails"})";
 }
 
 GS::ObjectState GetGridElementDefaultsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const

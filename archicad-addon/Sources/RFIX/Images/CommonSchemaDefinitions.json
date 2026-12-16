@@ -2258,6 +2258,14 @@
                 "type": "number",
                 "description": "Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it."
             },
+            "begCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "Start point of the grid line, the insertion point (pos), as CreateGridElements takes it."
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "End point of the grid line: length away from begCoordinate along angle (the other way for a mirrored object), as CreateGridElements takes it."
+            },
             "xRatio": {
                 "type": "number",
                 "description": "The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A."
@@ -2298,6 +2306,8 @@
             "pos",
             "angle",
             "length",
+            "begCoordinate",
+            "endCoordinate",
             "xRatio",
             "yRatio",
             "useXYFixSize",
@@ -9443,7 +9453,7 @@
             },
             "inIndex": {
                 "type": "integer",
-                "description": "Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true."
+                "description": "Subindex of the element's node (API_Base inIndex). On a library part element (an Object, a Lamp, a grid element of the Grid Tool) the index of its hotspot: the inIndex GetSnapPointsOfElements gives for the snap point, so the dimension follows the element when it moves (#4201). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true."
             },
             "special": {
                 "type": "integer"
