@@ -64,10 +64,14 @@ MAX_OPENINGS = 4
 
 HELP = """\
 1. Select the walls to clad on the floor plan.
-2. Type the name of the cladding object in Library part name, exactly as the Object Settings dialog shows it.
+2. Choose the cladding object, one of three ways:
+   - select one placed object of it on the floor plan and press Use selected;
+   - or select it together with the walls (it is used, not clad);
+   - or type its name in Library part name, exactly as the Object Settings dialog shows it (the list keeps the last ones used).
 3. Press Place. The script says what it will place and delete before it changes anything.
 
 THE FIELDS
+Use the settings of the selected object - the pieces get all the settings of the object chosen with Use selected or selected with the walls (its materials, pens, sub-frame and so on); only the length, height, mitre and openings are set for each piece. Off: the object's defaults.
 Library part name - the object to place. Its length is A, its height ZZYZX; its origin is at the start of the piece, on the face touching the wall, at the bottom; it runs along +x and reaches out from the wall along +y.
 Thickness - how far the object reaches out from the wall, in metres. Empty: the script places the object once at the origin, measures it and deletes it. Butt-jointed corners need it.
 Gap from the wall face - space between the wall and the cladding (an air gap or a sub-frame), in metres.
@@ -84,7 +88,7 @@ When the selected walls of a story form a closed loop, the outside is outside th
 RUNNING IT AGAIN
 Place on the same walls again: the objects this script placed there before are deleted and placed anew (after you change the walls, for example).
 Remove placed: deletes what the script placed on the selected walls, or on every wall when no wall is selected. Objects placed by hand are never touched.
-The list of placed objects is kept in Documents/Tapir/wall_cladding_auto_place.json.
+The list of placed objects is kept in Documents/Tapir/wall_cladding_auto_place.json, the last names used in wall_cladding_auto_place_settings.json next to it.
 
 UNDO
 The new objects are one undo step; deleting the old ones is another.
@@ -93,6 +97,8 @@ More: archicad-api.com/scripts/?s=wall-cladding-auto-place
 """
 
 STATE_FILE = Path.home() / "Documents" / "Tapir" / "wall_cladding_auto_place.json"
+SETTINGS_FILE = Path.home() / "Documents" / "Tapir" / "wall_cladding_auto_place_settings.json"
+RECENT = 10  # library part names remembered in the list
 TOL = 0.02  # m, walls whose ends are closer than this are taken as connected
 
 
@@ -149,6 +155,52 @@ def delete_placed(state: dict, wall_ids: list[str]) -> int:
 
 # ---- the library part ----
 
+# Parameters never copied from a sample object: the script sets them for each piece.
+NOT_COPIED_TYPES = {"Title", "Separator"}
+
+
+def settings_load() -> dict:
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def settings_save(settings: dict) -> None:
+    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SETTINGS_FILE.write_text(json.dumps(settings, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def selected_objects() -> list[tuple[dict, str]]:
+    """ (element, library part name) of the selected objects. """
+    elements = run_tapir("GetSelectedElements").get("elements", [])
+    if not elements:
+        return []
+    details = run_tapir("GetDetailsOfElements", {"elements": elements})["detailsOfElements"]
+    out = []
+    for e, d in zip(elements, details):
+        if d.get("type") != "Object":
+            continue
+        lp = d.get("details", {}).get("libPart") or d.get("details", {}).get("libraryPart") or {}
+        name = lp.get("name") if isinstance(lp, dict) else lp
+        if name:
+            out.append((e, name))
+    return out
+
+
+def sample_parameters(element: dict) -> dict:
+    """ The settings of a placed object, without those the script sets for each piece. """
+    result = run_tapir("GetGDLParametersOfElements", {"elements": [element]})["gdlParametersOfElements"][0]
+    skip = {"A", "ZZYZX"} | set(MITRE.values())
+    out = {}
+    for prm in result.get("parameters", []):
+        name, value = prm["name"], prm.get("value")
+        if (name in skip or prm.get("type") in NOT_COPIED_TYPES or name.lower().startswith("ac_")
+                or (name.startswith("op") and name[2:3].isdigit()) or value is None or isinstance(value, list)):
+            continue
+        out[name] = value
+    return out
+
 def part_parameters(name: str) -> dict:
     try:
         result = run_tapir("GetGDLParametersOfLibraryParts", {"libraryParts": [{"libraryPartName": name}]})
@@ -158,10 +210,12 @@ def part_parameters(name: str) -> dict:
     return {p["name"]: p.get("value") for p in params}
 
 
-def measure_thickness(name: str, floor: int) -> float:
+def measure_thickness(name: str, floor: int, params: dict | None = None) -> float:
     """ Places the object once, reads how far it reaches out (+y), and deletes it again. """
-    created = run_tapir("CreateObjects", {"objectsData": [{"libraryPartName": name, "floorIndex": floor,
-                                                            "coordinates": {"x": 0, "y": 0, "z": 0}, "angle": 0}]})
+    probe = {"libraryPartName": name, "floorIndex": floor, "coordinates": {"x": 0, "y": 0, "z": 0}, "angle": 0}
+    if params:
+        probe["parameters"] = [{"name": k, "value": v} for k, v in params.items()]
+    created = run_tapir("CreateObjects", {"objectsData": [probe]})
     element = created["elements"][0]
     if "elementId" not in element:
         raise ArchicadError(f"Could not place '{name}' to measure it: {item_errors(created['elements'])}")
@@ -605,24 +659,60 @@ def main() -> None:
     body = win.body
     body.columnconfigure(1, weight=1)
     fields = {}
-    rows = [("part", "Library part name", DEFAULT_PART),
-            ("thick", "Thickness (empty: measured)", DEFAULT_THICKNESS),
+    settings = settings_load()
+    recent = [n for n in settings.get("recent", []) if isinstance(n, str)]
+    sample = {"element": None, "name": "", "params": {}}
+
+    ttk.Label(body, text="Library part name").grid(row=0, column=0, sticky="w", pady=3, padx=(0, 10))
+    fields["part"] = tk.StringVar(value=DEFAULT_PART or (recent[0] if recent else ""))
+    ttk.Combobox(body, textvariable=fields["part"], values=recent).grid(row=0, column=1, sticky="ew", pady=3)
+
+    def use_selected():
+        objects = selected_objects()
+        names = sorted({n for _, n in objects})
+        if not names:
+            win.set_status("Select one placed object of the cladding, then press Use selected.", "error")
+            return
+        if len(names) > 1:
+            win.set_status("More than one kind of object is selected: " + ", ".join(names), "error")
+            return
+        take_sample(objects[0][0], names[0])
+        win.set_status(f"'{names[0]}' with the settings of the selected object. Now select the walls and press "
+                       "Place.", "success")
+
+    def take_sample(element, name):
+        sample.update(element=element, name=name, params=sample_parameters(element))
+        fields["part"].set(name)
+
+    ttk.Button(body, text="Use selected", command=win.guarded(use_selected)).grid(row=0, column=2, padx=(6, 0))
+    rows = [("thick", "Thickness (empty: measured)", DEFAULT_THICKNESS),
             ("gap", "Gap from the wall face", DEFAULT_GAP),
             ("seg", "Longest piece on curved walls", DEFAULT_SEGMENT)]
-    for r, (key, label, value) in enumerate(rows):
+    for r, (key, label, value) in enumerate(rows, start=1):
         ttk.Label(body, text=label).grid(row=r, column=0, sticky="w", pady=3, padx=(0, 10))
         var = tk.StringVar(value=value)
-        ttk.Entry(body, textvariable=var).grid(row=r, column=1, sticky="ew", pady=3)
+        ttk.Entry(body, textvariable=var).grid(row=r, column=1, columnspan=2, sticky="ew", pady=3)
         fields[key] = var
+    copy_var = tk.BooleanVar(value=True)
+    ttk.Checkbutton(body, text="Use the settings of the selected object (from Use selected, or selected with the "
+                    "walls)", variable=copy_var).grid(row=len(rows) + 1, column=0, columnspan=3, sticky="w",
+                                                      pady=(8, 0))
     flip_var = tk.BooleanVar(value=False)
     ttk.Checkbutton(body, text="Clad the other side of the selected walls (when the outside is guessed wrong)",
-                    variable=flip_var).grid(row=len(rows), column=0, columnspan=2, sticky="w", pady=(8, 0))
+                    variable=flip_var).grid(row=len(rows) + 2, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
     def place():
         part = fields["part"].get().strip()
+        objects = selected_objects()
+        names = sorted({n for _, n in objects})
+        if len(names) == 1 and (not part or part == names[0]):
+            take_sample(objects[0][0], names[0])  # an object selected with the walls is the sample
+            part = names[0]
         if not part:
-            win.set_status("Type the name of the library part to place.", "error")
+            win.set_status("Type the name of the library part, or select one placed object of it with the walls.",
+                           "error")
             return
+        params = sample["params"] if copy_var.get() and sample["name"] == part else {}
         guids = selected_walls()
         if not guids:
             win.set_status("No wall is selected. Select the walls to clad, then press Place.", "error")
@@ -636,15 +726,16 @@ def main() -> None:
             info = part_parameters(part)
             walls = read_walls(guids)
             if thick is None:
-                thick = measure_thickness(part, walls[0].floor)
-            cfg = {"params": {}, "gap": gap, "seg": seg, "thick": thick,
+                thick = measure_thickness(part, walls[0].floor, params)
+            cfg = {"params": params, "gap": gap, "seg": seg, "thick": thick,
                    "mitre": all(p in info for p in MITRE.values()),
                    "ops": all(f"op1{s}" in info for s in ("On", "X", "Sill", "W", "H"))}
             pieces = plan(walls, cfg, set(guids) if flip_var.get() else set())
         state = state_load()
         before = len(existing([g for w in guids for g in state.get(w, [])]))
         message = (f"Place {len(pieces)} '{part}' objects on {len(walls)} walls "
-                   f"({thick * 1000:.0f} mm thick, corners {'mitred' if cfg['mitre'] else 'butt-jointed'})")
+                   f"({thick * 1000:.0f} mm thick, corners {'mitred' if cfg['mitre'] else 'butt-jointed'}"
+                   f"{', with the settings of the selected object' if params else ''})")
         message += f", and delete the {before} objects this script placed on them before?" if before else "?"
         if not win.ask_ok_cancel(SCRIPT_NAME, message):
             win.set_status("Nothing changed.")
@@ -660,6 +751,9 @@ def main() -> None:
                 if "elementId" in r:
                     state.setdefault(p["wall"], []).append(r["elementId"]["guid"])
             state_save(state)
+            settings["recent"] = ([part] + [n for n in recent if n != part])[:RECENT]
+            recent[:] = settings["recent"]
+            settings_save(settings)
         made = sum(1 for r in result if "elementId" in r)
         errors = item_errors(result)
         text = f"Placed {made} of {len(pieces)} objects on {len(walls)} walls" + (f", deleted {removed} old ones." if removed else ".")

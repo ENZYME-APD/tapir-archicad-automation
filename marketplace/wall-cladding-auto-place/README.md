@@ -8,8 +8,17 @@ Run it again on the same walls and it replaces what it placed there before.
 
 1. Select the walls to clad on the floor plan.
 2. Run the script.
-3. Type the name of the cladding object in *Library part name*, exactly as the Object Settings
-   dialog shows it. It must be in a loaded library.
+3. Choose the cladding object, one of three ways:
+   - select one placed object of it on the floor plan and press *Use selected*;
+   - or select one placed object of it together with the walls: it is taken as the sample and is
+     not clad;
+   - or type its name in *Library part name*, exactly as the Object Settings dialog shows it. The
+     list keeps the last ten names used.
+
+   With *Use the settings of the selected object* ticked, the pieces get all the settings of that
+   sample (materials, pens, sub-frame and so on). Only the length, the height, the mitres and the
+   openings are set for each piece. Set up one object the way you want it, then clad the walls with
+   it.
 4. Press *Place*. The script says how many objects it will place, and how many earlier ones it
    will delete, before it changes anything.
 5. *Remove placed* deletes what the script placed on the selected walls, or on every wall when
@@ -90,7 +99,8 @@ their own, and each piece goes to its wall's story and layer.
 
 In the window:
 
-- *Library part name*: empty.
+- *Library part name*: the name used last, or empty the first time.
+- *Use the settings of the selected object*: on. Off: the pieces get the object's defaults.
 - *Thickness*: empty. The script then places the object once at the project origin, reads how
   far it reaches out from the wall, and deletes it. Type a value (in metres) to skip this.
 - *Gap from the wall face*: 0 m.
@@ -114,9 +124,11 @@ At the top of the script:
   undo step.
 - It deletes the objects it placed earlier on the same walls. That is a separate undo step.
 - Measuring the thickness places one object and deletes it again.
-- It writes one file, `Documents/Tapir/wall_cladding_auto_place.json`. The file lists the
-  objects it placed for each wall, so it knows what to replace or remove. Objects you delete
-  yourself are skipped.
+- It writes two files in `Documents/Tapir`: `wall_cladding_auto_place.json` lists the objects it
+  placed for each wall, so it knows what to replace or remove (objects you delete yourself are
+  skipped), and `wall_cladding_auto_place_settings.json` keeps the last names used.
+- The sample object is only read: it is not moved, changed or deleted, unless this script placed
+  it on one of the walls being clad, when it is replaced like the others.
 
 ## Limits
 
