@@ -2044,6 +2044,19 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.1.0",
+          "archicadVersions": [
+            30
+          ],
+          "minTapirVersion": "2.0.0",
+          "changelog": "Choose the cladding object by selecting a placed one (Use selected, or select it with the walls) instead of typing its name; the pieces can take its settings. The name field keeps the last names used. Walls joined end to end are clad on one side all along, and curved walls get enough pieces to follow the curve within 10 mm.",
+          "commit": "e5afbe8c08b52f2c59907439aa80511cb6206d65",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@e5afbe8c08b52f2c59907439aa80511cb6206d65/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py",
+          "sha256": "72771f0507ed778f655aa5f19221b0612a65e1fb8aa9e224b257b693be344eb3",
+          "date": "2026-12-16",
+          "time": "2026-12-16T10:46:38Z"
+        },
+        {
           "version": "1.0.1",
           "archicadVersions": [
             30
