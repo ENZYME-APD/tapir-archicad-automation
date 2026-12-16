@@ -88,10 +88,14 @@ SAMPLE_STEP = 0.25      # the zone outline is probed every SAMPLE_STEP for the w
 BACK = 0.35             # a probe starts this far inside the zone (zones drawn to the walls' reference lines)
 NEAR = 0.12             # a wall counts when its face is at most this far outside the zone edge
 REACH = 1.6             # how far beyond the zone edge a probe looks
-PROBES = (0.12, 0.35)   # the points beyond a wall's far face where the zone on the other side is looked for
+PROBES = (0.12, 0.35, 0.8)  # the points beyond a wall's far face where the zone on the other side is looked for
 MAX_WALL = 1.2          # a hit thicker than this runs along a wall, not across it
+CHAIN_GAP = 0.1         # walls or slabs closer than this to each other form one construction (a lining, a screed)
 MIN_AREA = 0.05         # m2: smaller floor and ceiling parts are left out
 SLAB_TOLERANCE = 0.6    # a slab is the floor or ceiling of a zone when it is this close to its bottom or top
+STACK_GAP = 1.6         # a zone above or below counts when its bottom or top is at most this far from the room's
+WALL_GAP = 0.6          # floor or ceiling area this close to a zone above or below lies under that zone's walls
+SPAN_OVERLAP = 0.3      # m: zones side by side must share this much of their height to be neighbours
 ARC_SEGMENTS = 24
 
 # ---- physics ----
@@ -139,10 +143,13 @@ VENTILATION = {
 
 LANGUAGES = {"auto": "Automatic (Archicad's language)", "en": "English", "de": "Deutsch"}
 
-ROOM_TYPES = {"heated": "Heated", "unheated": "Unheated", "outside": "Outside (not a room)"}
+ROOM_TYPES = {"heated": "Heated", "unheated": "Unheated", "outside": "Outside (not a room)",
+              "ignore": "Not a room: ignored (site, gross area)"}
 
-STORY_WALLS = {"outside": "Outside air", "ground": "Ground"}
-STORY_FLOOR = {"ground": "Ground", "outside": "Outside air"}
+STORY_WALLS = {"auto": "By the ground level", "outside": "Outside air", "ground": "Ground"}
+STORY_FLOOR = {"auto": "By the ground level", "ground": "Ground", "outside": "Outside air"}
+
+GROUND_SOURCES = {"terrain": "From the terrain meshes, else the value below", "value": "The value below"}
 
 PARTS = {"wall": "Wall", "window": "Window", "door": "Door", "glazing": "Curtain wall", "floor": "Floor",
          "ceiling": "Ceiling / roof"}
@@ -173,7 +180,7 @@ PARAMETERS = [
     {"key": "lambdaGround", "label": "Thermal conductivity of the ground λg", "unit": "W/(mK)", "default": 2.0,
      "kind": "derived", "ref": "EN ISO 13370 default for clay or silt"},
     {"key": "groundLevel", "label": "Ground level (project elevation)", "unit": "m", "default": 0.0,
-     "kind": "suggested", "ref": "project zero"},
+     "kind": "suggested", "ref": "project zero; used where no terrain mesh reaches the room"},
 ]
 PARAMETER_BY_KEY = {p["key"]: p for p in PARAMETERS}
 
@@ -193,7 +200,9 @@ SUGGESTED_U = {
 # Suggested room temperatures by words in the zone name; every other heated room gets 20 °C.
 ROOM_TEMPERATURE_REF = "commonly published design temperature (24 °C bathrooms, 20 °C other rooms); check it against your national annex"
 WARM_ROOMS = re.compile(r"bath|bad\b|bäder|bade|shower|dusch", re.IGNORECASE)
-UNHEATED_ROOMS = re.compile(r"garage|carport|unbeheizt|unheated", re.IGNORECASE)
+UNHEATED_ROOMS = re.compile(r"garage|carport|unbeheizt|unheated|keller|cellar|dachraum|dachboden|spitzboden|attic|"
+                            r"kühlraum|kühlzelle|tiefkühl|cold.?stor|aufzug|schacht|\blift|elevator|shaft",
+                            re.IGNORECASE)
 OUTSIDE_ROOMS = re.compile(r"balcon|balkon|terrac|terrass|loggia|patio", re.IGNORECASE)
 
 CATEGORIES = ["walls", "openings", "roof", "floor", "ground", "unheated", "heated"]
@@ -393,10 +402,12 @@ class Stopped(Exception):
 # ---- reading the model ----
 
 class ModelReader:
-    """ Reads the zones and the elements around them, and finds for every zone what bounds it. """
+    """ Reads the zones and the elements around them, and finds for every zone what bounds it. The boundaries of a
+    zone are found when they are first asked for (bounds), so only the rooms that are calculated cost time. """
 
-    def __init__(self, progress):
+    def __init__(self, progress, visible_only: bool = True):
         self.progress = progress
+        self.visible_only = visible_only
         self.notes: list[str] = []
         self.stories: dict[int, dict] = {}
         self.zones: dict[str, dict] = {}
@@ -404,14 +415,34 @@ class ModelReader:
         self.slabs: list[dict] = []
         self.roofs: list[dict] = []
         self.openings: list[dict] = []
+        self.meshes: list[dict] = []
+        self.categories: dict[str, dict] = {}
         self.element_base: dict[str, str] = {}
         self.bases: dict[str, dict] = {}
         self.wall_thickness: dict[int, list[float]] = {}
+        self.hidden_zones = 0
+        self.skipped_openings = 0
+        self.ignored: set[str] = set()
+        self.analysed: set[str] = set()
+        self.volumes: dict[str, float | None] = {}
+        self.wall_tree = None
+        self.slab_tree = None
+        self.rooms: list[dict] = []
+        self.room_tree = None
+        self._openings_placed = False
 
-    @staticmethod
-    def _of_type(element_type: str, fields: list[str]) -> list[dict]:
+    def _of_type(self, element_type: str, fields: list[str], visible: bool | None = None) -> list[dict]:
+        """ The details of the elements of a type; with visible (the reader's default) only those that the layer
+        combination and the renovation filter of the current view show. """
+        visible = self.visible_only if visible is None else visible
+        parameters = {"elementType": element_type}
+        if visible:
+            parameters["filters"] = ["IsVisibleByLayer", "IsVisibleByRenovation"]
         try:
-            ids = run_tapir("GetElementsByType", {"elementType": element_type}).get("elements", [])
+            ids = run_tapir("GetElementsByType", parameters).get("elements", [])
+            if visible and element_type == "Zone":
+                every = run_tapir("GetElementsByType", {"elementType": "Zone"}).get("elements", [])
+                self.hidden_zones = max(0, len(every) - len(ids))
         except ArchicadError as e:
             print(f"Cannot read the {element_type} elements: {e}")
             return []
@@ -433,6 +464,8 @@ class ModelReader:
         self.progress(_("Reading the zones..."), 1, steps)
         for detail in self._of_type("Zone", ["floorIndex", "details"]):
             self._add_zone(detail)
+        self._read_categories()
+        self._find_containers()
         self.progress(_("Reading the walls..."), 2, steps)
         for detail in self._of_type("Wall", ["floorIndex", "details", "floorPlanPolygons"]):
             self._add_wall(detail)
@@ -451,10 +484,14 @@ class ModelReader:
             self._add_slab(detail)
         for detail in self._of_type("Roof", ["floorIndex", "details"]):
             self._add_roof(detail)
-        self.progress(_("Reading the composites and building materials..."), 6, steps)
+        self.progress(_("Reading the terrain..."), 6, steps)
+        # the terrain is often on a hidden layer: every mesh is read
+        for detail in self._of_type("Mesh", ["floorIndex", "details"], visible=False):
+            self._add_mesh(detail)
+        self.progress(_("Reading the composites and building materials..."), 7, steps)
         self._read_constructions()
-        self.progress(_("Finding the boundaries of the rooms..."), 7, steps)
-        self._analyse()
+        self.progress(_("Finding the boundaries of the rooms..."), 8, steps)
+        self._prepare()
 
     # -- elements --
 
@@ -479,11 +516,58 @@ class ModelReader:
         self.zones[guid] = {
             "guid": guid, "elementId": detail["elementId"], "number": str(d.get("numberStr", "")),
             "name": str(d.get("name", "")), "floor": floor, "polygon": orient(polygon, 1.0),
-            "bottom": bottom, "height": height, "area": polygon.area, "volume": polygon.area * height,
-            "pieces": [], "openings": [], "below": [], "above": [], "floorSlab": None, "ceilingSlab": None,
-            "roof": None, "areaExt": polygon.area, "heightExt": height, "notes": [],
-            "arcs": bool(d.get("polygonArcs")),
+            "category": str((d.get("categoryAttributeId") or {}).get("guid") or "").lower(),
+            "bottom": bottom, "height": height, "top": bottom + height, "area": polygon.area,
+            "volume": polygon.area * height, "prismVolume": polygon.area * height, "volumeSource": "prism",
+            "container": False, "pieces": [], "openings": [], "below": [], "above": [], "floorStack": [],
+            "ceilingStack": [], "roof": None, "restBelow": 0.0, "restAbove": 0.0, "restBelowCovered": 0.0,
+            "restAboveCovered": 0.0, "floorThickness": 0.0, "areaExt": polygon.area, "heightExt": height,
+            "notes": [], "arcs": bool(d.get("polygonArcs")),
         }
+
+    def _read_categories(self) -> None:
+        try:
+            attributes = run_tapir("GetAttributesByType", {"attributeType": "ZoneCategory"}).get("attributes", [])
+        except ArchicadError as e:
+            print(f"Cannot read the zone categories: {e}")
+            return
+        for a in attributes:
+            guid = str((a.get("attributeId") or {}).get("guid") or "").lower()
+            if guid:
+                self.categories[guid] = {"name": str(a.get("name") or ""), "code": ""}
+        if not self.categories:
+            return
+        try:
+            answer = run_tapir("GetZoneCategories", {"attributeIds": [{"attributeId": {"guid": g}}
+                                                                      for g in self.categories]})
+            for guid, item in zip(list(self.categories), answer.get("zoneCategories", [])):
+                if isinstance(item, dict) and "error" not in item:
+                    self.categories[guid]["code"] = str(item.get("categoryCode") or "")
+        except ArchicadError as e:
+            print(f"Cannot read the codes of the zone categories: {e}")
+
+    @staticmethod
+    def _share_height(a: dict, b: dict) -> bool:
+        overlap = min(a["top"], b["top"]) - max(a["bottom"], b["bottom"])
+        return overlap >= min(SPAN_OVERLAP, 0.5 * min(a["height"], b["height"]))
+
+    def _find_containers(self) -> None:
+        """ Zones that hold other zones (a plot, the gross area of a building) are not rooms: they are suggested as
+        ignored, so they are neither calculated nor taken as any room's neighbour. """
+        zones = list(self.zones.values())
+        if not zones:
+            return
+        tree = STRtree([z["polygon"] for z in zones])
+        for zone in zones:
+            inside = []
+            for index in tree.query(zone["polygon"]):
+                other = zones[int(index)]
+                if other is zone or other["area"] >= 0.9 * zone["area"] or not self._share_height(zone, other):
+                    continue
+                if zone["polygon"].intersection(other["polygon"]).area >= 0.9 * other["area"]:
+                    inside.append(other["polygon"])
+            if len(inside) >= 2 and unary_union(inside).intersection(zone["polygon"]).area >= 0.25 * zone["area"]:
+                zone["container"] = True
 
     def _base_of(self, guid: str, d: dict, thickness: float | None) -> str:
         """ The construction of a wall, slab or roof: its composite, its building material and thickness, or its
@@ -545,7 +629,7 @@ class ModelReader:
         reference = d.get("zCoordinate")
         reference = float(reference) if reference is not None else self._story_level(floor) + float(d.get("level") or 0.0)
         top = reference + float(d.get("offsetFromTop") or 0.0)
-        self.slabs.append({"guid": guid, "polygon": polygon, "top": top, "bottom": top - thickness,
+        self.slabs.append({"guid": guid, "kind": "slab", "polygon": polygon, "top": top, "bottom": top - thickness,
                            "thickness": thickness})
         self._base_of(guid, d, thickness)
 
@@ -563,9 +647,24 @@ class ModelReader:
             angle = first.get("angle") if isinstance(first.get("angle"), (int, float)) else 0.0
         slope = 1.0 / math.cos(float(angle)) if abs(float(angle)) < math.radians(80) else 1.0
         thickness = float(d.get("thickness") or 0.0)
-        self.roofs.append({"guid": guid, "polygon": polygon, "slope": slope, "thickness": thickness,
+        self.roofs.append({"guid": guid, "kind": "roof", "polygon": polygon, "slope": slope, "thickness": thickness,
                            "pitch": math.degrees(float(angle))})
         self._base_of(guid, d, thickness)
+
+    def _add_mesh(self, detail: dict) -> None:
+        """ A mesh as terrain: its outline (holes filled, as a building often stands in one) and its points at
+        their project elevation: story level + mesh level + the point's z. """
+        d = detail.get("details") or {}
+        base = self._story_level(int(detail.get("floorIndex", 0))) + float(d.get("level") or 0.0)
+        rings = [d.get("polygonCoordinates") or []] + [h.get("polygonCoordinates") or [] for h in d.get("holes") or []
+                                                       if isinstance(h, dict)]
+        rings += [s.get("coordinates") or [] for s in d.get("sublines") or [] if isinstance(s, dict)]
+        points = [(float(p["x"]), float(p["y"]), base + float(p.get("z") or 0.0)) for ring in rings for p in ring
+                  if isinstance(p, dict) and "x" in p and "y" in p]
+        outline = make_polygon(read_ring(d.get("polygonCoordinates")))
+        if outline is None or not points:
+            return
+        self.meshes.append({"guid": detail["elementId"]["guid"], "polygon": outline, "points": points})
 
     # -- constructions --
 
@@ -651,32 +750,146 @@ class ModelReader:
                 info["name"] = _("Unknown construction")
             self.bases[base] = info
 
+    def stack_base(self, elements: list[str]) -> str:
+        """ The construction of elements that lie against each other (a wall and its lining, a slab with a screed
+        or a plaster slab under it): one key, whose thermal resistance is the sum of theirs. A layer without a
+        thermal conductivity is left out of the sum, unless it is the thickest. """
+        keys = []
+        for guid in elements:
+            key = self.element_base.get(guid, "unknown")
+            if key not in keys:
+                keys.append(key)
+        if len(keys) <= 1:
+            return keys[0] if keys else "unknown"
+        base = "+".join(keys)
+        if base not in self.bases:
+            infos = [self.bases.get(k) or {"name": _("Unknown construction"), "r": None, "thickness": None,
+                                           "layers": "", "note": ""} for k in keys]
+            thickest = max(range(len(infos)), key=lambda i: infos[i]["thickness"] or 0.0)
+            left_out = [info["name"] for i, info in enumerate(infos) if info["r"] is None and i != thickest]
+            r = None if infos[thickest]["r"] is None else sum(info["r"] or 0.0 for info in infos)
+            notes = [info["note"] for info in infos if info["note"]]
+            if left_out and r is not None:
+                notes.append(_("left out of R, as it has no value: {names}", names=", ".join(left_out)))
+            thickness = sum(info["thickness"] or 0.0 for info in infos) or None
+            self.bases[base] = {"name": " + ".join(info["name"] for info in infos), "r": r, "thickness": thickness,
+                                "layers": " | ".join(info["layers"] or info["name"] for info in infos),
+                                "note": "; ".join(notes)}
+        return base
+
+    # -- terrain --
+
+    def ground_level(self, zone: dict) -> float | None:
+        """ The terrain's project elevation at a zone, from the largest mesh under it (at least four times its
+        area, so a mesh used as a floor or a plinth does not count): the mesh points nearest to the zone, weighted
+        by the inverse square of their distance. None when no such mesh is there. """
+        if "groundLevel" in zone:
+            return zone["groundLevel"]
+        point = zone["polygon"].representative_point()
+        under = [m for m in self.meshes if m["polygon"].area >= 4.0 * zone["area"] and m["polygon"].covers(point)]
+        level = None
+        if under:
+            mesh = max(under, key=lambda m: m["polygon"].area)
+            nearest = sorted(mesh["points"], key=lambda p: (p[0] - point.x) ** 2 + (p[1] - point.y) ** 2)[:12]
+            weights = [1.0 / max((p[0] - point.x) ** 2 + (p[1] - point.y) ** 2, 0.01) for p in nearest]
+            level = sum(w * p[2] for w, p in zip(weights, nearest)) / sum(weights)
+        zone["groundLevel"] = level
+        return level
+
+    # -- volumes --
+
+    def read_volumes(self, guids) -> None:
+        """ Archicad's volume of the zones, which roofs and solid operations cut; the prism of the outline and
+        the height stays where Archicad gives none, or not less than the prism. """
+        wanted = [g for g in guids if g in self.zones and g not in self.volumes]
+        for chunk in batched(wanted, 200):
+            try:
+                answer = run_tapir("GetQuantitiesOfElements", {
+                    "elements": [{"elementId": self.zones[g]["elementId"]} for g in chunk],
+                    "calculateInOneCall": True}).get("quantitiesOfElements", [])
+            except ArchicadError as e:
+                print(f"Cannot read the zone volumes: {e}")
+                answer = []
+            for guid, item in zip(chunk, answer + [{}] * (len(chunk) - len(answer))):
+                volume = (item.get("quantities") or {}).get("volume") if isinstance(item, dict) else None
+                self.volumes[guid] = float(volume) if isinstance(volume, (int, float)) else None
+                zone = self.zones[guid]
+                if self.volumes[guid] is not None and EPSILON < self.volumes[guid] < zone["prismVolume"] * 0.98:
+                    zone["volume"] = self.volumes[guid]
+                    zone["volumeSource"] = "model"
+
     # -- boundaries --
+
+    def _prepare(self) -> None:
+        bodies = [w["body"] for w in self.walls]
+        self.wall_tree = STRtree(bodies) if bodies else None
+        self.slab_tree = STRtree([s["polygon"] for s in self.slabs]) if self.slabs else None
+        for wall in self.walls:
+            if wall["kind"] == "wall" and wall["thickness"]:
+                self.wall_thickness.setdefault(wall["floor"], []).append(wall["thickness"])
+        self.set_ignored(self.ignored, force=True)
+        axes = {w["guid"]: w.get("axis") for w in self.walls if w["kind"] == "wall"}
+        skipped = sum(1 for o in self.openings if axes.get(o["wall"]) is None or not axes[o["wall"]].straight)
+        if skipped:
+            self.notes.append(_("{count} window(s) or door(s) in curved, polygonal or missing walls are not counted",
+                                count=skipped))
+
+    def set_ignored(self, ignored: set[str], force: bool = False) -> None:
+        """ The zones that are not rooms; the boundaries are found again, as the neighbours change. """
+        if not force and set(ignored) == self.ignored:
+            return
+        self.ignored = set(ignored)
+        self.rooms = [z for z in self.zones.values() if z["guid"] not in self.ignored]
+        self.room_tree = STRtree([z["polygon"] for z in self.rooms]) if self.rooms else None
+        self.analysed = set()
+        self._openings_placed = False
+
+    def bounds(self, guid: str) -> dict:
+        """ The zone with its boundaries found. """
+        if not self._openings_placed:
+            self._openings_placed = True
+            self._place_openings()
+        zone = self.zones[guid]
+        if guid not in self.analysed:
+            self.analysed.add(guid)
+            zone["notes"] = []
+            self._sides(zone)
+            self._floors_and_ceilings(zone)
+        return zone
+
+    def _zones_at(self, point, span: dict | None = None, exclude=None) -> list[dict]:
+        """ The rooms (not the ignored zones) that cover a point, the smallest first: where zones overlap, the
+        smallest is the room. With span, only those that share enough of its height. """
+        if self.room_tree is None:
+            return []
+        pt = Point(point)
+        found = []
+        for index in self.room_tree.query(pt):
+            zone = self.rooms[int(index)]
+            if zone is exclude or (span is not None and not self._share_height(zone, span)):
+                continue
+            if zone["polygon"].covers(pt):
+                found.append(zone)
+        return sorted(found, key=lambda z: z["area"])
+
+    def _zone_at(self, point, span: dict | None = None, exclude=None) -> dict | None:
+        found = self._zones_at(point, span, exclude)
+        return found[0] if found else None
 
     def _spans(self, wall: dict, zone: dict) -> bool:
         if wall["kind"] == "cw":
             return wall["floor"] == zone["floor"]
-        top = zone["bottom"] + zone["height"]
-        overlap = min(wall["top"], top) - max(wall["bottom"], zone["bottom"])
-        return overlap >= min(0.3, 0.5 * zone["height"])
-
-    def _zone_at(self, point, floor: int) -> dict | None:
-        tree, items = self.zone_trees.get(floor, (None, []))
-        if tree is None:
-            return None
-        pt = Point(point)
-        for index in tree.query(pt):
-            zone = items[int(index)]
-            if zone["polygon"].covers(pt):
-                return zone
-        return None
+        overlap = min(wall["top"], zone["top"]) - max(wall["bottom"], zone["bottom"])
+        return overlap >= min(SPAN_OVERLAP, 0.5 * zone["height"])
 
     def _hit(self, p, n, zone: dict) -> dict | None:
-        """ The wall or curtain wall behind a point of the zone outline, looking outwards, and the zone on its
-        other side. None when nothing is there; ambiguous when the probe runs along a wall. """
+        """ The walls or curtain walls behind a point of the zone outline, looking outwards: the first one and every
+        one lying against it (a lining, a plaster wall, an insulation drawn as a wall of its own), and the room on
+        the far side of the last. None when nothing is there; ambiguous when the probe runs along a wall. """
         start = (p[0] - n[0] * BACK, p[1] - n[1] * BACK)
-        ray = LineString([start, (p[0] + n[0] * REACH, p[1] + n[1] * REACH)])
-        best = None
+        reach = REACH + MAX_WALL
+        ray = LineString([start, (p[0] + n[0] * reach, p[1] + n[1] * reach)])
+        pieces = []
         for index in self.wall_tree.query(ray):
             wall = self.walls[int(index)]
             if not self._spans(wall, zone):
@@ -685,54 +898,42 @@ class ModelReader:
                 ts = [(x - start[0]) * n[0] + (y - start[1]) * n[1] for x, y in piece.coords]
                 t0, t1 = min(ts), max(ts)
                 # a body the probe starts in runs along it (a wall meeting this one at a corner)
-                if t1 - t0 < 0.01 or t1 <= BACK + 0.01 or t0 > BACK + NEAR or t0 < 0.005:
+                if t1 - t0 < 0.01 or t1 <= BACK + 0.01 or t0 < 0.005:
                     continue
-                rank = (round(abs(t0 - BACK), 3), 0 if wall["kind"] == "wall" else 1)
-                if best is None or rank < best[0]:
-                    best = (rank, wall, t0, t1)
-        if best is None:
+                pieces.append((t0, t1, wall))
+        first = [x for x in pieces if x[0] <= BACK + NEAR]
+        if not first:
             return None
-        _rank, wall, t0, t1 = best
+        first.sort(key=lambda x: (round(abs(x[0] - BACK), 3), 0 if x[2]["kind"] == "wall" else 1))
+        t0, t1, wall = first[0]
         if t1 - t0 > MAX_WALL:
             return {"ambiguous": True}
-        other = None
-        for probe in PROBES:
-            q = (start[0] + n[0] * (t1 + probe), start[1] + n[1] * (t1 + probe))
-            other = self._zone_at(q, zone["floor"])
-            if other is not None:
+        stack, far = [wall], t1
+        for s0, s1, other in sorted(pieces, key=lambda x: x[0]):
+            if any(other is w for w in stack) or s1 <= far or s0 > far + CHAIN_GAP:
+                continue
+            if s1 - s0 > MAX_WALL or s1 - t0 > 1.5 * MAX_WALL:
                 break
-        if other is zone:
+            stack.append(other)
+            far = s1
+        neighbour = None
+        for probe in PROBES:
+            q = (start[0] + n[0] * (far + probe), start[1] + n[1] * (far + probe))
+            neighbour = self._zone_at(q, zone)
+            if neighbour is not None:
+                break
+        if neighbour is zone:
             return {"ambiguous": True}
-        return {"element": wall["guid"], "kind": wall["kind"], "neighbour": other["guid"] if other else None,
-                "far": t1 - BACK, "mid": (t0 + t1) / 2.0 - BACK}
-
-    def _analyse(self) -> None:
-        bodies = [w["body"] for w in self.walls]
-        self.wall_tree = STRtree(bodies) if bodies else None
-        by_floor: dict[int, list[dict]] = {}
-        for zone in self.zones.values():
-            by_floor.setdefault(zone["floor"], []).append(zone)
-        self.zone_trees = {floor: (STRtree([z["polygon"] for z in items]), items) for floor, items in by_floor.items()}
-        for wall in self.walls:
-            if wall["kind"] == "wall" and wall["thickness"]:
-                self.wall_thickness.setdefault(wall["floor"], []).append(wall["thickness"])
-
-        zones = list(self.zones.values())
-        last = time.monotonic()
-        for number, zone in enumerate(zones, start=1):
-            if time.monotonic() - last > 0.3:
-                self.progress(_("Finding the boundaries of the rooms... {done} / {total}", done=number,
-                                total=len(zones)), number, len(zones))
-                last = time.monotonic()
-            self._sides(zone)
-            self._floors_and_ceilings(zone, by_floor)
-        self._place_openings()
+        cw = stack[0]["kind"] == "cw"
+        elements = tuple(w["guid"] for w in stack if (w["kind"] == "cw") == cw)
+        return {"element": stack[0]["guid"], "elements": elements, "kind": stack[0]["kind"],
+                "neighbour": neighbour["guid"] if neighbour else None, "far": far - BACK,
+                "mid": (t0 + far) / 2.0 - BACK}
 
     def _sides(self, zone: dict) -> None:
         polygon = zone["polygon"]
         rings = [polygon.exterior] + list(polygon.interiors)
         totals: dict[tuple, dict] = {}
-        offsets = []
         for ring_index, ring in enumerate(rings):
             points = list(ring.coords)[:-1]
             edges = []
@@ -750,43 +951,33 @@ class ModelReader:
                         if self.wall_tree is not None else None for k in range(count)]
                 found = [h for h in hits if h and not h.get("ambiguous")]
                 if found:
-                    common = Counter((h["element"], h["neighbour"]) for h in found).most_common(1)[0][0]
-                    fallback = next(h for h in found if (h["element"], h["neighbour"]) == common)
+                    common = Counter((h["elements"], h["neighbour"]) for h in found).most_common(1)[0][0]
+                    fallback = next(h for h in found if (h["elements"], h["neighbour"]) == common)
                     samples = [h if h and not h.get("ambiguous") else fallback for h in hits]
                 else:
                     middle = (a[0] + u[0] * length / 2 + n[0] * PROBES[0], a[1] + u[1] * length / 2 + n[1] * PROBES[0])
-                    other = self._zone_at(middle, zone["floor"])
-                    if other is not None and other is not zone:
+                    other = self._zone_at(middle, zone, exclude=zone)
+                    if other is not None:
                         samples = [{"open": other["guid"]}] * count
                     else:
-                        samples = [{"element": None, "kind": "unknown", "neighbour": None, "far": 0.0, "mid": 0.0}] * count
+                        samples = [{"element": None, "elements": (), "kind": "unknown", "neighbour": None,
+                                    "far": 0.0, "mid": 0.0}] * count
                 edges.append((piece, samples))
-            if ring_index == 0:
-                distances = []
-                for piece, samples in edges:
-                    weighted = [(s["far"] if s["neighbour"] is None else s["mid"]) for s in samples if "element" in s]
-                    distances.append(max(0.0, sum(weighted) / len(samples)) if samples and weighted else 0.0)
-                offsets = distances
             factors = [1.0] * len(edges)
             if ring_index == 0 and edges:
-                corners = offset_ring(points, offsets)
-                outer = Polygon(corners) if len(corners) >= 3 else None
-                if outer is not None and outer.is_valid and polygon.area * 0.8 < outer.area < polygon.area * 3.0:
-                    zone["areaExt"] = outer.area - sum(Polygon(h).area for h in polygon.interiors)
-                    zone["outerPolygon"] = outer
-                    for i in range(len(points)):
-                        old = math.dist(points[i], points[(i + 1) % len(points)])
-                        new = math.dist(corners[i], corners[(i + 1) % len(corners)])
-                        factors[i] = min(2.0, max(0.5, new / old)) if old > EPSILON else 1.0
-                else:
-                    zone["notes"].append(_("the external outline could not be built; internal lengths are used"))
+                factors = self._outer_outline(zone, points, edges)
             for (piece, samples), factor in zip(edges, factors):
                 for s in samples:
                     if "open" in s:
                         continue
-                    key = (s["element"], s["kind"], s["neighbour"])
-                    entry = totals.setdefault(key, {"element": s["element"], "kind": s["kind"],
-                                                    "neighbour": s["neighbour"], "length": 0.0, "lengthExt": 0.0})
+                    key = (s["elements"], s["kind"], s["neighbour"])
+                    entry = totals.get(key)
+                    if entry is None:
+                        base = "cw" if s["kind"] == "cw" else \
+                            self.stack_base(list(s["elements"])) if s["elements"] else "unknown"
+                        entry = totals[key] = {"element": s["element"], "elements": s["elements"], "kind": s["kind"],
+                                               "neighbour": s["neighbour"], "base": base, "length": 0.0,
+                                               "lengthExt": 0.0}
                     entry["length"] += piece
                     entry["lengthExt"] += piece * factor
         zone["pieces"] = list(totals.values())
@@ -795,37 +986,166 @@ class ModelReader:
         if zone["arcs"]:
             zone["notes"].append(_("curved zone edges are taken as straight"))
 
-    def _floors_and_ceilings(self, zone: dict, by_floor: dict) -> None:
+    def _outer_outline(self, zone: dict, points: list, edges: list) -> list[float]:
+        """ The outline moved to the outer faces of the exterior walls and to the axes of the walls between rooms:
+        its area, and per edge the factor of its length. Where short edges (a pilaster, a niche, a reveal) make the
+        moved edges cross, the outline is closed over them instead, and every edge gets the factor of the whole
+        perimeter. """
         polygon = zone["polygon"]
-        for key, floor in (("below", zone["floor"] - 1), ("above", zone["floor"] + 1)):
-            for other in by_floor.get(floor, []):
-                if not polygon.intersects(other["polygon"]):
-                    continue
-                area = polygon.intersection(other["polygon"]).area
-                if area > MIN_AREA:
-                    zone[key].append((other["guid"], area))
-        bottom, top = zone["bottom"], zone["bottom"] + zone["height"]
+        zone.pop("outerPolygon", None)
+        distances = []
+        for piece, samples in edges:
+            weighted = [(s["far"] if s["neighbour"] is None else s["mid"]) for s in samples if "element" in s]
+            distances.append(max(0.0, sum(weighted) / len(samples)) if samples and weighted else 0.0)
+        holes = sum(Polygon(h).area for h in polygon.interiors)
+        shell = Polygon(polygon.exterior)
+        corners = offset_ring(points, distances)
+        outer = Polygon(corners) if len(corners) >= 3 else None
+        if outer is not None and outer.is_valid and polygon.area * 0.8 < outer.area < polygon.area * 3.0 \
+                and outer.covers(shell.buffer(-0.01)):
+            zone["areaExt"] = outer.area - holes
+            zone["outerPolygon"] = outer
+            factors = []
+            for i in range(len(points)):
+                old = math.dist(points[i], points[(i + 1) % len(points)])
+                new = math.dist(corners[i], corners[(i + 1) % len(corners)])
+                factors.append(min(2.0, max(0.5, new / old)) if old > EPSILON else 1.0)
+            return factors
+        # every edge as a band of its own depth outwards, closed over the notches between them
+        bands = [shell]
+        for i, distance in enumerate(distances):
+            a, b = points[i], points[(i + 1) % len(points)]
+            length = math.dist(a, b)
+            if distance <= EPSILON or length < EPSILON:
+                continue
+            n = ((b[1] - a[1]) / length, -(b[0] - a[0]) / length)
+            bands.append(Polygon([a, b, (b[0] + n[0] * distance, b[1] + n[1] * distance),
+                                  (a[0] + n[0] * distance, a[1] + n[1] * distance)]))
+        gap = max(distances + [0.0]) + 0.05
+        outer = largest_polygon(unary_union(bands).buffer(gap, join_style="mitre").buffer(-gap, join_style="mitre"))
+        if outer is None or not polygon.area * 0.8 < outer.area < polygon.area * 3.0:
+            zone["areaExt"] = polygon.area
+            zone["notes"].append(_("the external outline could not be built; internal lengths are used"))
+            return [1.0] * len(edges)
+        outer = Polygon(outer.exterior)
+        zone["areaExt"] = outer.area - holes
+        zone["outerPolygon"] = outer
+        factor = min(2.0, max(0.5, outer.exterior.length / shell.exterior.length)) \
+            if shell.exterior.length > EPSILON else 1.0
+        return [factor] * len(edges)
 
-        def nearest(distance_of):
-            best = None
-            for slab in self.slabs:
-                if not slab["polygon"].intersects(polygon):
-                    continue
-                overlap = slab["polygon"].intersection(polygon).area
-                if overlap < 0.1 * zone["area"]:
-                    continue
-                distance = distance_of(slab)
-                if distance <= SLAB_TOLERANCE and (best is None or (distance, -overlap) < best[0]):
-                    best = ((distance, -overlap), slab)
-            return best[1] if best else None
+    def _stack(self, zone: dict, upwards: bool) -> list[dict]:
+        """ The slabs of the floor (downwards from the zone's bottom) or of the ceiling (upwards from its top): the
+        nearest one, and every one lying against it, such as a screed, an insulation or a plaster slab drawn as a
+        slab of its own. """
+        if self.slab_tree is None:
+            return []
+        polygon = zone["polygon"]
+        level = zone["top"] if upwards else zone["bottom"]
+        candidates, overlap = [], {}
+        for index in self.slab_tree.query(polygon):
+            slab = self.slabs[int(index)]
+            area = slab["polygon"].intersection(polygon).area
+            if area >= 0.1 * zone["area"]:
+                candidates.append(slab)
+                overlap[id(slab)] = area
 
-        def gap(level, slab):
-            return 0.0 if slab["bottom"] - 0.05 <= level <= slab["top"] + 0.05 else min(abs(level - slab["bottom"]),
-                                                                                       abs(level - slab["top"]))
+        def gap(slab):
+            if slab["bottom"] - 0.05 <= level <= slab["top"] + 0.05:
+                return 0.0
+            return min(abs(level - slab["bottom"]), abs(level - slab["top"]))
 
-        zone["floorSlab"] = nearest(lambda slab: gap(bottom, slab))
-        zone["ceilingSlab"] = nearest(lambda slab: gap(top, slab))
-        if zone["ceilingSlab"] is None:
+        near = [s for s in candidates if gap(s) <= SLAB_TOLERANCE]
+        if not near:
+            return []
+        first = min(near, key=lambda s: (gap(s), -overlap[id(s)]))
+        stack = [first]
+        edge = first["top"] if upwards else first["bottom"]
+        for slab in sorted(candidates, key=lambda s: s["bottom"] if upwards else -s["top"]):
+            if any(slab is s for s in stack):
+                continue
+            face = slab["bottom"] if upwards else slab["top"]
+            if abs(face - edge) <= CHAIN_GAP and slab["thickness"] + sum(s["thickness"] for s in stack) <= MAX_WALL:
+                stack.append(slab)
+                edge = slab["top"] if upwards else slab["bottom"]
+        return stack
+
+    def _covered(self, zone: dict, geometry, level: float, upwards: bool) -> float:
+        """ The area of a floor or ceiling part over (or under) which another slab lies within a storey's height,
+        where rooms nearby stand on (or reach up to) that floor: a space with no zone of its own, such as a corridor
+        among the rooms of the storey above, not outside air. An attic or a crawl space with no rooms at all stays
+        outside. """
+        if self.slab_tree is None or self.room_tree is None or geometry.is_empty:
+            return 0.0
+        occupied = False
+        for index in self.room_tree.query(zone["polygon"].buffer(10.0)):
+            other = self.rooms[int(index)]
+            face = other["bottom"] if upwards else other["top"]
+            if other is not zone and abs(face - level) <= SPAN_OVERLAP:
+                occupied = True
+                break
+        if not occupied:
+            return 0.0
+        found = []
+        for index in self.slab_tree.query(geometry):
+            slab = self.slabs[int(index)]
+            if (upwards and level + 0.05 < slab["bottom"] < level + 4.5) or \
+                    (not upwards and level - 4.5 < slab["top"] < level - 0.05):
+                found.append(slab["polygon"])
+        return unary_union(found).intersection(geometry).area if found else 0.0
+
+    def _floors_and_ceilings(self, zone: dict) -> None:
+        """ The rooms above and below by their heights, not by the story index: the nearest first, each taking the
+        part it covers; then the floor or ceiling area under the walls between them goes to the room it borders. """
+        polygon = zone["polygon"]
+        nearby = []
+        if self.room_tree is not None:
+            for index in self.room_tree.query(polygon.buffer(WALL_GAP)):
+                other = self.rooms[int(index)]
+                if other is not zone:
+                    nearby.append(other)
+        for key, upwards in (("above", True), ("below", False)):
+            def gap_of(other):
+                return other["bottom"] - zone["top"] if upwards else zone["bottom"] - other["top"]
+
+            def beyond(other):
+                return other["bottom"] > zone["bottom"] + 0.5 if upwards else other["top"] < zone["top"] - 0.5
+
+            found = sorted((o for o in nearby if -SPAN_OVERLAP <= gap_of(o) <= STACK_GAP and beyond(o)),
+                           key=lambda o: (abs(gap_of(o)), o["area"]))
+            rest = polygon
+            parts: dict[str, float] = {}
+            for other in found:
+                if rest.is_empty or not rest.intersects(other["polygon"]):
+                    continue
+                piece = rest.intersection(other["polygon"]).area
+                if piece > EPSILON:
+                    parts[other["guid"]] = parts.get(other["guid"], 0.0) + piece
+                    rest = rest.difference(other["polygon"])
+            for other in found:
+                if rest.is_empty or rest.area <= MIN_AREA:
+                    break
+                band = other["polygon"].buffer(WALL_GAP, join_style="mitre")
+                piece = rest.intersection(band).area
+                if piece > EPSILON:
+                    parts[other["guid"]] = parts.get(other["guid"], 0.0) + piece
+                    rest = rest.difference(band)
+            zone[key] = [(g, a) for g, a in parts.items() if a > MIN_AREA]
+            stack = self._stack(zone, upwards)
+            zone["ceilingStack" if upwards else "floorStack"] = stack
+            rest_area = 0.0 if rest.is_empty else rest.area
+            if upwards:
+                edge = max((s["top"] for s in stack), default=zone["top"])
+                zone["restAbove"] = rest_area
+                zone["restAboveCovered"] = self._covered(zone, rest, edge, True) \
+                    if stack and rest_area > MIN_AREA else 0.0
+            else:
+                edge = min((s["bottom"] for s in stack), default=zone["bottom"])
+                zone["restBelow"] = rest_area
+                zone["restBelowCovered"] = self._covered(zone, rest, edge, False) \
+                    if stack and rest_area > MIN_AREA else 0.0
+        zone["roof"] = None
+        if not zone["ceilingStack"]:
             best = None
             for roof in self.roofs:
                 if roof["polygon"].intersects(polygon):
@@ -833,14 +1153,23 @@ class ModelReader:
                     if overlap > 0.1 * zone["area"] and (best is None or overlap > best[0]):
                         best = (overlap, roof)
             zone["roof"] = best[1] if best else None
+        # the external height runs from the room's floor to the top of its ceiling (level to level)
+        ceiling = sum(s["thickness"] for s in zone["ceilingStack"]) if zone["ceilingStack"] else \
+            (zone["roof"]["thickness"] if zone["roof"] else None)
         story = self.stories.get(zone["floor"], {})
-        ceiling = zone["ceilingSlab"] or zone["roof"]
-        if story.get("next") is not None:
+        if ceiling is not None:
+            zone["heightExt"] = zone["height"] + ceiling
+        elif story.get("next") is not None and zone["height"] <= story["next"] - story["level"] <= zone["height"] + 1.5:
             zone["heightExt"] = story["next"] - story["level"]
         else:
-            zone["heightExt"] = zone["height"] + (ceiling["thickness"] if ceiling else 0.0)
+            zone["heightExt"] = zone["height"]
+        zone["floorThickness"] = sum(s["thickness"] for s in zone["floorStack"])
 
     def _place_openings(self) -> None:
+        """ Each window and door to the rooms on its two sides: the smallest room that shares the wall's height,
+        looked for a little beyond each face of its wall (further when a lining stands in front of it). """
+        for zone in self.zones.values():
+            zone["openings"] = []
         walls = {w["guid"]: w for w in self.walls if w["kind"] == "wall"}
         skipped = 0
         for opening in self.openings:
@@ -850,17 +1179,21 @@ class ModelReader:
                 skipped += 1
                 continue
             low, high = axis.s_range
-            sides = [self._zone_at(axis.world(opening["center"], s), opening["floor"])
-                     for s in (high + PROBES[0], low - PROBES[0])]
-            if sides[0] is None and sides[1] is None:
+            span = {"bottom": wall["bottom"], "top": wall["top"], "height": max(wall["top"] - wall["bottom"], 0.1)}
+            sides = []
+            for s, sign in ((high, 1.0), (low, -1.0)):
+                found = None
+                for probe in PROBES:
+                    found = self._zone_at(axis.world(opening["center"], s + sign * probe), span)
+                    if found is not None:
+                        break
+                sides.append(found)
+            if (sides[0] is None and sides[1] is None) or sides[0] is sides[1]:
                 continue
             for this, other in ((sides[0], sides[1]), (sides[1], sides[0])):
-                if this is None:
-                    continue
-                this["openings"].append({**opening, "neighbour": other["guid"] if other else None})
-        if skipped:
-            self.notes.append(_("{count} window(s) or door(s) in curved, polygonal or missing walls are not counted",
-                                count=skipped))
+                if this is not None:
+                    this["openings"].append({**opening, "neighbour": other["guid"] if other else None})
+        self.skipped_openings = skipped
 
 
 # ---- the window ----
@@ -869,7 +1202,9 @@ class RoomHeatLoad:
     def __init__(self):
         self.model: ModelReader | None = None
         self.project_name = "Untitled"
-        self.data: dict = {"parameters": {}, "stories": {}, "rooms": {}, "constructions": {}, "scope": {}}
+        self.data: dict = {"parameters": {}, "stories": {}, "rooms": {}, "constructions": {}, "scope": {},
+                           "categories": {}}
+        self.type_cache: dict[str, tuple[str, str]] = {}
         self.statuses: dict[str, str] = {}
         self.construction_rows: dict[str, dict] = {}
         self.results: list[dict] = []
@@ -917,17 +1252,23 @@ class RoomHeatLoad:
         self.measurement = tk.StringVar(value=_(MEASUREMENTS["external"]))
         self.ventilation = tk.StringVar(value=_(VENTILATION["natural"]))
         self.language = tk.StringVar(value=_(LANGUAGES["auto"]))
+        self.ground_source = tk.StringVar(value=_(GROUND_SOURCES["terrain"]))
         rows = [(_("National data set"), self.data_set, [_(d["label"]) for d in DATA_SETS.values()]),
                 (_("Measurement basis"), self.measurement, [_(m) for m in MEASUREMENTS.values()]),
                 (_("Ventilation"), self.ventilation, [_(v) for v in VENTILATION.values()]),
+                (_("Ground level"), self.ground_source, [_(v) for v in GROUND_SOURCES.values()]),
                 (_("Language (from the next start)"), self.language, [_(v) for v in LANGUAGES.values()])]
         for row, (label, var, values) in enumerate(rows):
             ttk.Label(method, text=label).grid(row=row, column=0, sticky="w", pady=2)
             box = ttk.Combobox(method, textvariable=var, values=values, state="readonly", width=52)
             box.grid(row=row, column=1, sticky="w", padx=(8, 0), pady=2)
             box.bind("<<ComboboxSelected>>", lambda _e: self._inputs_changed())
+        self.visible_only = tk.BooleanVar(value=True)
+        ttk.Checkbutton(method, text=_("Read only the elements the current view shows (layer combination and "
+                                       "renovation filter); applies to Read model"),
+                        variable=self.visible_only).grid(row=len(rows), column=0, columnspan=2, sticky="w", pady=2)
         self.basis_note = ttk.Label(method, text="", style="Muted.TLabel", wraplength=520, justify="left")
-        self.basis_note.grid(row=len(rows), column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.basis_note.grid(row=len(rows) + 1, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
         scope = ttk.LabelFrame(tab, text=_("Rooms to calculate"), padding=(10, 6))
         scope.grid(row=0, column=1, sticky="new")
@@ -956,17 +1297,36 @@ class RoomHeatLoad:
             source.grid(row=row, column=3, sticky="w", padx=(8, 0))
             self.parameter_sources[parameter["key"]] = source
 
-        stories = ttk.LabelFrame(tab, text=_("Storeys: what is outside the rooms"), padding=(10, 6))
-        stories.grid(row=1, column=1, sticky="nsew", pady=(8, 0))
+        right = ttk.Frame(tab)
+        right.grid(row=1, column=1, sticky="nsew", pady=(8, 0))
+        right.columnconfigure(0, weight=1)
+        right.rowconfigure(0, weight=1)
+        right.rowconfigure(1, weight=1)
+        categories = ttk.LabelFrame(right, text=_("Zone categories: what their zones are"), padding=(10, 6))
+        categories.grid(row=0, column=0, sticky="nsew")
+        categories.columnconfigure(0, weight=1)
+        categories.rowconfigure(0, weight=1)
+        self.category_tree = make_tree(categories, [("category", _("Zone category"), 190, "w"),
+                                                    ("zones", _("Zones"), 60, "e"),
+                                                    ("type", _("Type"), 230, "w")], height=5)
+        self.category_tree.container.grid(row=0, column=0, sticky="nsew")
+        self.category_tree.bind("<Double-1>", self._edit_category)
+        ttk.Label(categories, text=_("Double-click Type to set it for every zone of the category (a room's own type "
+                                     "still wins). Zones that hold other zones, such as a plot or the gross area of a "
+                                     "building, are suggested as not a room."),
+                  style="Muted.TLabel", wraplength=480, justify="left").grid(row=1, column=0, sticky="w", pady=(4, 0))
+        stories = ttk.LabelFrame(right, text=_("Storeys: what is outside the rooms"), padding=(10, 6))
+        stories.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
         stories.columnconfigure(0, weight=1)
         stories.rowconfigure(0, weight=1)
         self.story_tree = make_tree(stories, [("story", _("Storey"), 160, "w"),
-                                              ("walls", _("Exterior walls touch"), 130, "w"),
-                                              ("floor", _("Floor with no room below"), 160, "w")], height=8)
+                                              ("walls", _("Exterior walls touch"), 150, "w"),
+                                              ("floor", _("Floor with no room below"), 170, "w")], height=5)
         self.story_tree.container.grid(row=0, column=0, sticky="nsew")
         self.story_tree.bind("<Double-1>", self._edit_story)
-        ttk.Label(stories, text=_("Double-click a value to change it. A zone with nothing behind its wall is outside "
-                                  "air (or ground); unheated spaces need a zone of their own."),
+        ttk.Label(stories, text=_("Double-click a value to change it. By the ground level: below the terrain (or the "
+                                  "ground level input) the ground, above it outside air. A room with nothing behind "
+                                  "its wall faces outside; unheated spaces need a zone of their own."),
                   style="Muted.TLabel", wraplength=480, justify="left").grid(row=1, column=0, sticky="w", pady=(4, 0))
 
     def _build_rooms_tab(self) -> None:
@@ -983,6 +1343,7 @@ class RoomHeatLoad:
                               "suggestion."), style="Muted.TLabel").pack(side="left", padx=(12, 0))
         self.room_tree = make_tree(tab, [("check", _("Check"), 70, "w"), ("story", _("Storey"), 110, "w"),
                                          ("number", _("No."), 60, "w"), ("name", _("Name"), 170, "w"),
+                                         ("category", _("Zone category"), 130, "w"),
                                          ("type", _("Type"), 120, "w"), ("theta", "θint °C", 70, "e"),
                                          ("thetaSource", _("Source"), 150, "w"), ("nMin", "n_min 1/h", 70, "e"),
                                          ("fRH", "f_RH W/m²", 70, "e"), ("area", "A m²", 70, "e"),
@@ -1167,6 +1528,10 @@ class RoomHeatLoad:
             self.measurement.set(_(MEASUREMENTS[method["measurement"]]))
         if method.get("ventilation") in VENTILATION:
             self.ventilation.set(_(VENTILATION[method["ventilation"]]))
+        if method.get("ground") in GROUND_SOURCES:
+            self.ground_source.set(_(GROUND_SOURCES[method["ground"]]))
+        if isinstance(method.get("visibleOnly"), bool):
+            self.visible_only.set(method["visibleOnly"])
         for name, var in self.write_targets.items():
             target = (data.get("write") or {}).get(name) if isinstance(data, dict) else None
             if isinstance(target, str) and target in self.properties:
@@ -1182,7 +1547,8 @@ class RoomHeatLoad:
     def save_data(self) -> None:
         self.data["parameters"] = {key: var.get() for key, var in self.parameter_vars.items()}
         self.data["method"] = {"dataSet": self._data_set(), "measurement": self._measurement(),
-                               "ventilation": self._ventilation()}
+                               "ventilation": self._ventilation(), "ground": self._ground_source(),
+                               "visibleOnly": bool(self.visible_only.get())}
         self.data["scope"]["mode"] = self.scope.get()
         self.data["write"] = {name: var.get() for name, var in self.write_targets.items()}
         path = self._data_file()
@@ -1205,6 +1571,18 @@ class RoomHeatLoad:
 
     def _ventilation(self) -> str:
         return next((key for key, label in VENTILATION.items() if _(label) == self.ventilation.get()), "natural")
+
+    def _ground_source(self) -> str:
+        return next((key for key, label in GROUND_SOURCES.items() if _(label) == self.ground_source.get()), "terrain")
+
+    def _ground_level(self, zone: dict) -> tuple[float, str]:
+        """ The ground level at a room: the terrain mesh's, or the project input. """
+        if self._ground_source() == "terrain" and self.model is not None:
+            level = self.model.ground_level(zone)
+            if level is not None:
+                return level, "model"
+        value, source, _ref = self._parameter("groundLevel")
+        return value or 0.0, source
 
     def _parameter(self, key: str) -> tuple[float | None, str, str]:
         """ The value of a project input, where it comes from and its reference. """
@@ -1247,7 +1625,7 @@ class RoomHeatLoad:
             raise Stopped()
 
     def read_model(self) -> None:
-        reader = ModelReader(self._progress)
+        reader = ModelReader(self._progress, bool(self.visible_only.get()))
         try:
             with self.window.busy(_("Reading the model...")):
                 reader.read()
@@ -1257,13 +1635,20 @@ class RoomHeatLoad:
         finally:
             end_progress()
         self.model = reader
+        self._types_changed(collect=False)
         self._prepare_rooms()
         self._show_stories()
+        self._show_categories()
         self._inputs_changed()
         self._show_rooms()
         heated = sum(1 for g in self.model.zones if self._room_type(g)[0] == "heated")
+        ignored = len(self.model.ignored)
         to_check = sum(1 for g in self.model.zones if self.statuses.get(g))
         message = _("{zones} zone(s) read, {heated} heated. ", zones=len(self.model.zones), heated=heated)
+        if self.model.hidden_zones:
+            message += _("{count} zone(s) the current view hides are left out. ", count=self.model.hidden_zones)
+        if ignored:
+            message += _("{count} zone(s) are not rooms (plot, gross area) and are ignored. ", count=ignored)
         if to_check:
             message += _("{count} room(s) are new or changed: see the Rooms tab. ", count=to_check)
         if self.model.notes:
@@ -1286,7 +1671,7 @@ class RoomHeatLoad:
             area, volume = snapshot.get("area"), snapshot.get("volume")
             if not isinstance(area, (int, float)) or not isinstance(volume, (int, float)) or \
                     abs(area - zone["area"]) > max(0.05, 0.005 * zone["area"]) or \
-                    abs(volume - zone["volume"]) > max(0.1, 0.005 * zone["volume"]) or \
+                    abs(volume - zone["prismVolume"]) > max(0.1, 0.005 * zone["prismVolume"]) or \
                     snapshot.get("name") != zone["name"]:
                 self.statuses[guid] = "changed"
 
@@ -1300,13 +1685,11 @@ class RoomHeatLoad:
                 _(STORY_FLOOR[settings["floor"]])))
 
     def _story(self, index: int) -> dict:
+        """ What touches the exterior walls and the floors with no room below on a storey: your choice, else the
+        ground below the ground level and outside air above it, room by room. """
         saved = self.data["stories"].get(str(index)) or {}
-        floors_with_rooms = sorted({z["floor"] for z in self.model.zones.values()}) if self.model else []
-        lowest = floors_with_rooms[0] if floors_with_rooms else 0
-        walls = saved.get("walls") if saved.get("walls") in STORY_WALLS else ("ground" if index < 0 else "outside")
-        # the lowest storey with rooms and every storey up to the ground floor rest on the ground
-        floor = saved.get("floor") if saved.get("floor") in STORY_FLOOR else \
-            ("ground" if index <= max(lowest, 0) else "outside")
+        walls = saved.get("walls") if saved.get("walls") in STORY_WALLS else "auto"
+        floor = saved.get("floor") if saved.get("floor") in STORY_FLOOR else "auto"
         return {"walls": walls, "floor": floor}
 
     def _edit_story(self, event) -> None:
@@ -1331,15 +1714,82 @@ class RoomHeatLoad:
     # -- rooms --
 
     def _room_type(self, guid: str) -> tuple[str, str]:
+        """ What a zone is: your entry for the room, else your entry for its zone category, else a suggestion
+        (a zone holding other zones is not a room; else by the words of its name and its category's name). """
+        if guid in self.type_cache:
+            return self.type_cache[guid]
+        result = self._find_room_type(guid)
+        self.type_cache[guid] = result
+        return result
+
+    def _find_room_type(self, guid: str) -> tuple[str, str]:
         saved = (self.data["rooms"].get(guid) or {}).get("type")
         if saved in ROOM_TYPES:
             return saved, "entry"
-        name = self.model.zones[guid]["name"] if self.model and guid in self.model.zones else ""
-        if OUTSIDE_ROOMS.search(name):
-            return "outside", "suggested"
-        if UNHEATED_ROOMS.search(name):
-            return "unheated", "suggested"
+        zone = self.model.zones.get(guid) if self.model else None
+        if zone is None:
+            return "heated", "suggested"
+        by_category = (self.data["categories"].get(zone["category"]) or {}).get("type")
+        if by_category in ROOM_TYPES:
+            return by_category, "category"
+        if zone["container"]:
+            return "ignore", "suggested"
+        category = (self.model.categories.get(zone["category"]) or {}).get("name", "")
+        for text in (zone["name"], category):
+            if OUTSIDE_ROOMS.search(text):
+                return "outside", "suggested"
+            if UNHEATED_ROOMS.search(text):
+                return "unheated", "suggested"
         return "heated", "suggested"
+
+    def _types_changed(self, collect: bool = True) -> None:
+        """ After a type changed: the ignored zones are no rooms, so the boundaries are found again. """
+        self.type_cache = {}
+        if self.model is None:
+            return
+        self.model.set_ignored({g for g in self.model.zones if self._room_type(g)[0] == "ignore"})
+        if collect:
+            self._collect_constructions()
+
+    def _category_name(self, zone: dict) -> str:
+        category = self.model.categories.get(zone["category"]) if self.model else None
+        if not category:
+            return ""
+        return f"{category['code']} {category['name']}".strip() if category.get("code") else category["name"]
+
+    def _show_categories(self) -> None:
+        tree = self.category_tree
+        tree.delete(*tree.get_children())
+        counts = Counter(z["category"] for z in self.model.zones.values())
+        for guid in sorted(counts, key=lambda g: self._category_name({"category": g}).lower()):
+            saved = (self.data["categories"].get(guid) or {}).get("type")
+            text = _(ROOM_TYPES[saved]) if saved in ROOM_TYPES else _("per zone (suggested)")
+            tree.insert("", "end", iid=guid or "-", values=(self._category_name({"category": guid}) or "–",
+                                                            counts[guid], text))
+
+    def _edit_category(self, event) -> None:
+        clicked = self._clicked(self.category_tree, event)
+        if not clicked or clicked[1] != "type" or clicked[0] == "-":
+            return
+        guid = clicked[0]
+        options = {"": _("per zone (suggested)"), **{k: _(v) for k, v in ROOM_TYPES.items()}}
+        saved = (self.data["categories"].get(guid) or {}).get("type") or ""
+
+        def commit(text: str) -> None:
+            key = next((k for k, label in options.items() if label == text), None)
+            if key is None:
+                return
+            entry = self.data["categories"].setdefault(guid, {})
+            if key:
+                entry["type"] = key
+            else:
+                entry.pop("type", None)
+            self.save_data()
+            self._types_changed()
+            self._show_categories()
+            self._show_rooms()
+
+        self._edit_cell(self.category_tree, guid, "type", options.get(saved, ""), list(options.values()), commit)
 
     def _room_value(self, guid: str, key: str) -> tuple[float | None, str, str]:
         """ θint, n_min or f_RH of a room: your entry, else the derived or suggested value. """
@@ -1352,7 +1802,7 @@ class RoomHeatLoad:
                 if guid in self.unheated_temperatures:
                     return self.unheated_temperatures[guid], "derived", _("heat balance of the unheated room")
                 return None, "derived", _("worked out by Calculate")
-            if kind == "outside":
+            if kind in ("outside", "ignore"):
                 return None, "model", ""
             name = self.model.zones[guid]["name"]
             return (24.0 if WARM_ROOMS.search(name) else 20.0), "suggested", _(ROOM_TEMPERATURE_REF)
@@ -1382,10 +1832,11 @@ class RoomHeatLoad:
             if kind_source == "suggested" and kind != "heated":
                 check = check or _("type?")
             type_text = _(ROOM_TYPES[kind]) + ("*" if kind_source == "suggested" else "")
+            room = kind not in ("outside", "ignore")
             tree.insert("", "end", iid=guid, tags=("check",) if check else (), values=(
                 check, self.model.stories.get(zone["floor"], {}).get("name", zone["floor"]), zone["number"],
-                zone["name"], type_text, fmt(theta, 1) if kind != "outside" else "",
-                _(SOURCES[theta_source]) if kind != "outside" else "", fmt(n_min, 2) if kind != "outside" else "",
+                zone["name"], self._category_name(zone), type_text, fmt(theta, 1) if room else "",
+                _(SOURCES[theta_source]) if room else "", fmt(n_min, 2) if room else "",
                 fmt(f_rh, 1) if kind == "heated" else "", fmt(zone["area"], 2), fmt(zone["volume"], 2),
                 "; ".join(zone["notes"])))
 
@@ -1403,8 +1854,8 @@ class RoomHeatLoad:
                 if key:
                     room["type"] = key
                     self.save_data()
+                    self._types_changed()
                     self._show_rooms()
-                    self._collect_constructions()
 
             self._edit_cell(self.room_tree, guid, column, current, [_(v) for v in ROOM_TYPES.values()], commit_type)
             return
@@ -1438,82 +1889,119 @@ class RoomHeatLoad:
 
     # -- boundaries and constructions --
 
+    def _is_room(self, guid: str | None) -> bool:
+        """ Whether a neighbour is a room with a temperature (heated or unheated), not outside or ignored. """
+        return bool(guid) and guid in self.model.zones and self._room_type(guid)[0] in ("heated", "unheated")
+
     def _boundaries(self, guid: str) -> list[dict]:
         """ The boundaries of a zone with what is behind each, for the current story settings and measurement. """
         model = self.model
-        zone = model.zones[guid]
+        zone = model.bounds(guid)
         story = self._story(zone["floor"])
         external = self._measurement() == "external"
-        ground_level, _s, _r = self._parameter("groundLevel")
-        depth = max(0.0, (ground_level or 0.0) - zone["bottom"])
+        ground, _source = self._ground_level(zone)
+        depth = max(0.0, ground - zone["bottom"])
         result = []
 
         def behind(neighbour_guid: str | None, outside_use: str) -> tuple[str, str | None]:
-            if neighbour_guid and neighbour_guid in model.zones and self._room_type(neighbour_guid)[0] != "outside":
-                return "inside", neighbour_guid
-            return outside_use, None
+            return ("inside", neighbour_guid) if self._is_room(neighbour_guid) else (outside_use, None)
 
-        floor_rest = zone["area"] - sum(a for _g, a in zone["below"] if self._room_type(_g)[0] != "outside")
-        floor_slab = zone["floorSlab"]
+        floor_use = story["floor"] if story["floor"] != "auto" else \
+            ("ground" if zone["bottom"] <= ground + 0.5 else "outside")
+        below = [(g, a) for g, a in zone["below"] if self._is_room(g)]
+        above = [(g, a) for g, a in zone["above"] if self._is_room(g)]
+        rest_below = max(0.0, zone["area"] - sum(a for _g, a in below))
+        rest_above = max(0.0, zone["area"] - sum(a for _g, a in above))
+        # a slab under (over) a part with no room there: a space without a zone, not the ground or outside air
+        same_below = min(zone["restBelowCovered"], rest_below) if floor_use == "outside" else 0.0
+        same_above = min(zone["restAboveCovered"], rest_above)
+        exposed_below = rest_below - same_below
         height = zone["height"]
         if external:
             height = zone["heightExt"]
-            # external dimensions start at the underside of a floor slab on the ground or over outside air
-            if floor_rest > 0.5 * zone["area"] and floor_slab is not None:
-                height += floor_slab["thickness"]
-        wall_use = "ground" if story["walls"] == "ground" and depth > 0 else "outside"
+            # external dimensions start at the underside of a floor on the ground or over outside air
+            if exposed_below > 0.5 * zone["area"] and zone["floorThickness"] > 0:
+                height += zone["floorThickness"]
+        if story["walls"] == "auto":
+            # the part of the wall between the room's floor and the ground level touches the ground
+            ground_height = min(depth, height)
+        else:
+            ground_height = height if story["walls"] == "ground" else 0.0
         for piece in zone["pieces"]:
-            use, neighbour = behind(piece["neighbour"], wall_use)
             part = "glazing" if piece["kind"] == "cw" else "wall"
-            base = "cw" if piece["kind"] == "cw" else model.element_base.get(piece["element"], "unknown") \
-                if piece["element"] else "unknown"
             length = piece["lengthExt"] if external else piece["length"]
-            result.append({"part": part, "use": use, "neighbour": neighbour, "area": length * height, "base": base,
-                           "element": piece["element"], "depth": depth})
+            common = {"part": part, "base": piece["base"], "element": piece["element"],
+                      "elements": piece["elements"], "depth": depth}
+            if self._is_room(piece["neighbour"]):
+                result.append({**common, "use": "inside", "neighbour": piece["neighbour"], "area": length * height})
+                continue
+            if ground_height > EPSILON and part == "wall":
+                result.append({**common, "use": "ground", "neighbour": None, "area": length * ground_height})
+            result.append({**common, "use": "outside", "neighbour": None,
+                           "area": length * (height - (ground_height if part == "wall" else 0.0))})
         for opening in zone["openings"]:
             use, neighbour = behind(opening["neighbour"], "outside")
-            match = next((b for b in result if b["part"] == "wall" and b["element"] == opening["wall"]
-                          and b["neighbour"] == neighbour), None) or \
-                next((b for b in result if b["part"] == "wall" and b["element"] == opening["wall"]), None)
+            walls = [b for b in result if b["part"] == "wall" and opening["wall"] in b["elements"]]
+            match = next((b for b in walls if b["neighbour"] == neighbour and b["use"] == use), None) or \
+                next((b for b in walls if b["use"] != "ground"), None) or next(iter(walls), None)
             if match is not None:
                 match["area"] = max(0.0, match["area"] - opening["area"])
             result.append({"part": opening["kind"], "use": use, "neighbour": neighbour, "area": opening["area"],
-                           "base": "lib:" + opening["libPart"], "element": opening["guid"], "depth": 0.0})
+                           "base": "lib:" + opening["libPart"], "element": opening["guid"], "elements": (),
+                           "depth": 0.0})
         scale = zone["areaExt"] / zone["area"] if external and zone["area"] > EPSILON else 1.0
-        floor_base = model.element_base.get(floor_slab["guid"], "unknown") if floor_slab else "unknown"
-        covered = 0.0
-        for other, area in zone["below"]:
-            if self._room_type(other)[0] == "outside":
-                continue
-            covered += area
-            result.append({"part": "floor", "use": "inside", "neighbour": other, "area": area, "base": floor_base,
-                           "element": floor_slab["guid"] if floor_slab else None, "depth": 0.0})
-        rest = zone["area"] - covered
-        if rest > MIN_AREA:
-            use = "ground" if story["floor"] == "ground" else "outside"
-            result.append({"part": "floor", "use": use, "neighbour": None, "area": rest * scale, "base": floor_base,
-                           "element": floor_slab["guid"] if floor_slab else None, "depth": depth})
-        ceiling = zone["ceilingSlab"]
-        roof = zone["roof"] if ceiling is None else None
-        ceiling_element = ceiling or roof
-        ceiling_base = model.element_base.get(ceiling_element["guid"], "unknown") if ceiling_element else "unknown"
-        covered = 0.0
-        for other, area in zone["above"]:
-            if self._room_type(other)[0] == "outside":
-                continue
-            covered += area
-            result.append({"part": "ceiling", "use": "inside", "neighbour": other, "area": area,
-                           "base": ceiling_base, "element": ceiling_element["guid"] if ceiling_element else None,
-                           "depth": 0.0})
-        rest = zone["area"] - covered
-        if rest > MIN_AREA:
+        floor_stack = zone["floorStack"]
+        floor_base = model.stack_base([s["guid"] for s in floor_stack]) if floor_stack else "unknown"
+        floor = {"part": "floor", "base": floor_base, "element": floor_stack[0]["guid"] if floor_stack else None,
+                 "elements": (), "floorBase": floor_base}
+        for other, area in below:
+            result.append({**floor, "use": "inside", "neighbour": other, "area": area, "depth": 0.0})
+        if same_below > MIN_AREA:
+            result.append({**floor, "use": "inside", "neighbour": None, "same": True, "area": same_below, "depth": 0.0,
+                           "note": _("{area} m² of the floor have no zone below but a slab: taken as a space at the "
+                                     "room's temperature; give it a zone if it is not", area=fmt(same_below, 1))})
+        if exposed_below > MIN_AREA:
+            result.append({**floor, "use": floor_use, "neighbour": None, "area": exposed_below * scale,
+                           "depth": depth})
+        ceiling_stack = zone["ceilingStack"]
+        roof = zone["roof"] if not ceiling_stack else None
+        if ceiling_stack:
+            ceiling_base, ceiling_element = model.stack_base([s["guid"] for s in ceiling_stack]), ceiling_stack[0]
+        else:
+            ceiling_base = model.element_base.get(roof["guid"], "unknown") if roof else "unknown"
+            ceiling_element = roof
+        ceiling = {"part": "ceiling", "base": ceiling_base, "elements": (), "depth": 0.0,
+                   "element": ceiling_element["guid"] if ceiling_element else None}
+        for other, area in above:
+            result.append({**ceiling, "use": "inside", "neighbour": other, "area": area})
+        if same_above > MIN_AREA:
+            result.append({**ceiling, "use": "inside", "neighbour": None, "same": True, "area": same_above,
+                           "note": _("{area} m² of the ceiling have no zone above but a slab: taken as a space at the "
+                                     "room's temperature; give it a zone if it is not", area=fmt(same_above, 1))})
+        exposed_above = rest_above - same_above
+        if exposed_above > MIN_AREA:
             slope = roof["slope"] if roof else 1.0
-            result.append({"part": "ceiling", "use": "outside", "neighbour": None, "area": rest * scale * slope,
-                           "base": ceiling_base, "element": ceiling_element["guid"] if ceiling_element else None,
-                           "depth": 0.0})
+            result.append({**ceiling, "use": "outside", "neighbour": None, "area": exposed_above * scale * slope})
         for b in result:
             b["key"] = f"{b['part']}|{b['use']}|{b['base']}"
         return [b for b in result if b["area"] > EPSILON]
+
+    def _needed_zones(self) -> list[str]:
+        """ The rooms to find the boundaries of: the rooms calculated, and the unheated rooms whose temperature
+        their heat balance gives, with the unheated rooms next to those. """
+        zones = self.model.zones
+        rooms = [g for g in zones if self._is_room(g)]
+        if self.scope.get() != "selection":
+            return rooms
+        picked = [g for g in self.data["scope"].get("guids") or [] if self._is_room(g)]
+        needed, queue = set(picked), list(picked)
+        while queue:
+            for b in self._boundaries(queue.pop()):
+                other = b.get("neighbour")
+                if other and other not in needed and self._room_type(other)[0] == "unheated":
+                    needed.add(other)
+                    queue.append(other)
+        return [g for g in rooms if g in needed]
 
     def _base_name(self, base: str) -> str:
         if base == "cw":
@@ -1527,9 +2015,14 @@ class RoomHeatLoad:
 
     def _collect_constructions(self) -> None:
         rows: dict[str, dict] = {}
-        for guid in self.model.zones:
-            if self._room_type(guid)[0] == "outside":
-                continue
+        needed = self._needed_zones()
+        last = time.monotonic()
+        for number, guid in enumerate(needed, start=1):
+            if time.monotonic() - last > 0.5:
+                self.window.set_status(_("Finding the boundaries of the rooms... {done} / {total}", done=number,
+                                         total=len(needed)))
+                self.window.root.update_idletasks()
+                last = time.monotonic()
             for b in self._boundaries(guid):
                 row = rows.setdefault(b["key"], {"key": b["key"], "part": b["part"], "use": b["use"],
                                                  "base": b["base"], "area": 0.0})
@@ -1649,10 +2142,11 @@ class RoomHeatLoad:
             zone = self.model.zones[guid]
             thicknesses = self.model.wall_thickness.get(zone["floor"]) or [DEFAULT_WALL_THICKNESS]
             w = sum(thicknesses) / len(thicknesses)
-            floor_info = self.model.bases.get(self.model.element_base.get((zone["floorSlab"] or {}).get("guid"), ""))
+            floor_base = self.model.stack_base([s["guid"] for s in zone["floorStack"]]) if zone["floorStack"] else ""
+            floor_info = self.model.bases.get(floor_base)
             r_floor = floor_info["r"] if floor_info and floor_info["r"] is not None else 1.0 / 0.35 - 0.21
             d_t = w + lam * (RSI["floor"] + r_floor + RSE)
-            bd = b_dash.get(zone["floor"]) or 2.0 * math.sqrt(max(zone["area"], 1.0))
+            bd = b_dash.get(guid) or 2.0 * math.sqrt(max(zone["area"], 1.0))
             if b["part"] == "floor":
                 return ground_floor_u(bd, d_t, b["depth"], lam), "derived", \
                     _("EN ISO 13370, B' = {b} m, z = {z} m", b=fmt(bd, 2), z=fmt(b["depth"], 2))
@@ -1661,23 +2155,36 @@ class RoomHeatLoad:
                 _("EN ISO 13370 basement wall, z = {z} m", z=fmt(b["depth"], 2))
         return self._construction_u(b["key"], b["part"], b["use"], b["base"])
 
-    def _characteristic_dimensions(self) -> dict[int, float]:
+    def _characteristic_dimensions(self, boundaries: dict[str, list[dict]]) -> dict[str, float]:
+        """ B' of every room with a floor on the ground: of the building it belongs to, the rooms at the same level
+        whose outlines (closed over the walls between them) touch its own, not of every zone of the storey. """
         result = {}
         external = self._measurement() == "external"
-        floors = {z["floor"] for z in self.model.zones.values()}
-        for floor in floors:
-            if self._story(floor)["floor"] != "ground":
-                continue
+        zones = self.model.zones
+        on_ground = [g for g, lines in boundaries.items() if any(b["part"] == "floor" and b["use"] == "ground"
+                                                                  for b in lines)]
+        groups: dict[tuple, list[str]] = {}
+        for g in on_ground:
+            groups.setdefault((zones[g]["floor"], round(zones[g]["bottom"] * 2) / 2), []).append(g)
+        for (floor, _level), guids in groups.items():
+            level = min(zones[g]["bottom"] for g in guids)
+            members = [z for z in zones.values() if z["floor"] == floor and self._is_room(z["guid"])
+                       and abs(z["bottom"] - level) <= 0.6]
             outlines = [(z.get("outerPolygon") if external and z.get("outerPolygon") is not None else z["polygon"])
-                        for z in self.model.zones.values()
-                        if z["floor"] == floor and self._room_type(z["guid"])[0] != "outside"]
-            if outlines:
-                # closing the gaps of the walls between the rooms gives the slab's outline
-                footprint = unary_union([o.buffer(0.3, join_style="mitre") for o in outlines]).buffer(
-                    -0.3, join_style="mitre")
-                value = characteristic_dimension(footprint)
+                        for z in members]
+            if not outlines:
+                continue
+            # closing the gaps of the walls between the rooms gives the outline of the building's floor
+            footprint = unary_union([o.buffer(0.35, join_style="mitre") for o in outlines]).buffer(
+                -0.35, join_style="mitre")
+            parts = polygons_of(footprint)
+            for g in guids:
+                point = zones[g]["polygon"].representative_point()
+                part = next((p for p in parts if p.covers(point)), None) or \
+                    min(parts, key=lambda p: p.distance(point), default=None)
+                value = characteristic_dimension(part) if part is not None else None
                 if value:
-                    result[floor] = value
+                    result[g] = value
         return result
 
     def _term(self, guid: str, b: dict, p: dict, b_dash: dict, temperature) -> dict:
@@ -1693,6 +2200,10 @@ class RoomHeatLoad:
         elif b["use"] == "ground":
             factor = p["fg1"] * p["gw"]
             line.update(deltaU=delta_u, factor=factor, h=b["area"] * (u + delta_u) * factor, thetaBehind=p["thetaMe"])
+        elif b.get("same"):
+            # a space without a zone: at the room's own temperature, so nothing flows through it
+            line["neighbourHeated"] = self._room_type(guid)[0] == "heated"
+            line.update(h=b["area"] * u, thetaBehind=temperature(guid))
         else:
             heated = self._room_type(b["neighbour"])[0] == "heated"
             line["neighbourHeated"] = heated
@@ -1718,17 +2229,22 @@ class RoomHeatLoad:
     def _calculate(self, p: dict) -> None:
         zones = self.model.zones
         types = {g: self._room_type(g)[0] for g in zones}
-        b_dash = self._characteristic_dimensions()
-        boundaries = {g: self._boundaries(g) for g in zones if types[g] != "outside"}
+        needed = self._needed_zones()
+        self.window.set_status(_("Reading the zone volumes..."))
+        self.window.root.update_idletasks()
+        self.model.read_volumes(needed)
+        boundaries = {g: self._boundaries(g) for g in needed}
+        b_dash = self._characteristic_dimensions(boundaries)
         n_inf = p["n50"] * p["infiltration"]
 
         heated_temperatures = {}
         for g in zones:
             if types[g] == "heated":
                 heated_temperatures[g] = self._room_value(g, "theta")[0]
-        fixed = {g: parse_number((self.data["rooms"].get(g) or {}).get("theta")) for g in zones
+        fixed = {g: parse_number((self.data["rooms"].get(g) or {}).get("theta")) for g in needed
                  if types[g] == "unheated"}
-        mean_heated = sum(heated_temperatures.values()) / len(heated_temperatures) if heated_temperatures else 20.0
+        in_scope = [heated_temperatures[g] for g in needed if g in heated_temperatures]
+        mean_heated = sum(in_scope) / len(in_scope) if in_scope else 20.0
         estimates = {g: (fixed[g] if fixed[g] is not None else (mean_heated + p["thetaE"]) / 2.0)
                      for g in fixed}
 
@@ -1738,7 +2254,7 @@ class RoomHeatLoad:
             if types.get(g) == "heated":
                 return heated_temperatures[g]
             if types.get(g) == "unheated":
-                return estimates[g]
+                return estimates.get(g, (mean_heated + p["thetaE"]) / 2.0)
             return p["thetaE"]
 
         # the temperatures of the unheated rooms: the balance of their heat flows, repeated until it settles
@@ -1751,6 +2267,8 @@ class RoomHeatLoad:
                 total_h = RHO_CP * max(n_min, n_inf) * zones[g]["volume"]
                 total = total_h * p["thetaE"]
                 for b in boundaries[g]:
+                    if b.get("same"):
+                        continue
                     line = self._term(g, b, p, b_dash, temperature)
                     if line["h"] is None:
                         continue
@@ -1763,9 +2281,9 @@ class RoomHeatLoad:
                 break
         self.unheated_temperatures = {g: v for g, v in estimates.items() if fixed[g] is None}
 
-        scope = set(zones)
+        scope = set(boundaries)
         if self.scope.get() == "selection":
-            scope = set(self.data["scope"].get("guids") or []) & set(zones)
+            scope = set(self.data["scope"].get("guids") or []) & scope
         self.results, self.lines = [], []
         missing_u = set()
         for g in sorted(scope, key=lambda g: (-zones[g]["floor"], zones[g]["number"], zones[g]["name"])):
@@ -1776,8 +2294,14 @@ class RoomHeatLoad:
             row = {"guid": g, "elementId": zone["elementId"], "number": zone["number"], "name": zone["name"],
                    "floor": zone["floor"], "story": self.model.stories.get(zone["floor"], {}).get("name", ""),
                    "theta": theta, "thetaSource": theta_source, "area": zone["area"], "volume": zone["volume"],
-                   "notes": list(zone["notes"]), **{c: 0.0 for c in CATEGORIES}}
+                   "volumeSource": zone["volumeSource"], "notes": list(zone["notes"]),
+                   **{c: 0.0 for c in CATEGORIES}}
+            row["groundLevel"], row["groundSource"] = self._ground_level(zone)
+            if zone["volumeSource"] == "model":
+                row["notes"].append(_("V is Archicad's zone volume, cut by roofs and solid operations"))
             for b in boundaries[g]:
+                if b.get("note"):
+                    row["notes"].append(b["note"])
                 line = self._term(g, b, p, b_dash, temperature)
                 if line["h"] is None:
                     missing_u.add(b["key"])
@@ -1799,7 +2323,7 @@ class RoomHeatLoad:
         # what was calculated is acknowledged: the rooms and constructions are no longer new or changed
         for g, zone in zones.items():
             self.data["rooms"].setdefault(g, {})["snapshot"] = {"area": round(zone["area"], 3),
-                                                                "volume": round(zone["volume"], 3),
+                                                                "volume": round(zone["prismVolume"], 3),
                                                                 "name": zone["name"]}
         for key in self.construction_rows:
             self.data["constructions"].setdefault(key, {})
@@ -1850,6 +2374,11 @@ class RoomHeatLoad:
             suggested.append(_("room temperatures"))
         if self.unheated_temperatures:
             derived.append(_("temperatures of unheated rooms (heat balance)"))
+        if any(line.get("same") for line in self.lines):
+            suggested.append(_("spaces without a zone taken at the room's temperature"))
+        involved = {r["guid"] for r in self.results} | {line["neighbour"] for line in self.lines if line.get("neighbour")}
+        if any(self._room_type(g)[1] == "suggested" for g in involved):
+            suggested.append(_("room types suggested from zone names (heated, unheated)"))
         if derived:
             reasons.append(_("physically derived values are used instead of the norm's: {items}",
                              items=", ".join(derived)))
@@ -1914,11 +2443,13 @@ class RoomHeatLoad:
         p = self.parameters_used
         headers = [_("Storey"), _("No."), _("Name"), "θint °C", _("Source"), "A m²", "V m³"] + \
             [f"{_(CATEGORY_LABELS[c])} W" for c in CATEGORIES] + \
-            ["Φ_T W", "n_min 1/h", "Φ_V W", "f_RH W/m²", "Φ_RH W", "Φ_HL W", "W/m²", _("Notes"), "GUID"]
+            ["Φ_T W", "n_min 1/h", "Φ_V W", "f_RH W/m²", "Φ_RH W", "Φ_HL W", "W/m²", _("Ground level m"),
+             _("Source of the ground level"), _("Notes"), "GUID"]
         rows = [[r["story"], r["number"], r["name"], round(r["theta"], 1), _(SOURCES[r["thetaSource"]]),
                  round(r["area"], 2), round(r["volume"], 2), *[round(r[c]) for c in CATEGORIES], round(r["phiT"]),
                  r["nMin"], round(r["phiV"]), r["fRH"], round(r["phiRH"]), round(r["phiHL"]),
-                 round(r["specific"], 1) if r["specific"] is not None else "", "; ".join(r["notes"]), r["guid"]]
+                 round(r["specific"], 1) if r["specific"] is not None else "", round(r["groundLevel"], 2),
+                 _(SOURCES[r["groundSource"]]), "; ".join(r["notes"]), r["guid"]]
                 for r in self.results]
         if not path.lower().endswith(".xlsx"):
             try:
@@ -1960,6 +2491,13 @@ class RoomHeatLoad:
                              name=self.model.stories[index]["name"]),
                            f"{_(STORY_WALLS[settings['walls']])} / {_(STORY_FLOOR[settings['floor']])}", "",
                            _(SOURCES["entry"]) if str(index) in self.data["stories"] else _(SOURCES["suggested"]), ""])
+        inputs.append([_("Ground level"), _(GROUND_SOURCES[self._ground_source()]), "", _(SOURCES["entry"]), ""])
+        inputs.append([_("Read only the elements the current view shows"),
+                       _("yes") if self.model.visible_only else _("no"), "", _(SOURCES["entry"]), ""])
+        for guid, entry in sorted(self.data["categories"].items()):
+            if isinstance(entry, dict) and entry.get("type") in ROOM_TYPES and guid in self.model.categories:
+                inputs.append([_("Zone category {name}", name=self._category_name({"category": guid})),
+                               _(ROOM_TYPES[entry["type"]]), "", _(SOURCES["entry"]), ""])
         for g, value in sorted(self.unheated_temperatures.items(), key=lambda item: zones[item[0]]["number"]):
             inputs.append([_("Temperature of the unheated room {room}",
                              room=f"{zones[g]['number']} {zones[g]['name']}".strip()), round(value, 1), "°C",
@@ -1979,7 +2517,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.0.0 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.0 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
@@ -2105,6 +2643,11 @@ GERMAN = {
     "Heated": "Beheizt",
     "Unheated": "Unbeheizt",
     "Outside (not a room)": "Außen (kein Raum)",
+    "Not a room: ignored (site, gross area)": "Kein Raum: ignoriert (Grundstück, Bruttofläche)",
+    "By the ground level": "Nach der Geländehöhe",
+    "From the terrain meshes, else the value below": "Aus den Geländenetzen, sonst der Wert unten",
+    "The value below": "Der Wert unten",
+    "Ground level": "Geländehöhe",
     "Outside air": "Außenluft",
     "Ground": "Erdreich",
     "Wall": "Wand",
@@ -2152,7 +2695,8 @@ GERMAN = {
     "groundwater deeper than 1 m below the floor (1.15 when it is closer)":
         "Grundwasser tiefer als 1 m unter dem Boden (1,15 wenn höher)",
     "EN ISO 13370 default for clay or silt": "DIN EN ISO 13370, Vorgabe für Ton oder Schluff",
-    "project zero": "Projektnullpunkt",
+    "project zero; used where no terrain mesh reaches the room":
+        "Projektnullpunkt; gilt, wo kein Geländenetz den Raum erreicht",
     "GEG 2020 Anlage 1, reference building": "GEG 2020 Anlage 1, Referenzgebäude",
     "rough estimate: enter your value": "grobe Schätzung: eigenen Wert eingeben",
     "commonly published design temperature (24 °C bathrooms, 20 °C other rooms); check it against your national annex":
@@ -2186,10 +2730,49 @@ GERMAN = {
     "Storey": "Geschoss",
     "Exterior walls touch": "Außenwände grenzen an",
     "Floor with no room below": "Boden ohne Raum darunter",
-    "Double-click a value to change it. A zone with nothing behind its wall is outside air (or ground); unheated "
-    "spaces need a zone of their own.":
-        "Doppelklick ändert einen Wert. Hinter einer Wand ohne Zone liegt Außenluft (oder Erdreich); unbeheizte "
-        "Räume brauchen eine eigene Zone.",
+    "Double-click a value to change it. By the ground level: below the terrain (or the ground level input) the "
+    "ground, above it outside air. A room with nothing behind its wall faces outside; unheated spaces need a zone of "
+    "their own.":
+        "Doppelklick ändert einen Wert. Nach der Geländehöhe: unter dem Gelände (oder der eingegebenen Geländehöhe) "
+        "Erdreich, darüber Außenluft. Hinter einer Wand ohne Zone liegt außen; unbeheizte Räume brauchen eine eigene "
+        "Zone.",
+    "Read only the elements the current view shows (layer combination and renovation filter); applies to Read model":
+        "Nur die Bauteile lesen, die die aktuelle Ansicht zeigt (Ebenenkombination und Renovierungsfilter); gilt für "
+        "Modell lesen",
+    "Read only the elements the current view shows": "Nur die Bauteile lesen, die die aktuelle Ansicht zeigt",
+    "Zone categories: what their zones are": "Zonenkategorien: was ihre Zonen sind",
+    "Zone category": "Zonenkategorie",
+    "Zone category {name}": "Zonenkategorie {name}",
+    "Zones": "Zonen",
+    "per zone (suggested)": "je Zone (Vorschlag)",
+    "Double-click Type to set it for every zone of the category (a room's own type still wins). Zones that hold "
+    "other zones, such as a plot or the gross area of a building, are suggested as not a room.":
+        "Doppelklick auf Art setzt sie für jede Zone der Kategorie (die Art eines einzelnen Raums hat Vorrang). Zonen, "
+        "die andere Zonen enthalten, etwa ein Flurstück oder die Bruttofläche eines Gebäudes, werden als kein Raum "
+        "vorgeschlagen.",
+    "{count} zone(s) the current view hides are left out. ":
+        "{count} Zone(n), die die aktuelle Ansicht ausblendet, bleiben unberücksichtigt. ",
+    "{count} zone(s) are not rooms (plot, gross area) and are ignored. ":
+        "{count} Zone(n) sind keine Räume (Grundstück, Bruttofläche) und werden ignoriert. ",
+    "Reading the terrain...": "Gelände wird gelesen...",
+    "Reading the zone volumes...": "Zonenvolumen werden gelesen...",
+    "left out of R, as it has no value: {names}": "ohne Wert, daher nicht in R: {names}",
+    "{area} m² of the floor have no zone below but a slab: taken as a space at the room's temperature; give it a "
+    "zone if it is not":
+        "{area} m² des Bodens haben keine Zone darunter, aber eine Decke: als Raum mit der Raumtemperatur gerechnet; "
+        "sonst dort eine Zone anlegen",
+    "{area} m² of the ceiling have no zone above but a slab: taken as a space at the room's temperature; give it a "
+    "zone if it is not":
+        "{area} m² der Decke haben keine Zone darüber, aber eine Decke: als Raum mit der Raumtemperatur gerechnet; "
+        "sonst dort eine Zone anlegen",
+    "V is Archicad's zone volume, cut by roofs and solid operations":
+        "V ist das Zonenvolumen von Archicad, beschnitten durch Dächer und Solid-Operationen",
+    "spaces without a zone taken at the room's temperature": "Bereiche ohne Zone mit der Raumtemperatur gerechnet",
+    "room types suggested from zone names (heated, unheated)":
+        "Raumarten aus den Zonennamen vorgeschlagen (beheizt, unbeheizt)",
+    "Ground level m": "Geländehöhe m",
+    "Source of the ground level": "Herkunft der Geländehöhe",
+    "yes": "ja",
     "Rooms": "Räume",
     "Only rooms to check (new, changed or with a suggested type)":
         "Nur zu prüfende Räume (neu, geändert oder mit vorgeschlagener Art)",
