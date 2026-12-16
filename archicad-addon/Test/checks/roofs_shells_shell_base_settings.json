@@ -1,5 +1,5 @@
 {
-  "title": "ModifyRoofs and ModifyShells write junctionOrder, linkToSettings, edgeTrim, level and distortionDirection and put the element back when Archicad drops a field; CreateShells keeps slant, tilts and edge trims",
+  "title": "ModifyRoofs and ModifyShells write junctionOrder, linkToSettings, edgeTrim, level and distortionDirection and fail naming a field Archicad drops, with the rest of the item written; CreateShells keeps slant, tilts and edge trims",
   "minTapir": "3.0.1",
   "steps": [
     {
@@ -224,16 +224,16 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "roof: newCreationMode refused" },
         { "path": "executionResults[0].error.message", "contains": "newCreationMode", "name": "roof: the refusal names newCreationMode" },
-        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "roof: put back and read back" }
+        { "path": "executionResults[0].error.message", "contains": "it is false", "name": "roof: the error gives the value Archicad kept" }
       ]
     },
     {
-      "id": "the roof is unchanged after the refused item",
+      "id": "the rest of the refused item was written, the home story link is as before (roof)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5300, "name": "roof: junctionOrder of the refused item not written" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5400, "name": "roof: junctionOrder of the refused item written" },
         { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "roof: home story link as before" }
       ]
     },
@@ -255,7 +255,7 @@
       }
     },
     {
-      "id": "ModifyRoofs refuses the cover fill matrix00 and puts the roof back (1)",
+      "id": "ModifyRoofs refuses the cover fill matrix00 and writes the rest of the item (1)",
       "command": "ModifyRoofs",
       "creates": false,
       "params": {
@@ -264,11 +264,11 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "roof: matrix00 not reported as applied" },
         { "path": "executionResults[0].error.message", "contains": "matrix00", "name": "roof: the refusal names matrix00" },
-        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "roof: put back and read back (1)" }
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "roof: the error gives the value that stayed (1)" }
       ]
     },
     {
-      "id": "the roof is as before the refused orientation (1)",
+      "id": "the refused orientation is as before, the rest of the item is written (roof, 1)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
@@ -279,23 +279,23 @@
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${r1M10}", "name": "roof: matrix10 as before (1)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${r1M11}", "name": "roof: matrix11 as before (1)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${r1IR}", "name": "roof: innerRadius as before (1)" },
-        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": "${r1Pen}", "name": "roof: cover fill pen of the refused item put back (1)" },
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${r1J}", "name": "roof: junctionOrder of the refused item put back (1)" }
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "roof: cover fill pen of the refused item written (1)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "roof: junctionOrder of the refused item written (1)" }
       ]
     },
     {
-      "id": "ModifyRoofs refuses the cover fill innerRadius and puts the roof back (2)",
+      "id": "ModifyRoofs refuses the cover fill innerRadius and writes the rest of the item (2)",
       "command": "ModifyRoofs",
       "creates": false,
       "params": { "roofsWithDetails": [{"elementId": {"guid": "${r1}"}, "junctionOrder": 5555, "floorFill": {"foregroundPen": 7, "orientation": {"type": "Centered", "innerRadius": 0.4}}}] },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "roof: innerRadius not reported as applied" },
         { "path": "executionResults[0].error.message", "contains": "innerRadius", "name": "roof: the refusal names innerRadius" },
-        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "roof: put back and read back (2)" }
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "roof: the error gives the value that stayed (2)" }
       ]
     },
     {
-      "id": "the roof is as before the refused orientation (2)",
+      "id": "the refused orientation is as before, the rest of the item is written (roof, 2)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
@@ -306,8 +306,8 @@
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${r1M10}", "name": "roof: matrix10 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${r1M11}", "name": "roof: matrix11 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${r1IR}", "name": "roof: innerRadius as before (2)" },
-        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": "${r1Pen}", "name": "roof: cover fill pen of the refused item put back (2)" },
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${r1J}", "name": "roof: junctionOrder of the refused item put back (2)" }
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "roof: cover fill pen of the refused item written (2)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "roof: junctionOrder of the refused item written (2)" }
       ]
     },
     {
@@ -328,7 +328,7 @@
       }
     },
     {
-      "id": "ModifyShells refuses the cover fill matrix00 and puts the shell back (1)",
+      "id": "ModifyShells refuses the cover fill matrix00 and writes the rest of the item (1)",
       "command": "ModifyShells",
       "creates": false,
       "params": {
@@ -337,50 +337,50 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "shell: matrix00 not reported as applied" },
         { "path": "executionResults[0].error.message", "contains": "matrix00", "name": "shell: the refusal names matrix00" },
-        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "shell: put back and read back (1)" }
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "shell: the error gives the value that stayed (1)" }
       ]
     },
     {
-      "id": "the shell is as before the refused orientation (1)",
+      "id": "the refused orientation is as before, the rest of the item is written (shell, 1)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "${s1OType}", "name": "shell: orientation type as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Distorted", "name": "shell: orientation type Distorted, which Archicad keeps on a shell (1)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${s1M00}", "name": "shell: matrix00 as before (1)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${s1M01}", "name": "shell: matrix01 as before (1)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${s1M10}", "name": "shell: matrix10 as before (1)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${s1M11}", "name": "shell: matrix11 as before (1)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${s1IR}", "name": "shell: innerRadius as before (1)" },
-        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": "${s1Pen}", "name": "shell: cover fill pen of the refused item put back (1)" },
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${s1J}", "name": "shell: junctionOrder of the refused item put back (1)" }
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "shell: cover fill pen of the refused item written (1)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "shell: junctionOrder of the refused item written (1)" }
       ]
     },
     {
-      "id": "ModifyShells refuses the cover fill innerRadius and puts the shell back (2)",
+      "id": "ModifyShells refuses the cover fill innerRadius and writes the rest of the item (2)",
       "command": "ModifyShells",
       "creates": false,
       "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5555, "floorFill": {"foregroundPen": 7, "orientation": {"type": "Centered", "innerRadius": 0.4}}}] },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "shell: innerRadius not reported as applied" },
         { "path": "executionResults[0].error.message", "contains": "innerRadius", "name": "shell: the refusal names innerRadius" },
-        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "shell: put back and read back (2)" }
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "shell: the error gives the value that stayed (2)" }
       ]
     },
     {
-      "id": "the shell is as before the refused orientation (2)",
+      "id": "the refused orientation is as before, the rest of the item is written (shell, 2)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "${s1OType}", "name": "shell: orientation type as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Distorted", "name": "shell: orientation type Distorted, which Archicad keeps on a shell (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${s1M00}", "name": "shell: matrix00 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${s1M01}", "name": "shell: matrix01 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${s1M10}", "name": "shell: matrix10 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${s1M11}", "name": "shell: matrix11 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${s1IR}", "name": "shell: innerRadius as before (2)" },
-        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": "${s1Pen}", "name": "shell: cover fill pen of the refused item put back (2)" },
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${s1J}", "name": "shell: junctionOrder of the refused item put back (2)" }
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "shell: cover fill pen of the refused item written (2)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "shell: junctionOrder of the refused item written (2)" }
       ]
     },
     {
@@ -392,24 +392,24 @@
       "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "a surface exists"}]
     },
     {
-      "id": "ModifyShells refuses an edge surface and puts the shell back",
+      "id": "ModifyShells refuses an edge surface and writes the rest of the item",
       "command": "ModifyShells",
       "creates": false,
       "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5555, "edgeMaterials": {"begShapeEdge": {"overridden": true, "attributeId": {"guid": "${surf}"}}}}] },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "edge surface not reported as applied" },
         { "path": "executionResults[0].error.message", "contains": "edgeMaterials", "name": "the refusal names edgeMaterials" },
-        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "shell put back after the refused edge surface" }
+        { "path": "executionResults[0].error.message", "eq": "Modified the shell, but Archicad did not keep its edge surfaces (edgeMaterials).", "name": "the rest of the item was written, the edge was not" }
       ]
     },
     {
-      "id": "the shell is as before the refused edge surface",
+      "id": "the edge is as before the refused edge surface, the rest of the item is written",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
       "expect": [
         { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "edge surface as before: not overridden" },
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${s1J}", "name": "junctionOrder of the refused edge item put back" }
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "junctionOrder of the refused edge item written" }
       ]
     },
     {
@@ -539,16 +539,16 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "shell: newCreationMode refused" },
         { "path": "executionResults[0].error.message", "contains": "newCreationMode", "name": "shell: the refusal names newCreationMode" },
-        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "shell: put back and read back" }
+        { "path": "executionResults[0].error.message", "contains": "it is false", "name": "shell: the error gives the value Archicad kept" }
       ]
     },
     {
-      "id": "the shell is unchanged after the refused item",
+      "id": "the rest of the refused item was written, the home story link is as before (shell)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5300, "name": "shell: junctionOrder of the refused item not written" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5400, "name": "shell: junctionOrder of the refused item written" },
         { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "shell: home story link as before" }
       ]
     },

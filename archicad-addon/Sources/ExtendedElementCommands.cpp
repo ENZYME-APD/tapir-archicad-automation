@@ -6248,6 +6248,7 @@ GS::Optional<GS::UniString> GetUnappliedShellBaseVisibility (const API_Guid& gui
     if (contourOnHomeRequestedOff) {
         message += " Archicad always shows the contour on the element's home story, so 'visibility.showOnHome' stays true; use 'fillVisibility' to hide the cover fill there.";
     }
+    message += " The other details given were applied.";
     return message;
 }
 
@@ -6552,10 +6553,12 @@ static GS::UniString CompareShellBase (const API_Element& before, const API_Elem
 // and those of ApplyShellBaseSettings) on their own, before the rest of the item, and reads them back:
 // ChangeFieldsAndReadBack tries ACAPI_Element_Change, ACAPI_Element_ChangeParameters and the whole
 // element. Archicad took edgeTrim and linkToSettings only with every byte of the field marked in the
-// mask, as SetElementFields marks a field, so they are marked so. When Archicad did not keep one, the
-// element is put back as it was before the item, with everything the item wrote before (ElementWrites),
-// and the item fails naming them; then the rest of the item is not written. Answers the failure text, or
-// nothing when all was kept.
+// mask, as SetElementFields marks a field, so they are marked so. When Archicad did not keep one, only
+// this write is undone, so nothing of its other write paths stays; the item then goes on and writes the
+// settings with the rest of its keys, and what it reads back at its end
+// (GetUnappliedShellBaseFloorPlanSettings) names the one not kept, with the rest written, as before
+// these settings were written first (#3091, #3233). Answers an error text when the element cannot be
+// read or a value is wrong.
 template <typename ElemType>
 GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (ElementWrites& writes, const GS::ObjectState& item, const char* elementName)
 {
@@ -6606,18 +6609,23 @@ GS::Optional<GS::UniString> WriteShellBaseSettingsFirst (ElementWrites& writes, 
             const GS::Optional<GS::UniString> unapplied = GetUnappliedShellBaseFloorPlanSettings (guid, item, elementName);
             return unapplied.HasValue () ? unapplied.Get () : GS::UniString ();
         }, err, false);
-    writes.Add (current, wanted, writtenMask);
     if (notKept.IsEmpty ()) {
+        writes.Add (current, wanted, writtenMask);
         return {};
     }
-    const GS::UniString notPutBack = writes.PutBack ();
-    writes.Clear ();
-    GS::UniString text = notKept;
-    while (text.EndsWith (".")) {
-        text.DeleteLast ();
+    if (!writes.Any ()) {
+        // The item's first write: undone through the item's own record, which holds the memo parts kept
+        // for it (edgeTrim writes the trims of a roof's edges too).
+        writes.Add (current, wanted, writtenMask, item.Contains ("edgeTrim"));
+        writes.PutBack ();
+        writes.Clear ();
+    } else {
+        // What the item wrote before (a shell's edge type, direction or flip) stays.
+        ElementWrites firstWrite (current, elementName);
+        firstWrite.Add (current, wanted, writtenMask);
+        firstWrite.PutBack ();
     }
-    return text + ". The " + elementName + " was not changed by this item" +
-        (notPutBack.IsEmpty () ? GS::UniString (": it was put back as it was and read back.") : ", but it was not put back as it was: " + notPutBack + ".");
+    return {};
 }
 
 } // namespace
@@ -27867,6 +27875,13 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
             // A successful result of a multi-plane roof whose segmentation or fitSkylightToCurve
             // was given becomes a failure when the roof read back does not have it.
             const API_Guid roofGuid = element.header.guid;
+            // A setting Archicad did not keep fails the item, naming it, and the rest of the item stays
+            // written, as before the written fields were collected (#3091, #3233): only an item that
+            // fails for another reason, a wrong value or a refused write, is put back as it was.
+            const auto notKeptResult = [&writes] (const GS::UniString& text) -> GS::ObjectState {
+                writes.Clear ();
+                return CreateFailedExecutionResult (APIERR_GENERAL, text);
+            };
             const auto checkSegmentation = [&] (const GS::ObjectState& result) -> GS::ObjectState {
                 bool success = false;
                 if (!result.Get ("success", success) || !success) {
@@ -27876,12 +27891,12 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 // the cover fill orientation, e.g. its origin (#3233), and the shared settings.
                 const auto visibilityError = GetUnappliedShellBaseFloorPlanSettings (roofGuid, item, "Roof");
                 if (visibilityError.HasValue ()) {
-                    return CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ());
+                    return notKeptResult (visibilityError.Get ());
                 }
                 if (segmentationGiven) {
                     const auto checkError = CheckRoofSegmentation (roofGuid, item);
                     if (checkError.HasValue ()) {
-                        return CreateFailedExecutionResult (APIERR_GENERAL, checkError.Get ());
+                        return notKeptResult (checkError.Get ());
                     }
                 }
                 if (fitSkylightGiven) {
@@ -27891,7 +27906,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                         return CreateFailedExecutionResult (APIERR_GENERAL, "Modified the roof, but failed to read it back to check fitSkylightToCurve.");
                     }
                     if (readBack.roof.u.polyRoof.fitSkylightToCurve != fitSkylightToCurve) {
-                        return CreateFailedExecutionResult (APIERR_GENERAL, fitSkylightToCurve ? "Archicad did not apply fitSkylightToCurve true." : "Archicad did not apply fitSkylightToCurve false.");
+                        return notKeptResult (fitSkylightToCurve ? "Archicad did not apply fitSkylightToCurve true." : "Archicad did not apply fitSkylightToCurve false.");
                     }
                 }
                 return result;
@@ -27961,12 +27976,13 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     }
                 }
             }
-            // The shellBase settings Archicad may not keep, written first and read back: one it did
-            // not keep fails the item, and the roof is put back as it was (#3091, #3233, #3693).
+            // The shellBase settings Archicad may not keep, written first with every write path. One it
+            // did not keep is named by what the item reads back at its end (checkSegmentation), with
+            // the rest of the item written (#3091, #3233, #3693).
             {
-                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_RoofType> (writes, item, "Roof");
-                if (notKept.HasValue ()) {
-                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, notKept.Get ()));
+                const GS::Optional<GS::UniString> writeError = WriteShellBaseSettingsFirst<API_RoofType> (writes, item, "Roof");
+                if (writeError.HasValue ()) {
+                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, writeError.Get ()));
                     continue;
                 }
                 writes.TakeWrittenFields (element);
@@ -28037,7 +28053,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 }
                 writes.Add (writes.Original (), element, mask, true);
                 auto checkError = CheckRoofContour (element.header.guid, contourOutline, contourHoles.GetSize ());
-                results.Push (checkSegmentation (checkError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, checkError.Get ()) : CreateSuccessfulExecutionResult ()));
+                results.Push (checkSegmentation (checkError.HasValue () ? notKeptResult (checkError.Get ()) : CreateSuccessfulExecutionResult ()));
                 continue;
             }
 
@@ -28083,7 +28099,7 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     continue;
                 }
                 auto appliedError = hasPivotEdges ? CheckRoofPivotEdgeAttributesApplied (element.header.guid, pivotEdges) : GS::Optional<GS::UniString> ();
-                results.Push (checkSegmentation (appliedError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, appliedError.Get ()) : CreateSuccessfulExecutionResult ()));
+                results.Push (checkSegmentation (appliedError.HasValue () ? notKeptResult (appliedError.Get ()) : CreateSuccessfulExecutionResult ()));
                 continue;
             }
 
@@ -29002,7 +29018,9 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The element is not a shell."));
                 continue;
             }
-            // The shell as it was, and what the item writes, put back when the item fails after a write.
+            // The shell as it was, and what the item writes, put back when the item fails after a write
+            // for a wrong value or a refused write. A setting Archicad did not keep fails the item,
+            // naming it, with the rest of the item written, as before the written fields were collected.
             ElementWrites writes (element, "shell");
             const PutBackOnFailedResult putBackOnFailedResult (results, writes);
             // Everything the item gives is checked on a copy of the shell before the first write.
@@ -29184,28 +29202,16 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 writes.Add (beforeFlip, flippedElement, flipMask);
             }
 
-            // The shellBase settings Archicad may not keep, written first and read back: one it did
-            // not keep fails the item, and the shell is put back as it was (#3091, #3233, #3693).
+            // The shellBase settings Archicad may not keep, written first with every write path. One it
+            // did not keep is named by what the item reads back at its end, with the rest of the item
+            // written (#3091, #3233, #3693).
             {
-                const GS::Optional<GS::UniString> notKept = WriteShellBaseSettingsFirst<API_ShellType> (writes, item, "Shell");
-                if (notKept.HasValue ()) {
-                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, notKept.Get ()));
+                const GS::Optional<GS::UniString> writeError = WriteShellBaseSettingsFirst<API_ShellType> (writes, item, "Shell");
+                if (writeError.HasValue ()) {
+                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, writeError.Get ()));
                     continue;
                 }
                 writes.TakeWrittenFields (element);
-            }
-            // The edge surfaces before the rest of the item too: Archicad keeps none of them through
-            // any write path (WriteShellEdgeMaterials), and then the shell is put back as it was.
-            if (edgeMaterials.any) {
-                err = WriteShellEdgeMaterials (element.header.guid, edgeMaterials);
-                if (err != NoError) {
-                    GS::UniString message = err == APIERR_REFUSEDPAR ? "Archicad did not keep the shell's edge surfaces (edgeMaterials)." : "Failed to write the shell's edge surfaces (edgeMaterials).";
-                    if (!writes.Any () && changed) {
-                        message += " The shell was not changed by this item: the rest of it was not written, so nothing had to be put back as it was.";
-                    }
-                    results.Push (CreateFailedExecutionResult (err, message));
-                    continue;
-                }
             }
 
             if (!changed && !edgeMaterials.any) {
@@ -29224,6 +29230,10 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             if (edgeMaterials.any) {
                 err = WriteShellEdgeMaterials (element.header.guid, edgeMaterials);
                 if (err != NoError) {
+                    if (err == APIERR_REFUSEDPAR) {
+                        // Not kept by Archicad: the rest of the item stays written (#2433).
+                        writes.Clear ();
+                    }
                     results.Push (CreateFailedExecutionResult (err, err == APIERR_REFUSEDPAR ?
                         GS::UniString (changed ? "Modified the shell, but Archicad did not keep its edge surfaces (edgeMaterials)." : "Archicad did not keep the shell's edge surfaces (edgeMaterials).") :
                         GS::UniString (changed ? "Modified the shell, but failed to write its edge surfaces." : "Failed to write the shell's edge surfaces.")));
@@ -29250,9 +29260,13 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 if (ACAPI_Element_Get (&stored) != NoError || stored.shell.shellBase.cutBodyType != newCutBodyType) {
                     GS::UniString name;
                     item.Get ("cutBodyType", name);
+                    writes.Clear ();
                     results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep the shell's trimming body (cutBodyType '" + name + "')."));
                     continue;
                 }
+            }
+            if (visibilityError.HasValue ()) {
+                writes.Clear ();
             }
             results.Push (visibilityError.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, visibilityError.Get ()) : CreateSuccessfulExecutionResult ());
         }

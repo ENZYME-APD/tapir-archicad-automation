@@ -24,7 +24,7 @@
         "shellBase.hatchOrientation.matrix10",
         "shellBase.hatchOrientation.matrix11"
       ],
-      "reason": "Archicad keeps no distortion matrix of the cover fill written through the API: the item fails naming it and the element is put back",
+      "reason": "Archicad keeps no distortion matrix of the cover fill written through the API: the item fails naming it, with the rest of the item written",
       "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
       "check": {
         "file": "roofs_shells_shell_base_settings.json",
@@ -37,7 +37,7 @@
       "paths": [
         "shellBase.hatchOrientation.innerRadius"
       ],
-      "reason": "Archicad keeps no inner radius of the cover fill written through the API: the item fails naming it and the element is put back",
+      "reason": "Archicad keeps no inner radius of the cover fill written through the API: the item fails naming it, with the rest of the item written",
       "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
       "check": {
         "file": "roofs_shells_shell_base_settings.json",
@@ -50,7 +50,7 @@
       "paths": [
         "shellBase.linkToSettings.newCreationMode"
       ],
-      "reason": "a creation instruction Archicad does not keep on an existing element: the item fails naming it and the element is put back",
+      "reason": "a creation instruction Archicad does not keep on an existing element: the item fails naming it, with the rest of the item written",
       "limits": "Set linkToSettings.newCreationMode of an existing roof or shell",
       "check": {
         "file": "roofs_shells_shell_base_settings.json",
@@ -66,7 +66,7 @@
         "shellBase.hatchOrientation.matrix10",
         "shellBase.hatchOrientation.matrix11"
       ],
-      "reason": "Archicad keeps no distortion matrix of the cover fill written through the API: the item fails naming it and the element is put back",
+      "reason": "Archicad keeps no distortion matrix of the cover fill written through the API: the item fails naming it, with the rest of the item written",
       "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
       "check": {
         "file": "roofs_shells_shell_base_settings.json",
@@ -79,7 +79,7 @@
       "paths": [
         "shellBase.hatchOrientation.innerRadius"
       ],
-      "reason": "Archicad keeps no inner radius of the cover fill written through the API: the item fails naming it and the element is put back",
+      "reason": "Archicad keeps no inner radius of the cover fill written through the API: the item fails naming it, with the rest of the item written",
       "limits": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
       "check": {
         "file": "roofs_shells_shell_base_settings.json",
@@ -92,7 +92,7 @@
       "paths": [
         "shellBase.linkToSettings.newCreationMode"
       ],
-      "reason": "a creation instruction Archicad does not keep on an existing element: the item fails naming it and the element is put back",
+      "reason": "a creation instruction Archicad does not keep on an existing element: the item fails naming it, with the rest of the item written",
       "limits": "Set linkToSettings.newCreationMode of an existing roof or shell",
       "check": {
         "file": "roofs_shells_shell_base_settings.json",
@@ -113,7 +113,7 @@
         "u.ruledShell.endShapeEdgeData.sideMaterial",
         "u.ruledShell.ruledEdgeDatas.sideMaterial"
       ],
-      "reason": "Archicad keeps no surface of a single shell edge written through the API: ModifyShells fails the item naming edgeMaterials and puts the shell back",
+      "reason": "Archicad keeps no surface of a single shell edge written through the API: ModifyShells fails the item naming edgeMaterials, with the rest of the item written",
       "limits": "Give one edge of a shell its own surface",
       "check": {
         "file": "roofs_shells_shell_base_settings.json",

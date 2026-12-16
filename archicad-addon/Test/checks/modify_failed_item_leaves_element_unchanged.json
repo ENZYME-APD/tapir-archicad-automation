@@ -1,5 +1,5 @@
 {
-  "title": "A Modify item that fails after it wrote something leaves the element as it was: beams and columns stay on their story, meshes, morphs, roofs, shells and hatches keep every setting, a flipped shell is flipped back",
+  "title": "A Modify item that fails after it wrote something leaves the element as it was: beams and columns stay on their story, meshes, morphs, roofs, shells and hatches keep every setting, a flipped shell is flipped back; a setting Archicad does not keep on a shell is another case: it fails the item naming the setting, and the rest of the item stays written",
   "minTapir": "3.0.1",
   "steps": [
     {
@@ -394,23 +394,23 @@
       ]
     },
     {
-      "id": "shell flipped with a refused setting: an item that fails",
+      "id": "shell flipped with a setting Archicad does not keep: the item fails naming it",
       "command": "ModifyShells",
       "creates": false,
       "params": { "shellsWithDetails": [{"elementId": {"guid": "${shell}"}, "isFlipped": true, "junctionOrder": 5207, "linkToSettings": {"newCreationMode": true}}] },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "shell flipped with a refused setting: the item fails" },
-        { "path": "executionResults[0].error.message", "contains": "it was put back as it was and read back", "name": "shell flipped with a refused setting: the error says why" }
+        { "path": "executionResults[0].error.message", "contains": "newCreationMode", "name": "shell flipped with a refused setting: the error names the setting Archicad did not keep" }
       ]
     },
     {
-      "id": "shell flipped with a refused setting: after the failed item",
+      "id": "shell flipped with a setting Archicad does not keep: the rest of the item is written",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${shell}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.isFlipped", "eq": "${shellValue}", "name": "shell flipped with a refused setting: isFlipped is as before" },
-        { "path": "detailsOfElements[0].details", "eq": "${shellBefore}", "name": "shell flipped with a refused setting: every detail is as before" },
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": true, "name": "shell flipped with a refused setting: the flip of the item stays" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5207, "name": "shell flipped with a refused setting: the junctionOrder of the item is written" },
         { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "shell flipped with a refused setting: still on its story" }
       ]
     },
