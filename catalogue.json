@@ -574,6 +574,47 @@
       "downloads": 54
     },
     {
+      "slug": "drawing-title-unifier",
+      "name": "Drawing Title Unifier",
+      "summary": "Finds the drawings on your layouts whose titles look different and gives them all the title style of the drawing you pick, in one Undo step.",
+      "category": "documentation-layouts",
+      "tags": [
+        "drawings",
+        "layouts",
+        "drawing-title",
+        "consistency",
+        "excel"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "drawing_title_unifier.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "First version.",
+          "commit": "072653aecd14e16857b0b6163a5006f696c47d2f",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@072653aecd14e16857b0b6163a5006f696c47d2f/marketplace/drawing-title-unifier/drawing_title_unifier.py",
+          "sha256": "8a227b4ac3e2bb3a4c111f5e2409c701b4740ea327e11bc7762afec9caf3d37c",
+          "date": "2026-12-15",
+          "time": "2026-12-15T12:03:35Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "electrical-plumbing-check",
       "name": "Electrical and Plumbing Check",
       "summary": "Lists electrical symbols with an empty circuit, board or number, devices not on a circuit, empty circuits and sanitary objects outside every zone.",

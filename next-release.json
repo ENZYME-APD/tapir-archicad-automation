@@ -69,7 +69,7 @@
      "highlight": false
     }
    ],
-   "count": 12
+   "count": 13
   },
   {
    "key": "commands",
@@ -96,6 +96,10 @@
     },
     {
      "text": "The Wheelchair Turning Circle script checks whether a free 1500 mm (or 60 in) turning circle fits in accessible WCs and bathrooms between the fixtures and door swings, draws the largest one in each room and lists them for Excel.",
+     "highlight": false
+    },
+    {
+     "text": "The new Drawing Title Unifier script finds the drawings on your layouts whose titles have another font, size, pen or flip, and gives them all the title style of the drawing you pick, in one Undo step.",
      "highlight": false
     }
    ],
@@ -135,6 +139,7 @@
  "newScripts": [
   "Curtain Wall Panel Numbering",
   "Cut and Fill",
+  "Drawing Title Unifier",
   "Escape Travel Distances",
   "Evacuation Simulation (JuPedSim)",
   "Flattened PDF Publisher",
