@@ -33,8 +33,9 @@ Germany, DIN/TS 12831-1:2020-04), taken from the zones of the model:
   change, or both with a heat recovery ventilation) times the temperature difference to outside.
 - Heating-up: the room area times the heating-up allowance (0 when the heating is not set back).
 
-Every input says where it came from: the model, your entry, physically derived, norm-based or a
-suggested default. Your entries are saved per project in Documents/Tapir/RoomHeatLoad, so running it
+Nothing of the model is read until you press "Read model". Every input says where it came from: the
+model, your entry, physically derived, norm-based or a suggested default, and explains itself on hover.
+"Model problems" lists what looks wrong in the model, and a double-click leads to the elements. Your entries are saved per project in Documents/Tapir/RoomHeatLoad, so running it
 again after a plan change asks only for what is new or changed. Nothing in the model changes unless
 you press "Write to model".
 
@@ -47,6 +48,7 @@ import re
 import sys
 import time
 import tkinter as tk
+import webbrowser
 from collections import Counter
 from pathlib import Path
 from tkinter import filedialog, ttk
@@ -124,6 +126,7 @@ SOURCES = {
     "norm": "norm-based",
     "suggested": "suggested default",
     "missing": "missing",
+    "category": "your entry for the room category",
 }
 
 DATA_SETS = {
@@ -184,6 +187,37 @@ PARAMETERS = [
 ]
 PARAMETER_BY_KEY = {p["key"]: p for p in PARAMETERS}
 
+# What each input means and where its value can come from, shown when the pointer rests on it.
+PARAMETER_TIPS = {
+    "thetaE": "The lowest outside temperature the heating is designed for. DIN/TS 12831-1 gives it per postcode. The "
+              "model cannot tell it, and no source is known that a script may query: the norm's table is copyrighted, "
+              "and marketplace scripts do not go online. Look it up for the project location shown below (for "
+              "example on the climate map of the Bundesverband Wärmepumpe, BWP) and enter it.",
+    "thetaMe": "The mean outside temperature over the year at the site, for the heat loss to the ground. DIN/TS 12831-1 "
+               "gives it with θe; no source a script may query is known, so enter it.",
+    "deltaUTB": "Added to the U-value of every boundary to outside, the ground and unheated rooms for the thermal "
+                "bridges. 0.10 W/(m²K) without a detailed proof (GEG §24), 0.05 with details after DIN 4108 "
+                "Beiblatt 2.",
+    "n50": "The air change of the building at 50 Pa pressure difference, from a blower door test or the planned "
+           "value. 3.0 1/h is the GEG §26 limit without a ventilation system, 1.5 with one.",
+    "infiltration": "The share of n50 that leaks in under normal conditions: about 1/20 (rule of thumb after Kronvall "
+                    "and Persily).",
+    "nMin": "The hygienic minimum air change of a room, for every room that has no value of its own (Rooms tab).",
+    "eta": "Only with a ventilation system: the share of the heat that its heat recovery gives back (0.8 for 80 %).",
+    "fRH": "Extra power per m² to heat up after a setback, for every room that has no value of its own. 0 when the "
+           "heating runs continuously.",
+    "fg1": "The correction for the yearly swing of the outside temperature in the heat loss to the ground (EN 12831-1).",
+    "gw": "1.0 when the groundwater is more than 1 m below the floor on the ground, 1.15 when it is closer. The model "
+          "cannot tell it, and the groundwater depth is published differently in each German state, so no source is "
+          "read: enter it from the soil survey.",
+    "lambdaGround": "The thermal conductivity of the soil, for the heat loss to the ground (EN ISO 13370: 2.0 for clay "
+                    "or silt, 1.5 for sand or gravel when you know it).",
+    "groundLevel": "The ground level as a project elevation, where no terrain mesh lies under a room (and everywhere "
+                   "with Ground level: The value below). The elevation models of the states (DGM) are not read, as "
+                   "each state publishes them differently and marketplace scripts do not go online; model the "
+                   "terrain as a mesh instead.",
+}
+
 # Suggested U-values (W/(m²K)) where the model gives none: the reference building of the German Buildings
 # Energy Act, GEG 2020 Anlage 1, a published law; rough estimates between rooms.
 GEG = "GEG 2020 Anlage 1, reference building"
@@ -204,6 +238,39 @@ UNHEATED_ROOMS = re.compile(r"garage|carport|unbeheizt|unheated|keller|cellar|da
                             r"kühlraum|kühlzelle|tiefkühl|cold.?stor|aufzug|schacht|\blift|elevator|shaft",
                             re.IGNORECASE)
 OUTSIDE_ROOMS = re.compile(r"balcon|balkon|terrac|terrass|loggia|patio", re.IGNORECASE)
+
+# The room temperatures offered in the tables: 10 to 30 °C in 0.5 K steps.
+THETA_CHOICES = [10.0 + 0.5 * step for step in range(41)]
+
+# Graphisoft Germany's BIM modelling guidelines for Archicad (German PDF), published per Archicad version.
+GUIDE_URL = ("https://pub.graphisoft.de/gsmucftp/bim-modellierungsrichtlinien/"
+             "graphisoft-literatur-bim-modellierungsrichtlinien-fur-archicad-{version}.pdf")
+GUIDE_VERSIONS = (26, 28, 29, 30)
+GUIDANCE = ("What the result depends on in the model:\n"
+            "• Every room, heated or not (stairwell, garage, cellar, attic), is a zone of its own; a space without a "
+            "zone counts as outside air or as the room above or below.\n"
+            "• The zone outlines reach the walls around them, and the zones reach up to the ceiling or roof above.\n"
+            "• Exterior and interior walls, slabs and roofs are modelled where they are, with composites or "
+            "building materials that have a thermal conductivity.\n"
+            "• Windows and doors sit in the walls (not as objects).\n"
+            "• The terrain is a mesh that follows the ground, also along basement walls and outside stairs.\n"
+            "• Zones for a plot or a gross area get a zone category marked 'not a room'.")
+GUIDANCE_PARTS = ("Of Graphisoft's guidelines, the chapters on zones (rooms), walls, slabs, roofs, composites and "
+                  "building materials, windows and doors, and the terrain matter for this result.")
+
+# Plausible design heat loads of a room in W/m²: outside this range the room is listed as a problem.
+PLAUSIBLE_SPECIFIC = (10.0, 250.0)
+
+# Words of building material names that say nothing about the material; not used to find a similar one.
+GENERIC_WORDS = {"allgemein", "general", "generic", "neu", "new", "bestand", "existing", "standard", "default",
+                 "material", "baustoff", "schicht", "layer", "und", "and", "mit", "with", "für", "for", "the", "der",
+                 "die", "das"}
+
+# The element type names used when Archicad cannot give its own (before Archicad 27).
+TYPE_NAMES = {"Zone": "Zone", "Wall": "Wall", "Slab": "Slab", "Roof": "Roof", "Mesh": "Mesh", "Window": "Window",
+              "Door": "Door", "CurtainWall": "Curtain Wall"}
+TYPE_NAMES_DE = {"Zone": "Raum", "Wall": "Wand", "Slab": "Decke", "Roof": "Dach", "Mesh": "Netz",
+                 "Window": "Fenster", "Door": "Tür", "CurtainWall": "Fassade"}
 
 CATEGORIES = ["walls", "openings", "roof", "floor", "ground", "unheated", "heated"]
 CATEGORY_LABELS = {"walls": "Walls", "openings": "Windows/doors", "roof": "Roof/ceiling", "floor": "Floor to air",
@@ -419,6 +486,9 @@ class ModelReader:
         self.categories: dict[str, dict] = {}
         self.element_base: dict[str, str] = {}
         self.bases: dict[str, dict] = {}
+        self.materials: dict[str, dict] = {}
+        self.suggested_lambdas: dict[str, tuple[float, str]] = {}
+        self.lambda_entries: dict[str, float] = {}
         self.wall_thickness: dict[int, list[float]] = {}
         self.hidden_zones = 0
         self.skipped_openings = 0
@@ -687,13 +757,21 @@ class ModelReader:
                 item = self._unwrap(item, "composite")
                 if "error" not in item:
                     composite_data[guid] = item
+        # every building material of the project: those of the constructions, and the others to suggest a thermal
+        # conductivity from where one has none
         materials = {b.split(":")[1] for b in self.element_base.values() if b.startswith("mat:")}
         for item in composite_data.values():
             for skin in item.get("skins") or []:
                 guid = ((skin.get("buildingMaterialId") or {}).get("attributeId") or {}).get("guid")
                 if guid:
                     materials.add(guid)
-        material_data = {}
+        try:
+            for a in run_tapir("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributes", []):
+                guid = (a.get("attributeId") or {}).get("guid")
+                if guid:
+                    materials.add(guid)
+        except ArchicadError as e:
+            print(f"Cannot list the building materials: {e}")
         materials = sorted(materials)
         for chunk in batched(materials, 200):
             try:
@@ -705,50 +783,131 @@ class ModelReader:
             for guid, item in zip(chunk, answer.get("buildingMaterials", [])):
                 item = self._unwrap(item, "buildingMaterial")
                 if "error" not in item:
-                    material_data[guid] = item
+                    conductivity = item.get("thermalConductivity")
+                    self.materials[guid] = {
+                        "name": str(item.get("name") or "?"),
+                        "lambda": float(conductivity) if isinstance(conductivity, (int, float)) and conductivity > 0
+                        else None}
+        self._suggest_lambdas()
 
-        def layer(material_guid: str, thickness: float) -> tuple[float | None, str]:
-            material = material_data.get(material_guid) or {}
-            name = str(material.get("name") or "?")
-            conductivity = material.get("thermalConductivity")
-            if not isinstance(conductivity, (int, float)) or conductivity <= 0:
-                return None, name
-            return thickness / float(conductivity), name
+        def material_layer(guid: str | None, thickness: float) -> dict:
+            name = (self.materials.get(guid) or {}).get("name", "?") if guid else "?"
+            return {"material": guid, "name": name, "thickness": thickness}
 
         for base in set(self.element_base.values()):
-            info = {"name": "", "r": None, "thickness": None, "layers": "", "note": ""}
+            info = {"name": "", "kind": "other", "r": None, "thickness": None, "layers": "", "layerList": [],
+                    "note": "", "lambdaSource": "model"}
             if base.startswith("comp:"):
                 item = composite_data.get(base.split(":")[1]) or {}
                 info["name"] = str(item.get("name") or _("Composite"))
-                total, layers, missing = 0.0, [], []
-                for skin in item.get("skins") or []:
-                    thickness = float(skin.get("thickness") or 0.0)
-                    guid = ((skin.get("buildingMaterialId") or {}).get("attributeId") or {}).get("guid")
-                    r, name = layer(guid, thickness) if guid else (None, "?")
-                    layers.append(f"{name} {fmt(thickness * 1000)} mm")
-                    if r is None:
-                        missing.append(name)
-                    else:
-                        total += r
-                info["thickness"] = sum(float(s.get("thickness") or 0.0) for s in item.get("skins") or []) or None
-                info["layers"] = ", ".join(layers)
-                if item.get("skins") and not missing:
-                    info["r"] = total
-                elif missing:
-                    info["note"] = _("no thermal conductivity: {materials}", materials=", ".join(sorted(set(missing))))
+                info["kind"] = "layers"
+                info["layerList"] = [material_layer(((s.get("buildingMaterialId") or {}).get("attributeId") or {})
+                                                    .get("guid"), float(s.get("thickness") or 0.0))
+                                     for s in item.get("skins") or []]
+                info["thickness"] = sum(layer["thickness"] for layer in info["layerList"]) or None
             elif base.startswith("mat:"):
                 _kind, guid, millimetres = base.split(":")
-                thickness = int(millimetres) / 1000.0
-                r, name = layer(guid, thickness)
-                info.update(name=f"{name} {millimetres} mm", r=r, thickness=thickness, layers=f"{name} {millimetres} mm")
-                if r is None:
-                    info["note"] = _("no thermal conductivity: {materials}", materials=name)
+                layer = material_layer(guid, int(millimetres) / 1000.0)
+                info.update(name=f"{layer['name']} {millimetres} mm", kind="layers", layerList=[layer],
+                            thickness=layer["thickness"])
             elif base.startswith("profile:"):
                 info["name"] = _("Complex profile")
                 info["note"] = _("the layers of a complex profile are not read")
             else:
                 info["name"] = _("Unknown construction")
             self.bases[base] = info
+        self.recompute()
+
+    def _suggest_lambdas(self) -> None:
+        """ For a building material without a thermal conductivity: the value of the project's building material
+        whose name shares the most words with its name, if any. No table of the norms is built in: DIN 4108-4 and
+        EN ISO 10456 are copyrighted. """
+        def words(name: str) -> set[str]:
+            return {w for w in re.findall(r"[^\W\d_]{3,}", name.lower()) if w not in GENERIC_WORDS}
+
+        known = [(words(m["name"]), m["name"], m["lambda"]) for m in self.materials.values() if m["lambda"]]
+        for guid, material in self.materials.items():
+            if material["lambda"]:
+                continue
+            own = words(material["name"])
+            best, best_score = None, 0
+            for other_words, name, value in known:
+                score = len(own & other_words)
+                if score > best_score or (score == best_score and best and score and len(name) < len(best[0])):
+                    best, best_score = (name, value), score
+            if best is not None and best_score > 0:
+                self.suggested_lambdas[guid] = (best[1], best[0])
+
+    def layer_lambda(self, material: str | None) -> tuple[float | None, str, str]:
+        """ The thermal conductivity of a building material: your entry, else the model's, else the suggestion
+        from a similar building material of the project. """
+        if not material:
+            return None, "missing", ""
+        entry = self.lambda_entries.get(material)
+        if entry is not None and entry > 0:
+            return entry, "entry", ""
+        model = (self.materials.get(material) or {}).get("lambda")
+        if model:
+            return model, "model", ""
+        if material in self.suggested_lambdas:
+            value, name = self.suggested_lambdas[material]
+            return value, "suggested", _("as the project's building material {name}", name=name)
+        return None, "missing", _("no similar building material in the project; enter λ from the manufacturer's "
+                                  "data sheet (the tables of DIN 4108-4 and EN ISO 10456 are copyrighted and not "
+                                  "built in)")
+
+    def _compute(self, info: dict) -> None:
+        """ R of a construction from its layers, with the λ of each layer as it is now. A layer without a thickness
+        (a membrane) adds nothing. """
+        if info["kind"] == "layers":
+            total, missing, sources, texts = 0.0, [], set(), []
+            for layer in info["layerList"]:
+                value, source, ref = self.layer_lambda(layer["material"])
+                layer.update(lam=value, lambdaSource=source, lambdaRef=ref)
+                texts.append(f"{layer['name']} {fmt(layer['thickness'] * 1000)} mm")
+                if layer["thickness"] <= EPSILON:
+                    layer["r"] = 0.0
+                elif value is None:
+                    layer["r"] = None
+                    missing.append(layer["name"])
+                else:
+                    layer["r"] = layer["thickness"] / value
+                    total += layer["r"]
+                    sources.add(source)
+            info["layers"] = ", ".join(texts)
+            info["r"] = total if info["layerList"] and not missing else None
+            info["note"] = _("no thermal conductivity: {materials}", materials=", ".join(sorted(set(missing)))) \
+                if missing else ""
+            info["lambdaSource"] = "suggested" if "suggested" in sources else "entry" if "entry" in sources else "model"
+        elif info["kind"] == "stack":
+            infos = [self.bases.get(k) or {"name": _("Unknown construction"), "r": None, "thickness": None,
+                                           "layers": "", "note": "", "lambdaSource": "model"} for k in info["keys"]]
+            thickest = max(range(len(infos)), key=lambda i: infos[i]["thickness"] or 0.0)
+            left_out = [part["name"] for i, part in enumerate(infos) if part["r"] is None and i != thickest]
+            info["r"] = None if infos[thickest]["r"] is None else sum(part["r"] or 0.0 for part in infos)
+            notes = [part["note"] for part in infos if part["note"]]
+            if left_out and info["r"] is not None:
+                notes.append(_("left out of R, as it has no value: {names}", names=", ".join(left_out)))
+            info["note"] = "; ".join(notes)
+            info["layers"] = " | ".join(part["layers"] or part["name"] for part in infos)
+            sources = {part.get("lambdaSource", "model") for part in infos if part["r"] is not None}
+            info["lambdaSource"] = "suggested" if "suggested" in sources else "entry" if "entry" in sources else "model"
+
+    def recompute(self) -> None:
+        """ R of every construction again, after a λ changed: the single ones first, then those they make up. """
+        for info in self.bases.values():
+            if info["kind"] != "stack":
+                self._compute(info)
+        for info in self.bases.values():
+            if info["kind"] == "stack":
+                self._compute(info)
+
+    def layers_of(self, base: str) -> list[dict]:
+        """ The layers of a construction, those of each element of a stack in turn. """
+        info = self.bases.get(base) or {}
+        if info.get("kind") == "stack":
+            return [layer for key in info["keys"] for layer in self.layers_of(key)]
+        return list(info.get("layerList") or [])
 
     def stack_base(self, elements: list[str]) -> str:
         """ The construction of elements that lie against each other (a wall and its lining, a slab with a screed
@@ -763,18 +922,12 @@ class ModelReader:
             return keys[0] if keys else "unknown"
         base = "+".join(keys)
         if base not in self.bases:
-            infos = [self.bases.get(k) or {"name": _("Unknown construction"), "r": None, "thickness": None,
-                                           "layers": "", "note": ""} for k in keys]
-            thickest = max(range(len(infos)), key=lambda i: infos[i]["thickness"] or 0.0)
-            left_out = [info["name"] for i, info in enumerate(infos) if info["r"] is None and i != thickest]
-            r = None if infos[thickest]["r"] is None else sum(info["r"] or 0.0 for info in infos)
-            notes = [info["note"] for info in infos if info["note"]]
-            if left_out and r is not None:
-                notes.append(_("left out of R, as it has no value: {names}", names=", ".join(left_out)))
-            thickness = sum(info["thickness"] or 0.0 for info in infos) or None
-            self.bases[base] = {"name": " + ".join(info["name"] for info in infos), "r": r, "thickness": thickness,
-                                "layers": " | ".join(info["layers"] or info["name"] for info in infos),
-                                "note": "; ".join(notes)}
+            infos = [self.bases.get(k) or {"name": _("Unknown construction"), "thickness": None} for k in keys]
+            info = {"name": " + ".join(part["name"] for part in infos), "kind": "stack", "keys": keys, "r": None,
+                    "thickness": sum(part["thickness"] or 0.0 for part in infos) or None, "layers": "",
+                    "layerList": [], "note": "", "lambdaSource": "model"}
+            self._compute(info)
+            self.bases[base] = info
         return base
 
     # -- terrain --
@@ -1196,6 +1349,117 @@ class ModelReader:
         self.skipped_openings = skipped
 
 
+# ---- tables and tooltips ----
+
+class Tooltip:
+    """ A small window with a text, shown while the pointer rests on a widget. text is a string, or a function of the
+    pointer event that gives the text for that place ("" for none), so one tooltip serves every heading of a table. """
+
+    def __init__(self, widget, text):
+        self.widget = widget
+        self.text = text
+        self.window = None
+        self.job = None
+        self.current = ""
+        widget.bind("<Motion>", self._moved, add="+")
+        widget.bind("<Leave>", lambda _e: self.hide(), add="+")
+        widget.bind("<ButtonPress>", lambda _e: self.hide(), add="+")
+
+    def _moved(self, event) -> None:
+        text = self.text(event) if callable(self.text) else self.text
+        if text and text == self.current:
+            return
+        self.hide()
+        if text:
+            self.current = text
+            x, y = event.x_root + 14, event.y_root + 18
+            self.job = self.widget.after(450, lambda: self._show(text, x, y))
+
+    def _show(self, text: str, x: int, y: int) -> None:
+        self.job = None
+        window = tk.Toplevel(self.widget)
+        window.wm_overrideredirect(True)
+        try:
+            window.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        tk.Label(window, text=text, justify="left", wraplength=440, background="#ffffe6", foreground="#222222",
+                 relief="solid", borderwidth=1, padx=6, pady=4).pack()
+        window.wm_geometry(f"+{x}+{y}")
+        self.window = window
+
+    def hide(self) -> None:
+        if self.job is not None:
+            self.widget.after_cancel(self.job)
+            self.job = None
+        if self.window is not None:
+            self.window.destroy()
+            self.window = None
+        self.current = ""
+
+
+def sort_key(text) -> tuple:
+    """ Numbers by their value, texts alphabetically, empty cells last. """
+    text = str(text).strip()
+    if not text:
+        return (2, 0.0, "")
+    number = parse_number(text.split(" ")[0])
+    return (0, number, "") if number is not None else (1, 0.0, text.lower())
+
+
+def sort_table(tree, column: str | None = None) -> None:
+    """ Sorts the rows of a table by a column: a click on its heading sorts it ascending, a second one descending.
+    Without a column, the table is sorted again as the user last chose (after it was filled anew). Sum rows stay at
+    the end, and the rows under a row (the layers of a construction) stay in their order. """
+    if column is not None:
+        last = getattr(tree, "sort_state", None)
+        tree.sort_state = (column, bool(last and last[0] == column and not last[1]))
+    state = getattr(tree, "sort_state", None)
+    if not state:
+        return
+    column, reverse = state
+    items = list(tree.get_children(""))
+    fixed = [i for i in items if "total" in tree.item(i, "tags")]
+    rows = [i for i in items if "total" not in tree.item(i, "tags")]
+    rows.sort(key=lambda i: sort_key(tree.set(i, column)), reverse=reverse)
+    for position, item in enumerate(rows + fixed):
+        tree.move(item, "", position)
+    for name, text in tree.heading_texts.items():
+        tree.heading(name, text=text + ((" ▼" if reverse else " ▲") if name == column else ""))
+
+
+def setup_table(tree, tips: dict[str, str]) -> None:
+    """ Every column keeps the width the user drags it to (a horizontal scrollbar instead of squeezing the others
+    back), a click on a heading sorts by that column, and each heading explains itself on hover. """
+    tree.heading_texts = {}
+    for column in tree["columns"]:
+        tree.column(column, stretch=False)
+        tree.heading_texts[column] = tree.heading(column, "text")
+        tree.heading(column, command=lambda c=column: sort_table(tree, c))
+    tree.column("#0", stretch=False)
+    scrollbar = ttk.Scrollbar(tree.container, orient="horizontal", command=tree.xview)
+    tree.configure(xscrollcommand=scrollbar.set)
+    scrollbar.grid(row=1, column=0, sticky="ew")
+    tree.sort_state = None
+
+    def tip(event) -> str:
+        if tree.identify_region(event.x, event.y) != "heading":
+            return ""
+        column = tree.identify_column(event.x)
+        index = int(column[1:]) - 1 if column.startswith("#") else -1
+        columns = tree["columns"]
+        if not 0 <= index < len(columns):
+            return ""
+        text = _(tips.get(columns[index], ""))
+        return (text + "\n" if text else "") + _("Click to sort by this column.")
+
+    tree.tooltip = Tooltip(tree, tip)
+
+
+def element_ids(guids) -> list[dict]:
+    return [{"elementId": {"guid": g}} for g in dict.fromkeys(g for g in guids if g)]
+
+
 # ---- the window ----
 
 class RoomHeatLoad:
@@ -1203,8 +1467,14 @@ class RoomHeatLoad:
         self.model: ModelReader | None = None
         self.project_name = "Untitled"
         self.data: dict = {"parameters": {}, "stories": {}, "rooms": {}, "constructions": {}, "scope": {},
-                           "categories": {}}
+                           "categories": {}, "materials": {}}
         self.type_cache: dict[str, tuple[str, str]] = {}
+        self.layer_rows: dict[str, str | None] = {}
+        self.problems: list[dict] = []
+        self.result_problems: list[dict] = []
+        self.type_names = dict(TYPE_NAMES_DE if LANGUAGE == "de" else TYPE_NAMES)
+        self.archicad_major = 0
+        self.location_text = ""
         self.statuses: dict[str, str] = {}
         self.construction_rows: dict[str, dict] = {}
         self.results: list[dict] = []
@@ -1238,6 +1508,7 @@ class RoomHeatLoad:
         self._build_rooms_tab()
         self._build_constructions_tab()
         self._build_results_tab()
+        self._build_problems_tab()
 
     def _build_project_tab(self) -> None:
         tab = ttk.Frame(self.notebook, padding=10)
@@ -1253,20 +1524,38 @@ class RoomHeatLoad:
         self.ventilation = tk.StringVar(value=_(VENTILATION["natural"]))
         self.language = tk.StringVar(value=_(LANGUAGES["auto"]))
         self.ground_source = tk.StringVar(value=_(GROUND_SOURCES["terrain"]))
-        rows = [(_("National data set"), self.data_set, [_(d["label"]) for d in DATA_SETS.values()]),
-                (_("Measurement basis"), self.measurement, [_(m) for m in MEASUREMENTS.values()]),
-                (_("Ventilation"), self.ventilation, [_(v) for v in VENTILATION.values()]),
-                (_("Ground level"), self.ground_source, [_(v) for v in GROUND_SOURCES.values()]),
-                (_("Language (from the next start)"), self.language, [_(v) for v in LANGUAGES.values()])]
-        for row, (label, var, values) in enumerate(rows):
-            ttk.Label(method, text=label).grid(row=row, column=0, sticky="w", pady=2)
+        rows = [(_("National data set"), self.data_set, [_(d["label"]) for d in DATA_SETS.values()],
+                 "The national annex whose values and rules the calculation and the report follow. Germany: DIN/TS "
+                 "12831-1:2020-04, which asks for external dimensions."),
+                (_("Measurement basis"), self.measurement, [_(m) for m in MEASUREMENTS.values()],
+                 "Internal dimensions take the zone outlines and the clear room heights; external dimensions take the "
+                 "outer faces of the exterior walls, the axes of the walls between rooms and the storey heights."),
+                (_("Ventilation"), self.ventilation, [_(v) for v in VENTILATION.values()],
+                 "Window ventilation: the larger of the infiltration and the minimum air change. A ventilation "
+                 "system: the minimum air change, warmed by its heat recovery, on top of the infiltration."),
+                (_("Ground level"), self.ground_source, [_(v) for v in GROUND_SOURCES.values()],
+                 "Where the ground is around each room: below it, walls and floors touch the ground. From the terrain "
+                 "meshes of the model (also on hidden layers), else the input Ground level below."),
+                (_("Language (from the next start)"), self.language, [_(v) for v in LANGUAGES.values()],
+                 "The language of this window. Automatic follows the language of the running Archicad and uses its "
+                 "terms. Names that come from the project (room categories, building materials, composites, "
+                 "properties, storeys) are shown as they are in the project, in the language it was made in.")]
+        for row, (label, var, values, tip) in enumerate(rows):
+            text = ttk.Label(method, text=label)
+            text.grid(row=row, column=0, sticky="w", pady=2)
             box = ttk.Combobox(method, textvariable=var, values=values, state="readonly", width=52)
             box.grid(row=row, column=1, sticky="w", padx=(8, 0), pady=2)
             box.bind("<<ComboboxSelected>>", lambda _e: self._inputs_changed())
+            Tooltip(text, _(tip))
+            Tooltip(box, _(tip))
         self.visible_only = tk.BooleanVar(value=True)
-        ttk.Checkbutton(method, text=_("Read only the elements the current view shows (layer combination and "
-                                       "renovation filter); applies to Read model"),
-                        variable=self.visible_only).grid(row=len(rows), column=0, columnspan=2, sticky="w", pady=2)
+        visible = ttk.Checkbutton(method, text=_("Read only the elements the current view shows (layer combination "
+                                                 "and renovation filter); applies to Read model"),
+                                  variable=self.visible_only)
+        visible.grid(row=len(rows), column=0, columnspan=2, sticky="w", pady=2)
+        Tooltip(visible, _("Open the view (layer combination, renovation filter) that shows the building you want "
+                           "to calculate before Read model, so that hidden variants and demolished parts do not count. "
+                           "The terrain meshes are always read."))
         self.basis_note = ttk.Label(method, text="", style="Muted.TLabel", wraplength=520, justify="left")
         self.basis_note.grid(row=len(rows) + 1, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
@@ -1287,15 +1576,26 @@ class RoomHeatLoad:
         self.parameter_vars: dict[str, tk.StringVar] = {}
         self.parameter_sources: dict[str, ttk.Label] = {}
         for row, parameter in enumerate(PARAMETERS):
-            ttk.Label(values, text=_(parameter["label"])).grid(row=row, column=0, sticky="w", pady=1)
+            label = ttk.Label(values, text=_(parameter["label"]))
+            label.grid(row=row, column=0, sticky="w", pady=1)
             var = tk.StringVar(value=fmt(parameter["default"], 2) if parameter["default"] is not None else "")
             var.trace_add("write", lambda *_a, key=parameter["key"]: self._show_parameter_source(key))
             self.parameter_vars[parameter["key"]] = var
-            ttk.Entry(values, textvariable=var, width=8).grid(row=row, column=1, sticky="w", padx=(8, 0), pady=1)
+            entry = ttk.Entry(values, textvariable=var, width=8)
+            entry.grid(row=row, column=1, sticky="w", padx=(8, 0), pady=1)
             ttk.Label(values, text=parameter["unit"]).grid(row=row, column=2, sticky="w", padx=(4, 0))
             source = ttk.Label(values, text="", style="Muted.TLabel")
             source.grid(row=row, column=3, sticky="w", padx=(8, 0))
             self.parameter_sources[parameter["key"]] = source
+            for widget in (label, entry, source):
+                Tooltip(widget, lambda _e, key=parameter["key"]: self._parameter_tip(key))
+        self.location_label = ttk.Label(values, text="", style="Muted.TLabel", wraplength=560, justify="left")
+        self.location_label.grid(row=len(PARAMETERS), column=0, columnspan=4, sticky="w", pady=(6, 0))
+        guide = ttk.Frame(values)
+        guide.grid(row=len(PARAMETERS) + 1, column=0, columnspan=4, sticky="w", pady=(6, 0))
+        guide_button = ttk.Button(guide, text=_("How to model for this calculation..."), command=self.show_guidance)
+        guide_button.pack(side="left")
+        Tooltip(guide_button, _(GUIDANCE))
 
         right = ttk.Frame(tab)
         right.grid(row=1, column=1, sticky="nsew", pady=(8, 0))
@@ -1308,12 +1608,21 @@ class RoomHeatLoad:
         categories.rowconfigure(0, weight=1)
         self.category_tree = make_tree(categories, [("category", _("Zone category"), 190, "w"),
                                                     ("zones", _("Zones"), 60, "e"),
-                                                    ("type", _("Type"), 230, "w")], height=5)
+                                                    ("type", _("Type"), 200, "w"),
+                                                    ("theta", "θint °C", 90, "e")], height=5)
         self.category_tree.container.grid(row=0, column=0, sticky="nsew")
         self.category_tree.bind("<Double-1>", self._edit_category)
-        ttk.Label(categories, text=_("Double-click Type to set it for every zone of the category (a room's own type "
-                                     "still wins). Zones that hold other zones, such as a plot or the gross area of a "
-                                     "building, are suggested as not a room."),
+        setup_table(self.category_tree, {
+            "category": "The zone category, as it is named in the project (its code and name).",
+            "zones": "How many zones of the model have this category (or were given it on the Rooms tab).",
+            "type": "Heated, unheated, outside or not a room, for every zone of the category. A room's own type on "
+                    "the Rooms tab wins. Without an entry each zone gets a suggestion from its name.",
+            "theta": "The internal design temperature of the heated rooms of the category, from 10 to 30 °C. A room's "
+                     "own temperature on the Rooms tab wins. Without an entry: 24 °C for bathrooms, else 20 °C."})
+        ttk.Label(categories, text=_("Double-click Type or θint to set it for every zone of the category (a room's own "
+                                     "entry still wins); double-click elsewhere to select the zones in Archicad. Zones "
+                                     "that hold other zones, such as a plot or the gross area of a building, are "
+                                     "suggested as not a room."),
                   style="Muted.TLabel", wraplength=480, justify="left").grid(row=1, column=0, sticky="w", pady=(4, 0))
         stories = ttk.LabelFrame(right, text=_("Storeys: what is outside the rooms"), padding=(10, 6))
         stories.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
@@ -1324,9 +1633,16 @@ class RoomHeatLoad:
                                               ("floor", _("Floor with no room below"), 170, "w")], height=5)
         self.story_tree.container.grid(row=0, column=0, sticky="nsew")
         self.story_tree.bind("<Double-1>", self._edit_story)
-        ttk.Label(stories, text=_("Double-click a value to change it. By the ground level: below the terrain (or the "
-                                  "ground level input) the ground, above it outside air. A room with nothing behind "
-                                  "its wall faces outside; unheated spaces need a zone of their own."),
+        setup_table(self.story_tree, {
+            "story": "The storey, with its index and name in the project.",
+            "walls": "What touches the exterior walls of the storey's rooms where no room is behind them. By the "
+                     "ground level: the ground below it, outside air above it.",
+            "floor": "What is under a floor with no room below it. By the ground level: the ground when the floor "
+                     "is at most 0.5 m above the ground level, else outside air."})
+        ttk.Label(stories, text=_("Double-click a value to change it, or a storey to select its zones in Archicad. By "
+                                  "the ground level: below the terrain (or the ground level input) the ground, above "
+                                  "it outside air. A room with nothing behind its wall faces outside; unheated spaces "
+                                  "need a zone of their own."),
                   style="Muted.TLabel", wraplength=480, justify="left").grid(row=1, column=0, sticky="w", pady=(4, 0))
 
     def _build_rooms_tab(self) -> None:
@@ -1339,37 +1655,84 @@ class RoomHeatLoad:
         self.rooms_only_check = tk.BooleanVar(value=False)
         ttk.Checkbutton(top, text=_("Only rooms to check (new, changed or with a suggested type)"),
                         variable=self.rooms_only_check, command=self._show_rooms).pack(side="left")
-        ttk.Label(top, text=_("Double-click Type, θint, n_min or f_RH to change it; empty it to go back to the "
-                              "suggestion."), style="Muted.TLabel").pack(side="left", padx=(12, 0))
+        ttk.Label(top, text=_("Double-click Zone category, Type, θint, n_min or f_RH to change it; double-click "
+                              "elsewhere to select the zone in Archicad."),
+                  style="Muted.TLabel").pack(side="left", padx=(12, 0))
         self.room_tree = make_tree(tab, [("check", _("Check"), 70, "w"), ("story", _("Storey"), 110, "w"),
                                          ("number", _("No."), 60, "w"), ("name", _("Name"), 170, "w"),
-                                         ("category", _("Zone category"), 130, "w"),
+                                         ("category", _("Zone category"), 150, "w"),
                                          ("type", _("Type"), 120, "w"), ("theta", "θint °C", 70, "e"),
-                                         ("thetaSource", _("Source"), 150, "w"), ("nMin", "n_min 1/h", 70, "e"),
+                                         ("thetaSource", _("Source"), 170, "w"), ("nMin", "n_min 1/h", 70, "e"),
                                          ("fRH", "f_RH W/m²", 70, "e"), ("area", "A m²", 70, "e"),
-                                         ("volume", "V m³", 70, "e"), ("notes", _("Notes"), 260, "w")], height=16)
+                                         ("volume", "V m³", 70, "e"), ("notes", _("Notes"), 300, "w")], height=16)
         self.room_tree.container.grid(row=1, column=0, sticky="nsew")
         self.room_tree.tag_configure("check", foreground="#a15c00")
         self.room_tree.bind("<Double-1>", self._edit_room)
+        setup_table(self.room_tree, {
+            "check": "new: not in the last calculation; changed: its area, volume or name changed since; type?: its "
+                     "type is only suggested from its name.",
+            "story": "The storey of the zone.",
+            "number": "The zone number, as in the model.",
+            "name": "The zone name, as in the model.",
+            "category": "The zone category. Double-click to give the room another one for this calculation when the "
+                        "model's is wrong (the model is not changed); the room then gets the type and temperature of "
+                        "that category as its suggestion.",
+            "type": "Heated, unheated, outside or not a room. * marks a suggestion from the zone's name. Unheated "
+                    "rooms get their temperature from their heat balance.",
+            "theta": "The internal design temperature of a heated room: a list from 10 to 30 °C in 0.5 K steps. "
+                     "Without an entry: the room category's, else 24 °C for bathrooms and 20 °C for other rooms. "
+                     "Unheated rooms get theirs from Calculate.",
+            "thetaSource": "Where θint comes from: your entry, the room category, a suggestion or the heat balance.",
+            "nMin": "The minimum air change of the room. Without an entry: the project input n_min.",
+            "fRH": "The heating-up allowance of the room. Without an entry: the project input f_RH.",
+            "area": "The area of the zone outline.",
+            "volume": "The volume of the zone: Archicad's (cut by roofs and solid operations) after Calculate, else "
+                      "its outline times its height.",
+            "notes": "What the boundaries of the room showed, e.g. parts of the outline with no wall behind them. "
+                     "Every such note is also on the Model problems tab."})
 
     def _build_constructions_tab(self) -> None:
         tab = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(tab, text=_("Constructions"))
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(1, weight=1)
-        ttk.Label(tab, text=_("U-values by construction and what is behind it. Double-click Your U to enter a value "
-                              "(for example from your licensed copy of the norm or a product data sheet); empty it to "
-                              "go back to the derived or suggested one."), style="Muted.TLabel",
+        ttk.Label(tab, text=_("U-values by construction and what is behind it. Open a construction (▸) to see its "
+                              "layers; double-click λ of a layer to enter the thermal conductivity of its building "
+                              "material, and the U-value follows. Double-click Your U to enter the U-value of the "
+                              "whole construction instead (for example from a product data sheet); empty it to go "
+                              "back. Double-click elsewhere to select the elements in Archicad."), style="Muted.TLabel",
                   wraplength=1100, justify="left").grid(row=0, column=0, sticky="w", pady=(0, 6))
         self.construction_tree = make_tree(tab, [("check", _("Check"), 60, "w"), ("part", _("Part"), 100, "w"),
                                                  ("use", _("Behind it"), 110, "w"), ("name", _("Construction"), 260, "w"),
+                                                 ("d", "d mm", 60, "e"), ("lambda", "λ W/(mK)", 80, "e"),
                                                  ("r", "R m²K/W", 70, "e"), ("derived", _("Derived U"), 90, "e"),
                                                  ("entry", _("Your U"), 70, "e"), ("used", _("Used U"), 70, "e"),
                                                  ("source", _("Source"), 160, "w"), ("area", "A m²", 70, "e"),
-                                                 ("note", _("Notes"), 240, "w")], height=16)
+                                                 ("note", _("Notes"), 300, "w")], height=16, show_tree=True)
+        self.construction_tree.column("#0", width=28, minwidth=28)
         self.construction_tree.container.grid(row=1, column=0, sticky="nsew")
         self.construction_tree.tag_configure("check", foreground="#a15c00")
+        self.construction_tree.tag_configure("layer", foreground="#555555")
         self.construction_tree.bind("<Double-1>", self._edit_construction)
+        setup_table(self.construction_tree, {
+            "check": "new: not in the last calculation; U?: its U-value is only suggested or missing.",
+            "part": "Wall, window, door, curtain wall, floor or ceiling / roof.",
+            "use": "What is behind it: outside air, the ground, or another room.",
+            "name": "The composite, building material with its thickness, or library part of the elements, as named "
+                    "in the project; elements lying against each other (a lining, a screed) are joined with +. A "
+                    "layer row names its building material.",
+            "d": "The thickness of the layer.",
+            "lambda": "The thermal conductivity λ of the layer's building material: from the building material in "
+                      "the project, your entry (double-click), or a suggestion from a similar building material of "
+                      "the project. Your entry applies to every layer of that building material.",
+            "r": "The thermal resistance R = d / λ of a layer, and the sum of the layers of a construction.",
+            "derived": "U = 1 / (Rsi + R + Rse), with the surface resistances of EN ISO 6946. Against the ground it "
+                       "is worked out per room after EN ISO 13370.",
+            "entry": "Your U-value of the whole construction; it wins over the layers. Double-click to enter it.",
+            "used": "The U-value the calculation uses.",
+            "source": "Where the used U-value (or a layer's λ) comes from.",
+            "area": "The area of the construction in the calculated rooms.",
+            "note": "Missing thermal conductivities, layers left out, where a suggestion comes from."})
 
     def _build_results_tab(self) -> None:
         tab = ttk.Frame(self.notebook, padding=10)
@@ -1391,6 +1754,15 @@ class RoomHeatLoad:
         self.result_tree.tag_configure("total", font=bold)
         self.result_tree.tag_configure("check", foreground="#a15c00")
         self.result_tree.bind("<Double-1>", lambda _e: self.window.guarded(self._select_result)())
+        tips = {"number": "The zone number.", "name": "The zone name.", "story": "The storey.",
+                "theta": "The internal design temperature θint in °C.", "area": "The area of the room in m².",
+                "phiT": "The transmission heat loss: the sum of the columns before it.",
+                "phiV": "The ventilation heat loss.", "phiRH": "The heating-up allowance: area times f_RH.",
+                "phiHL": "The design heat load of the room: Φ_T + Φ_V + Φ_RH.",
+                "specific": "The design heat load per m² of the room. Values below 10 or above 250 W/m² are listed on "
+                            "the Model problems tab."}
+        tips.update({c: "The transmission heat loss in W through the room's boundaries of this kind." for c in CATEGORIES})
+        setup_table(self.result_tree, tips)
 
         write = ttk.LabelFrame(tab, text=_("Write to model (only when you press Write to model)"), padding=(10, 6))
         write.grid(row=2, column=0, sticky="ew", pady=(8, 0))
@@ -1403,11 +1775,31 @@ class RoomHeatLoad:
             var = tk.StringVar(value="")
             box = ttk.Combobox(write, textvariable=var, state="readonly", width=34)
             box.grid(row=0, column=column * 2 + 1, sticky="w", padx=(6, 0))
+            Tooltip(box, _("An editable number or text property of the zones that Write to model fills with this "
+                           "value of each calculated room. Empty: not written."))
             self.write_targets[key] = var
             self.write_boxes.append(box)
         ttk.Label(write, text=_("Pick editable number or text properties of the zones (create them in the Property "
                                 "Manager first). Leave a field empty to skip it."), style="Muted.TLabel").grid(
             row=1, column=0, columnspan=6, sticky="w", pady=(4, 0))
+
+    def _build_problems_tab(self) -> None:
+        tab = ttk.Frame(self.notebook, padding=10)
+        self.notebook.add(tab, text=_("Model problems"))
+        tab.columnconfigure(0, weight=1)
+        tab.rowconfigure(1, weight=1)
+        self.problem_note = ttk.Label(tab, text=_("Press Read model."), wraplength=1100, justify="left")
+        self.problem_note.grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.problem_tree = make_tree(tab, [("what", _("Element"), 110, "w"), ("story", _("Storey"), 110, "w"),
+                                            ("item", _("Room or construction"), 260, "w"),
+                                            ("reason", _("Problem"), 700, "w")], height=18)
+        self.problem_tree.container.grid(row=1, column=0, sticky="nsew")
+        self.problem_tree.bind("<Double-1>", lambda _e: self.window.guarded(self._select_problem)())
+        setup_table(self.problem_tree, {
+            "what": "The kind of element the problem is at, as Archicad names it.",
+            "story": "The storey of the room.",
+            "item": "The room (number and name) or the construction.",
+            "reason": "What looks wrong or could not be calculated, and what to check in the model."})
 
     # -- cell editing --
 
@@ -1469,7 +1861,8 @@ class RoomHeatLoad:
                 info = run_command("GetProductInfo")
                 self.archicad_version = f"Archicad {info.get('version', '')} {info.get('languageCode', '')} " \
                                         f"({info.get('buildNumber', '')})"
-            except ArchicadError:
+                self.archicad_major = int(info.get("version") or 0)
+            except (ArchicadError, ValueError, TypeError):
                 self.archicad_version = "Archicad"
             try:
                 project = run_tapir("GetProjectInfo")
@@ -1477,9 +1870,70 @@ class RoomHeatLoad:
                     str(project.get("projectName") or "Untitled")
             except ArchicadError:
                 self.project_name = "Untitled"
+            self._load_type_names()
+            self._load_location()
             self._load_properties()
         self._load_data()
-        self.read_model()
+        self._inputs_changed()
+        # nothing of the model is read before the user asks for it: reading takes minutes on a large project
+        self.window.set_status(_("Check the inputs and the view, then press Read model. Reading takes a while on a "
+                                 "large project."))
+
+    def _load_type_names(self) -> None:
+        """ The element type names as the running Archicad shows them (Archicad 27 and later), for the model
+        problems. """
+        if self.archicad_major and self.archicad_major < 27:
+            return
+        types = list(TYPE_NAMES)
+        try:
+            names = run_tapir("GetElementTypeNames", {"elementTypes": types}).get("names", [])
+        except ArchicadError:
+            return
+        for element_type, item in zip(types, names):
+            if isinstance(item, dict) and item.get("name"):
+                self.type_names[element_type] = str(item["name"])
+
+    def _load_location(self) -> None:
+        """ The project location of Archicad's Location settings, shown to look up θe; nothing is queried online. """
+        try:
+            location = run_tapir("GetGeoLocation").get("projectLocation") or {}
+        except ArchicadError:
+            location = {}
+        latitude, longitude = location.get("latitude"), location.get("longitude")
+        if isinstance(latitude, (int, float)) and isinstance(longitude, (int, float)) and (latitude or longitude):
+            self.location_text = _("Project location (Archicad's Location settings): {lat}° {ns}, {lon}° {ew}, "
+                                   "{alt} m above sea level.", lat=fmt(abs(latitude), 4), ns="N" if latitude >= 0
+                                   else "S", lon=fmt(abs(longitude), 4), ew=_("E") if longitude >= 0 else "W",
+                                   alt=fmt(location.get("altitude") or 0.0))
+        else:
+            self.location_text = _("The project has no location (Archicad's Location settings).")
+        self.location_label.configure(text=self.location_text + " " + _(
+            "θe, θm,e and the groundwater factor are not filled in from it: no source is known that a script may "
+            "query (the tables of DIN/TS 12831-1 are copyrighted, the states publish groundwater data differently, "
+            "and marketplace scripts do not go online). The ground level comes from the terrain meshes."))
+
+    def _parameter_tip(self, key: str) -> str:
+        parameter = PARAMETER_BY_KEY[key]
+        value, source, ref = self._parameter(key)
+        text = _(PARAMETER_TIPS.get(key, ""))
+        default = parameter["default"]
+        if default is not None:
+            text += "\n\n" + _("Default {value} {unit}: {ref}", value=fmt(default, 2), unit=parameter["unit"],
+                                ref=_(parameter["ref"]))
+        if key in ("thetaE", "thetaMe") and self.location_text:
+            text += "\n\n" + self.location_text
+        return text
+
+    def show_guidance(self) -> None:
+        """ What the result depends on in the model, and Graphisoft's modelling guidelines for this Archicad. """
+        version = self.archicad_major or GUIDE_VERSIONS[-1]
+        known = [v for v in GUIDE_VERSIONS if v <= version] or [GUIDE_VERSIONS[0]]
+        url = GUIDE_URL.format(version=known[-1])
+        message = _(GUIDANCE) + "\n\n" + _(GUIDANCE_PARTS) + "\n\n" + _(
+            "Open Graphisoft Germany's 'BIM Modellierungsrichtlinien für Archicad {version}' (a German PDF; no "
+            "English edition is known) in your browser?", version=known[-1])
+        if self.window.ask_ok_cancel(_("How to model for this calculation"), message):
+            webbrowser.open(url)
 
     def _load_properties(self) -> None:
         try:
@@ -1626,6 +2080,7 @@ class RoomHeatLoad:
 
     def read_model(self) -> None:
         reader = ModelReader(self._progress, bool(self.visible_only.get()))
+        reader.lambda_entries = self._lambda_entries()
         try:
             with self.window.busy(_("Reading the model...")):
                 reader.read()
@@ -1635,6 +2090,7 @@ class RoomHeatLoad:
         finally:
             end_progress()
         self.model = reader
+        self.result_problems = []
         self._types_changed(collect=False)
         self._prepare_rooms()
         self._show_stories()
@@ -1651,12 +2107,23 @@ class RoomHeatLoad:
             message += _("{count} zone(s) are not rooms (plot, gross area) and are ignored. ", count=ignored)
         if to_check:
             message += _("{count} room(s) are new or changed: see the Rooms tab. ", count=to_check)
+        if self.problems:
+            message += _("{count} model problem(s): see the Model problems tab. ", count=len(self.problems))
         if self.model.notes:
             message += _("Note: ") + "; ".join(self.model.notes) + "."
         if not self.model.zones:
             self.window.set_status(_("The model has no zones. Every room needs a zone."), "warning")
             return
         self.window.set_status(message, "warning" if to_check or self.model.notes else "ok")
+
+    def _lambda_entries(self) -> dict[str, float]:
+        """ Your thermal conductivities per building material. """
+        entries = {}
+        for guid, entry in self.data["materials"].items():
+            value = parse_number((entry or {}).get("lambda")) if isinstance(entry, dict) else None
+            if value is not None and value > 0:
+                entries[guid] = value
+        return entries
 
     def _prepare_rooms(self) -> None:
         """ Which rooms are new or changed since the last calculation. """
@@ -1683,6 +2150,15 @@ class RoomHeatLoad:
             tree.insert("", "end", iid=str(index), values=(
                 f"{index}. {self.model.stories[index]['name']}", _(STORY_WALLS[settings["walls"]]),
                 _(STORY_FLOOR[settings["floor"]])))
+        sort_table(tree)
+
+    def _select_zones(self, guids) -> None:
+        """ Selects zones in Archicad and says so. """
+        ids = [self.model.zones[g]["elementId"] for g in guids if self.model and g in self.model.zones]
+        if not ids:
+            return
+        select_elements([{"elementId": e} for e in ids])
+        self.window.set_status(_("Selected {count} zone(s) in Archicad.", count=len(ids)), "ok")
 
     def _story(self, index: int) -> dict:
         """ What touches the exterior walls and the floors with no room below on a storey: your choice, else the
@@ -1694,9 +2170,13 @@ class RoomHeatLoad:
 
     def _edit_story(self, event) -> None:
         clicked = self._clicked(self.story_tree, event)
-        if not clicked or clicked[1] not in ("walls", "floor"):
+        if not clicked:
             return
         item, column = clicked
+        if column not in ("walls", "floor"):
+            self.window.guarded(lambda: self._select_zones(
+                [g for g, z in self.model.zones.items() if str(z["floor"]) == item]))()
+            return
         options = STORY_WALLS if column == "walls" else STORY_FLOOR
         current = _(options[self._story(int(item))[column]])
 
@@ -1729,18 +2209,27 @@ class RoomHeatLoad:
         zone = self.model.zones.get(guid) if self.model else None
         if zone is None:
             return "heated", "suggested"
-        by_category = (self.data["categories"].get(zone["category"]) or {}).get("type")
+        category_guid = self._zone_category(guid)
+        by_category = (self.data["categories"].get(category_guid) or {}).get("type")
         if by_category in ROOM_TYPES:
             return by_category, "category"
         if zone["container"]:
             return "ignore", "suggested"
-        category = (self.model.categories.get(zone["category"]) or {}).get("name", "")
+        category = (self.model.categories.get(category_guid) or {}).get("name", "")
         for text in (zone["name"], category):
             if OUTSIDE_ROOMS.search(text):
                 return "outside", "suggested"
             if UNHEATED_ROOMS.search(text):
                 return "unheated", "suggested"
         return "heated", "suggested"
+
+    def _zone_category(self, guid: str) -> str:
+        """ The zone category of a zone: the one you gave the room on the Rooms tab, else the model's. """
+        zone = self.model.zones.get(guid) if self.model else None
+        own = (self.data["rooms"].get(guid) or {}).get("category")
+        if isinstance(own, str) and self.model and own in self.model.categories:
+            return own
+        return zone["category"] if zone else ""
 
     def _types_changed(self, collect: bool = True) -> None:
         """ After a type changed: the ignored zones are no rooms, so the boundaries are found again. """
@@ -1760,18 +2249,45 @@ class RoomHeatLoad:
     def _show_categories(self) -> None:
         tree = self.category_tree
         tree.delete(*tree.get_children())
-        counts = Counter(z["category"] for z in self.model.zones.values())
-        for guid in sorted(counts, key=lambda g: self._category_name({"category": g}).lower()):
-            saved = (self.data["categories"].get(guid) or {}).get("type")
-            text = _(ROOM_TYPES[saved]) if saved in ROOM_TYPES else _("per zone (suggested)")
+        counts = Counter(self._zone_category(g) for g in self.model.zones)
+        for guid in sorted(set(counts) | set(self.model.categories),
+                           key=lambda g: self._category_name({"category": g}).lower()):
+            saved = self.data["categories"].get(guid) or {}
+            kind = saved.get("type")
+            text = _(ROOM_TYPES[kind]) if kind in ROOM_TYPES else _("per zone (suggested)")
+            theta = parse_number(saved.get("theta"))
             tree.insert("", "end", iid=guid or "-", values=(self._category_name({"category": guid}) or "–",
-                                                            counts[guid], text))
+                                                            counts.get(guid, 0), text,
+                                                            fmt(theta, 1) if theta is not None else ""))
+        sort_table(tree)
 
     def _edit_category(self, event) -> None:
         clicked = self._clicked(self.category_tree, event)
-        if not clicked or clicked[1] != "type" or clicked[0] == "-":
+        if not clicked:
             return
-        guid = clicked[0]
+        guid, column = clicked
+        if column not in ("type", "theta") or guid == "-":
+            target = "" if guid == "-" else guid
+            self.window.guarded(lambda: self._select_zones(
+                [g for g in self.model.zones if self._zone_category(g) == target]))()
+            return
+        if column == "theta":
+            suggestion = _("no entry (24 °C bathrooms, else 20 °C)")
+            current = parse_number((self.data["categories"].get(guid) or {}).get("theta"))
+
+            def commit_theta(text: str) -> None:
+                entry = self.data["categories"].setdefault(guid, {})
+                if text == suggestion:
+                    entry.pop("theta", None)
+                elif parse_number(text) is not None:
+                    entry["theta"] = text
+                self.save_data()
+                self._show_categories()
+                self._show_rooms()
+
+            self._edit_cell(self.category_tree, guid, column, fmt(current, 1) if current is not None else suggestion,
+                            [suggestion] + [fmt(v, 1) for v in THETA_CHOICES], commit_theta)
+            return
         options = {"": _("per zone (suggested)"), **{k: _(v) for k, v in ROOM_TYPES.items()}}
         saved = (self.data["categories"].get(guid) or {}).get("type") or ""
 
@@ -1791,6 +2307,15 @@ class RoomHeatLoad:
 
         self._edit_cell(self.category_tree, guid, "type", options.get(saved, ""), list(options.values()), commit)
 
+    def _theta_suggestion(self, guid: str) -> tuple[float, str, str]:
+        """ The temperature of a heated room without an entry of its own: its room category's, else by its name. """
+        category = self._zone_category(guid)
+        value = parse_number((self.data["categories"].get(category) or {}).get("theta"))
+        if value is not None:
+            return value, "category", _("room category {name}", name=self._category_name({"category": category}))
+        name = self.model.zones[guid]["name"]
+        return (24.0 if WARM_ROOMS.search(name) else 20.0), "suggested", _(ROOM_TEMPERATURE_REF)
+
     def _room_value(self, guid: str, key: str) -> tuple[float | None, str, str]:
         """ θint, n_min or f_RH of a room: your entry, else the derived or suggested value. """
         entry = parse_number((self.data["rooms"].get(guid) or {}).get(key))
@@ -1804,8 +2329,7 @@ class RoomHeatLoad:
                 return None, "derived", _("worked out by Calculate")
             if kind in ("outside", "ignore"):
                 return None, "model", ""
-            name = self.model.zones[guid]["name"]
-            return (24.0 if WARM_ROOMS.search(name) else 20.0), "suggested", _(ROOM_TEMPERATURE_REF)
+            return self._theta_suggestion(guid)
         value, source, ref = self._parameter("nMin" if key == "nMin" else "fRH")
         return value, source, _("project default")
 
@@ -1833,21 +2357,77 @@ class RoomHeatLoad:
                 check = check or _("type?")
             type_text = _(ROOM_TYPES[kind]) + ("*" if kind_source == "suggested" else "")
             room = kind not in ("outside", "ignore")
+            category = self._category_name({"category": self._zone_category(guid)})
+            if self._zone_category(guid) != zone["category"]:
+                category += " " + _("(model: {name})", name=self._category_name(zone) or "–")
             tree.insert("", "end", iid=guid, tags=("check",) if check else (), values=(
                 check, self.model.stories.get(zone["floor"], {}).get("name", zone["floor"]), zone["number"],
-                zone["name"], self._category_name(zone), type_text, fmt(theta, 1) if room else "",
+                zone["name"], category, type_text, fmt(theta, 1) if room else "",
                 _(SOURCES[theta_source]) if room else "", fmt(n_min, 2) if room else "",
                 fmt(f_rh, 1) if kind == "heated" else "", fmt(zone["area"], 2), fmt(zone["volume"], 2),
                 "; ".join(zone["notes"])))
+        sort_table(tree)
 
     def _edit_room(self, event) -> None:
         clicked = self._clicked(self.room_tree, event)
-        if not clicked or clicked[1] not in ("type", "theta", "nMin", "fRH"):
+        if not clicked:
             return
         guid, column = clicked
+        kind = self._room_type(guid)[0]
+        editable = {"category", "type"} | ({"nMin"} if kind in ("heated", "unheated") else set()) | \
+            ({"theta", "fRH"} if kind == "heated" else set())
+        if column not in editable:
+            self.window.guarded(lambda: self._select_zones([guid]))()
+            return
         room = self.data["rooms"].setdefault(guid, {})
+        if column == "category":
+            zone = self.model.zones[guid]
+            model_text = _("as in the model: {name}", name=self._category_name(zone) or "–")
+            names = {g: self._category_name({"category": g}) for g in self.model.categories}
+            options = [model_text] + sorted(names.values(), key=str.lower)
+
+            def commit_category(text: str) -> None:
+                if text == model_text:
+                    chosen = zone["category"]
+                else:
+                    chosen = next((g for g, name in names.items() if name == text), None)
+                    if chosen is None:
+                        return
+                if chosen == self._zone_category(guid):
+                    return
+                if chosen == zone["category"]:
+                    room.pop("category", None)
+                else:
+                    room["category"] = chosen
+                # the new category's type and temperature become the room's suggestion
+                room.pop("type", None)
+                room.pop("theta", None)
+                self.save_data()
+                self._types_changed()
+                self._show_categories()
+                self._show_rooms()
+
+            current = names.get(room["category"], "") if "category" in room else model_text
+            self._edit_cell(self.room_tree, guid, column, current, options, commit_category)
+            return
+        if column == "theta":
+            value, _source, _ref = self._theta_suggestion(guid)
+            suggestion = _("suggestion: {value} °C", value=fmt(value, 1))
+            entry = parse_number(room.get("theta"))
+
+            def commit_theta(text: str) -> None:
+                if text == suggestion:
+                    room.pop("theta", None)
+                elif parse_number(text) is not None:
+                    room["theta"] = text
+                self.save_data()
+                self._show_rooms()
+
+            self._edit_cell(self.room_tree, guid, column, fmt(entry, 1) if entry is not None else suggestion,
+                            [suggestion] + [fmt(v, 1) for v in THETA_CHOICES], commit_theta)
+            return
         if column == "type":
-            current = _(ROOM_TYPES[self._room_type(guid)[0]])
+            current = _(ROOM_TYPES[kind])
 
             def commit_type(text: str) -> None:
                 key = next((k for k, label in ROOM_TYPES.items() if _(label) == text), None)
@@ -2025,10 +2605,13 @@ class RoomHeatLoad:
                 last = time.monotonic()
             for b in self._boundaries(guid):
                 row = rows.setdefault(b["key"], {"key": b["key"], "part": b["part"], "use": b["use"],
-                                                 "base": b["base"], "area": 0.0})
+                                                 "base": b["base"], "area": 0.0, "elements": set(), "zones": set()})
                 row["area"] += b["area"]
+                row["elements"].update(g for g in (b.get("element"), *b.get("elements", ())) if g)
+                row["zones"].add(guid)
         self.construction_rows = rows
         self._show_constructions()
+        self._find_problems()
 
     def _construction_u(self, key: str, part: str, use: str, base: str) -> tuple[float | None, str, str]:
         """ The U-value of a construction (not of the ground, which is worked out per room). """
@@ -2037,7 +2620,12 @@ class RoomHeatLoad:
             return entry, "entry", ""
         info = self.model.bases.get(base) if self.model else None
         if info and info["r"] is not None and part in ("wall", "floor", "ceiling") and use != "ground":
-            return u_value(info["r"], part, use), "model", _("R from the building materials, Rsi/Rse of EN ISO 6946")
+            u = u_value(info["r"], part, use)
+            if info.get("lambdaSource") == "suggested":
+                return u, "suggested", _("R from the building materials, with a suggested λ for some layers")
+            if info.get("lambdaSource") == "entry":
+                return u, "entry", _("R from the building materials, with your λ for some layers")
+            return u, "model", _("R from the building materials, Rsi/Rse of EN ISO 6946")
         suggestion = SUGGESTED_U.get((part, use))
         if suggestion:
             return suggestion[0], "suggested", _(suggestion[1])
@@ -2045,7 +2633,9 @@ class RoomHeatLoad:
 
     def _show_constructions(self) -> None:
         tree = self.construction_tree
+        opened = {item for item in tree.get_children() if tree.item(item, "open")}
         tree.delete(*tree.get_children())
+        self.layer_rows = {}
         saved = self.data["constructions"]
         order = sorted(self.construction_rows.values(), key=lambda r: (list(PARTS).index(r["part"]),
                                                                        list(USES).index(r["use"]),
@@ -2066,16 +2656,40 @@ class RoomHeatLoad:
             if source in ("suggested", "missing"):
                 check = check or _("U?")
             note = "; ".join(n for n in (info.get("note", ""), ref if source == "suggested" else "") if n)
-            tree.insert("", "end", iid=row["key"], tags=("check",) if check else (), values=(
-                check, _(PARTS[row["part"]]), _(USES[row["use"]]), self._base_name(row["base"]),
-                fmt(r, 3) if r is not None else "", derived, entry, fmt(used, 3) if used is not None else
-                (derived if row["use"] == "ground" else ""), _(SOURCES[source]), fmt(row["area"], 1), note))
+            thickness = info.get("thickness")
+            tree.insert("", "end", iid=row["key"], tags=("check",) if check else (),
+                        open=row["key"] in opened, values=(
+                            check, _(PARTS[row["part"]]), _(USES[row["use"]]), self._base_name(row["base"]),
+                            fmt(thickness * 1000) if thickness else "", "", fmt(r, 3) if r is not None else "",
+                            derived, entry, fmt(used, 3) if used is not None else
+                            (derived if row["use"] == "ground" else ""), _(SOURCES[source]), fmt(row["area"], 1),
+                            note))
+            for index, layer in enumerate(self.model.layers_of(row["base"])):
+                iid = f"{row['key']}#{index}"
+                self.layer_rows[iid] = layer["material"]
+                layer_source = layer.get("lambdaSource", "missing")
+                tree.insert(row["key"], "end", iid=iid, tags=("layer",) if layer.get("lam") else ("layer", "check"),
+                            values=("", "", "", layer["name"], fmt(layer["thickness"] * 1000),
+                                    fmt(layer.get("lam"), 3) if layer.get("lam") else "",
+                                    fmt(layer["r"], 3) if layer.get("r") is not None else "", "", "", "",
+                                    "λ: " + _(SOURCES[layer_source]), "", layer.get("lambdaRef", "")))
+        sort_table(tree)
 
-    def _edit_construction(self, event) -> None:
+    def _edit_construction(self, event):
         clicked = self._clicked(self.construction_tree, event)
-        if not clicked or clicked[1] != "entry":
-            return
+        if not clicked:
+            return None
         key, column = clicked
+        if key in self.layer_rows:
+            if column == "lambda" and self.layer_rows[key]:
+                self._edit_lambda(key, self.layer_rows[key])
+            else:
+                parent = self.construction_tree.parent(key)
+                self.window.guarded(lambda: self._select_construction(parent))()
+            return "break"
+        if column != "entry":
+            self.window.guarded(lambda: self._select_construction(key))()
+            return "break"
         current = (self.data["constructions"].get(key) or {}).get("u") or ""
 
         def commit(text: str) -> None:
@@ -2091,8 +2705,124 @@ class RoomHeatLoad:
                 entry.pop("u", None)
             self.save_data()
             self._show_constructions()
+            self._find_problems()
 
         self._edit_cell(self.construction_tree, key, column, current, None, commit)
+        return "break"
+
+    def _edit_lambda(self, item: str, material: str) -> None:
+        """ Your thermal conductivity of a building material: it applies to every layer of it. """
+        current = (self.data["materials"].get(material) or {}).get("lambda") or ""
+
+        def commit(text: str) -> None:
+            text = text.strip()
+            value = parse_number(text)
+            if text and (value is None or value <= 0):
+                self.window.set_status(_("A thermal conductivity must be a positive number, or nothing."), "warning")
+                return
+            entry = self.data["materials"].setdefault(material, {})
+            if text:
+                entry["lambda"] = text
+                entry["name"] = (self.model.materials.get(material) or {}).get("name", "")
+            else:
+                entry.pop("lambda", None)
+            self.save_data()
+            self.model.lambda_entries = self._lambda_entries()
+            self.model.recompute()
+            self._show_constructions()
+            self._find_problems()
+
+        self._edit_cell(self.construction_tree, item, "lambda", current, None, commit)
+
+    def _select_construction(self, key: str) -> None:
+        """ Selects the elements of a construction in Archicad (the walls, slabs, roofs, windows or doors). """
+        row = self.construction_rows.get(key)
+        if not row or not row["elements"]:
+            self.window.set_status(_("No element of the model belongs to this construction."), "warning")
+            return
+        select_elements(element_ids(row["elements"]))
+        self.window.set_status(_("Selected {count} element(s) in Archicad.", count=len(row["elements"])), "ok")
+
+    # -- model problems --
+
+    def _room_problem(self, guid: str, reason: str) -> dict:
+        zone = self.model.zones[guid]
+        return {"what": self.type_names["Zone"], "story": self.model.stories.get(zone["floor"], {}).get("name", ""),
+                "item": f"{zone['number']} {zone['name']}".strip(), "reason": reason, "elements": [guid]}
+
+    def _find_problems(self) -> None:
+        """ Everything that looks wrong in the model or cannot be calculated, each with the elements to fix: the
+        notes of the rooms, rooms with no wall found, terrain above a room, constructions without a thermal
+        conductivity or U-value, and (after Calculate) implausible heat loads. """
+        if self.model is None:
+            return
+        problems = []
+        zones = self.model.zones
+        rooms = [g for g in self.model.analysed if g in zones and self._is_room(g)]
+        for g in sorted(rooms, key=lambda g: (-zones[g]["floor"], zones[g]["number"], zones[g]["name"])):
+            zone = zones[g]
+            for note in zone["notes"]:
+                problems.append(self._room_problem(g, note))
+            if zone["pieces"] and all(p["kind"] == "unknown" for p in zone["pieces"]):
+                problems.append(self._room_problem(g, _("no wall found along the zone outline: do the walls reach "
+                                                         "the zone, and does the view show them?")))
+            ground, source = self._ground_level(zone)
+            if source == "model" and zone["roof"] is not None and ground > zone["top"] + 0.1:
+                problems.append(self._room_problem(g, _(
+                    "the terrain ({ground} m) lies above the roof of the room ({top} m): check the terrain mesh, or "
+                    "whether the room's storey is right", ground=fmt(ground, 2), top=fmt(zone["top"], 2))))
+            if zone["height"] < 1.5 and self._room_type(g)[0] == "heated":
+                problems.append(self._room_problem(g, _("the zone is only {height} m high: check its height",
+                                                         height=fmt(zone["height"], 2))))
+        for key, row in sorted(self.construction_rows.items(), key=lambda item: self._base_name(item[1]["base"])):
+            info = self.model.bases.get(row["base"]) or {}
+            used, source, _ref = self._construction_u(key, row["part"], row["use"], row["base"])
+            reasons = []
+            if info.get("note"):
+                reasons.append(info["note"])
+            if source == "missing":
+                reasons.append(_("no U-value: it is left out of the calculation"))
+            elif source == "suggested" and info.get("r") is None and row["part"] in ("wall", "floor", "ceiling"):
+                reasons.append(_("the suggested U-value {u} is used", u=fmt(used, 2)))
+            if row["base"] == "unknown" and row["part"] in ("wall", "floor", "ceiling"):
+                reasons.append(_("no element found: the zone has no wall, slab or roof here"))
+            if not reasons:
+                continue
+            elements = sorted(row["elements"]) or sorted(row["zones"])
+            element_type = {"wall": "Wall", "window": "Window", "door": "Door", "glazing": "CurtainWall",
+                            "floor": "Slab"}.get(row["part"])
+            what = (self.type_names[element_type] if element_type else _(PARTS[row["part"]])) if row["elements"] \
+                else self.type_names["Zone"]
+            problems.append({"what": what, "story": "", "item": f"{self._base_name(row['base'])} "
+                                                                 f"({_(USES[row['use']])})",
+                             "reason": "; ".join(reasons), "elements": elements})
+        self.problems = problems
+        self._show_problems()
+
+    def _show_problems(self) -> None:
+        tree = self.problem_tree
+        tree.delete(*tree.get_children())
+        rows = self.problems + self.result_problems
+        for index, problem in enumerate(rows):
+            tree.insert("", "end", iid=str(index), values=(problem["what"], problem["story"], problem["item"],
+                                                           problem["reason"]))
+        sort_table(tree)
+        notes = list(self.model.notes) if self.model else []
+        if self.model and self.model.hidden_zones:
+            notes.append(_("{count} zone(s) the current view hides are left out", count=self.model.hidden_zones))
+        text = _("{count} problem(s). Double-click one to select its elements in Archicad, fix them in the model and "
+                 "press Read model again.", count=len(rows)) if rows else _("No problems found.")
+        if notes:
+            text += " " + _("Note: ") + "; ".join(notes) + "."
+        self.problem_note.configure(text=text)
+
+    def _select_problem(self) -> None:
+        rows = self.problems + self.result_problems
+        guids = [g for item in self.problem_tree.selection() if item.isdigit() and int(item) < len(rows)
+                 for g in rows[int(item)]["elements"]]
+        if guids:
+            select_elements(element_ids(guids))
+            self.window.set_status(_("Selected {count} element(s) in Archicad.", count=len(set(guids))), "ok")
 
     # -- calculation --
 
@@ -2329,6 +3059,13 @@ class RoomHeatLoad:
             self.data["constructions"].setdefault(key, {})
         self.statuses = {}
         self.save_data()
+        low, high = PLAUSIBLE_SPECIFIC
+        self.result_problems = [
+            self._room_problem(row["guid"], _("implausible design heat load of {value} W/m² (usual: {low} to {high}): "
+                                              "check its boundaries (Boundaries sheet of the export) and inputs",
+                                              value=fmt(row["specific"]), low=fmt(low), high=fmt(high)))
+            for row in self.results if row["specific"] is not None and not low <= row["specific"] <= high]
+        self._find_problems()
         self.conformity = self._conformity(p)
         self.parameters_used = p
         self._show_results()
@@ -2338,7 +3075,10 @@ class RoomHeatLoad:
         if missing_u:
             text += " " + _("{count} construction(s) have no U-value and are left out: see the Constructions tab.",
                             count=len(missing_u))
-        self.window.set_status(text, "warning" if warning else "ok")
+        problems = len(self.problems) + len(self.result_problems)
+        if problems:
+            text += " " + _("{count} model problem(s): see the Model problems tab. ", count=problems)
+        self.window.set_status(text, "warning" if warning or problems else "ok")
 
     @staticmethod
     def _category(line: dict) -> str:
@@ -2409,6 +3149,7 @@ class RoomHeatLoad:
                 "", _("Sum of the rooms"), story, "", fmt(total["area"], 1), *[""] * len(CATEGORIES),
                 fmt(total["phiT"]), fmt(total["phiV"]), fmt(total["phiRH"]), fmt(total["phiHL"]),
                 fmt(total["phiHL"] / total["area"], 1) if total["area"] > EPSILON else ""))
+        sort_table(tree)
         follows, reasons = self.conformity
         text = _("Measurement basis: {basis}. ", basis=_(MEASUREMENTS[self._measurement()]))
         if follows:
@@ -2498,6 +3239,24 @@ class RoomHeatLoad:
             if isinstance(entry, dict) and entry.get("type") in ROOM_TYPES and guid in self.model.categories:
                 inputs.append([_("Zone category {name}", name=self._category_name({"category": guid})),
                                _(ROOM_TYPES[entry["type"]]), "", _(SOURCES["entry"]), ""])
+            theta = parse_number(entry.get("theta")) if isinstance(entry, dict) else None
+            if theta is not None and guid in self.model.categories:
+                inputs.append([_("θint of the zone category {name}", name=self._category_name({"category": guid})),
+                               theta, "°C", _(SOURCES["entry"]), ""])
+        for g in sorted(zones, key=lambda g: zones[g]["number"]):
+            if self._zone_category(g) != zones[g]["category"]:
+                inputs.append([_("Zone category of the room {room}", room=f"{zones[g]['number']} {zones[g]['name']}"
+                                 .strip()), self._category_name({"category": self._zone_category(g)}), "",
+                               _(SOURCES["entry"]), _("(model: {name})", name=self._category_name(zones[g]) or "–")])
+        for guid, value in sorted(self.model.lambda_entries.items()):
+            inputs.append([_("λ of the building material {name}", name=(self.model.materials.get(guid) or {}).get(
+                "name", guid)), value, "W/(mK)", _(SOURCES["entry"]), ""])
+        used = {layer["material"] for row in self.construction_rows.values() for layer in self.model.layers_of(row["base"])}
+        for guid, (value, name) in sorted(self.model.suggested_lambdas.items()):
+            if guid in used and guid not in self.model.lambda_entries:
+                inputs.append([_("λ of the building material {name}", name=self.model.materials[guid]["name"]), value,
+                               "W/(mK)", _(SOURCES["suggested"]), _("as the project's building material {name}",
+                                                                     name=name)])
         for g, value in sorted(self.unheated_temperatures.items(), key=lambda item: zones[item[0]]["number"]):
             inputs.append([_("Temperature of the unheated room {room}",
                              room=f"{zones[g]['number']} {zones[g]['name']}".strip()), round(value, 1), "°C",
@@ -2517,7 +3276,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.0 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.2.0 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
@@ -2634,7 +3393,7 @@ GERMAN = {
     # choices
     "Germany: DIN/TS 12831-1:2020-04": "Deutschland: DIN/TS 12831-1:2020-04",
     "EN 12831-1 without a national annex": "DIN EN 12831-1 ohne nationalen Anhang",
-    "Internal dimensions (zone outline, clear room height)": "Innenmaße (Zonenumriss, lichte Raumhöhe)",
+    "Internal dimensions (zone outline, clear room height)": "Innenmaße (Raumpolygon, lichte Raumhöhe)",
     "External dimensions (outer faces, wall axes inside, storey heights)":
         "Außenmaße (Außenflächen, innen Wandachsen, Geschosshöhen)",
     "Window ventilation and infiltration": "Fensterlüftung und Infiltration",
@@ -2645,7 +3404,7 @@ GERMAN = {
     "Outside (not a room)": "Außen (kein Raum)",
     "Not a room: ignored (site, gross area)": "Kein Raum: ignoriert (Grundstück, Bruttofläche)",
     "By the ground level": "Nach der Geländehöhe",
-    "From the terrain meshes, else the value below": "Aus den Geländenetzen, sonst der Wert unten",
+    "From the terrain meshes, else the value below": "Aus dem Gelände (Netze), sonst der Wert unten",
     "The value below": "Der Wert unten",
     "Ground level": "Geländehöhe",
     "Outside air": "Außenluft",
@@ -2653,7 +3412,7 @@ GERMAN = {
     "Wall": "Wand",
     "Window": "Fenster",
     "Door": "Tür",
-    "Curtain wall": "Vorhangfassade",
+    "Curtain wall": "Fassade",
     "Floor": "Boden",
     "Ceiling / roof": "Decke / Dach",
     "to outside air": "gegen Außenluft",
@@ -2696,7 +3455,7 @@ GERMAN = {
         "Grundwasser tiefer als 1 m unter dem Boden (1,15 wenn höher)",
     "EN ISO 13370 default for clay or silt": "DIN EN ISO 13370, Vorgabe für Ton oder Schluff",
     "project zero; used where no terrain mesh reaches the room":
-        "Projektnullpunkt; gilt, wo kein Geländenetz den Raum erreicht",
+        "Projektnullpunkt; gilt, wo kein Netz (Gelände) unter dem Raum liegt",
     "GEG 2020 Anlage 1, reference building": "GEG 2020 Anlage 1, Referenzgebäude",
     "rough estimate: enter your value": "grobe Schätzung: eigenen Wert eingeben",
     "commonly published design temperature (24 °C bathrooms, 20 °C other rooms); check it against your national annex":
@@ -2709,8 +3468,8 @@ GERMAN = {
     "Room Heat Load (EN 12831-1)": "Raumweise Heizlast (DIN EN 12831-1)",
     "The design heat load of every heated room, taken from the zones and the elements around them. It asks only "
     "for what the model cannot tell. ":
-        "Die Norm-Heizlast jedes beheizten Raums, aus den Zonen und den Bauteilen um sie herum. Gefragt wird nur, was "
-        "das Modell nicht weiß. ",
+        "Die Norm-Heizlast jedes beheizten Raums, aus den Räumen des Modells und den Bauteilen um sie herum. Gefragt "
+        "wird nur, was das Modell nicht weiß. ",
     "Write to model...": "In Modell schreiben...",
     "Export...": "Exportieren...",
     "Read model": "Modell lesen",
@@ -2723,61 +3482,66 @@ GERMAN = {
     "Language (from the next start)": "Sprache (ab dem nächsten Start)",
     "Rooms to calculate": "Zu berechnende Räume",
     "Every heated room of the model": "Alle beheizten Räume des Modells",
-    "Only the picked zones (one building or part)": "Nur die gewählten Zonen (ein Gebäude oder Teil)",
-    "Use selected zones": "Ausgewählte Zonen übernehmen",
+    "Only the picked zones (one building or part)": "Nur die gewählten Räume (ein Gebäude oder Teil)",
+    "Use selected zones": "Ausgewählte Räume übernehmen",
     "Inputs the model cannot tell": "Eingaben, die das Modell nicht kennt",
     "Storeys: what is outside the rooms": "Geschosse: was außerhalb der Räume liegt",
     "Storey": "Geschoss",
     "Exterior walls touch": "Außenwände grenzen an",
     "Floor with no room below": "Boden ohne Raum darunter",
-    "Double-click a value to change it. By the ground level: below the terrain (or the ground level input) the "
-    "ground, above it outside air. A room with nothing behind its wall faces outside; unheated spaces need a zone of "
-    "their own.":
-        "Doppelklick ändert einen Wert. Nach der Geländehöhe: unter dem Gelände (oder der eingegebenen Geländehöhe) "
-        "Erdreich, darüber Außenluft. Hinter einer Wand ohne Zone liegt außen; unbeheizte Räume brauchen eine eigene "
-        "Zone.",
+    "Double-click a value to change it, or a storey to select its zones in Archicad. By the ground level: below the "
+    "terrain (or the ground level input) the ground, above it outside air. A room with nothing behind its wall faces "
+    "outside; unheated spaces need a zone of their own.":
+        "Doppelklick ändert einen Wert, auf ein Geschoss wählt seine Räume in Archicad aus. Nach der Geländehöhe: "
+        "unter dem Gelände (oder der eingegebenen Geländehöhe) Erdreich, darüber Außenluft. Hinter einer Wand ohne "
+        "Raum dahinter liegt außen; unbeheizte Bereiche brauchen einen eigenen Raum.",
     "Read only the elements the current view shows (layer combination and renovation filter); applies to Read model":
         "Nur die Bauteile lesen, die die aktuelle Ansicht zeigt (Ebenenkombination und Renovierungsfilter); gilt für "
         "Modell lesen",
     "Read only the elements the current view shows": "Nur die Bauteile lesen, die die aktuelle Ansicht zeigt",
-    "Zone categories: what their zones are": "Zonenkategorien: was ihre Zonen sind",
-    "Zone category": "Zonenkategorie",
-    "Zone category {name}": "Zonenkategorie {name}",
-    "Zones": "Zonen",
-    "per zone (suggested)": "je Zone (Vorschlag)",
-    "Double-click Type to set it for every zone of the category (a room's own type still wins). Zones that hold "
-    "other zones, such as a plot or the gross area of a building, are suggested as not a room.":
-        "Doppelklick auf Art setzt sie für jede Zone der Kategorie (die Art eines einzelnen Raums hat Vorrang). Zonen, "
-        "die andere Zonen enthalten, etwa ein Flurstück oder die Bruttofläche eines Gebäudes, werden als kein Raum "
-        "vorgeschlagen.",
+    "Zone categories: what their zones are": "Raumkategorien: was ihre Räume sind",
+    "Zone category": "Raumkategorie",
+    "Zone category {name}": "Raumkategorie {name}",
+    "Zones": "Räume",
+    "per zone (suggested)": "je Raum (Vorschlag)",
+    "Double-click Type or θint to set it for every zone of the category (a room's own entry still wins); "
+    "double-click elsewhere to select the zones in Archicad. Zones that hold other zones, such as a plot or the gross "
+    "area of a building, are suggested as not a room.":
+        "Doppelklick auf Art oder θint setzt den Wert für jeden Raum der Kategorie (die Eingabe eines einzelnen Raums "
+        "hat Vorrang); Doppelklick an anderer Stelle wählt die Räume in Archicad aus. Räume, die andere Räume "
+        "enthalten, etwa ein Grundstück oder die Bruttofläche eines Gebäudes, werden als kein Raum vorgeschlagen.",
     "{count} zone(s) the current view hides are left out. ":
-        "{count} Zone(n), die die aktuelle Ansicht ausblendet, bleiben unberücksichtigt. ",
+        "{count} Raum/Räume, die die aktuelle Ansicht ausblendet, bleiben unberücksichtigt. ",
+    "{count} zone(s) the current view hides are left out":
+        "{count} Raum/Räume, die die aktuelle Ansicht ausblendet, bleiben unberücksichtigt",
     "{count} zone(s) are not rooms (plot, gross area) and are ignored. ":
-        "{count} Zone(n) sind keine Räume (Grundstück, Bruttofläche) und werden ignoriert. ",
+        "{count} Raum/Räume sind keine echten Räume (Grundstück, Bruttofläche) und werden ignoriert. ",
     "Reading the terrain...": "Gelände wird gelesen...",
-    "Reading the zone volumes...": "Zonenvolumen werden gelesen...",
+    "Reading the zone volumes...": "Raumvolumen werden gelesen...",
     "left out of R, as it has no value: {names}": "ohne Wert, daher nicht in R: {names}",
     "{area} m² of the floor have no zone below but a slab: taken as a space at the room's temperature; give it a "
     "zone if it is not":
-        "{area} m² des Bodens haben keine Zone darunter, aber eine Decke: als Raum mit der Raumtemperatur gerechnet; "
-        "sonst dort eine Zone anlegen",
+        "{area} m² des Bodens haben keinen Raum darunter, aber eine Decke: als Bereich mit der Raumtemperatur "
+        "gerechnet; sonst dort einen Raum anlegen",
     "{area} m² of the ceiling have no zone above but a slab: taken as a space at the room's temperature; give it a "
     "zone if it is not":
-        "{area} m² der Decke haben keine Zone darüber, aber eine Decke: als Raum mit der Raumtemperatur gerechnet; "
-        "sonst dort eine Zone anlegen",
+        "{area} m² der Decke haben keinen Raum darüber, aber eine Decke: als Bereich mit der Raumtemperatur "
+        "gerechnet; sonst dort einen Raum anlegen",
     "V is Archicad's zone volume, cut by roofs and solid operations":
-        "V ist das Zonenvolumen von Archicad, beschnitten durch Dächer und Solid-Operationen",
-    "spaces without a zone taken at the room's temperature": "Bereiche ohne Zone mit der Raumtemperatur gerechnet",
+        "V ist das Raumvolumen von Archicad, beschnitten durch Dächer und Solid-Operationen",
+    "spaces without a zone taken at the room's temperature": "Bereiche ohne Raum mit der Raumtemperatur gerechnet",
     "room types suggested from zone names (heated, unheated)":
-        "Raumarten aus den Zonennamen vorgeschlagen (beheizt, unbeheizt)",
+        "Raumarten aus den Raumnamen vorgeschlagen (beheizt, unbeheizt)",
     "Ground level m": "Geländehöhe m",
     "Source of the ground level": "Herkunft der Geländehöhe",
     "yes": "ja",
     "Rooms": "Räume",
     "Only rooms to check (new, changed or with a suggested type)":
         "Nur zu prüfende Räume (neu, geändert oder mit vorgeschlagener Art)",
-    "Double-click Type, θint, n_min or f_RH to change it; empty it to go back to the suggestion.":
-        "Doppelklick auf Art, θint, n_min oder f_RH ändert den Wert; leer lassen für den Vorschlag.",
+    "Double-click Zone category, Type, θint, n_min or f_RH to change it; double-click elsewhere to select the zone "
+    "in Archicad.":
+        "Doppelklick auf Raumkategorie, Art, θint, n_min oder f_RH ändert den Wert; Doppelklick an anderer Stelle "
+        "wählt den Raum in Archicad aus.",
     "Check": "Prüfen",
     "No.": "Nr.",
     "Name": "Name",
@@ -2785,10 +3549,14 @@ GERMAN = {
     "Source": "Herkunft",
     "Notes": "Hinweise",
     "Constructions": "Bauteile",
-    "U-values by construction and what is behind it. Double-click Your U to enter a value (for example from your "
-    "licensed copy of the norm or a product data sheet); empty it to go back to the derived or suggested one.":
-        "U-Werte je Aufbau und angrenzendem Bereich. Doppelklick auf Ihr U, um einen Wert einzugeben (etwa aus Ihrer "
-        "lizenzierten Norm oder einem Produktdatenblatt); leer lassen für den hergeleiteten oder vorgeschlagenen.",
+    "U-values by construction and what is behind it. Open a construction (▸) to see its layers; double-click λ of a "
+    "layer to enter the thermal conductivity of its building material, and the U-value follows. Double-click Your U "
+    "to enter the U-value of the whole construction instead (for example from a product data sheet); empty it to go "
+    "back. Double-click elsewhere to select the elements in Archicad.":
+        "U-Werte je Aufbau und angrenzendem Bereich. Einen Aufbau öffnen (▸) zeigt seine Schichten; Doppelklick auf λ "
+        "einer Schicht gibt die Wärmeleitfähigkeit ihres Baustoffs ein, und der U-Wert folgt. Doppelklick auf Ihr U "
+        "gibt stattdessen den U-Wert des ganzen Aufbaus ein (etwa aus einem Produktdatenblatt); leer lassen, um "
+        "zurückzugehen. Doppelklick an anderer Stelle wählt die Bauteile in Archicad aus.",
     "Part": "Bauteil",
     "Behind it": "Grenzt an",
     "Construction": "Aufbau",
@@ -2803,15 +3571,15 @@ GERMAN = {
     "Internal temperature (°C) to": "Norm-Innentemperatur (°C) in",
     "Pick editable number or text properties of the zones (create them in the Property Manager first). Leave a "
     "field empty to skip it.":
-        "Bearbeitbare Zahl- oder Texteigenschaften der Zonen wählen (vorher im Eigenschaften-Manager anlegen). Leer "
+        "Bearbeitbare Zahl- oder Texteigenschaften der Räume wählen (vorher im Eigenschaften-Manager anlegen). Leer "
         "lassen, um ein Feld zu überspringen.",
     # messages
     "Reading the project...": "Projekt wird gelesen...",
     "Reading the model...": "Modell wird gelesen...",
     "Reading the stories...": "Geschosse werden gelesen...",
-    "Reading the zones...": "Zonen werden gelesen...",
+    "Reading the zones...": "Räume werden gelesen...",
     "Reading the walls...": "Wände werden gelesen...",
-    "Reading the curtain walls...": "Vorhangfassaden werden gelesen...",
+    "Reading the curtain walls...": "Fassaden werden gelesen...",
     "Reading the windows and doors...": "Fenster und Türen werden gelesen...",
     "Reading the slabs and roofs...": "Decken und Dächer werden gelesen...",
     "Reading the composites and building materials...": "Mehrschichtige Bauteile und Baustoffe werden gelesen...",
@@ -2828,21 +3596,22 @@ GERMAN = {
     "the external outline could not be built; internal lengths are used":
         "der Außenumriss ließ sich nicht bilden; es werden Innenmaße verwendet",
     "parts of the outline have no wall or zone behind them; counted as outside":
-        "Teile des Umrisses haben keine Wand oder Zone dahinter; als außen gerechnet",
-    "curved zone edges are taken as straight": "gekrümmte Zonenkanten werden gerade gerechnet",
+        "Teile des Raumpolygons haben keine Wand und keinen Raum dahinter; als außen gerechnet",
+    "curved zone edges are taken as straight": "gekrümmte Raumkanten werden gerade gerechnet",
     "{count} window(s) or door(s) in curved, polygonal or missing walls are not counted":
         "{count} Fenster oder Türen in gekrümmten, polygonalen oder fehlenden Wänden werden nicht gerechnet",
     "Measurement basis of the report: {basis}.": "Maßbezug des Berichts: {basis}.",
     "The data set requires {basis}; the result does not follow it.":
         "Der Datensatz verlangt {basis}; das Ergebnis folgt ihm nicht.",
     "{count} zone(s) picked. Rooms outside the picked ones still count as neighbours.":
-        "{count} Zone(n) gewählt. Räume außerhalb zählen weiter als Nachbarn.",
+        "{count} Raum/Räume gewählt. Räume außerhalb zählen weiter als Nachbarn.",
     "Stopped.": "Abgebrochen.",
-    "{zones} zone(s) read, {heated} heated. ": "{zones} Zone(n) gelesen, {heated} beheizt. ",
+    "{zones} zone(s) read, {heated} heated. ": "{zones} Raum/Räume gelesen, {heated} beheizt. ",
     "{count} room(s) are new or changed: see the Rooms tab. ":
         "{count} Raum/Räume sind neu oder geändert: siehe Registerkarte Räume. ",
     "Note: ": "Hinweis: ",
-    "The model has no zones. Every room needs a zone.": "Das Modell hat keine Zonen. Jeder Raum braucht eine Zone.",
+    "The model has no zones. Every room needs a zone.":
+        "Das Modell hat keine Räume. Jeder Raum der Berechnung muss mit dem Raum-Werkzeug gezeichnet sein.",
     "new": "neu",
     "changed": "geändert",
     "type?": "Art?",
@@ -2852,8 +3621,8 @@ GERMAN = {
     "project default": "Projektvorgabe",
     "Enter a number, or nothing to use the suggestion.": "Eine Zahl eingeben, oder nichts für den Vorschlag.",
     "Select the zones of the building or part in Archicad first.":
-        "Wählen Sie zuerst die Zonen des Gebäudes oder Teils in Archicad aus.",
-    "{count} zone(s) picked.": "{count} Zone(n) gewählt.",
+        "Wählen Sie zuerst die Räume des Gebäudes oder Teils in Archicad aus.",
+    "{count} zone(s) picked.": "{count} Raum/Räume gewählt.",
     "per room (EN ISO 13370)": "je Raum (DIN EN ISO 13370)",
     "R from the building materials, Rsi/Rse of EN ISO 6946":
         "R aus den Baustoffen, Rsi/Rse nach DIN EN ISO 6946",
@@ -2887,8 +3656,8 @@ GERMAN = {
         "Alle Eingaben sind Ihre Eingaben, Modellwerte oder normbasierte Werte; das Ergebnis folgt dem Verfahren, "
         "soweit dieses Skript es umsetzt.",
     "The result does not fully follow the norm: ": "Das Ergebnis folgt der Norm nicht vollständig: ",
-    "Double-click a room to select its zone in Archicad.": "Doppelklick auf einen Raum wählt seine Zone in Archicad.",
-    "Selected {count} zone(s) in Archicad.": "{count} Zone(n) in Archicad ausgewählt.",
+    "Double-click a room to select its zone in Archicad.": "Doppelklick auf einen Raum wählt ihn in Archicad aus.",
+    "Selected {count} zone(s) in Archicad.": "{count} Raum/Räume in Archicad ausgewählt.",
     "Press Calculate first; there is nothing to export yet.": "Zuerst Berechnen drücken; es gibt noch nichts zu exportieren.",
     "Export the heat load": "Heizlast exportieren",
     "Heat load {stamp}.xlsx": "Heizlast {stamp}.xlsx",
@@ -2933,19 +3702,308 @@ GERMAN = {
         "Mindestens eine Eigenschaft zum Schreiben wählen (Registerkarte Ergebnisse).",
     "Write the results of {count} room(s) into the properties {names} of their zones?\n\nThis can be undone in "
     "Archicad with Undo.":
-        "Die Ergebnisse von {count} Raum/Räumen in die Eigenschaften {names} ihrer Zonen schreiben?\n\nDas lässt "
+        "Die Ergebnisse von {count} Raum/Räumen in ihre Eigenschaften {names} schreiben?\n\nDas lässt "
         "sich in Archicad mit Rückgängig zurücknehmen.",
     "Writing the results...": "Ergebnisse werden geschrieben...",
     "{failed} of {count} value(s) were not written: is the property available for zones? See the palette's output.":
-        "{failed} von {count} Wert(en) wurden nicht geschrieben: ist die Eigenschaft für Zonen verfügbar? Siehe die "
+        "{failed} von {count} Wert(en) wurden nicht geschrieben: ist die Eigenschaft für Räume verfügbar? Siehe die "
         "Ausgabe der Palette.",
-    "Wrote {count} value(s) into the zones.": "{count} Wert(e) in die Zonen geschrieben.",
+    "Wrote {count} value(s) into the zones.": "{count} Wert(e) in die Räume geschrieben.",
     "required: ": "erforderlich: ",
     "{label} cannot be negative.": "{label} kann nicht negativ sein.",
     "The heat recovery efficiency is a share below 1 (0.8 for 80 %).":
         "Der Wärmebereitstellungsgrad ist ein Anteil unter 1 (0,8 für 80 %).",
     "Pick the zones to calculate with Use selected zones, or calculate every room.":
-        "Die zu berechnenden Zonen mit Ausgewählte Zonen übernehmen wählen, oder alle Räume berechnen.",
+        "Die zu berechnenden Räume mit Ausgewählte Räume übernehmen wählen, oder alle Räume berechnen.",
+    # 1.2.0: sources, guidance, tooltips
+    "your entry for the room category": "Ihre Eingabe für die Raumkategorie",
+    "What the result depends on in the model:\n"
+    "• Every room, heated or not (stairwell, garage, cellar, attic), is a zone of its own; a space without a zone "
+    "counts as outside air or as the room above or below.\n"
+    "• The zone outlines reach the walls around them, and the zones reach up to the ceiling or roof above.\n"
+    "• Exterior and interior walls, slabs and roofs are modelled where they are, with composites or building "
+    "materials that have a thermal conductivity.\n"
+    "• Windows and doors sit in the walls (not as objects).\n"
+    "• The terrain is a mesh that follows the ground, also along basement walls and outside stairs.\n"
+    "• Zones for a plot or a gross area get a zone category marked 'not a room'.":
+        "Wovon das Ergebnis im Modell abhängt:\n"
+        "• Jeder Raum, beheizt oder nicht (Treppenhaus, Garage, Keller, Dachboden), ist ein eigener Raum (Raum-"
+        "Werkzeug); ein Bereich ohne Raum zählt als Außenluft oder als der Raum darüber oder darunter.\n"
+        "• Die Raumpolygone reichen bis an die Wände um sie herum, und die Räume reichen bis an die Decke oder das "
+        "Dach darüber.\n"
+        "• Außen- und Innenwände, Decken und Dächer sind dort modelliert, wo sie sind, mit mehrschichtigen Bauteilen "
+        "oder Baustoffen, die eine Wärmeleitfähigkeit haben.\n"
+        "• Fenster und Türen sitzen in den Wänden (nicht als Objekte).\n"
+        "• Das Gelände ist ein Netz, das dem Boden folgt, auch an Kellerwänden und Außentreppen.\n"
+        "• Räume für ein Grundstück oder eine Bruttofläche bekommen eine Raumkategorie, die als 'kein Raum' "
+        "markiert ist.",
+    "Of Graphisoft's guidelines, the chapters on zones (rooms), walls, slabs, roofs, composites and building "
+    "materials, windows and doors, and the terrain matter for this result.":
+        "Von Graphisofts Richtlinien sind für dieses Ergebnis die Kapitel zu Räumen, Wänden, Decken, Dächern, "
+        "mehrschichtigen Bauteilen und Baustoffen, Fenstern und Türen sowie zum Gelände wichtig.",
+    "Click to sort by this column.": "Klicken sortiert nach dieser Spalte.",
+    "The national annex whose values and rules the calculation and the report follow. Germany: DIN/TS "
+    "12831-1:2020-04, which asks for external dimensions.":
+        "Der nationale Anhang, dessen Werten und Regeln Berechnung und Bericht folgen. Deutschland: DIN/TS "
+        "12831-1:2020-04, die Außenmaße verlangt.",
+    "Internal dimensions take the zone outlines and the clear room heights; external dimensions take the outer faces "
+    "of the exterior walls, the axes of the walls between rooms and the storey heights.":
+        "Innenmaße nehmen die Raumpolygone und die lichten Raumhöhen; Außenmaße die Außenflächen der Außenwände, die "
+        "Achsen der Wände zwischen Räumen und die Geschosshöhen.",
+    "Window ventilation: the larger of the infiltration and the minimum air change. A ventilation system: the "
+    "minimum air change, warmed by its heat recovery, on top of the infiltration.":
+        "Fensterlüftung: der größere Wert aus Infiltration und Mindestluftwechsel. Lüftungsanlage: der "
+        "Mindestluftwechsel, durch die Wärmerückgewinnung erwärmt, zusätzlich zur Infiltration.",
+    "Where the ground is around each room: below it, walls and floors touch the ground. From the terrain meshes of "
+    "the model (also on hidden layers), else the input Ground level below.":
+        "Wo das Gelände um jeden Raum liegt: darunter grenzen Wände und Böden an Erdreich. Aus den Netzen (Gelände) "
+        "des Modells, auch auf ausgeblendeten Ebenen, sonst die Eingabe Geländehöhe unten.",
+    "The language of this window. Automatic follows the language of the running Archicad and uses its terms. Names "
+    "that come from the project (room categories, building materials, composites, properties, storeys) are shown as "
+    "they are in the project, in the language it was made in.":
+        "Die Sprache dieses Fensters. Automatisch folgt der Sprache des laufenden Archicad und verwendet seine "
+        "Begriffe. Namen aus dem Projekt (Raumkategorien, Baustoffe, mehrschichtige Bauteile, Eigenschaften, "
+        "Geschosse) erscheinen so, wie sie im Projekt stehen, in der Sprache, in der es angelegt wurde.",
+    "Open the view (layer combination, renovation filter) that shows the building you want to calculate before Read "
+    "model, so that hidden variants and demolished parts do not count. The terrain meshes are always read.":
+        "Vor Modell lesen die Ansicht (Ebenenkombination, Renovierungsfilter) öffnen, die das zu berechnende Gebäude "
+        "zeigt, damit ausgeblendete Varianten und Abbruch nicht zählen. Das Gelände (Netze) wird immer gelesen.",
+    "The lowest outside temperature the heating is designed for. DIN/TS 12831-1 gives it per postcode. The model "
+    "cannot tell it, and no source is known that a script may query: the norm's table is copyrighted, and "
+    "marketplace scripts do not go online. Look it up for the project location shown below (for example on the "
+    "climate map of the Bundesverband Wärmepumpe, BWP) and enter it.":
+        "Die tiefste Außentemperatur, für die die Heizung ausgelegt wird. DIN/TS 12831-1 nennt sie je Postleitzahl. "
+        "Das Modell kennt sie nicht, und keine Quelle ist bekannt, die ein Skript abfragen darf: die Tabelle der Norm "
+        "ist urheberrechtlich geschützt, und Skripte des Marktplatzes gehen nicht ins Internet. Schlagen Sie sie für "
+        "den unten gezeigten Projektstandort nach (etwa auf der Klimakarte des Bundesverbands Wärmepumpe, BWP) und "
+        "geben Sie sie ein.",
+    "The mean outside temperature over the year at the site, for the heat loss to the ground. DIN/TS 12831-1 gives "
+    "it with θe; no source a script may query is known, so enter it.":
+        "Die mittlere Außentemperatur des Jahres am Standort, für den Wärmeverlust an das Erdreich. DIN/TS 12831-1 "
+        "nennt sie mit θe; keine Quelle, die ein Skript abfragen darf, ist bekannt, daher eingeben.",
+    "Added to the U-value of every boundary to outside, the ground and unheated rooms for the thermal bridges. 0.10 "
+    "W/(m²K) without a detailed proof (GEG §24), 0.05 with details after DIN 4108 Beiblatt 2.":
+        "Wird für die Wärmebrücken zum U-Wert jeder Fläche gegen außen, Erdreich und unbeheizte Räume addiert. 0,10 "
+        "W/(m²K) ohne Nachweis (GEG §24), 0,05 mit Details nach DIN 4108 Beiblatt 2.",
+    "The air change of the building at 50 Pa pressure difference, from a blower door test or the planned value. 3.0 "
+    "1/h is the GEG §26 limit without a ventilation system, 1.5 with one.":
+        "Der Luftwechsel des Gebäudes bei 50 Pa Druckdifferenz, aus einem Blower-Door-Test oder der Planung. 3,0 1/h "
+        "ist der Grenzwert nach GEG §26 ohne Lüftungsanlage, 1,5 mit Anlage.",
+    "The share of n50 that leaks in under normal conditions: about 1/20 (rule of thumb after Kronvall and Persily).":
+        "Der Anteil von n50, der unter normalen Bedingungen eindringt: etwa 1/20 (Faustregel nach Kronvall und "
+        "Persily).",
+    "The hygienic minimum air change of a room, for every room that has no value of its own (Rooms tab).":
+        "Der hygienische Mindestluftwechsel eines Raums, für jeden Raum ohne eigenen Wert (Registerkarte Räume).",
+    "Only with a ventilation system: the share of the heat that its heat recovery gives back (0.8 for 80 %).":
+        "Nur mit Lüftungsanlage: der Anteil der Wärme, den ihre Wärmerückgewinnung zurückgibt (0,8 für 80 %).",
+    "Extra power per m² to heat up after a setback, for every room that has no value of its own. 0 when the heating "
+    "runs continuously.":
+        "Zusätzliche Leistung je m² zum Aufheizen nach einer Absenkung, für jeden Raum ohne eigenen Wert. 0 bei "
+        "durchgehendem Heizbetrieb.",
+    "The correction for the yearly swing of the outside temperature in the heat loss to the ground (EN 12831-1).":
+        "Die Korrektur für die jährliche Schwankung der Außentemperatur beim Wärmeverlust an das Erdreich "
+        "(DIN EN 12831-1).",
+    "1.0 when the groundwater is more than 1 m below the floor on the ground, 1.15 when it is closer. The model "
+    "cannot tell it, and the groundwater depth is published differently in each German state, so no source is read: "
+    "enter it from the soil survey.":
+        "1,0, wenn das Grundwasser mehr als 1 m unter dem erdberührten Boden steht, 1,15, wenn es höher steht. Das "
+        "Modell kennt es nicht, und jedes Bundesland veröffentlicht den Grundwasserstand anders, daher wird keine "
+        "Quelle gelesen: aus dem Baugrundgutachten eingeben.",
+    "The thermal conductivity of the soil, for the heat loss to the ground (EN ISO 13370: 2.0 for clay or silt, 1.5 "
+    "for sand or gravel when you know it).":
+        "Die Wärmeleitfähigkeit des Bodens, für den Wärmeverlust an das Erdreich (DIN EN ISO 13370: 2,0 für Ton oder "
+        "Schluff, 1,5 für Sand oder Kies, wenn bekannt).",
+    "The ground level as a project elevation, where no terrain mesh lies under a room (and everywhere with Ground "
+    "level: The value below). The elevation models of the states (DGM) are not read, as each state publishes them "
+    "differently and marketplace scripts do not go online; model the terrain as a mesh instead.":
+        "Die Geländehöhe als Projekthöhe, wo kein Netz (Gelände) unter einem Raum liegt (und überall bei Geländehöhe: "
+        "Der Wert unten). Die digitalen Geländemodelle (DGM) der Länder werden nicht gelesen, da jedes Land sie "
+        "anders veröffentlicht und Skripte des Marktplatzes nicht ins Internet gehen; modellieren Sie das Gelände "
+        "stattdessen als Netz.",
+    "Project location (Archicad's Location settings): {lat}° {ns}, {lon}° {ew}, {alt} m above sea level.":
+        "Projektstandort (Projektstandort-Einstellungen von Archicad): {lat}° {ns}, {lon}° {ew}, {alt} m über NN.",
+    "E": "O",
+    "The project has no location (Archicad's Location settings).":
+        "Das Projekt hat keinen Standort (Projektstandort-Einstellungen von Archicad).",
+    "θe, θm,e and the groundwater factor are not filled in from it: no source is known that a script may query (the "
+    "tables of DIN/TS 12831-1 are copyrighted, the states publish groundwater data differently, and marketplace "
+    "scripts do not go online). The ground level comes from the terrain meshes.":
+        "θe, θm,e und der Grundwasserfaktor werden daraus nicht ermittelt: keine Quelle ist bekannt, die ein Skript "
+        "abfragen darf (die Tabellen der DIN/TS 12831-1 sind urheberrechtlich geschützt, die Länder veröffentlichen "
+        "Grundwasserdaten unterschiedlich, und Skripte des Marktplatzes gehen nicht ins Internet). Die Geländehöhe "
+        "kommt aus dem Gelände (Netze).",
+    "Default {value} {unit}: {ref}": "Vorgabe {value} {unit}: {ref}",
+    "How to model for this calculation...": "So modellieren Sie für diese Berechnung...",
+    "How to model for this calculation": "So modellieren Sie für diese Berechnung",
+    "Open Graphisoft Germany's 'BIM Modellierungsrichtlinien für Archicad {version}' (a German PDF; no English "
+    "edition is known) in your browser?":
+        "Die 'BIM Modellierungsrichtlinien für Archicad {version}' von Graphisoft Deutschland (PDF) im Browser "
+        "öffnen?",
+    "Check the inputs and the view, then press Read model. Reading takes a while on a large project.":
+        "Prüfen Sie die Eingaben und die Ansicht, dann Modell lesen drücken. Das Lesen dauert bei großen Projekten "
+        "eine Weile.",
+    # tables
+    "The zone category, as it is named in the project (its code and name).":
+        "Die Raumkategorie, wie sie im Projekt heißt (Code und Name).",
+    "How many zones of the model have this category (or were given it on the Rooms tab).":
+        "Wie viele Räume des Modells diese Kategorie haben (oder sie auf der Registerkarte Räume bekommen haben).",
+    "Heated, unheated, outside or not a room, for every zone of the category. A room's own type on the Rooms tab "
+    "wins. Without an entry each zone gets a suggestion from its name.":
+        "Beheizt, unbeheizt, außen oder kein Raum, für jeden Raum der Kategorie. Die eigene Art eines Raums auf der "
+        "Registerkarte Räume hat Vorrang. Ohne Eingabe bekommt jeder Raum einen Vorschlag nach seinem Namen.",
+    "The internal design temperature of the heated rooms of the category, from 10 to 30 °C. A room's own "
+    "temperature on the Rooms tab wins. Without an entry: 24 °C for bathrooms, else 20 °C.":
+        "Die Norm-Innentemperatur der beheizten Räume der Kategorie, von 10 bis 30 °C. Die eigene Temperatur eines "
+        "Raums auf der Registerkarte Räume hat Vorrang. Ohne Eingabe: 24 °C für Bäder, sonst 20 °C.",
+    "The storey, with its index and name in the project.": "Das Geschoss, mit seiner Nummer und seinem Namen im Projekt.",
+    "What touches the exterior walls of the storey's rooms where no room is behind them. By the ground level: the "
+    "ground below it, outside air above it.":
+        "Woran die Außenwände der Räume des Geschosses grenzen, wo kein Raum dahinter liegt. Nach der Geländehöhe: "
+        "darunter Erdreich, darüber Außenluft.",
+    "What is under a floor with no room below it. By the ground level: the ground when the floor is at most 0.5 m "
+    "above the ground level, else outside air.":
+        "Was unter einem Boden ohne Raum darunter liegt. Nach der Geländehöhe: Erdreich, wenn der Boden höchstens "
+        "0,5 m über der Geländehöhe liegt, sonst Außenluft.",
+    "no entry (24 °C bathrooms, else 20 °C)": "keine Eingabe (24 °C Bäder, sonst 20 °C)",
+    "room category {name}": "Raumkategorie {name}",
+    "(model: {name})": "(Modell: {name})",
+    "as in the model: {name}": "wie im Modell: {name}",
+    "suggestion: {value} °C": "Vorschlag: {value} °C",
+    "new: not in the last calculation; changed: its area, volume or name changed since; type?: its type is only "
+    "suggested from its name.":
+        "neu: nicht in der letzten Berechnung; geändert: Fläche, Volumen oder Name haben sich seitdem geändert; Art?: "
+        "die Art ist nur nach dem Namen vorgeschlagen.",
+    "The storey of the zone.": "Das Geschoss des Raums.",
+    "The zone number, as in the model.": "Die Raumnummer, wie im Modell.",
+    "The zone name, as in the model.": "Der Raumname, wie im Modell.",
+    "The zone category. Double-click to give the room another one for this calculation when the model's is wrong "
+    "(the model is not changed); the room then gets the type and temperature of that category as its suggestion.":
+        "Die Raumkategorie. Doppelklick gibt dem Raum für diese Berechnung eine andere, wenn die im Modell falsch ist "
+        "(das Modell bleibt unverändert); der Raum bekommt dann Art und Temperatur dieser Kategorie als Vorschlag.",
+    "Heated, unheated, outside or not a room. * marks a suggestion from the zone's name. Unheated rooms get their "
+    "temperature from their heat balance.":
+        "Beheizt, unbeheizt, außen oder kein Raum. * kennzeichnet einen Vorschlag nach dem Raumnamen. Unbeheizte Räume "
+        "bekommen ihre Temperatur aus ihrer Wärmebilanz.",
+    "The internal design temperature of a heated room: a list from 10 to 30 °C in 0.5 K steps. Without an entry: the "
+    "room category's, else 24 °C for bathrooms and 20 °C for other rooms. Unheated rooms get theirs from Calculate.":
+        "Die Norm-Innentemperatur eines beheizten Raums: eine Liste von 10 bis 30 °C in Schritten von 0,5 K. Ohne "
+        "Eingabe: die der Raumkategorie, sonst 24 °C für Bäder und 20 °C für andere Räume. Unbeheizte Räume bekommen "
+        "ihre mit Berechnen.",
+    "Where θint comes from: your entry, the room category, a suggestion or the heat balance.":
+        "Woher θint kommt: Ihre Eingabe, die Raumkategorie, ein Vorschlag oder die Wärmebilanz.",
+    "The minimum air change of the room. Without an entry: the project input n_min.":
+        "Der Mindestluftwechsel des Raums. Ohne Eingabe: die Projekteingabe n_min.",
+    "The heating-up allowance of the room. Without an entry: the project input f_RH.":
+        "Der Aufheizzuschlag des Raums. Ohne Eingabe: die Projekteingabe f_RH.",
+    "The area of the zone outline.": "Die Fläche des Raumpolygons.",
+    "The volume of the zone: Archicad's (cut by roofs and solid operations) after Calculate, else its outline times "
+    "its height.":
+        "Das Volumen des Raums: das von Archicad (beschnitten durch Dächer und Solid-Operationen) nach Berechnen, "
+        "sonst Fläche mal Höhe.",
+    "What the boundaries of the room showed, e.g. parts of the outline with no wall behind them. Every such note is "
+    "also on the Model problems tab.":
+        "Was die Bauteile um den Raum zeigten, etwa Teile des Raumpolygons ohne Wand dahinter. Jeder solche Hinweis "
+        "steht auch auf der Registerkarte Modellprobleme.",
+    "new: not in the last calculation; U?: its U-value is only suggested or missing.":
+        "neu: nicht in der letzten Berechnung; U?: der U-Wert ist nur vorgeschlagen oder fehlt.",
+    "Wall, window, door, curtain wall, floor or ceiling / roof.": "Wand, Fenster, Tür, Fassade, Boden oder Decke / Dach.",
+    "What is behind it: outside air, the ground, or another room.":
+        "Woran es grenzt: Außenluft, Erdreich oder ein anderer Raum.",
+    "The composite, building material with its thickness, or library part of the elements, as named in the project; "
+    "elements lying against each other (a lining, a screed) are joined with +. A layer row names its building "
+    "material.":
+        "Das mehrschichtige Bauteil, der Baustoff mit seiner Dicke oder das Bibliothekselement der Bauteile, wie im "
+        "Projekt benannt; aneinanderliegende Bauteile (eine Vorsatzschale, ein Estrich) sind mit + verbunden. Eine "
+        "Schichtzeile nennt ihren Baustoff.",
+    "The thickness of the layer.": "Die Dicke der Schicht.",
+    "The thermal conductivity λ of the layer's building material: from the building material in the project, your "
+    "entry (double-click), or a suggestion from a similar building material of the project. Your entry applies to "
+    "every layer of that building material.":
+        "Die Wärmeleitfähigkeit λ des Baustoffs der Schicht: aus dem Baustoff im Projekt, Ihre Eingabe (Doppelklick) "
+        "oder ein Vorschlag aus einem ähnlichen Baustoff des Projekts. Ihre Eingabe gilt für jede Schicht dieses "
+        "Baustoffs.",
+    "The thermal resistance R = d / λ of a layer, and the sum of the layers of a construction.":
+        "Der Wärmedurchlasswiderstand R = d / λ einer Schicht, und die Summe der Schichten eines Aufbaus.",
+    "U = 1 / (Rsi + R + Rse), with the surface resistances of EN ISO 6946. Against the ground it is worked out per "
+    "room after EN ISO 13370.":
+        "U = 1 / (Rsi + R + Rse), mit den Wärmeübergangswiderständen der DIN EN ISO 6946. Gegen Erdreich wird er je "
+        "Raum nach DIN EN ISO 13370 ermittelt.",
+    "Your U-value of the whole construction; it wins over the layers. Double-click to enter it.":
+        "Ihr U-Wert des ganzen Aufbaus; er hat Vorrang vor den Schichten. Doppelklick zum Eingeben.",
+    "The U-value the calculation uses.": "Der U-Wert, den die Berechnung verwendet.",
+    "Where the used U-value (or a layer's λ) comes from.": "Woher der verwendete U-Wert (oder das λ einer Schicht) kommt.",
+    "The area of the construction in the calculated rooms.": "Die Fläche des Aufbaus in den berechneten Räumen.",
+    "Missing thermal conductivities, layers left out, where a suggestion comes from.":
+        "Fehlende Wärmeleitfähigkeiten, ausgelassene Schichten, woher ein Vorschlag kommt.",
+    "The zone number.": "Die Raumnummer.",
+    "The zone name.": "Der Raumname.",
+    "The storey.": "Das Geschoss.",
+    "The internal design temperature θint in °C.": "Die Norm-Innentemperatur θint in °C.",
+    "The area of the room in m².": "Die Fläche des Raums in m².",
+    "The transmission heat loss: the sum of the columns before it.":
+        "Der Transmissionswärmeverlust: die Summe der Spalten davor.",
+    "The ventilation heat loss.": "Der Lüftungswärmeverlust.",
+    "The heating-up allowance: area times f_RH.": "Die Aufheizleistung: Fläche mal f_RH.",
+    "The design heat load of the room: Φ_T + Φ_V + Φ_RH.": "Die Norm-Heizlast des Raums: Φ_T + Φ_V + Φ_RH.",
+    "The design heat load per m² of the room. Values below 10 or above 250 W/m² are listed on the Model problems tab.":
+        "Die Norm-Heizlast je m² des Raums. Werte unter 10 oder über 250 W/m² stehen auf der Registerkarte "
+        "Modellprobleme.",
+    "The transmission heat loss in W through the room's boundaries of this kind.":
+        "Der Transmissionswärmeverlust in W durch die Bauteile dieser Art um den Raum.",
+    "An editable number or text property of the zones that Write to model fills with this value of each calculated "
+    "room. Empty: not written.":
+        "Eine bearbeitbare Zahl- oder Texteigenschaft der Räume, die In Modell schreiben mit diesem Wert jedes "
+        "berechneten Raums füllt. Leer: wird nicht geschrieben.",
+    # model problems
+    "Model problems": "Modellprobleme",
+    "Press Read model.": "Modell lesen drücken.",
+    "Element": "Element",
+    "Room or construction": "Raum oder Aufbau",
+    "Problem": "Problem",
+    "The kind of element the problem is at, as Archicad names it.":
+        "Die Art des Elements, an dem das Problem liegt, wie Archicad sie nennt.",
+    "The storey of the room.": "Das Geschoss des Raums.",
+    "The room (number and name) or the construction.": "Der Raum (Nummer und Name) oder der Aufbau.",
+    "What looks wrong or could not be calculated, and what to check in the model.":
+        "Was falsch aussieht oder nicht berechnet werden konnte, und was im Modell zu prüfen ist.",
+    "{count} model problem(s): see the Model problems tab. ":
+        "{count} Modellproblem(e): siehe Registerkarte Modellprobleme. ",
+    "no wall found along the zone outline: do the walls reach the zone, and does the view show them?":
+        "keine Wand entlang des Raumpolygons gefunden: reichen die Wände an den Raum, und zeigt die Ansicht sie?",
+    "the terrain ({ground} m) lies above the roof of the room ({top} m): check the terrain mesh, or whether the "
+    "room's storey is right":
+        "das Gelände ({ground} m) liegt über der Oberkante des Raums ({top} m): das Netz (Gelände) prüfen, oder ob das "
+        "Geschoss des Raums stimmt",
+    "the zone is only {height} m high: check its height": "der Raum ist nur {height} m hoch: seine Höhe prüfen",
+    "no U-value: it is left out of the calculation": "kein U-Wert: bleibt in der Berechnung unberücksichtigt",
+    "the suggested U-value {u} is used": "der vorgeschlagene U-Wert {u} wird verwendet",
+    "no element found: the zone has no wall, slab or roof here":
+        "kein Bauteil gefunden: der Raum hat hier keine Wand, Decke und kein Dach",
+    "{count} problem(s). Double-click one to select its elements in Archicad, fix them in the model and press Read "
+    "model again.":
+        "{count} Problem(e). Doppelklick auf eines wählt seine Elemente in Archicad aus; im Modell beheben und erneut "
+        "Modell lesen drücken.",
+    "No problems found.": "Keine Probleme gefunden.",
+    "implausible design heat load of {value} W/m² (usual: {low} to {high}): check its boundaries (Boundaries sheet "
+    "of the export) and inputs":
+        "unplausible Norm-Heizlast von {value} W/m² (üblich: {low} bis {high}): Bauteilflächen (Blatt Bauteilflächen "
+        "des Exports) und Eingaben prüfen",
+    # layers
+    "as the project's building material {name}": "wie der Baustoff {name} des Projekts",
+    "no similar building material in the project; enter λ from the manufacturer's data sheet (the tables of DIN "
+    "4108-4 and EN ISO 10456 are copyrighted and not built in)":
+        "kein ähnlicher Baustoff im Projekt; λ aus dem Datenblatt des Herstellers eingeben (die Tabellen der DIN "
+        "4108-4 und DIN EN ISO 10456 sind urheberrechtlich geschützt und nicht enthalten)",
+    "R from the building materials, with a suggested λ for some layers":
+        "R aus den Baustoffen, mit vorgeschlagenem λ für einige Schichten",
+    "R from the building materials, with your λ for some layers": "R aus den Baustoffen, mit Ihrem λ für einige Schichten",
+    "A thermal conductivity must be a positive number, or nothing.":
+        "Eine Wärmeleitfähigkeit muss eine positive Zahl sein, oder leer.",
+    "No element of the model belongs to this construction.": "Kein Bauteil des Modells gehört zu diesem Aufbau.",
+    "Selected {count} element(s) in Archicad.": "{count} Element(e) in Archicad ausgewählt.",
+    "θint of the zone category {name}": "θint der Raumkategorie {name}",
+    "Zone category of the room {room}": "Raumkategorie des Raums {room}",
+    "λ of the building material {name}": "λ des Baustoffs {name}",
 }
 
 

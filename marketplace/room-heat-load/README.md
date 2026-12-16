@@ -12,37 +12,64 @@ load that looks plausible but is wrong sizes the heating wrongly, so check every
 result with a heat load program before you size a heating system with it.
 
 The window, the report and the exported tables follow the language of the running Archicad: German
-in a German, Austrian or Swiss Archicad, English otherwise. You can also pick the language.
+in a German, Austrian or Swiss Archicad, English otherwise. You can also pick the language. The
+German texts use German Archicad's own terms (Raum, Raumkategorie, Fassade, Baustoff, mehrschichtiges
+Bauteil, Netz for the terrain), and the model problems name the element types as the running
+Archicad names them (Archicad 27 and later). Names that come from the project (zone categories,
+building materials, composites, properties, storeys) are shown as they are in the project, in the
+language it was made in, also when it is opened in an Archicad of another language.
 
 ## How to use it
 
 1. Every room needs a zone, and so does every unheated space (a garage, an unheated staircase, an
    attic) whose temperature matters. Update the zones so that they reach the inner faces of their
-   walls.
+   walls. **How to model for this calculation...** on the Project tab lists what the result depends
+   on in the model and opens Graphisoft Germany's *BIM Modellierungsrichtlinien für Archicad* (a
+   German PDF per Archicad version; no English edition is known) in your browser.
 2. Open the view with the layer combination and renovation filter of the heat load (the existing
    or the new building, without the site plan's layers if you like). The script reads only the
    elements this view shows; untick *Read only the elements the current view shows* on the Project
-   tab and press **Read model** to read everything.
-3. Run the script. It reads the model and shows four tabs:
+   tab to read everything.
+3. Run the script. It reads nothing of the model until you press **Read model**, so you can set the
+   view and the inputs first (reading takes minutes on a large project). Every input, and every
+   column heading of every table, explains itself when the pointer rests on it, with where its
+   default comes from. Every table sorts by a column when you click its heading, and its columns
+   keep the width you drag them to. The window has five tabs:
    - **Project**: the national data set, the measurement basis, the ventilation, where the ground
      level comes from, the inputs the model cannot tell, what the zones of each **zone category**
-     are, and per storey what lies outside its rooms. Enter the **design external
-     temperature θe** and the **annual mean external temperature θm,e** of the site. These two
-     have no default.
+     are and their internal temperature, and per storey what lies outside its rooms. Enter the
+     **design external temperature θe** and the **annual mean external temperature θm,e** of the
+     site. These two have no default. The project location of Archicad's Location settings is shown
+     to look them up; they are not filled in from it, as no source is known that a script may query
+     (see *Limits*).
    - **Rooms**: every zone with its zone category and its type (heated, unheated, outside such as
      a balcony, or *not a room*, which is ignored: a plot, a building's gross area), its
-     internal temperature θint, minimum air change n_min and heating-up allowance f_RH.
-     Double-click a value to change it. Clear it to go back to the suggestion.
+     internal temperature θint (a list from 10 to 30 °C in 0.5 K steps, for heated rooms only),
+     minimum air change n_min and heating-up allowance f_RH. Double-click a value to change it.
+     Double-click the zone category to give a room another one for the calculation when the model's
+     is wrong (the model is not changed): the room then gets that category's type and temperature as
+     its suggestion. Double-click any other column to select the zone in Archicad.
    - **Constructions**: every construction with what is behind it (outside air, the ground, or
      another room), its thermal resistance R and U-value from the model, and **Your U**, where you
-     enter a U-value the model does not have or that you want to replace. Windows and doors are
-     listed per library part.
+     enter a U-value the model does not have or that you want to replace. Open a construction (▸)
+     to see its layers with their thickness, thermal conductivity λ and R. Double-click a layer's λ
+     to enter the value of its building material; it applies to every layer of that building
+     material, and the U-values follow. Double-click any other column to select the elements of the
+     construction in Archicad. Windows and doors are listed per library part.
    - **Results**: per room the transmission loss split by building element, the ventilation loss,
      the heating-up allowance, the design heat load Φ_HL in W and in W/m², and sums per storey and
      for the building. Double-click a room to select its zone.
-4. Check the zone categories on the Project tab: set the type once for a category (*Not a room* for
-   the site plan's and the gross area's categories, *Unheated* for cellars or attics), and every zone
-   of it follows, unless you gave a room its own type.
+   - **Model problems**: one list of everything that looks wrong or cannot be calculated, each with
+     the reason: parts of a zone outline with no wall behind them, rooms with no wall found, terrain
+     above a room's roof, zones lower than 1.5 m, constructions without a thermal conductivity or
+     U-value, and after **Calculate** rooms whose heat load is below 10 or above 250 W/m².
+     Double-click a problem to select its elements in Archicad, fix them and press **Read model**
+     again.
+4. Check the zone categories on the Project tab: set the type and the internal temperature once for
+   a category (*Not a room* for the site plan's and the gross area's categories, *Unheated* for
+   cellars or attics, 24 °C for bathrooms), and every zone of it follows, unless you gave a room its
+   own. Double-click a category's name to select its zones, a storey's to select the zones of the
+   storey.
 5. Press **Calculate**. The note above the results says the measurement basis and whether the
    result follows the norm, and if not, why.
 6. **Export...** saves an Excel workbook with six sheets: *Rooms*, *Boundaries* (every boundary
@@ -84,7 +111,8 @@ out, so a large model is calculated in the time of the rooms you picked.
 | Thermal conductivity of the ground λg | 2.0 W/(mK) | EN ISO 13370, clay or silt |
 | Elements read | only those the current view shows (layer combination and renovation filter) | |
 | Ground level | from the terrain meshes, also on hidden layers; else 0 (project zero) | |
-| Room temperature | 24 °C bathrooms, 20 °C other rooms | commonly published values; check them against your annex |
+| Room temperature | your entry for the room, else your entry for its zone category, else 24 °C bathrooms, 20 °C other rooms | commonly published values; check them against your annex |
+| Thermal conductivity λ of a building material | your entry, else the building material's in the project, else the value of the project's building material whose name shares the most words with it (marked *suggested default*), else none | no table of DIN 4108-4 or EN ISO 10456 is built in: they are copyrighted |
 | Room type | your entry for the room, else your entry for its zone category, else: *not a room* for a zone that holds other zones (a plot, a gross area); *outside* for balconies, terraces and loggias; *unheated* for garages, carports, cellars (Keller), attics (Dachraum, Dachboden), cold stores, lift shafts and shafts; heated otherwise, read from the zone's name and its category's name | |
 | Storeys: exterior walls touch | by the ground level: the ground below it, outside air above it | |
 | Storeys: floor with no room below | by the ground level: the ground when the room's floor is at most 0.5 m above it, outside air higher up | |
@@ -201,6 +229,9 @@ properties in one Undo step. It writes these files:
 - `Documents/Tapir/RoomHeatLoad.json`: the language you picked;
 - the workbook or CSV file you export, where you save it.
 
+The script itself does not go online. **How to model for this calculation...** opens Graphisoft
+Germany's PDF on pub.graphisoft.de in your browser, only after you confirm it.
+
 ## Limits
 
 - Archicad 25 to 30. The model is read the same way in every version.
@@ -208,8 +239,16 @@ properties in one Undo step. It writes these files:
   or polygonal walls, skylights and roof windows are not counted, and the note says how many.
 - Curved zone edges are taken as straight lines between their points.
 - The layers of complex profile walls are not read: enter their U-value.
-- Air layers and building materials without a thermal conductivity give no U-value from the model:
-  the construction is marked and its suggested default is used until you enter one.
+- Air layers and building materials without a thermal conductivity, and with no similar building
+  material in the project, give no U-value from the model: the construction is marked and its
+  suggested default is used until you enter λ for the layer or a U-value for the construction.
+- θe, θm,e and the groundwater factor are not filled in from the project location: DIN/TS 12831-1's
+  tables per postcode are copyrighted, the German states publish groundwater depths and terrain
+  heights (DGM) each in their own way, and the script does not go online. Look them up for the
+  location the Project tab shows (for example on the climate map of the Bundesverband Wärmepumpe)
+  and enter them; model the terrain as a mesh for the ground level.
+- The zone category you give a room on the Rooms tab is used by the script only; the zone in the
+  model keeps its own.
 - A wall's U-value is the same along its length: thermal bridges are covered by ΔU_TB only.
 - Zones over two storeys, rooms whose ceiling height varies, and zones drawn to the walls'
   reference lines are approximated.
