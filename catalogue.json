@@ -381,6 +381,50 @@
       "downloads": 0
     },
     {
+      "slug": "department-adjacency-check",
+      "name": "Department Adjacency and Travel Check",
+      "summary": "Checks a hospital or school plan against its brief: required and avoided adjacencies, daily walking between departments, and swaps that shorten it.",
+      "category": "quality-assurance",
+      "tags": [
+        "adjacency",
+        "healthcare",
+        "education",
+        "zones",
+        "travel-distance",
+        "space-planning",
+        "networkx",
+        "excel"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "DepartmentAdjacencyCheck.py",
+      "changes": "files",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "First version.",
+          "commit": "20a48e3598c19035c30a52395eb0ba86154ad8a9",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@20a48e3598c19035c30a52395eb0ba86154ad8a9/marketplace/department-adjacency-check/DepartmentAdjacencyCheck.py",
+          "sha256": "203cb711e445b90ebca64533b9dc887e5766c68b30888a7831da51e90dd6bad0",
+          "date": "2026-12-16",
+          "time": "2026-12-16T03:11:57Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "distribution-board-schedule",
       "name": "Distribution Board Schedule",
       "summary": "Lists the circuits of every distribution board with their loads and phase balance, flags overloads, and saves the schedule as CSV or Excel.",

@@ -67,9 +67,13 @@
     {
      "text": "The Structural Scheme Check script on the Scripts page estimates each column's tributary area and load down to the foundation, suggests a column size and footing, and finds each story's centres of mass and rigidity with the Eurocode 8 regularity check in plan, as a scheme-stage estimate for architects.",
      "highlight": false
+    },
+    {
+     "text": "The Department Adjacency and Travel Check marketplace script checks a hospital or school plan against its brief: which required adjacencies are met, how far the daily trips between departments walk, and which swaps of departments would shorten them.",
+     "highlight": false
     }
    ],
-   "count": 13
+   "count": 14
   },
   {
    "key": "commands",
@@ -193,6 +197,7 @@
  "newScripts": [
   "Curtain Wall Panel Numbering",
   "Cut and Fill",
+  "Department Adjacency and Travel Check",
   "Drawing Title Unifier",
   "Escape Travel Distances",
   "Evacuation Simulation (JuPedSim)",
