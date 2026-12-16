@@ -25,6 +25,10 @@
     {
      "text": "The new Evacuation Simulation script in the Script Manager simulates everyone on a story walking out with JuPedSim, giving the evacuation time, the flow through each exit and a map of where crowds form.",
      "highlight": false
+    },
+    {
+     "text": "The new Room Acoustics script in the Script Manager works out the reverberation time (Sabine, Eyring and a pyroomacoustics simulation) and the speech clarity C50 and D50 of each room from the materials around its zone, and highlights the rooms off their target.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -65,7 +69,7 @@
      "highlight": false
     }
    ],
-   "count": 11
+   "count": 12
   },
   {
    "key": "commands",
@@ -134,6 +138,7 @@
   "Escape Travel Distances",
   "Evacuation Simulation (JuPedSim)",
   "Flattened PDF Publisher",
+  "Room Acoustics (RT60, C50, D50)",
   "Room Heat Load (EN 12831-1)",
   "Structural Scheme Check",
   "Template Alignment",
