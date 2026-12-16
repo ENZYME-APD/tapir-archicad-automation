@@ -291,16 +291,17 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "roof: innerRadius not reported as applied" },
         { "path": "executionResults[0].error.message", "contains": "innerRadius", "name": "roof: the refusal names innerRadius" },
-        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "roof: the error gives the value that stayed (2)" }
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "roof: the error gives the value that stayed (2)" },
+        { "path": "executionResults[0].error.message", "contains": "type (it stayed Global)", "name": "roof: the error says the type is Global now, not the Centered asked for" }
       ]
     },
     {
-      "id": "the refused orientation is as before, the rest of the item is written (roof, 2)",
+      "id": "the refused Centered orientation reads Global, its numbers are as before, the rest of the item is written (roof)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "${r1OType}", "name": "roof: orientation type as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Global", "name": "roof: Archicad turned the refused Centered orientation into Global (measured in Archicad 26 GER, 30 INT and 30 GER)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${r1M00}", "name": "roof: matrix00 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${r1M01}", "name": "roof: matrix01 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${r1M10}", "name": "roof: matrix10 as before (2)" },
@@ -364,16 +365,17 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "shell: innerRadius not reported as applied" },
         { "path": "executionResults[0].error.message", "contains": "innerRadius", "name": "shell: the refusal names innerRadius" },
-        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "shell: the error gives the value that stayed (2)" }
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "shell: the error gives the value that stayed (2)" },
+        { "path": "executionResults[0].error.message", "contains": "type (it stayed Global)", "name": "shell: the error says the type is Global now, not the Centered asked for" }
       ]
     },
     {
-      "id": "the refused orientation is as before, the rest of the item is written (shell, 2)",
+      "id": "the refused Centered orientation reads Global, its numbers are as before, the rest of the item is written (shell)",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
       "expect": [
-        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Distorted", "name": "shell: orientation type Distorted, which Archicad keeps on a shell (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Global", "name": "shell: Archicad turned the refused Centered orientation into Global (measured in Archicad 26 GER, 30 INT and 30 GER)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${s1M00}", "name": "shell: matrix00 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${s1M01}", "name": "shell: matrix01 as before (2)" },
         { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${s1M10}", "name": "shell: matrix10 as before (2)" },
