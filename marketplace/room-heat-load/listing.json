@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.1.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Write to model writes every room in one Undo step, also on large models; Calculate with only the picked zones no longer clears the new or changed marks of the rooms it did not work out; the entries are kept per project file, so projects of the same name in other folders and untitled projects no longer share them (an untitled project keeps them only while the window is open)."
+        },
+        {
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",

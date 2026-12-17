@@ -41,6 +41,7 @@ you press "Write to model".
 A planning aid, not a certified heat load calculation.
 """
 
+import hashlib
 import json
 import math
 import re
@@ -1250,6 +1251,7 @@ class RoomHeatLoad:
     def __init__(self):
         self.model: ModelReader | None = None
         self.project_name = "Untitled"
+        self.project_location = ""
         self.data: dict = {"parameters": {}, "stories": {}, "rooms": {}, "constructions": {}, "scope": {},
                            "categories": {}}
         self.type_cache: dict[str, tuple[str, str]] = {}
@@ -1523,8 +1525,11 @@ class RoomHeatLoad:
                 project = run_tapir("GetProjectInfo")
                 self.project_name = "Untitled" if project.get("isUntitled") else \
                     str(project.get("projectName") or "Untitled")
+                self.project_location = "" if project.get("isUntitled") else \
+                    str(project.get("projectLocation") or project.get("projectPath") or "")
             except ArchicadError:
                 self.project_name = "Untitled"
+                self.project_location = ""
             self._load_properties()
         self._load_data()
         self.read_model()
@@ -1551,16 +1556,35 @@ class RoomHeatLoad:
 
     # -- saved entries --
 
-    def _data_file(self) -> Path:
+    def _data_file(self) -> Path | None:
+        """ The file of this project's entries: its name and a hash of where it is saved, so projects of the same
+        name in other folders get files of their own. None for a project not saved yet: every untitled project
+        would share one file, so its entries are kept only while the window is open. """
+        if not self.project_location:
+            return None
+        name = re.sub(r"[^\w\- ]+", "_", self.project_name).strip() or "Project"
+        key = hashlib.sha256(self.project_location.encode("utf-8")).hexdigest()[:12]
+        return settings_folder() / "RoomHeatLoad" / f"{name} {key}.json"
+
+    def _old_data_file(self) -> Path | None:
+        """ Where versions before 1.1.2 kept the entries, by the project name alone: read only while the
+        project's own file does not exist yet, so the entries made so far carry over. """
+        if not self.project_location:
+            return None
         name = re.sub(r"[^\w\- ]+", "_", self.project_name).strip() or "Untitled"
         return settings_folder() / "RoomHeatLoad" / f"{name}.json"
 
     def _load_data(self) -> None:
-        try:
-            with open(self._data_file(), encoding="utf-8") as file:
-                data = json.load(file)
-        except (OSError, ValueError):
-            data = {}
+        data = {}
+        for path in (self._data_file(), self._old_data_file()):
+            if path is None or not path.exists():
+                continue
+            try:
+                with open(path, encoding="utf-8") as file:
+                    data = json.load(file)
+            except (OSError, ValueError):
+                data = {}
+            break
         if isinstance(data, dict):
             for key in self.data:
                 if isinstance(data.get(key), dict):
@@ -1600,12 +1624,13 @@ class RoomHeatLoad:
         self.data["scope"]["mode"] = self.scope.get()
         self.data["write"] = {name: var.get() for name, var in self.write_targets.items()}
         path = self._data_file()
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as file:
-                json.dump(self.data, file, indent=1, ensure_ascii=False)
-        except OSError as e:
-            print(f"Cannot save the entries to {path}: {e}")
+        if path is not None:
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with open(path, "w", encoding="utf-8") as file:
+                    json.dump(self.data, file, indent=1, ensure_ascii=False)
+            except OSError as e:
+                print(f"Cannot save the entries to {path}: {e}")
         language = next((key for key, label in LANGUAGES.items() if _(label) == self.language.get()), "auto")
         write_global_settings({"language": language})
 
@@ -1700,7 +1725,9 @@ class RoomHeatLoad:
         if to_check:
             message += _("{count} room(s) are new or changed: see the Rooms tab. ", count=to_check)
         if self.model.notes:
-            message += _("Note: ") + "; ".join(self.model.notes) + "."
+            message += _("Note: ") + "; ".join(self.model.notes) + ". "
+        if self._data_file() is None:
+            message += _("The project is not saved yet: your entries are kept only while this window is open.")
         if not self.model.zones:
             self.window.set_status(_("The model has no zones. Every room needs a zone."), "warning")
             return
@@ -2368,8 +2395,12 @@ class RoomHeatLoad:
             row["nMin"], row["fRH"] = n_min, f_rh
             self.results.append(row)
 
-        # what was calculated is acknowledged: the rooms and constructions are no longer new or changed
+        # what was calculated is acknowledged: the rooms and constructions are no longer new or changed; with only
+        # the picked zones calculated, the other rooms keep their marks
+        acknowledged = set(needed) if self.scope.get() == "selection" else set(zones)
         for g, zone in zones.items():
+            if g not in acknowledged:
+                continue
             self.data["rooms"].setdefault(g, {})["snapshot"] = {"area": round(zone["area"], 3),
                                                                 "volume": round(zone["prismVolume"], 3),
                                                                 "name": zone["name"]}
@@ -2565,7 +2596,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.1 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.2 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
@@ -2614,11 +2645,10 @@ class RoomHeatLoad:
                     text = f"{number:.0f}" if key == "phiHL" else f"{number:.1f}"
                 values.append({"elementId": row["elementId"], "propertyId": target["id"],
                                "propertyValue": {"value": text}})
-        results = []
+        # every value in one call, which Archicad makes one Undo step however many rooms there are
         with self.window.busy(_("Writing the results...")):
-            for chunk in batched(values):
-                results += run_tapir("SetPropertyValuesOfElements", {"elementPropertyValues": chunk}).get(
-                    "executionResults", [])
+            results = run_tapir("SetPropertyValuesOfElements", {"elementPropertyValues": values}).get(
+                "executionResults", [])
         failed = [r for r in results if isinstance(r, dict) and ("error" in r or r.get("success") is False)]
         failed_count = len(failed) + max(0, len(values) - len(results))
         for item in failed[:5]:
@@ -2988,6 +3018,8 @@ GERMAN = {
         "{failed} von {count} Wert(en) wurden nicht geschrieben: ist die Eigenschaft für Zonen verfügbar? Siehe die "
         "Ausgabe der Palette.",
     "Wrote {count} value(s) into the zones.": "{count} Wert(e) in die Zonen geschrieben.",
+    "The project is not saved yet: your entries are kept only while this window is open.":
+        "Das Projekt ist noch nicht gesichert: Ihre Eingaben bleiben nur erhalten, solange dieses Fenster offen ist.",
     "required: ": "erforderlich: ",
     "{label} cannot be negative.": "{label} kann nicht negativ sein.",
     "The heat recovery efficiency is a share below 1 (0.8 for 80 %).":
