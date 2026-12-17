@@ -820,8 +820,10 @@ def require_archicad(script_name: str) -> None:
 
 
 def make_tree(parent: tk.Misc, columns: list[tuple[str, str, int, str]], height: int = 10,
-              show_tree: bool = False) -> ttk.Treeview:
-    """ A Treeview with a vertical scrollbar. columns: (id, heading, width, anchor). """
+              show_tree: bool = False, resizable: bool = False) -> ttk.Treeview:
+    """ A Treeview with a vertical scrollbar. columns: (id, heading, width, anchor). resizable: each column keeps
+    the width it is dragged to (none stretches with the window), and a horizontal scrollbar shows what no longer
+    fits. """
     frame = ttk.Frame(parent)
     frame.columnconfigure(0, weight=1)
     frame.rowconfigure(0, weight=1)
@@ -829,10 +831,15 @@ def make_tree(parent: tk.Misc, columns: list[tuple[str, str, int, str]], height:
                         show="tree headings" if show_tree else "headings", selectmode="extended")
     for column_id, heading, width, anchor in columns:
         tree.heading(column_id, text=heading, anchor=anchor)
-        tree.column(column_id, width=width, anchor=anchor, stretch=column_id == columns[0][0] and not show_tree)
+        tree.column(column_id, width=width, anchor=anchor,
+                    stretch=column_id == columns[0][0] and not show_tree and not resizable)
     scrollbar = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=scrollbar.set)
     tree.grid(row=0, column=0, sticky="nsew")
     scrollbar.grid(row=0, column=1, sticky="ns")
+    if resizable:
+        xscrollbar = ttk.Scrollbar(frame, orient="horizontal", command=tree.xview)
+        tree.configure(xscrollcommand=xscrollbar.set)
+        xscrollbar.grid(row=1, column=0, sticky="ew")
     tree.container = frame
     return tree
