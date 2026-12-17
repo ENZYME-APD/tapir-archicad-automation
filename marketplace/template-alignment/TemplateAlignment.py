@@ -178,6 +178,77 @@ def _errors_of(results: list) -> list[str]:
     return item_errors([r for r in results if isinstance(r, dict) and (r.get("success") is False or "error" in r)])
 
 
+def _property_kind(prop: dict) -> str:
+    """ The kind of values a property holds, as GetAllProperties names it, e.g. 'Real Length' or 'String List'. """
+    parts = [prop.get("propertyValueType", "")]
+    if prop.get("propertyMeasureType") not in (None, "", "Default", "Undefined"):
+        parts.append(prop["propertyMeasureType"])
+    if prop.get("propertyCollectionType") not in (None, "", "Single", "Undefined"):
+        parts.append(prop["propertyCollectionType"])
+    return " ".join(p for p in parts if p)
+
+
+def _enum_key(enum_value_id: dict) -> tuple[str, str]:
+    """ An option as GetTypedPropertyValuesOfElements names it ({type, nonLocalizedValue or displayValue}). """
+    kind = enum_value_id.get("type", "")
+    return kind, enum_value_id.get(kind, "")
+
+
+def _option_map(source: dict, target: dict) -> dict[tuple[str, str], tuple[dict | None, str]]:
+    """ For each option of the old property, the same option of the new one (the same nonLocalizedValue, else the
+    same text) as the enumValueId to write, or None when the new property has no such option; with its text. """
+    def options(prop: dict) -> list[dict]:
+        return [o.get("enumValue", {}) for o in prop.get("possibleEnumValues", [])]
+
+    def enum_value_id(option: dict) -> dict:
+        if option.get("nonLocalizedValue"):
+            return {"type": "nonLocalizedValue", "nonLocalizedValue": option["nonLocalizedValue"]}
+        return {"type": "displayValue", "displayValue": option.get("displayValue", "")}
+
+    target_options = options(target)
+    mapping = {}
+    for option in options(source):
+        match = next((o for o in target_options if option.get("nonLocalizedValue")
+                      and o.get("nonLocalizedValue") == option["nonLocalizedValue"]), None)
+        if match is None:
+            match = next((o for o in target_options if o.get("displayValue") == option.get("displayValue")), None)
+        mapping[_enum_key(enum_value_id(option))] = (enum_value_id(match) if match else None,
+                                                     option.get("displayValue", ""))
+    return mapping
+
+
+def _chosen_options(value: dict) -> list[dict]:
+    """ The enumValueIds an option set's typed value holds: one for a single choice, a list for a multiple one. """
+    if value.get("type") == "singleEnum":
+        return [value.get("value") or {}]
+    if value.get("type") == "multiEnum":
+        return [(v or {}).get("enumValueId", {}) for v in value.get("value") or []]
+    return []
+
+
+def _target_value(value: dict, to_target_option: dict) -> dict | None:
+    """ The typed value of the old property as the new one takes it (its options named as the new property names
+    them), or None when it holds an option the new property does not have. """
+    if value.get("type") not in ("singleEnum", "multiEnum"):
+        return {"type": value.get("type"), "status": "normal", "value": value.get("value")}
+    mapped = [to_target_option.get(_enum_key(o), (None, ""))[0] for o in _chosen_options(value)]
+    if any(m is None for m in mapped):
+        return None
+    if value["type"] == "singleEnum":
+        return {"type": "singleEnum", "status": "normal", "value": mapped[0]}
+    return {"type": "multiEnum", "status": "normal", "value": [{"enumValueId": m} for m in mapped]}
+
+
+def _missing_options(value: dict, to_target_option: dict) -> list[str]:
+    """ The texts of the options of a typed value that the new property does not have. """
+    missing = []
+    for option in _chosen_options(value):
+        target, text = to_target_option.get(_enum_key(option), (None, _enum_key(option)[1]))
+        if target is None:
+            missing.append(text or _enum_key(option)[1])
+    return missing
+
+
 def _error_message(item: dict | None) -> str:
     return ((item or {}).get("error") or {}).get("message", "")
 
@@ -1684,12 +1755,22 @@ class TemplateAlignment:
             self.window.set_status(tr("The new property cannot be written: it is not editable or has an expression."),
                                    "error")
             return
-        default = source.get("defaultValueDisplay", "")
+        # The values are moved in their own types (GetTypedPropertyValuesOfElements, the official
+        # SetPropertyValuesOfElements), not as display texts, so a number keeps every decimal whatever the
+        # project's units. A text cannot go into a number, nor a length into an area: only the same kind.
+        kinds = [(p.get("propertyValueType"), p.get("propertyCollectionType"), p.get("propertyMeasureType"))
+                 for p in (source, target)]
+        if kinds[0] != kinds[1]:
+            self.window.set_status(tr("The two properties hold different kinds of values ({source} and {target}); "
+                                      "pick a new property of the same kind.",
+                                      source=_property_kind(source), target=_property_kind(target)), "error")
+            return
+        to_target_option = _option_map(source, target)
         with self.window.busy(tr("Reading the values of every element...")):
             elements = run_tapir("GetAllElements").get("elements", [])
-            moves, kept, unmovable = [], 0, []
+            moves, kept, unmovable, missing_options = [], 0, [], {}
             for chunk in batched(elements):
-                values = run_tapir("GetPropertyValuesOfElements", {
+                values = run_tapir("GetTypedPropertyValuesOfElements", {
                     "elements": chunk, "properties": [{"propertyId": source["propertyId"]},
                                                       {"propertyId": target["propertyId"]}]}
                                    ).get("propertyValuesForElements", [])
@@ -1697,35 +1778,51 @@ class TemplateAlignment:
                     # Elements whose values were not answered may hold a value: the old property must stay.
                     unmovable += [e["elementId"].get("guid", "") for e in chunk[len(values):]]
                 for element, item in zip(chunk, values):
+                    guid = element["elementId"].get("guid", "")
                     pair = item.get("propertyValues", [])
                     if "error" in item or not pair or "error" in pair[0]:
-                        if "error" in item or not pair:
-                            unmovable.append(element["elementId"].get("guid", ""))
+                        # The old value could not be read, so it may be one of the element's own.
+                        unmovable.append(guid)
                         continue
-                    old = pair[0].get("propertyValue", {}).get("value", "")
-                    if old in ("", default):
+                    old = pair[0].get("propertyValue", {})
+                    if pair[0].get("isDefault", True) or old.get("status") != "normal":
+                        # The default, not available, or set to Undefined: nothing of its own to move.
                         continue
-                    if len(pair) != 2 or "error" in pair[1]:
+                    if len(pair) != 2 or "error" in pair[1] or pair[1].get("propertyValue", {}).get("status") not in (
+                            "normal", "userUndefined"):
                         # A value of its own that the new property cannot take (not available for the element's
                         # classification): it is not moved, so the old property must stay.
-                        unmovable.append(element["elementId"].get("guid", ""))
+                        unmovable.append(guid)
                         continue
-                    new = pair[1].get("propertyValue", {}).get("value", "")
-                    if old == new:
+                    value = _target_value(old, to_target_option)
+                    if value is None:
+                        # An option the new property does not have.
+                        unmovable.append(guid)
+                        for option in _missing_options(old, to_target_option):
+                            missing_options[option] = missing_options.get(option, 0) + 1
                         continue
-                    if new and not self.overwrite_values.get():
+                    new = pair[1].get("propertyValue", {})
+                    if new.get("status") == "normal" and new.get("value") == value["value"]:
+                        continue
+                    if not pair[1].get("isDefault", True) and new.get("status") == "normal" \
+                            and not self.overwrite_values.get():
                         kept += 1
                         continue
                     moves.append({"elementId": element["elementId"], "propertyId": target["propertyId"],
-                                  "propertyValue": {"value": old}})
+                                  "propertyValue": value})
         source_name, target_name = source.get("propertyName", ""), target.get("propertyName", "")
         what = f"{source_name} -> {target_name}"
+        options_note = tr("'{target}' has no option {options}, so the elements with it keep their value in the old "
+                          "property.", target=target_name,
+                          options=", ".join(f"'{o}' ({n})" for o, n in missing_options.items())) if missing_options else ""
         if not moves:
             message = tr("No element has a value of its own in the old property to move.")
             if kept:
                 message += " " + tr("{count} kept their value in the new one.", count=kept)
             if unmovable:
                 message += " " + tr("{count} cannot take the new one.", count=len(unmovable))
+            if options_note:
+                message += " " + options_note
             self.window.set_status(message, "warning")
             if not self.delete_property.get() or kept or unmovable:
                 return
@@ -1737,6 +1834,8 @@ class TemplateAlignment:
             message += "\n" + tr("{count} element(s) have a value in the old property that cannot be moved, as the new "
                                  "property is not available for them or could not be read; they keep it, e.g. {guids}",
                                  count=len(unmovable), guids=", ".join(unmovable[:5]))
+        if options_note:
+            message += "\n" + options_note
         if self.delete_property.get():
             message += "\n\n" + (tr("Then '{name}' is deleted, if every value was moved.", name=source_name)
                                  if not unmovable and not kept else
@@ -1748,11 +1847,13 @@ class TemplateAlignment:
             self._report(tr("Property {what}", what=what), tr("Move values"), SKIPPED,
                          tr("{count} element(s) keep their value in the old property, as the new property is not "
                             "available for them or could not be read: {guids}", count=len(unmovable),
-                            guids=", ".join(unmovable)))
+                            guids=", ".join(unmovable)) + (" " + options_note if options_note else ""))
         failures = []
         with self.window.busy(tr("Writing the values...")):
             for chunk in batched(moves):
-                results = run_tapir("SetPropertyValuesOfElements", {"elementPropertyValues": chunk}).get("executionResults", [])
+                # Archicad's own command takes the typed values read above.
+                results = run_command("SetPropertyValuesOfElements", {"elementPropertyValues": chunk}).get(
+                    "executionResults", [])
                 failures += _errors_of(results)
             details = tr("{moved} of {total} value(s) moved", moved=len(moves) - len(failures), total=len(moves))
             if failures:
@@ -1808,13 +1909,17 @@ class TemplateAlignment:
             target_items = self._flatten(run_command("GetAllClassificationsInSystem", {
                 "classificationSystemId": target["classificationSystemId"]}).get("classificationItems", []), [])
             by_id = {i.get("id", ""): i for i in target_items if i.get("id")}
-            by_name = {i.get("name", "").casefold(): i for i in target_items if i.get("name")}
+            # Names repeat in different branches ("Other", "General"): a name only matches when one item has it.
+            by_name: dict[str, list[dict]] = {}
+            for i in target_items:
+                if i.get("name"):
+                    by_name.setdefault(i["name"].casefold(), []).append(i)
             elements_of = []
             if source_items:
                 elements_of = run_tapir("GetElementsByClassification", {"classificationItemIds": [
                     {"classificationItemId": i["classificationItemId"]} for i in source_items]}
                                         ).get("elementsOfClassificationItems", [])
-        moves, unmatched, unread, matched_items = [], [], [], 0
+        moves, unmatched, ambiguous, by_name_matches, unread, matched_items = [], [], [], [], [], 0
         # An item whose elements could not be read may still classify elements: it is never taken for empty.
         unread += source_items[len(elements_of):]
         for item, result in zip(source_items, elements_of):
@@ -1826,7 +1931,14 @@ class TemplateAlignment:
                 continue
             match = by_id.get(item.get("id", ""))
             if match is None and self.match_by_name.get():
-                match = by_name.get(item.get("name", "").casefold())
+                candidates = by_name.get(item.get("name", "").casefold(), [])
+                if len(candidates) > 1:
+                    # Several items of the new system have this name: which one is meant is not guessed.
+                    ambiguous.append((item, len(elements), [c.get("id", "") for c in candidates]))
+                    continue
+                if candidates:
+                    match = candidates[0]
+                    by_name_matches.append((item, match))
             if match is None:
                 unmatched.append((item, len(elements)))
                 continue
@@ -1835,21 +1947,32 @@ class TemplateAlignment:
                 moves.append({"elementId": element["elementId"], "classificationId": {
                     "classificationSystemId": target["classificationSystemId"],
                     "classificationItemId": match["classificationItemId"]}})
-        if not moves and not unmatched and not unread:
+        if not moves and not unmatched and not ambiguous and not unread:
             self.window.set_status(tr("No element is classified in {system}.", system=source_name), "warning")
             return
         message = tr("{count} element(s) of {items} item(s) of {source} get the item of the same ID in {target}.",
                      count=len(moves), items=matched_items, source=source_name, target=target_name)
+        if by_name_matches:
+            message += "\n\n" + tr("{count} of these item(s) have no item of the same ID and get the one of the same "
+                                   "name, e.g. {items}", count=len(by_name_matches),
+                                   items=", ".join(f"{i.get('id', '')} {i.get('name', '')} -> {m.get('id', '')}"
+                                                   for i, m in by_name_matches[:5]))
         if unmatched:
             message += "\n\n" + tr("{count} item(s) have no match and are left alone, e.g. {items}", count=len(unmatched),
                                    items=", ".join(f"{i.get('id', '')} {i.get('name', '')} ({n})" for i, n in unmatched[:5]))
+        if ambiguous:
+            message += "\n\n" + tr("{count} item(s) have no item of the same ID, and their name is that of several items "
+                                   "of {target}, so they are left alone, e.g. {items}", count=len(ambiguous),
+                                   target=target_name,
+                                   items=", ".join(f"{i.get('id', '')} {i.get('name', '')} ({n}): {', '.join(c)}"
+                                                   for i, n, c in ambiguous[:5]))
         if unread:
             message += "\n\n" + tr("The elements of {count} item(s) could not be read and are left alone, e.g. {items}",
                                    count=len(unread),
                                    items=", ".join(f"{i.get('id', '')} {i.get('name', '')}" for i in unread[:5]))
         if self.delete_system.get():
             message += "\n\n" + (tr("Then {system} is deleted, if every element was moved.", system=source_name)
-                                 if not unmatched and not unread else
+                                 if not unmatched and not ambiguous and not unread else
                                  tr("{system} is kept, as not every element can be moved.", system=source_name))
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message + "\n\n" + tr("Apply?")):
             return
@@ -1858,6 +1981,11 @@ class TemplateAlignment:
             self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
                          tr("Move elements"), SKIPPED,
                          tr("{count} element(s); no item of the same ID in {system}", count=count, system=target_name))
+        for item, count, candidates in ambiguous:
+            self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
+                         tr("Move elements"), SKIPPED,
+                         tr("{count} element(s); no item of the same ID in {system}, and several of the same name: "
+                            "{ids}", count=count, system=target_name, ids=", ".join(candidates)))
         for item in unread:
             self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
                          tr("Move elements"), FAILED, tr("its elements could not be read, so they keep it"))
@@ -1872,7 +2000,11 @@ class TemplateAlignment:
                 details += "; " + tr("first error: {error}", error=failures[0])
             self._report(tr("Classification {item}", item=f"{source_name} -> {target_name}"), tr("Move elements"),
                          FAILED if failures else DONE, details)
-            if self.delete_system.get() and not failures and not unmatched and not unread:
+            for item, match in by_name_matches:
+                self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
+                             tr("Move elements"), FAILED if failures else DONE,
+                             tr("matched by its name to {item}", item=f"{match.get('id', '')} {match.get('name', '')}"))
+            if self.delete_system.get() and not failures and not unmatched and not ambiguous and not unread:
                 result = run_tapir("DeleteClassificationSystems", {"classificationSystemIds": [
                     {"classificationSystemId": source["classificationSystemId"]}]})
                 errors = _errors_of(result.get("executionResults", []))
@@ -2214,6 +2346,11 @@ GERMAN = {
     "Pick two different properties.": "Wählen Sie zwei verschiedene Eigenschaften.",
     "The new property cannot be written: it is not editable or has an expression.":
         "In die neue Eigenschaft lässt sich nicht schreiben: Sie ist schreibgeschützt oder hat einen Ausdruck.",
+    "The two properties hold different kinds of values ({source} and {target}); pick a new property of the same kind.":
+        "Die beiden Eigenschaften haben verschiedene Werttypen ({source} und {target}); wählen Sie eine neue "
+        "Eigenschaft desselben Typs.",
+    "'{target}' has no option {options}, so the elements with it keep their value in the old property.":
+        "„{target}“ hat keine Option {options}, daher behalten die Elemente damit ihren Wert in der alten Eigenschaft.",
     "Reading the values of every element...": "Die Werte aller Elemente werden gelesen...",
     "No element has a value of its own in the old property to move.":
         "Kein Element hat einen eigenen Wert in der alten Eigenschaft, der zu übertragen wäre.",
@@ -2254,6 +2391,16 @@ GERMAN = {
         "{count} Element(e) aus {items} Position(en) in {source} erhalten die Position mit derselben ID in {target}.",
     "{count} item(s) have no match and are left alone, e.g. {items}":
         "{count} Position(en) ohne Entsprechung bleiben unverändert, z. B. {items}",
+    "{count} of these item(s) have no item of the same ID and get the one of the same name, e.g. {items}":
+        "{count} dieser Position(en) haben keine Position mit derselben ID und erhalten die mit demselben Namen, "
+        "z. B. {items}",
+    "{count} item(s) have no item of the same ID, and their name is that of several items of {target}, so they are "
+    "left alone, e.g. {items}":
+        "{count} Position(en) haben keine Position mit derselben ID, und ihren Namen tragen mehrere Positionen in "
+        "{target}; sie bleiben unverändert, z. B. {items}",
+    "{count} element(s); no item of the same ID in {system}, and several of the same name: {ids}":
+        "{count} Element(e); keine Position mit derselben ID in {system}, und mehrere mit demselben Namen: {ids}",
+    "matched by its name to {item}": "über den Namen zugeordnet zu {item}",
     "The elements of {count} item(s) could not be read and are left alone, e.g. {items}":
         "Die Elemente von {count} Position(en) konnten nicht gelesen werden und bleiben unverändert, z. B. {items}",
     "Then {system} is deleted, if every element was moved.":
