@@ -1272,7 +1272,7 @@ private:
     // it is still listed, else the first row is; a multiple selection list shows the items chosen as selected.
     void Refilter ()
     {
-        const GS::UniString filter = searchEdit.GetText ().ToLowerCase ();
+        const GS::UniString filter = GetLowerCasedString (searchEdit.GetText ());
         GS::Array<GS::UniString> words;
         filter.Split (" \t", GS::UniString::SkipEmptyParts, &words);
 
@@ -1565,7 +1565,7 @@ GS::ObjectState ShowQuickPickCommand::Execute (const GS::ObjectState& parameters
         if (indexOfId.ContainsKey (item.id)) {
             return CreateErrorResponse (APIERR_BADPARS, "Two items have the id " + item.id + "; the ids must be unique.");
         }
-        item.searchText = (item.label + " " + item.detail).ToLowerCase ();
+        item.searchText = GetLowerCasedString (item.label + " " + item.detail);
         indexOfId.Add (item.id, items.GetSize ());
         items.Push (item);
     }
