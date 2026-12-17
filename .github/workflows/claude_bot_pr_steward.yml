@@ -698,7 +698,29 @@ jobs:
               depState=$(gh api "repos/$REPO/issues/$dep" --jq 'if .pull_request then
                   (if .pull_request.merged_at then "MERGED" elif .state == "closed" then "CLOSED" else "OPEN" end)
                 else "ISSUE_" + (.state | ascii_upcase) + "_" + ((.state_reason // "") | ascii_upcase) end' 2>/dev/null) || depState=UNKNOWN
+              # The failed test that parked this head no longer stands: a trusted
+              # tester's INT pass of the same head came later and outweighed the
+              # failure in another language's Archicad (archicad_test_status.yml),
+              # so no failed archicad-test status is left. Nothing else lifts such
+              # a park while #N is open, and the pending status kept auto-merge
+              # from the head for good (#3932 waited for #3897 with PASS 77/77 INT).
+              if [[ "$depState" == ISSUE_OPEN_* ]]; then
+                failedLeft=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure")] | length' <<<"$commit")
+                intPass=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "success"
+                    and ((.description // "") | test("^PASS [0-9]+/[0-9]+ INT, ") and endswith(", trusted tester")))] | length' <<<"$commit")
+                if [ "$failedLeft" -eq 0 ] && [ "$intPass" -gt 0 ]; then
+                  if gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
+                      -f description="No longer waits for #$dep: a trusted INT pass of this head, no failed test left" >/dev/null; then
+                    echo "the park on #$dep is lifted: a trusted INT pass of this head, and no failed test is left"
+                    depState=LIFTED
+                  else
+                    echo "::warning::could not update the steward-fix status of #$pr"
+                  fi
+                fi
+              fi
               case "$depState" in
+                LIFTED)
+                  ;;
                 MERGED)
                   echo "#$dep is merged - carrying on"
                   gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \

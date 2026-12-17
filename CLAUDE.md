@@ -880,7 +880,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). A park takes back the steward's own earlier
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). The steward's sweep lifts a park on an open issue once the head has a
+  trusted tester's INT pass and no failed test status left (an INT pass that came later outweighed the failure,
+  #3932), as the pending status would keep auto-merge from it for good. A park takes back the steward's own earlier
   hand-over (`needs-maintainer` set by the automation for a failed test no review had traced, or for a fix
   run that found nothing to change), as the steward leaves a labelled PR alone and would never merge `main`
   in once #N is fixed; a label a person set, or one for spent fix rounds, stays. Never for a check the PR adds or changes: a
