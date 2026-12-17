@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.1.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "A project input you type is marked as your entry even when it equals the suggested value, and an input you did not touch keeps its source whatever its value; empty a field to go back to the suggestion. The result no longer says it follows the norm while the method is simplified: it lists the simplifications (the infiltration, the ground after EN ISO 13370, the unheated rooms' heat balance, a national data set that sets only the measurement basis). The report names the script's real version."
+        },
+        {
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
