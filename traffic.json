@@ -1064,7 +1064,124 @@
      "visitors": 48
     }
    ]
+  },
+  {
+   "date": "2026-12-17",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 1202,
+     "visitors": 822
+    },
+    {
+     "site": "github.com",
+     "views": 875,
+     "visitors": 608
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 552,
+     "visitors": 381
+    },
+    {
+     "site": "youtube.com",
+     "views": 171,
+     "visitors": 122
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 154,
+     "visitors": 113
+    },
+    {
+     "site": "Bing",
+     "views": 126,
+     "visitors": 100
+    },
+    {
+     "site": "pypi.org",
+     "views": 70,
+     "visitors": 56
+    },
+    {
+     "site": "DuckDuckGo",
+     "views": 26,
+     "visitors": 18
+    },
+    {
+     "site": "yandex.ru",
+     "views": 23,
+     "visitors": 18
+    },
+    {
+     "site": "glama.ai",
+     "views": 21,
+     "visitors": 14
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3970,
+     "visitors": 2531
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2121,
+     "visitors": 1366
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 726,
+     "visitors": 540
+    },
+    {
+     "path": "/releases/tag/2.1.0",
+     "title": "/releases/tag/2.1.0",
+     "views": 324,
+     "visitors": 244
+    },
+    {
+     "path": "/releases/tag/3.0.0",
+     "title": "/releases/tag/3.0.0",
+     "views": 240,
+     "visitors": 202
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 187,
+     "visitors": 151
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 179,
+     "visitors": 93
+    },
+    {
+     "path": "/releases/tag/2.0.2",
+     "title": "/releases/tag/2.0.2",
+     "views": 143,
+     "visitors": 112
+    },
+    {
+     "path": "/actions/metrics/performance",
+     "title": "/actions/metrics/performance",
+     "views": 139,
+     "visitors": 1
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 118,
+     "visitors": 48
+    }
+   ]
   }
  ],
- "generatedAt": "2026-12-16T14:19:17Z"
+ "generatedAt": "2026-12-17T09:45:17Z"
 }

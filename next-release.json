@@ -157,6 +157,10 @@
     {
      "text": "GetGridElements gives the start and end point of every grid line, and a dimension made with CreateAssociativeDimensions can be attached to grid elements by their snap points, so it follows the grid.",
      "highlight": false
+    },
+    {
+     "text": "CreateAssociativeDimensions takes a custom text for each witness point (content and customText, as GetDimensionData returns them), so level marks and dimensions are created with prefixes such as \"F.St.\" in front of the measured value.",
+     "highlight": false
     }
    ],
    "count": 0
