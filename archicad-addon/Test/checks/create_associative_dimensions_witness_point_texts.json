@@ -1,0 +1,111 @@
+{
+  "title": "CreateAssociativeDimensions: content and customText given per witness point make the new dimension with those texts, as GetDimensionData reads them, for a linear and an Elevation dimension (#4225)",
+  "minTapir": "3.0.1",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "linear dimension with a text on two of its four witness points and content on another",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 960.0, "y": 959.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 960.0, "y": 960.0 } },
+              { "coordinate": { "x": 963.0, "y": 960.0 }, "customText": "Tapir A" },
+              { "coordinate": { "x": 967.0, "y": 960.0 }, "content": "CustomText", "customText": "{MeasuredValue} ok" },
+              { "coordinate": { "x": 969.0, "y": 960.0 }, "content": "MeasuredValue" }
+            ]
+          }
+        ]
+      },
+      "save": { "linear": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "linear dimension with texts created" }
+      ]
+    },
+    {
+      "id": "the linear dimension's texts read back",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${linear}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 4, "name": "four witness points" },
+        { "path": "dimensionsData[0].witnessPoints[0].content", "eq": "MeasuredValue", "name": "first point without a text shows the measured value" },
+        { "path": "dimensionsData[0].witnessPoints[1].content", "eq": "CustomText", "name": "customText alone shows the custom text" },
+        { "path": "dimensionsData[0].witnessPoints[1].customText", "eq": "Tapir A", "name": "second point's custom text" },
+        { "path": "dimensionsData[0].witnessPoints[2].content", "eq": "CustomText", "name": "third shows its custom text" },
+        { "path": "dimensionsData[0].witnessPoints[2].customText", "eq": "{MeasuredValue} ok", "name": "measured value placeholder kept" },
+        { "path": "dimensionsData[0].witnessPoints[3].content", "eq": "MeasuredValue", "name": "content MeasuredValue alone shows the measured value" }
+      ]
+    },
+    {
+      "id": "Elevation dimension with a prefix before each level",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "elevationOrigin": "ProjectZero",
+            "referencePoint": { "x": 975.0, "y": 959.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 975.0, "y": 960.0 }, "content": "CustomText", "customText": "F.St. {MeasuredValue}" },
+              { "coordinate": { "x": 978.0, "y": 960.0 }, "content": "CustomText", "customText": "R.Br. {MeasuredValue}" }
+            ]
+          }
+        ]
+      },
+      "save": { "elevation": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "Elevation dimension with texts created" }
+      ]
+    },
+    {
+      "id": "the Elevation dimension's texts read back",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevation}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].appearance", "eq": "Elevation", "name": "is an Elevation dimension" },
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[*].content", "contains": "CustomText", "name": "a level shows its custom text" }
+      ],
+      "expectAny": [
+        {
+          "name": "the point at x 975 shows its own text F.St. {MeasuredValue} (Archicad may reorder the points of an Elevation dimension)",
+          "cases": [
+            [
+              { "path": "dimensionsData[0].witnessPoints[0].coordinate.x", "approx": 975.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[0].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[0].customText", "eq": "F.St. {MeasuredValue}" }
+            ],
+            [
+              { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 975.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[1].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[1].customText", "eq": "F.St. {MeasuredValue}" }
+            ]
+          ]
+        },
+        {
+          "name": "the point at x 978 shows its own text R.Br. {MeasuredValue}",
+          "cases": [
+            [
+              { "path": "dimensionsData[0].witnessPoints[0].coordinate.x", "approx": 978.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[0].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[0].customText", "eq": "R.Br. {MeasuredValue}" }
+            ],
+            [
+              { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 978.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[1].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[1].customText", "eq": "R.Br. {MeasuredValue}" }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
