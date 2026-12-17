@@ -89,11 +89,11 @@
     },
     {
       "id": "the detail marker's pen is still its marker symbol's pen",
-      "command": "GetElementFields",
+      "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ], "fields": [ "pen" ] },
+      "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ] },
       "expect": [
-        { "path": "elementFields[0].fields.pen", "eq": 5, "name": "pen reads the marker symbol's pen 5, not 3" }
+        { "path": "detailsOfElements[0].details.penIndex", "eq": 5, "name": "pen reads the marker symbol's pen 5, not 3" }
       ]
     },
     {
@@ -113,12 +113,12 @@
     },
     {
       "id": "the detail marker keeps its old line type and pen",
-      "command": "GetElementFields",
+      "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ], "fields": [ "ltypeInd", "pen" ] },
+      "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ] },
       "expect": [
-        { "path": "elementFields[0].fields.ltypeInd", "eq": 1, "name": "line type 1 (set before), not 2" },
-        { "path": "elementFields[0].fields.pen", "eq": 5, "name": "pen still the marker symbol's 5" }
+        { "path": "detailsOfElements[0].details.lineTypeIndex", "eq": 1, "name": "line type 1 (set before), not 2" },
+        { "path": "detailsOfElements[0].details.penIndex", "eq": 5, "name": "pen still the marker symbol's 5" }
       ]
     },
     {
@@ -164,11 +164,11 @@
     },
     {
       "id": "the worksheet marker's pen is still its marker symbol's pen",
-      "command": "GetElementFields",
+      "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${wm}" } } ], "fields": [ "pen" ] },
+      "params": { "elements": [ { "elementId": { "guid": "${wm}" } } ] },
       "expect": [
-        { "path": "elementFields[0].fields.pen", "eq": 6, "name": "pen reads the marker symbol's pen 6, not 4" }
+        { "path": "detailsOfElements[0].details.penIndex", "eq": 6, "name": "pen reads the marker symbol's pen 6, not 4" }
       ]
     },
     {
