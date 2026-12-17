@@ -1997,15 +1997,17 @@ class RoomHeatLoad:
             result.append({"part": opening["kind"], "use": use, "neighbour": neighbour, "area": opening["area"],
                            "base": "lib:" + opening["libPart"], "element": opening["guid"], "elements": (),
                            "depth": 0.0})
+        # external dimensions measure every floor and ceiling on the moved outline, those to other rooms too
         scale = zone["areaExt"] / zone["area"] if external and zone["area"] > EPSILON else 1.0
         floor_stack = zone["floorStack"]
         floor_base = model.stack_base([s["guid"] for s in floor_stack]) if floor_stack else "unknown"
         floor = {"part": "floor", "base": floor_base, "element": floor_stack[0]["guid"] if floor_stack else None,
                  "elements": (), "floorBase": floor_base}
         for other, area in below:
-            result.append({**floor, "use": "inside", "neighbour": other, "area": area, "depth": 0.0})
+            result.append({**floor, "use": "inside", "neighbour": other, "area": area * scale, "depth": 0.0})
         if same_below > MIN_AREA:
-            result.append({**floor, "use": "inside", "neighbour": None, "same": True, "area": same_below, "depth": 0.0,
+            result.append({**floor, "use": "inside", "neighbour": None, "same": True, "area": same_below * scale,
+                           "depth": 0.0,
                            "note": _("{area} m² of the floor have no zone below but a slab: taken as a space at the "
                                      "room's temperature; give it a zone if it is not", area=fmt(same_below, 1))})
         if exposed_below > MIN_AREA:
@@ -2021,9 +2023,9 @@ class RoomHeatLoad:
         ceiling = {"part": "ceiling", "base": ceiling_base, "elements": (), "depth": 0.0,
                    "element": ceiling_element["guid"] if ceiling_element else None}
         for other, area in above:
-            result.append({**ceiling, "use": "inside", "neighbour": other, "area": area})
+            result.append({**ceiling, "use": "inside", "neighbour": other, "area": area * scale})
         if same_above > MIN_AREA:
-            result.append({**ceiling, "use": "inside", "neighbour": None, "same": True, "area": same_above,
+            result.append({**ceiling, "use": "inside", "neighbour": None, "same": True, "area": same_above * scale,
                            "note": _("{area} m² of the ceiling have no zone above but a slab: taken as a space at the "
                                      "room's temperature; give it a zone if it is not", area=fmt(same_above, 1))})
         exposed_above = rest_above - same_above
@@ -2565,7 +2567,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.1 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.2 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
