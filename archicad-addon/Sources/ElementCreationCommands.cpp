@@ -7765,7 +7765,8 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             }
             *fromBlock = from;
             *rangeBlock = range;
-            *separatorBlock = contentLength;
+            // Archicad reads the content as UTF-8 but counts positions, the separator too, in characters (#3108)
+            *separatorBlock = static_cast<Int32> (content.GetLength ());
             std::copy (contentCStr.Get (), contentCStr.Get () + contentLength + 1, contentBlock);
 
             API_ContentPars contentPars = {};
