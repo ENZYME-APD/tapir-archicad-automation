@@ -30,12 +30,14 @@ items of the same ID in a new one (Archicad Classification 28).
 The window is in German when Archicad is, in English otherwise, and can be switched by hand.
 """
 
+import contextlib
 import datetime
 import difflib
 import json
 import os
 import re
 import sys
+import threading
 import tkinter as tk
 import urllib.error
 import urllib.request
@@ -66,7 +68,65 @@ except ImportError:  # helpers older than the palette's progress ring
     def end_progress() -> None:
         pass
 
+try:
+    from utilities.archicad import is_alive
+except ImportError:  # helpers without it
+    def is_alive() -> bool:
+        try:
+            return run_command("IsAlive").get("isAlive", True) is not False
+        except ArchicadError:
+            return False
+
 SCRIPT_NAME = "Template Alignment"
+
+
+class ArchicadGone(ArchicadError):
+    """ Archicad no longer answers at all (it crashed or was closed): every call after it would fail too. """
+
+
+class Stopped(Exception):
+    """ Stop was pressed in the Tapir Palette, or the window was closed, while Compare or Apply ran. """
+
+
+class ApplyRefused(Exception):
+    """ Apply cannot go on: the open project is not the one compared, or it could not be saved first. """
+
+
+# The commands this script runs wait in a thread of their own while this is set, and the window is kept responding
+# by calling it (#4259): a single command can take many minutes, in which the window would show as not responding.
+_blocking_run_tapir = run_tapir
+_ui_pump = None
+# Called after each command while set: reads a Stop pressed in the palette while the command ran at once, as the
+# palette ends a script that has not answered a Stop within a second between two commands.
+_after_call = None
+
+
+def run_tapir(command: str, parameters: dict | None = None) -> dict:
+    """ utilities.archicad.run_tapir, which keeps the window responding while the command runs. """
+    pump = _ui_pump
+    if pump is None:
+        return _blocking_run_tapir(command, parameters)
+    outcome: dict = {}
+
+    def call() -> None:
+        try:
+            outcome["result"] = _blocking_run_tapir(command, parameters)
+        except BaseException as e:  # noqa: BLE001 - raised again in the window's thread below
+            outcome["error"] = e
+
+    worker = threading.Thread(target=call, daemon=True)
+    worker.start()
+    while worker.is_alive():
+        try:
+            pump()
+        except tk.TclError:
+            pass
+        worker.join(0.05)
+    if _after_call is not None:
+        _after_call()
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["result"]
 
 # The attribute types, in the order they are listed and handled. Per type: its label, its name in
 # GetUnusedAttributes (None: the usage is not known), whether DeleteAndReplaceAttributes can replace it,
@@ -339,6 +399,16 @@ class TemplateAlignment:
         self.switch_to: str | None = None
         self.saved_state: dict | None = None
         self.project_name = "Untitled"
+        # The project Compare read (untitled, Teamwork, name, location): Apply refuses another one (#4259).
+        self.compared_project: tuple | None = None
+        # The types whose attributes could not be read the last time, so an empty list is not taken as none there.
+        self.unread_types: set[str] = set()
+        # While Compare or Apply runs: Stop (in the palette, or closing the window) ends it at the next safe point.
+        self.running = False
+        self.stop_requested = False
+        self.progress_text = ""
+        self.progress_ended = False
+        self.saved_before_apply = False
         self.rows: list[dict] = []
         self.rows_by_key: dict[str, dict] = {}
         self.project_attributes: dict[str, list[dict]] = {}
@@ -487,6 +557,10 @@ class TemplateAlignment:
             "to free indexes from:")).pack(side="left")
         self.index_start = tk.StringVar(value="1000")
         ttk.Entry(indexes, textvariable=self.index_start, width=7).pack(side="left", padx=(6, 0))
+        self.save_first = tk.BooleanVar(value=False)
+        ttk.Checkbutton(decide, variable=self.save_first, text=tr(
+            "Save the project before Apply, so its file keeps the state before the changes")).grid(
+            row=4, column=0, columnspan=5, sticky="w", pady=(6, 0))
 
     def _build_properties_tab(self) -> None:
         tab = ttk.Frame(self.tabs, padding=8)
@@ -580,8 +654,8 @@ class TemplateAlignment:
         """ What the window holds, for the window built again in another language. """
         return {
             "data": {name: getattr(self, name) for name in (
-                "project_name", "rows", "rows_by_key", "project_attributes", "template_names", "template_indexes",
-                "report", "properties", "systems", "other_ports")},
+                "project_name", "compared_project", "unread_types", "rows", "rows_by_key", "project_attributes",
+                "template_names", "template_indexes", "report", "properties", "systems", "other_ports")},
             "vars": {name: getattr(self, name).get() for name in self._kept_variables()},
             "boxes": {name: getattr(self, name).current() for name in (
                 "other_box", "source_property_box", "target_property_box", "source_system_box", "target_system_box")},
@@ -589,7 +663,7 @@ class TemplateAlignment:
 
     @staticmethod
     def _kept_variables() -> list[str]:
-        return ["template_path", "prefix", "by_index", "keep_indexes", "index_start", "ignore_prefixes",
+        return ["template_path", "prefix", "by_index", "keep_indexes", "index_start", "save_first", "ignore_prefixes",
                 "office_prefixes", "overwrite_values", "delete_property", "match_by_name", "delete_system",
                 "only_undecided"]
 
@@ -696,11 +770,12 @@ class TemplateAlignment:
             return
         if self._template_is_project(path):
             return
-        with self.window.busy(tr("Reading the project's attributes...")):
+        self.tabs.select(0)   # the list Compare fills, the one that takes clicks while it runs
+        with self.window.busy(tr("Reading the project's attributes...")), self._running(self.tree):
             self._start_progress(tr("Compare"), 4)
             try:
                 info = run_tapir("GetProjectInfo")
-                self.project_name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "Untitled"
+                project = self._project_of(info)
                 self._progress(tr("Reading the project's attributes..."))
                 self._read_project_attributes(show=True)
                 self._progress(tr("Reading which attributes are used..."))
@@ -709,8 +784,13 @@ class TemplateAlignment:
                 layer_combinations = self._read_layer_combination_usage()
                 self._progress(tr("Reading the template's attributes..."))
                 template, unread = self._read_template()
+            except Stopped:
+                self.window.set_status(tr("Compare stopped; nothing was changed."), "warning")
+                return
             finally:
                 self._end_progress()
+        self.project_name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "Untitled"
+        self.compared_project = project
         self.template_names = {t: [a["name"] for a in attributes] for t, attributes in template.items()}
         self.template_indexes = {}
         for attribute_type, attributes in template.items():
@@ -740,34 +820,128 @@ class TemplateAlignment:
     def _start_progress(self, phase: str, steps: int) -> None:
         """ Starts counting the steps of Compare or Apply, which the status line and the palette's progress ring show. """
         self.progress_phase, self.progress_steps, self.progress_step = phase, max(1, steps), 0
+        self.progress_text, self.progress_ended = "", False
 
     def _progress(self, text: str, advance: bool = True) -> None:
         """ Shows "Apply - step 3 of 9: text" in the status line and in the palette. advance starts the next step; without
-        it the text says what the current step does now (which type, how many attributes). """
+        it the text says what the current step does now (which type, how many attributes). The start of a step is a
+        safe point: after Stop (the palette's, or closing the window) it raises Stopped there instead (#4259). """
+        if advance and self.stop_requested:
+            raise Stopped()
         if advance:
             self.progress_step = min(self.progress_step + 1, self.progress_steps)
+        previous, self.progress_text = self.progress_text, text
         line = tr("{phase} - step {step} of {steps}: {text}", phase=self.progress_phase, step=self.progress_step,
                   steps=self.progress_steps, text=text)
+        if self.stop_requested:
+            if not self.progress_ended:   # between two commands: a Stop in the palette now would end the script
+                end_progress()
+                self.progress_ended = True
+            self.window.set_status(tr("Stopping after the current step...") + " " + line, "warning")
+            self.window.root.update()
+            return
         self.window.set_status(line)
         self.window.root.update()
-        show_progress(line, self.progress_step - 1, self.progress_steps)
+        if show_progress(line, self.progress_step - 1, self.progress_steps):
+            # The palette ends a script that has not ended a second after Stop unless its progress ends first; the
+            # window stays open for the report, so the progress ends now and the run stops at the next step.
+            self._request_stop(from_palette=True)
+            if advance and self.stop_requested:
+                self.progress_text = previous   # the step shown last is the one that ran
+                raise Stopped()
+
+    def _request_stop(self, from_palette: bool = False) -> None:
+        """ Stop: ends the run at its next safe point. The palette's Stop also ends its progress at once (between two
+        commands, where it was read); closing the window may come while a command runs, which a call to Archicad would
+        wait for, so its progress ends when the run does. """
+        if not self.running:
+            return
+        if from_palette and not self.progress_ended:
+            end_progress()
+            self.progress_ended = True
+        self.stop_requested = True
+        self.window.set_status(tr("Stopping after the current step..."), "warning")
+
+    def _poll_stop(self) -> None:
+        """ After each command: asks the palette whether Stop was pressed meanwhile, with the step shown again. """
+        if self.stop_requested or self.progress_ended or not self.progress_text:
+            return
+        line = tr("{phase} - step {step} of {steps}: {text}", phase=self.progress_phase, step=self.progress_step,
+                  steps=self.progress_steps, text=self.progress_text)
+        if show_progress(line, self.progress_step - 1, self.progress_steps):
+            self._request_stop(from_palette=True)
 
     @staticmethod
     def _end_progress() -> None:
         end_progress()
 
+    @contextlib.contextmanager
+    def _running(self, widget: tk.Widget):
+        """ While Compare or Apply runs: the commands wait in a thread of their own and the window keeps responding,
+        but only widget (the list in view) takes clicks, so nothing else starts meanwhile. Stop is not requested yet. """
+        global _ui_pump, _after_call
+        self.running, self.stop_requested = True, False
+        try:
+            widget.grab_set()
+        except tk.TclError:
+            pass
+        _ui_pump, _after_call = self.window.root.update, self._poll_stop
+        try:
+            yield
+        finally:
+            _ui_pump = _after_call = None
+            self.running = False
+            try:
+                widget.grab_release()
+            except tk.TclError:
+                pass
+
+    def _stop_if_gone(self, error: ArchicadError) -> None:
+        """ After a call failed: when Archicad does not answer at all any more, every call after it would fail too, so
+        the run ends here with ArchicadGone instead of reporting a failure per step (#4259). """
+        if isinstance(error, ArchicadGone):
+            raise error
+        if not is_alive():
+            raise ArchicadGone(tr("Archicad stopped answering: {error}", error=error)) from error
+
+    @staticmethod
+    def _project_of(info: dict) -> tuple:
+        """ What tells the open project apart, from GetProjectInfo. """
+        return (bool(info.get("isUntitled")), bool(info.get("isTeamwork")), info.get("projectName") or "",
+                info.get("projectLocation") or "")
+
+    @staticmethod
+    def _project_text(project: tuple | None) -> str:
+        if not project:
+            return "?"
+        untitled, _teamwork, name, location = project
+        return tr("an untitled project") if untitled else location or name or "?"
+
+    def _project_now(self) -> tuple:
+        """ The project open now, for Apply's check between its stages. """
+        try:
+            return self._project_of(run_tapir("GetProjectInfo"))
+        except ArchicadError as e:
+            self._stop_if_gone(e)
+            raise ApplyRefused(tr("Which project is open could not be read, so Apply went no further: {error}",
+                                  error=e)) from e
+
     def _read_project_attributes(self, show: bool = False) -> None:
-        """ Reads the attributes of every type; show names each type in the progress of the current step. """
-        self.project_attributes = {}
+        """ Reads the attributes of every type; show names each type in the progress of the current step. A type that
+        could not be read goes into unread_types, with an empty list. """
+        attributes, unread = {}, set()
         for attribute_type, label in TYPE_LABELS.items():
             if show:
                 self._progress(tr("Reading the project's {type}...", type=tr(label)), advance=False)
             try:
-                self.project_attributes[attribute_type] = run_tapir(
+                attributes[attribute_type] = run_tapir(
                     "GetAttributesByType", {"attributeType": attribute_type}).get("attributes", [])
             except ArchicadError as e:
+                self._stop_if_gone(e)
                 print(tr("Skipping {type}: {error}", type=tr(label), error=e))
-                self.project_attributes[attribute_type] = []
+                attributes[attribute_type] = []
+                unread.add(attribute_type)
+        self.project_attributes, self.unread_types = attributes, unread
 
     def _read_usage(self) -> dict[str, set[str] | None]:
         """ Per type the guids of the unused attributes, or None when the usage is not known. """
@@ -775,6 +949,7 @@ class TemplateAlignment:
         try:
             result = run_tapir("GetUnusedAttributes")
         except ArchicadError as e:
+            self._stop_if_gone(e)
             print(tr("Which attributes are used could not be read: {error}", error=e))
             return unused
         by_usage = {v: k for k, v in USAGE_NAMES.items()}
@@ -792,6 +967,7 @@ class TemplateAlignment:
         try:
             tree = run_tapir("GetNavigatorItemTree", {"navigatorMapId": "PublicViewMap"}).get("navigatorItemTree", {})
         except ArchicadError as e:
+            self._stop_if_gone(e)
             print(tr("The views of the View Map could not be read: {error}", error=e))
             return None
         views, stack = [], [tree]
@@ -808,6 +984,7 @@ class TemplateAlignment:
                 settings = run_tapir("GetViewSettings", {"navigatorItemIds": [
                     {"navigatorItemId": v} for v in chunk]}).get("viewSettings", [])
             except ArchicadError as e:
+                self._stop_if_gone(e)
                 print(tr("The settings of the views could not be read: {error}", error=e))
                 return None
             if len(settings) != len(chunk) or any("error" in s for s in settings):
@@ -1085,7 +1262,7 @@ class TemplateAlignment:
         data = {"project": self.project_name, "template": self.template_path.get().strip(),
                 "prefix": self.prefix.get(), "referencesByIndex": self.by_index.get(),
                 "keepTemplateIndexes": self.keep_indexes.get(), "indexStart": self.index_start.get().strip(),
-                "ignorePrefixes": self.ignore_prefixes.get(), "officePrefixes": self.office_prefixes.get(),
+                "saveBeforeApply": self.save_first.get(), "ignorePrefixes": self.ignore_prefixes.get(), "officePrefixes": self.office_prefixes.get(),
                 "saved": datetime.datetime.now().isoformat(timespec="seconds"),
                 "decisions": {r["key"]: {"decision": r["decision"], "target": r["target"]}
                               for r in self.rows if r["decision"] != r["default"] or r["target"]}}
@@ -1111,7 +1288,7 @@ class TemplateAlignment:
         if data.get("prefix"):
             self.prefix.set(data["prefix"])
         for key, variable in (("referencesByIndex", self.by_index), ("keepTemplateIndexes", self.keep_indexes),
-                              ("ignorePrefixes", self.ignore_prefixes)):
+                              ("saveBeforeApply", self.save_first), ("ignorePrefixes", self.ignore_prefixes)):
             if isinstance(data.get(key), bool):
                 variable.set(data[key])
         for key, variable in (("indexStart", self.index_start), ("officePrefixes", self.office_prefixes)):
@@ -1344,6 +1521,8 @@ class TemplateAlignment:
             return
         if self._template_is_project(self.template_path.get().strip()):
             return
+        if not self._is_compared_project():
+            return
         plan = self._plan()
         lines = self._plan_lines(plan)
         reindexed = self._types_to_reindex(plan)
@@ -1379,7 +1558,13 @@ class TemplateAlignment:
                           "and can take long in a large project.") + "\n\n"
         message += tr("Archicad gets one Undo step per attribute type imported, one per type replaced, one for the "
                       "deletions, one for the renames and, when the template's indexes are kept, two or three per type "
-                      "moved to other indexes. Save the project first. Apply?")
+                      "moved to other indexes.") + " "
+        if self.save_first.get():
+            message += tr("The project is saved first.") + " "
+        else:
+            message += tr("Save the project first.") + " "
+        message += tr("Stop in the Tapir Palette, or closing this window, ends Apply after the current step.") + " "
+        message += tr("Apply?")
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message):
             return
         self.save_decisions()
@@ -1389,35 +1574,135 @@ class TemplateAlignment:
         for row, problem in plan["problems"]:
             self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
                          SKIPPED, problem)
+        stages = self._apply_stages(plan, start, reindexed)
         imports = sum(1 for t in IMPORT_ORDER for names in (plan["import"], plan["overwrite"]) if names.get(t))
         steps = (imports + len(plan["replace"]) + (1 if plan["delete"] else 0) + (1 if plan["rename"] else 0) + 1 +
-                 (2 * len(reindexed) if start is not None else 0))
-        with self.window.busy(tr("Importing from the template...")):
+                 (2 * len(reindexed) if start is not None else 0) + (1 if self.save_first.get() else 0))
+        self.saved_before_apply, aborted = False, None
+        with self.window.busy(tr("Importing from the template...")), self._running(self.report_tree):
             self._start_progress(tr("Apply"), steps)
             try:
-                if start is not None:
-                    self._apply_template_indexes(start, self._leaving_guids(), final=False, types=reindexed)
-                    self._refresh_row_ids()
-                self._apply_imports(plan)
-                self._refresh_row_ids()
-                self._apply_replacements(plan)
-                if plan["delete"]:
-                    self._progress(tr("Deleting..."))
-                self._apply_deletions(plan)
-                if plan["rename"]:
-                    self._progress(tr("Renaming..."))
-                self._apply_renames(plan)
-                if start is not None:
-                    self._apply_template_indexes(start, set(), final=True, types=reindexed)
-                self._progress(tr("Reading the project's attributes..."))
-                self._read_project_attributes()
+                for number, (name, run) in enumerate(stages):
+                    try:
+                        # A safe point: Stop ends Apply here, and the project must still be the one compared.
+                        if self.stop_requested:
+                            raise Stopped()
+                        if self._project_now() != self.compared_project:
+                            raise ApplyRefused(tr("The project open in Archicad is no longer {project}: another "
+                                                  "project was opened. Open it again and press Compare.",
+                                                  project=self._project_text(self.compared_project)))
+                        run()
+                    except (ArchicadGone, Stopped, ApplyRefused) as e:
+                        aborted = e
+                        self._report_abort(e, name, [n for n, _run in stages[number + 1:]])
+                        break
+                if aborted is None or isinstance(aborted, Stopped):
+                    try:
+                        self.stop_requested = False
+                        self._progress(tr("Reading the project's attributes..."))
+                        self._read_project_attributes()
+                    except (ArchicadGone, Stopped):
+                        pass
             finally:
                 self._end_progress()
         failed = sum(1 for r in self.report if r[2] in (FAILED, PARTLY))
         done = sum(1 for r in self.report if r[2] == DONE)
-        self.window.set_status(tr("Done: {done} change(s) made, {failed} failed or only partly done. Press Compare to "
-                                  "see the project as it is now.", done=done, failed=failed),
-                               "warning" if failed else "ok")
+        if isinstance(aborted, ArchicadGone):
+            self.window.set_status(tr("Archicad stopped answering during Apply: {done} change(s) were made before, the "
+                                      "rest was not done. See the report.", done=done), "error")
+        elif isinstance(aborted, Stopped):
+            self.window.set_status(tr("Apply stopped: {done} change(s) made, {failed} failed or only partly done, the "
+                                      "rest was not done. Press Compare to see the project as it is now.",
+                                      done=done, failed=failed), "warning")
+        elif aborted is not None:
+            self.window.set_status(str(aborted), "error")
+        else:
+            self.window.set_status(tr("Done: {done} change(s) made, {failed} failed or only partly done. Press Compare "
+                                      "to see the project as it is now.", done=done, failed=failed),
+                                   "warning" if failed else "ok")
+
+    def _is_compared_project(self) -> bool:
+        """ Whether the project open now is the one Compare read; says why not in the status line (#4259). The rows
+        name the attributes of that project, and Apply finds them again by name, so in another project it would
+        change whatever has the same names. """
+        try:
+            now = self._project_of(run_tapir("GetProjectInfo"))
+        except ArchicadError as e:
+            self.window.set_status(tr("Archicad does not answer, so nothing was changed: {error}", error=e), "error")
+            return False
+        if self.compared_project is None or now != self.compared_project:
+            self.window.set_status(tr("The project open now ({now}) is not the one compared ({then}). Press Compare "
+                                      "again.", now=self._project_text(now),
+                                      then=self._project_text(self.compared_project)), "error")
+            return False
+        return True
+
+    def _apply_stages(self, plan: dict, start: int | None, reindexed: list[str]) -> list[tuple[str, object]]:
+        """ The stages of Apply in their order, each with its name for the report and what it does. Between two stages
+        Apply can stop. """
+        stages: list[tuple[str, object]] = []
+        if self.save_first.get():
+            stages.append((tr("Save the project"), self._save_project))
+        if start is not None:
+            def project_indexes() -> None:
+                self._apply_template_indexes(start, self._leaving_guids(), final=False, types=reindexed)
+                self._refresh_row_ids()
+            stages.append((tr("Template indexes, project attributes"), project_indexes))
+        if plan["import"] or plan["overwrite"]:
+            def imports() -> None:
+                self._apply_imports(plan)
+                self._refresh_row_ids()
+            stages.append((tr("Import from the template"), imports))
+        if plan["replace"]:
+            stages.append((tr("Replace"), lambda: self._apply_replacements(plan)))
+        if plan["delete"]:
+            def deletions() -> None:
+                self._progress(tr("Deleting..."))
+                self._apply_deletions(plan)
+            stages.append((tr("Delete"), deletions))
+        if plan["rename"]:
+            def renames() -> None:
+                self._progress(tr("Renaming..."))
+                self._apply_renames(plan)
+            stages.append((tr("Rename"), renames))
+        if start is not None:
+            stages.append((tr("Template indexes, imported attributes"),
+                           lambda: self._apply_template_indexes(start, set(), final=True, types=reindexed)))
+        return stages
+
+    def _save_project(self) -> None:
+        """ Saves the project in place before anything changes, so its file keeps the state before Apply. Apply goes
+        no further when it could not be saved. """
+        self._progress(tr("Saving the project..."))
+        try:
+            result = run_tapir("SaveProject")
+        except ArchicadError as e:
+            self._stop_if_gone(e)
+            result = {"success": False, "error": {"message": str(e)}}
+        if result.get("success") is False or "error" in result:
+            raise ApplyRefused(tr("The project could not be saved, so Apply changed nothing: {error} Save it by hand, "
+                                  "or untick saving before Apply.", error=_error_message(result)))
+        self.saved_before_apply = True
+        self._report(tr("The project"), tr("Save the project"), DONE, tr("before the changes"))
+
+    def _report_abort(self, abort: Exception, stage: str, rest: list[str]) -> None:
+        """ One report line for why Apply ended in stage, and one skipped line per stage after it. """
+        if isinstance(abort, ArchicadGone):
+            state = (tr("the project was saved before Apply began") if self.saved_before_apply else
+                     tr("the project was not saved"))
+            self._report(stage, tr("Apply"), FAILED, tr(
+                "Archicad stopped answering during {phase}; nothing after it was done; {state}. ({error})",
+                phase=self.progress_text or stage, state=state, error=abort))
+            reason = tr("not done: Archicad stopped answering")
+        elif isinstance(abort, Stopped):
+            self._report(stage, tr("Apply"), SKIPPED, tr("Stopped after {phase}: what is listed above was done, "
+                                                         "nothing after it", phase=self.progress_text or stage))
+            reason = tr("not done: Apply was stopped")
+        else:
+            self._report(stage, tr("Apply"), FAILED, str(abort))
+            reason = tr("not done: Apply ended above")
+        for name in rest:
+            self._report(name, tr("Apply"), SKIPPED, reason)
 
     def _leaving_guids(self) -> set[str]:
         """ The attributes that are replaced, deleted or renamed later: before the import they are not moved to the
@@ -1439,6 +1724,7 @@ class TemplateAlignment:
         try:
             return run_tapir("GetAttributesByType", {"attributeType": attribute_type}).get("attributes", [])
         except ArchicadError as e:
+            self._stop_if_gone(e)
             print(tr("Skipping {type}: {error}", type=tr(TYPE_LABELS[attribute_type]), error=e))
             return None
 
@@ -1458,6 +1744,7 @@ class TemplateAlignment:
                         "projectFilePath": path, "attributeTypes": [attribute_type], "attributeNames": sorted(wanted),
                         "overwriteExisting": overwrite, "referencesByIndex": self.by_index.get()})
                 except ArchicadError as e:
+                    self._stop_if_gone(e)
                     self._report(label, action, FAILED, str(e))
                     continue
                 for item in result.get("attributesByType", []):
@@ -1511,6 +1798,11 @@ class TemplateAlignment:
             items, rows = [], []
             for row, target in pairs:
                 what, action = f"{label} '{row['name']}'", tr("Replace with '{target}'", target=target)
+                if attribute_type in self.unread_types:
+                    self._report(what, action, FAILED, tr("the project's {type} could not be read, so '{target}' was "
+                                                          "not found; see the palette's output", type=label,
+                                                          target=target))
+                    continue
                 if target not in by_name:
                     self._report(what, action, FAILED, tr("'{target}' is not in the project: its import failed, see "
                                                           "above", target=target))
@@ -1523,6 +1815,7 @@ class TemplateAlignment:
                 result = run_tapir("DeleteAndReplaceAttributes", {"attributeType": attribute_type, "attributes": items})
                 answers = result.get("attributes", [])
             except ArchicadError as e:
+                self._stop_if_gone(e)
                 answers = [{"error": {"message": str(e)}}] * len(rows)
             # Read back: an attribute that is still there was not replaced, whatever the answer says.
             after = self._attributes_now(attribute_type)
@@ -1563,6 +1856,7 @@ class TemplateAlignment:
                 {"attributeType": r["type"], "attributeId": {"attributeId": r["attributeId"]}} for r in rows]})
             answers = result.get("executionResults", [])
         except ArchicadError as e:
+            self._stop_if_gone(e)
             answers = [{"success": False, "error": {"message": str(e)}}] * len(rows)
         after = {t: self._attributes_now(t) for t in {r["type"] for r in rows}}
         for number, row in enumerate(rows):
@@ -1586,6 +1880,7 @@ class TemplateAlignment:
                 {"attributeId": r["attributeId"], "newName": r["target"]} for r in rows]})
             answers = result.get("executionResults", [])
         except ArchicadError as e:
+            self._stop_if_gone(e)
             answers = [{"success": False, "error": {"message": str(e)}}] * len(rows)
         after = {t: self._attributes_now(t) for t in {r["type"] for r in rows}}
         for number, row in enumerate(rows):
@@ -1615,6 +1910,7 @@ class TemplateAlignment:
                 parameters["attributes"] = [{"attributeId": i, "newIndex": n} for i, n in moves]
                 answers = run_tapir("ReindexAttributes", parameters).get("attributes", [])
         except ArchicadError as e:
+            self._stop_if_gone(e)
             return [{"error": {"message": str(e)}}] * len(moves)
         missing = {"error": {"message": tr("Archicad gave no answer for it")}}
         return list(answers[:len(moves)]) + [missing] * (len(moves) - len(answers))
@@ -2216,13 +2512,62 @@ GERMAN = {
         "Beim Umnummerieren passt Archicad alle Elemente, Ausschnitte und Favoriten an, die das Attribut verwenden. "
         "In großen Projekten kann das lange dauern.",
     "Archicad gets one Undo step per attribute type imported, one per type replaced, one for the deletions, one for "
-    "the renames and, when the template's indexes are kept, two or three per type moved to other indexes. Save the "
-    "project first. Apply?":
+    "the renames and, when the template's indexes are kept, two or three per type moved to other indexes.":
         "Archicad legt dabei mehrere Rückgängig-Schritte an: je importiertem und je ersetztem Attributtyp einen, je "
-        "einen für Löschen und Umbenennen, beim Umnummerieren zwei bis drei je Typ. Projekt vorher sichern. Jetzt "
-        "anwenden?",
+        "einen für Löschen und Umbenennen, beim Umnummerieren zwei bis drei je Typ.",
+    "The project is saved first.": "Das Projekt wird vorher gesichert.",
+    "Save the project first.": "Projekt vorher sichern.",
+    "Stop in the Tapir Palette, or closing this window, ends Apply after the current step.":
+        "Stopp in der Tapir-Palette oder Schließen dieses Fensters beendet das Anwenden nach dem laufenden Schritt.",
+    "Apply?": "Jetzt anwenden?",
+    "Save the project before Apply, so its file keeps the state before the changes":
+        "Projekt vor dem Anwenden sichern, damit die Datei den Stand vor den Änderungen behält",
     "Importing from the template...": "Import aus der Vorlage ...",
     "Apply": "Anwenden",
+    "Compare stopped; nothing was changed.": "Vergleichen gestoppt; nichts wurde geändert.",
+    "Stopping after the current step...": "Stoppt nach dem laufenden Schritt ...",
+    "Archicad stopped answering: {error}": "Archicad antwortet nicht mehr: {error}",
+    "an untitled project": "ein unbenanntes Projekt",
+    "Archicad does not answer, so nothing was changed: {error}":
+        "Archicad antwortet nicht, daher wurde nichts geändert: {error}",
+    "The project open now ({now}) is not the one compared ({then}). Press Compare again.":
+        "Das jetzt geöffnete Projekt ({now}) ist nicht das verglichene ({then}). Bitte erneut vergleichen.",
+    "The project open in Archicad is no longer {project}: another project was opened. Open it again and press "
+    "Compare.":
+        "Das in Archicad geöffnete Projekt ist nicht mehr {project}: ein anderes Projekt wurde geöffnet. Es wieder "
+        "öffnen und erneut vergleichen.",
+    "Which project is open could not be read, so Apply went no further: {error}":
+        "Welches Projekt geöffnet ist, konnte nicht gelesen werden, daher wurde das Anwenden beendet: {error}",
+    "Save the project": "Projekt sichern",
+    "Saving the project...": "Projekt wird gesichert ...",
+    "The project": "Das Projekt",
+    "before the changes": "vor den Änderungen",
+    "The project could not be saved, so Apply changed nothing: {error} Save it by hand, or untick saving before "
+    "Apply.":
+        "Das Projekt konnte nicht gesichert werden, daher wurde nichts geändert: {error} Von Hand sichern oder das "
+        "Sichern vor dem Anwenden abwählen.",
+    "Replace": "Ersetzen",
+    "Rename": "Umbenennen",
+    "the project was saved before Apply began": "das Projekt wurde vor dem Anwenden gesichert",
+    "the project was not saved": "das Projekt wurde nicht gesichert",
+    "Archicad stopped answering during {phase}; nothing after it was done; {state}. ({error})":
+        "Archicad hat bei {phase} aufgehört zu antworten; danach wurde nichts mehr ausgeführt; {state}. ({error})",
+    "not done: Archicad stopped answering": "nicht ausgeführt: Archicad antwortet nicht mehr",
+    "Stopped after {phase}: what is listed above was done, nothing after it":
+        "Gestoppt nach {phase}: was oben steht, wurde ausgeführt, nichts danach",
+    "not done: Apply was stopped": "nicht ausgeführt: Anwenden wurde gestoppt",
+    "not done: Apply ended above": "nicht ausgeführt: Anwenden wurde oben beendet",
+    "Archicad stopped answering during Apply: {done} change(s) were made before, the rest was not done. See the "
+    "report.":
+        "Archicad hat beim Anwenden aufgehört zu antworten: {done} Änderung(en) wurden vorher ausgeführt, der Rest "
+        "nicht. Siehe Bericht.",
+    "Apply stopped: {done} change(s) made, {failed} failed or only partly done, the rest was not done. Press Compare "
+    "to see the project as it is now.":
+        "Anwenden gestoppt: {done} Änderung(en) ausgeführt, {failed} fehlgeschlagen oder nur teilweise, der Rest "
+        "nicht. Vergleichen zeigt den neuen Stand.",
+    "the project's {type} could not be read, so '{target}' was not found; see the palette's output":
+        "{type} des Projekts konnten nicht gelesen werden, daher wurde „{target}“ nicht gefunden; siehe Ausgabe der "
+        "Palette",
     "{phase} - step {step} of {steps}: {text}": "{phase} – Schritt {step} von {steps}: {text}",
     "Reading which Layer Combinations the views use...": "Von Ausschnitten verwendete Ebenenkombinationen werden ermittelt ...",
     "Reading the project's {type}...": "{type} des Projekts werden gelesen ...",
@@ -2358,6 +2703,10 @@ def main() -> None:
         app = TemplateAlignment(choice, state)
 
         def can_close(app: TemplateAlignment = app) -> bool:
+            if app.running:
+                # Closing while Compare or Apply runs stops it at the next safe point; the window stays for the report.
+                app._request_stop()
+                return False
             if any(r["decision"] != r["default"] for r in app.rows):
                 answer = messagebox.askyesnocancel(SCRIPT_NAME, tr("Save the decisions before closing?"),
                                                    parent=app.window.root)

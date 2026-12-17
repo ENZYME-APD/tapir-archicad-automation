@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.4.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Apply works only on the project you compared, ends with one report line when Archicad stops answering instead of failing every step after it, and stops after the current step when you press Stop in the Tapir Palette or close the window. Can save the project before Apply. The window keeps responding while Archicad works."
+        },
+        {
             "version": "1.3.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",

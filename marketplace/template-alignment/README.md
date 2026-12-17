@@ -59,6 +59,14 @@ Save the project first, or work on a copy.
    renames, and the *Report* tab lists each change with what was done and what failed. After each step
    it reads the project again: an attribute that Archicad did not delete, or kept a copy of, is reported
    as such, never as done.
+
+   *Apply...* only works on the project you compared: when another project is open (also one opened
+   while it runs), it changes nothing more and asks you to compare again. *Stop* in the Tapir Palette,
+   or closing the window, ends it after the current step, and the report says what was done and which
+   steps were left out. When Archicad stops answering (it closed or crashed), *Apply...* ends there
+   with one line in the report and leaves out the steps after it. With *Save the project before
+   Apply* ticked, it saves the project first, so its file keeps the state before the changes; when the
+   project cannot be saved, nothing is changed. The window keeps responding while Archicad works.
 8. *Export...* writes the list and the report into an Excel workbook.
 
 ### Keeping the template's indexes
@@ -121,6 +129,9 @@ only when every element was moved.
   to the Building Material, Surface or Layer of the same index in the project; use it only when the
   project and the template come from the same template, or with the template's indexes kept.
 - *Give the template's attributes the template's index*: off; *free indexes from*: 1000.
+- *Save the project before Apply*: off. It saves the project in place, as *File > Save* does; an
+  untitled project, a Teamwork project or one opened read-only cannot be saved this way, so untick it
+  and save by hand.
 - *Overwrite values* (Properties): off. *Delete the old property*: on.
 - *Match an item without the same ID by its name* (Classifications): on. *Delete the old system*: off.
 
@@ -131,7 +142,8 @@ The options of the Attributes tab are saved with the decisions.
 *Apply...* imports attributes from the template file, overwrites the attributes you chose with the
 template's version, deletes attributes and puts their replacement in their place, deletes unused
 attributes, renames attributes and, with the template's indexes kept, moves attributes to other
-indexes, after you confirm. *Move values...* writes property values and may delete the old property;
+indexes, after you confirm. With *Save the project before Apply* ticked, it first saves the project.
+*Move values...* writes property values and may delete the old property;
 *Move elements...* classifies elements and may delete the old system.
 
 Each command is one Undo step in Archicad: an *Apply* makes one per attribute type imported, one per
@@ -188,6 +200,10 @@ attributes of the one you pick. It contacts nothing else.
   the old property's default value gets that value too when the default could not be told apart.
 - Elements of hotlinked modules keep the old attribute; the report names them.
 - In a Teamwork project, reserve the attributes, properties and classifications first.
+- Two untitled projects cannot be told apart, so *Apply...* cannot tell that one was swapped for
+  another; a saved project is told apart by its file, a Teamwork project by its location.
+- *Stop* takes effect between two calls to Archicad; a single long call (moving many attributes of
+  one type) runs to its end first.
 - Moving the project to the new Global Library (libpacks) is not part of this script.
 
 It needs the `utilities/` and `aclib/` folders of [`builtin-scripts/`](../../builtin-scripts/) next to
@@ -197,4 +213,4 @@ it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
 test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording,
-version 1.3.0 their third test in #4250.
+version 1.3.0 their third test in #4250, version 1.4.0 their review in #4259.
