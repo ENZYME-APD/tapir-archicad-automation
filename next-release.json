@@ -181,6 +181,10 @@
     {
      "text": "GetCameras can read only the Camera Sets you name in cameraSets, in that order, instead of every Camera Set of the project.",
      "highlight": false
+    },
+    {
+     "text": "The Pen Standard script reads the model only when you press Read model, groups the pen purposes as in Archicad with their names from the element settings, lists library part pens once by their shown name, and picks pens from a colour matrix of the pen table.",
+     "highlight": false
     }
    ],
    "count": 2

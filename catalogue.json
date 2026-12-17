@@ -1055,6 +1055,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.1.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "Reads the model only when you press Read model, after choosing the scope, and says what it reads and why; the element types, purposes and pens in use list only what the elements of the scope have; every table's columns can be resized one by one and keep their widths; the purposes are a tree grouped into cut, surface and cover fill, view lines, outline, the other pen fields per element type and the library part parameters, named in the words of the element settings (English or German) with the API name next to them; library part pens with different GDL names but the same name in the object settings (Pen-Font, T-Pen, ...) are one entry, with the number of library parts behind it and each GDL name below; Pen table... picks a pen from the colours of the active pen table.",
+          "commit": "8d1784a0f46003c957a4b20460aa4b9a299e5d8e",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@8d1784a0f46003c957a4b20460aa4b9a299e5d8e/marketplace/pen-standard/PenStandard.py",
+          "sha256": "2da1b8197bedfe2a8db2976949c81cae5a5216f8e8b60b9c61ffbb5d64821755",
+          "date": "2026-12-17",
+          "time": "2026-12-17T17:49:17Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
