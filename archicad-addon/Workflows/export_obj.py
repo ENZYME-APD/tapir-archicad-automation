@@ -173,6 +173,16 @@ def SeamBlocked (m, p, edges):
     return False
 
 
+def InCorner (m, loop, i):
+    """True when m is seen from slot i of the counterclockwise loop through its own corner. A
+    vertex an earlier seam ends at is in the loop more than once, each time with another corner,
+    and a seam joined to the wrong one makes the loop cross itself."""
+    prev, cur, nxt = loop[i - 1][1], loop[i][1], loop[(i + 1) % len (loop)][1]
+    if Cross (prev, cur, nxt) > 0:
+        return Cross (prev, cur, m) > 0 and Cross (cur, nxt, m) > 0
+    return Cross (prev, cur, m) > 0 or Cross (cur, nxt, m) > 0
+
+
 def BridgeHoles (outline, holes, coords, variant = 0):
     """Joins the holes to the outline. The outline is counterclockwise, the holes clockwise; the
     result is one loop of slots (vertex index, 2D point). A seam never crosses, touches or runs
@@ -199,7 +209,7 @@ def BridgeHoles (outline, holes, coords, variant = 0):
         for holeStart in sorted (range (len (hole)), key = lambda i: -hole[i][1][axis]):
             m = hole[holeStart][1]
             for i in sorted (range (len (merged)), key = lambda i: Distance2 (merged[i][1], m)):
-                if merged[i][1] != m and not SeamBlocked (m, merged[i][1], edges):
+                if merged[i][1] != m and InCorner (m, merged, i) and not SeamBlocked (m, merged[i][1], edges):
                     found = (holeStart, i)
                     break
             if found:
