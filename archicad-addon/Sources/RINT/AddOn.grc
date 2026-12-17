@@ -650,6 +650,26 @@
 4    ""        PickerPushCheck
 }
 
+'GDLG' ID_QUICK_PICK_DIALOG Modal | noGrow    60   60  480  420  "Quick Pick" {
+/* [  1] */ Button          280  386   90   24    LargePlain  "OK"
+/* [  2] */ Button          380  386   90   24    LargePlain  "Cancel"
+/* [  3] */ LeftText         10   10  460   18    LargePlain  vCenter  ""
+/* [  4] */ TextEdit         10   32  460   22    LargePlain  256
+/* [  5] */ SingleSelList    10   62  460  314    LargePlain  PartialItems  20
+/* [  6] */ MultiSelList     10   62  460  314    LargePlain  PartialItems  20
+/* [  7] */ LeftText         10  388  260   20    LargePlain  vCenter  ""
+}
+
+'DLGH' ID_QUICK_PICK_DIALOG Tapir_Quick_Pick_Dialog {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        PromptText
+4    "Type to filter the list; Up and Down move, Enter chooses, Esc cancels"        SearchEdit
+5    ""        SingleList
+6    "Ctrl (Command on a Mac) or Shift click to choose several"        MultiList
+7    ""        CountText
+}
+
 /* The script's text is shown above the fields in a read-only MultiLineEdit that ShareDialog.cpp creates
    (10, 32, 630, 330). */
 'GDLG' ID_SHARE_DIALOG Modal | noGrow    60   60  640  560  "Share a script" {

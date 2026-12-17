@@ -3917,6 +3917,10 @@ GSErrCode Initialize (void)
             scriptUICommands, "2.0.0",
             "Opens a small dialog with Archicad's attribute folder picker for the given attribute type, waits for the user and returns the chosen folder as its path from the root folder, or cancelled. Available from Archicad 26."
         );
+        err |= RegisterCommand<ShowQuickPickCommand> (
+            scriptUICommands, "3.0.1",
+            "Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail. Typing filters the list in the add-on (every word typed must be in the label or the detail), Up and Down move the selection, Enter or a double click chooses and Esc cancels. The command waits for the user and returns the id of the item chosen (ids with multiSelect), the text typed when allowCustomText is on and no item is chosen, or cancelled. With the dialog auto close on, it answers at once with the item selected when the dialog opens: the first one value and selectedIds leave in the list."
+        );
         AddCommandGroup (scriptUICommands);
     }
 
