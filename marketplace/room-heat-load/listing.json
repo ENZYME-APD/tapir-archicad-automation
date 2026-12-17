@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.1.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "A curtain wall drawn over several storeys bounds the rooms of every storey it reaches, as glazing, instead of only those of its home storey; a shell is the roof only of the rooms its 3D model lies over, not of every room inside its bounding box; after the calculation the status line counts the rooms bounded by curtain walls and those under a shell."
+        },
+        {
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
