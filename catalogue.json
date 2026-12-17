@@ -1949,6 +1949,22 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.2.0",
+          "archicadVersions": [
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.2.0",
+          "changelog": "Gives the template's indexes only to the attribute types you decided on. Says when the template file is the open project. Names the references a Composite or Profile could not be imported for. German wording like Archicad's. With Tapir 3.0.1 or later, attributes that windows and doors use can be replaced and moved.",
+          "commit": "88680c8c9efddacdb6defa4d3074b2ac3debb899",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@88680c8c9efddacdb6defa4d3074b2ac3debb899/marketplace/template-alignment/TemplateAlignment.py",
+          "sha256": "982eba1108db69b929ca1b87ffd5d518e9f2948904e98101b1228b3a572303cc",
+          "date": "2026-12-16",
+          "time": "2026-12-16T09:41:03Z"
+        },
+        {
           "version": "1.1.0",
           "archicadVersions": [
             27,
