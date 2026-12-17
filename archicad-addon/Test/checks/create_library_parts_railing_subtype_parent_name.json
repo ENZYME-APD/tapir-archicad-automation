@@ -1,0 +1,130 @@
+{
+  "title": "CreateLibraryParts finds the built-in railing component subtypes by their international names as parentName, also in an Archicad whose library names them in another language",
+  "minTapir": "3.0.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a library part under Railing Post Component",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Railing Parent post",
+            "parentName": "Railing Post Component",
+            "path": "TapirCheckRailingParentName/Tapir Check Railing Parent post.gsm",
+            "script3D": "BLOCK 0.04, 0.04, 0.9"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].guid",
+          "exists": true,
+          "name": "post library part created"
+        }
+      ]
+    },
+    {
+      "id": "a library part under Railing Rail Component",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Railing Parent rail",
+            "parentName": "Railing Rail Component",
+            "path": "TapirCheckRailingParentName/Tapir Check Railing Parent rail.gsm",
+            "script3D": "BLOCK 0.04, 0.04, 0.9"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].guid",
+          "exists": true,
+          "name": "rail library part created"
+        }
+      ]
+    },
+    {
+      "id": "a library part under Railing End Component",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Railing Parent finish",
+            "parentName": "Railing End Component",
+            "path": "TapirCheckRailingParentName/Tapir Check Railing Parent finish.gsm",
+            "script3D": "BLOCK 0.04, 0.04, 0.9"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].guid",
+          "exists": true,
+          "name": "finish library part created"
+        }
+      ]
+    },
+    {
+      "id": "a name that is no subtype is still refused",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Railing Parent none",
+            "parentName": "Tapir Check No Such Subtype 4248",
+            "path": "TapirCheckRailingParentName/Tapir Check Railing Parent none.gsm",
+            "script3D": "BLOCK 0.04, 0.04, 0.9"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].error.message",
+          "contains": "for parentName",
+          "name": "unknown parent name refused"
+        }
+      ]
+    },
+    {
+      "id": "delete the check's own library parts",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "params": {
+        "embeddedLibraryItems": [
+          {
+            "path": "TapirCheckRailingParentName/Tapir Check Railing Parent post.gsm"
+          },
+          {
+            "path": "TapirCheckRailingParentName/Tapir Check Railing Parent rail.gsm"
+          },
+          {
+            "path": "TapirCheckRailingParentName/Tapir Check Railing Parent finish.gsm"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "post part deleted"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "rail part deleted"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "finish part deleted"
+        }
+      ]
+    }
+  ]
+}
