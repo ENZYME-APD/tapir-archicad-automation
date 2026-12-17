@@ -4,7 +4,7 @@
   "minArchicad": "26",
   "steps": [
     {
-      "id": "linear dimension with a text on three of its four witness points",
+      "id": "linear dimension with a text on two of its four witness points and content on another",
       "command": "CreateAssociativeDimensions",
       "params": {
         "dimensionsData": [
@@ -16,7 +16,7 @@
               { "coordinate": { "x": 960.0, "y": 960.0 } },
               { "coordinate": { "x": 963.0, "y": 960.0 }, "customText": "Tapir A" },
               { "coordinate": { "x": 967.0, "y": 960.0 }, "content": "CustomText", "customText": "{MeasuredValue} ok" },
-              { "coordinate": { "x": 969.0, "y": 960.0 }, "content": "MeasuredValue", "customText": "kept hidden" }
+              { "coordinate": { "x": 969.0, "y": 960.0 }, "content": "MeasuredValue" }
             ]
           }
         ]
@@ -38,8 +38,7 @@
         { "path": "dimensionsData[0].witnessPoints[1].customText", "eq": "Tapir A", "name": "second point's custom text" },
         { "path": "dimensionsData[0].witnessPoints[2].content", "eq": "CustomText", "name": "third shows its custom text" },
         { "path": "dimensionsData[0].witnessPoints[2].customText", "eq": "{MeasuredValue} ok", "name": "measured value placeholder kept" },
-        { "path": "dimensionsData[0].witnessPoints[3].content", "eq": "MeasuredValue", "name": "content MeasuredValue with a custom text shows the measured value" },
-        { "path": "dimensionsData[0].witnessPoints[3].customText", "eq": "kept hidden", "name": "the hidden custom text is kept" }
+        { "path": "dimensionsData[0].witnessPoints[3].content", "eq": "MeasuredValue", "name": "content MeasuredValue alone shows the measured value" }
       ]
     },
     {

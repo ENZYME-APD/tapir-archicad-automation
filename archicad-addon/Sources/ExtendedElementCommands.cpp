@@ -2519,8 +2519,9 @@ static GS::Optional<GS::UniString> ParseCreatedWitnessPointTexts (const GS::Arra
 // Writes the texts of ParseCreatedWitnessPointTexts into the witness points of a new dimension's
 // memo, before it is created. Each point's note was copied from the dimension's defNote
 // (SetWitnessPointDefaults), so its contentUStr may be the defNote's: it is replaced, not deleted.
-// A custom text kept hidden behind the measured value is written showing, as Archicad drops the text
-// of a measured value note at creation (AC28, #4225); ApplyHiddenWitnessPointTexts hides it after.
+// A custom text behind the measured value (content MeasuredValue with a customText) is written as
+// given: Archicad 28 kept none, neither at creation nor changed to the measured value after it
+// (#4226), so GetCreatedWitnessPointTextsNotKept reports it and the dimension is deleted again.
 static void ApplyCreatedWitnessPointTexts (const GS::Array<WitnessPointText>& texts, const API_Element& element, API_ElementMemo& memo)
 {
     if (memo.dimElems == nullptr || *memo.dimElems == nullptr) {
@@ -2531,79 +2532,13 @@ static void ApplyCreatedWitnessPointTexts (const GS::Array<WitnessPointText>& te
             continue;
         }
         API_NoteType& note = (*memo.dimElems)[text.index].note;
-        if (text.customText.HasValue ()) {
-            note.contentType = API_NoteContent_Custom;
-        } else if (text.contentType.HasValue ()) {
+        if (text.contentType.HasValue ()) {
             note.contentType = text.contentType.Get ();
         }
         if (text.customText.HasValue ()) {
             note.contentUStr = new GS::UniString (text.customText.Get ());
         }
     }
-}
-
-// Switches the witness points of a new dimension whose custom text is to be kept hidden (content
-// MeasuredValue with a customText) to the measured value, as a user does in the dialog after typing
-// the text: ApplyCreatedWitnessPointTexts created them showing their text. Archicad may reorder the
-// witness points, so each is found by its text, those that keep showing it paired first. Whatever
-// Archicad does not keep, GetCreatedWitnessPointTextsNotKept reports.
-static void ApplyHiddenWitnessPointTexts (const API_Guid& guid, const GS::Array<WitnessPointText>& texts)
-{
-    bool hasHidden = false;
-    for (const WitnessPointText& text : texts) {
-        hasHidden = hasHidden || (text.customText.HasValue () && text.contentType.HasValue () && text.contentType.Get () == API_NoteContent_Measured);
-    }
-    if (!hasHidden) {
-        return;
-    }
-
-    // Read and written with the autotext flag off, so the other texts keep their autotexts (#3914).
-    const DimensionAutoTextKeysScope autoTextKeys;
-    API_Element element = {};
-    element.header.guid = guid;
-    API_ElementMemo memo = {};
-    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_Get (&element) != NoError || ACAPI_Element_GetMemo (guid, &memo) != NoError ||
-        memo.dimElems == nullptr || *memo.dimElems == nullptr) {
-        return;
-    }
-    const UIndex nDimElems = static_cast<UIndex> (BMhGetSize (reinterpret_cast<GSHandle> (memo.dimElems)) / sizeof (API_DimElem));
-    GS::Array<bool> used;
-    for (UIndex i = 0; i < nDimElems; ++i) {
-        used.Push (false);
-    }
-
-    bool changed = false;
-    for (const bool hidden : { false, true }) {
-        for (const WitnessPointText& text : texts) {
-            if (!text.customText.HasValue ()) {
-                continue;
-            }
-            const bool isHidden = text.contentType.HasValue () && text.contentType.Get () == API_NoteContent_Measured;
-            if (isHidden != hidden) {
-                continue;
-            }
-            for (UIndex i = 0; i < nDimElems; ++i) {
-                API_NoteType& note = (*memo.dimElems)[i].note;
-                if (used[i] || note.contentType != API_NoteContent_Custom ||
-                    !DimensionNoteTextMatches (GetDimensionNoteText (note), text.customText.Get ())) {
-                    continue;
-                }
-                used[i] = true;
-                if (hidden) {
-                    note.contentType = API_NoteContent_Measured;
-                    changed = true;
-                }
-                break;
-            }
-        }
-    }
-    if (!changed) {
-        return;
-    }
-    API_Element mask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    ACAPI_Element_Change (&element, &mask, &memo, 0, true);
 }
 
 // Reads a new dimension's witness points back with their autotexts as keys and names (each with a
@@ -21715,7 +21650,6 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 continue;
             }
 
-            ApplyHiddenWitnessPointTexts (element.header.guid, witnessPointTexts);
             const GS::UniString notKept = GetCreatedDimensionSettingsNotKept (data, element) +
                 GetCreatedWitnessPointTextsNotKept (element.header.guid, witnessPointTexts);
             if (!notKept.IsEmpty ()) {
