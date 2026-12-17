@@ -133,7 +133,51 @@ FIELD_PURPOSES = {
     "hiddenLinePen": "hiddenLines", "hiddenContourLinePen": "hiddenLines",
     "contPen": "outline", "contourLinePen": "outline", "contourPen": "outline", "floorContLPen": "outline",
     "linePen": "outline", "pen": "outline",
+    # the names of the typed Modify<Type> commands (Archicad 25 to 28)
+    "sectionContourPen": "cutLines", "coreSymbolPen": "cutLines", "veneerLinePen": "cutLines",
+    "sectionFillPen": "cutFillForeground", "sectionFillBackgroundPen": "cutFillBackground",
 }
+
+# Archicad 25 to 28 have no element field table: the pens come with GetDetailsOfElements and are written
+# with the type's Modify command. type -> (command, list key, pen keys of its input schema).
+_CUT_FILL = ["cutFillPen", "cutFillBackgroundPen"]
+_OPENING_PENS = ["pen", "sectionContourPen", "aboveViewLinePen", "belowViewLinePen", "sectionFillPen",
+                 "sectionFillBackgroundPen"]
+TYPED_PENS = {
+    "Wall": ("ModifyWalls", "wallsWithDetails", ["contourPen", "aboveViewLinePen"] + _CUT_FILL),
+    "Slab": ("ModifySlabs", "slabsWithDetails", ["contourPen", "sectionContourPen", "hiddenContourLinePen"] + _CUT_FILL),
+    "Column": ("ModifyColumns", "columnsWithDetails",
+               ["contourPen", "aboveViewLinePen", "belowViewLinePen", "hiddenLinePen", "veneerLinePen",
+                "coreSymbolPen"] + _CUT_FILL),
+    "Beam": ("ModifyBeams", "beamsWithDetails",
+             ["aboveViewLinePen", "belowViewLinePen", "hiddenLinePen", "cutContourLinePen", "referenceLinePen"]
+             + _CUT_FILL),
+    "Roof": ("ModifyRoofs", "roofsWithDetails", ["contourPen", "sectionContourPen", "aboveViewLinePen"] + _CUT_FILL),
+    "Shell": ("ModifyShells", "shellsWithDetails", ["contourPen", "sectionContourPen", "aboveViewLinePen"] + _CUT_FILL),
+    "Morph": ("ModifyMorphs", "morphsWithDetails",
+              ["cutLinePen", "uncutLinePen", "overheadLinePen", "coverFillPen", "coverFillBGPen"] + _CUT_FILL),
+    "Window": ("ModifyWindows", "windowsWithDetails", _OPENING_PENS),
+    "Door": ("ModifyDoors", "doorsWithDetails", _OPENING_PENS),
+    "Skylight": ("ModifySkylights", "skylightsWithDetails", _OPENING_PENS),
+    "CurtainWall": ("ModifyCurtainWalls", "curtainWallsWithDetails",
+                    ["aboveViewLinePen", "belowViewLinePen", "frameCutLinePen", "panelCutLinePen"]),
+}
+
+
+def find_pen_values(details, keys: set[str]) -> dict:
+    """ The pen keys found in a details answer, at any depth (the answers group them by dialog panel):
+    key -> a pen number, or an {"overridden", "penIndex"} object. """
+    found: dict = {}
+    children = details.items() if isinstance(details, dict) else enumerate(details) if isinstance(details, list) else ()
+    for key, value in children:
+        if key in keys and key not in found and (
+                (isinstance(value, int) and not isinstance(value, bool))
+                or (isinstance(value, dict) and "overridden" in value)):
+            found[key] = value
+        elif isinstance(value, (dict, list)):
+            for k, v in find_pen_values(value, keys).items():
+                found.setdefault(k, v)
+    return found
 # Where one type uses a name for another purpose than the rest.
 TYPE_FIELD_PURPOSES = {
     ("Wall", "contPen"): "cutLines",     # a wall's contour on the floor plan is its cut line
@@ -614,6 +658,7 @@ class PenStandard:
                         or self.archicad_version and self.archicad_version < 29:
                     self.fields_available = False
                     print(f"The element fields are not available here: {e}")
+                    self._typed_pen_fields()
                     return
                 print(f"No pen fields for {element_type}: {e}")
                 continue
@@ -624,6 +669,18 @@ class PenStandard:
                 purpose = classify_field(element_type, definition["path"])
                 if purpose:
                     fields.append({"path": definition["path"], "kind": definition["kind"], "purpose": purpose})
+            if fields:
+                self.pen_fields[element_type] = fields
+
+    def _typed_pen_fields(self) -> None:
+        """ Archicad 25 to 28: the pen keys of the Modify<Type> commands stand in for the field table. """
+        self.pen_fields = {}
+        for element_type, (_command, _list_key, keys) in TYPED_PENS.items():
+            fields = []
+            for key in keys:
+                purpose = classify_field(element_type, key)
+                if purpose:
+                    fields.append({"path": key, "kind": "SignedInt", "purpose": purpose})
             if fields:
                 self.pen_fields[element_type] = fields
 
@@ -781,7 +838,8 @@ class PenStandard:
             count = len(by_type.get(element_type, []))
             if count:
                 self.not_reachable.append((element_type, _(
-                    "Archicad {version}: Tapir writes the pens of elements from Archicad 29 on", version=self.archicad_version),
+                    "Archicad {version}: Tapir has no command for the pens of this type (element fields: Archicad 29 and later)",
+                    version=self.archicad_version),
                     count))
         self._step(_("Checking which elements can be changed..."), 0, 0)
         self.blocked = self._find_blocked(all_elements)
@@ -791,7 +849,10 @@ class PenStandard:
         for element_type in types:
             elements = by_type.get(element_type, [])
             fields = self.pen_fields.get(element_type, [])
-            if fields:
+            if fields and not self.fields_available:
+                self._read_typed_pens(element_type, elements, fields, done, total)
+                done += len(elements)
+            elif fields:
                 paths = [f["path"] for f in fields]
                 by_path = {f["path"]: f for f in fields}
                 for chunk in batched(elements, READ_BATCH):
@@ -818,6 +879,31 @@ class PenStandard:
                 self._read_gdl_pens(element_type, elements, done, total)
                 if not fields:
                     done += len(elements)
+
+    def _read_typed_pens(self, element_type: str, elements: list[dict], fields: list[dict], done: int, total: int) -> None:
+        """ Archicad 25 to 28: the pens of a type from GetDetailsOfElements (written later by its Modify command). """
+        by_key = {f["path"]: f for f in fields}
+        for chunk in batched(elements, READ_BATCH):
+            self._step(_("Reading the pens of {type}...", type=self.type_label(element_type)), done, total)
+            try:
+                answers = run_tapir("GetDetailsOfElements", {"elements": chunk, "fields": ["details"]}) \
+                    .get("detailsOfElements", [])
+            except ArchicadError as e:
+                print(f"Cannot read the pens of {element_type}: {e}")
+                self.not_reachable.append((element_type, _("the pens cannot be read"), len(chunk)))
+                continue
+            for element, answer in zip(chunk, answers):
+                if not isinstance(answer, dict) or "details" not in answer:
+                    continue
+                for key, value in find_pen_values(answer["details"], set(by_key)).items():
+                    optional = isinstance(value, dict)
+                    if optional:
+                        pen = int(value["penIndex"]) if value.get("overridden") and "penIndex" in value else None
+                    else:
+                        pen = value
+                    self.slots.append({"guid": element["elementId"]["guid"], "type": element_type, "source": "typed",
+                                       "key": key, "purpose": by_key[key]["purpose"], "pen": pen, "optional": optional})
+            done += len(chunk)
 
     def _read_gdl_pens(self, element_type: str, elements: list[dict], done: int, total: int) -> None:
         for chunk in batched(elements, GDL_BATCH):
@@ -879,8 +965,10 @@ class PenStandard:
             self._in_use_rows[item] = (element_type, purpose, most, sorted(guids))
         notes = []
         if not self.fields_available:
-            notes.append(_("This Archicad ({version}) has no element pen fields for Tapir (Archicad 29 and later): only "
-                           "the pen parameters of library parts are listed.", version=self.archicad_version or "?"))
+            notes.append(_("This Archicad ({version}) has no element field table (Archicad 29 and later): the pens of "
+                           "walls, slabs, columns, beams, roofs, shells, morphs, curtain walls, doors, windows and "
+                           "skylights are read and written with their own commands, and the library part pens too. "
+                           "Other types are not reachable.", version=self.archicad_version or "?"))
         for element_type, reason, count in self.not_reachable:
             notes.append(f"{self.type_label(element_type)}: {count} × {reason}")
         if self.blocked:
@@ -1105,7 +1193,7 @@ class PenStandard:
     # -- preview --
 
     def _plan(self) -> None:
-        slots = [s for s in self.slots if s["source"] == "field" or self.include_library_parts.get()]
+        slots = [s for s in self.slots if s["source"] != "gdl" or self.include_library_parts.get()]
         blocked = dict(self.blocked)
         locked = [s for s in slots if s.get("locked")]
         self.changes, self.skipped, self.unchanged = plan_changes(slots, self.rules, blocked,
@@ -1210,8 +1298,12 @@ class PenStandard:
             return
         field_changes: dict[str, dict] = defaultdict(dict)
         gdl_changes: dict[str, list] = defaultdict(list)
+        typed_changes: dict[str, dict[str, dict]] = defaultdict(lambda: defaultdict(dict))
         for change in self.changes:
-            if change["source"] == "field":
+            if change["source"] == "typed":
+                typed_changes[change["type"]][change["guid"]][change["key"]] = \
+                    {"overridden": True, "penIndex": change["to"]} if change["optional"] else change["to"]
+            elif change["source"] == "field":
                 field_changes[change["guid"]][change["key"]] = {"hasValue": True, "value": change["to"]} \
                     if change["optional"] else change["to"]
             else:
@@ -1222,8 +1314,17 @@ class PenStandard:
         cancelled = False
         try:
             with self._working(_("Changing the pens...")):
-                total = len(field_changes) + len(gdl_changes)
+                total = len(field_changes) + len(gdl_changes) + sum(len(g) for g in typed_changes.values())
                 done = 0
+                for element_type, by_guid in typed_changes.items():
+                    command, list_key, _keys = TYPED_PENS[element_type]
+                    items = [{"elementId": {"guid": g}, **pens} for g, pens in by_guid.items()]
+                    for chunk in batched(items, APPLY_BATCH):
+                        self._step(_("Changing the pens..."), done, total)
+                        results = run_tapir(command, {list_key: chunk}).get("executionResults", [])
+                        steps += 1
+                        changed += self._count_results(chunk, results, failures)
+                        done += len(chunk)
                 items = [{"elementId": {"guid": g}, "fields": f} for g, f in field_changes.items()]
                 for chunk in batched(items, APPLY_BATCH):
                     self._step(_("Changing the pens..."), done, total)
@@ -1410,16 +1511,20 @@ GERMAN = {
     "Reading the model...": "Modell wird gelesen...",
     "Cancelled.": "Abgebrochen.",
     "Read {slots} pen(s) of {elements} element(s).": "{slots} Stift(e) von {elements} Element(en) gelesen.",
-    "Archicad {version}: Tapir writes the pens of elements from Archicad 29 on":
-        "Archicad {version}: Tapir schreibt die Stifte von Elementen ab Archicad 29",
+    "Archicad {version}: Tapir has no command for the pens of this type (element fields: Archicad 29 and later)":
+        "Archicad {version}: Tapir hat keinen Befehl für die Stifte dieses Typs (Elementfelder: ab Archicad 29)",
+    "the pens cannot be read": "die Stifte lassen sich nicht lesen",
     "Checking which elements can be changed...": "Es wird geprüft, welche Elemente geändert werden können...",
     "Reading the pens of {type}...": "Stifte von {type} werden gelesen...",
     "Reading the library part pens of {type}...": "Bibliotheksteil-Stifte von {type} werden gelesen...",
     "the library part parameters cannot be read": "die Parameter des Bibliotheksteils lassen sich nicht lesen",
-    "This Archicad ({version}) has no element pen fields for Tapir (Archicad 29 and later): only the pen parameters of "
-    "library parts are listed.":
-        "Dieses Archicad ({version}) hat für Tapir keine Stiftfelder der Elemente (ab Archicad 29): nur die "
-        "Stiftparameter der Bibliotheksteile werden aufgelistet.",
+    "This Archicad ({version}) has no element field table (Archicad 29 and later): the pens of walls, slabs, columns, "
+    "beams, roofs, shells, morphs, curtain walls, doors, windows and skylights are read and written with their own "
+    "commands, and the library part pens too. Other types are not reachable.":
+        "Dieses Archicad ({version}) hat keine Elementfeld-Tabelle (ab Archicad 29): die Stifte von Wänden, Decken, "
+        "Stützen, Unterzügen, Dächern, Schalen, Morphs, Fassaden, Türen, Fenstern und Dachfenstern werden mit ihren "
+        "eigenen Befehlen gelesen und geschrieben, ebenso die Stifte der Bibliotheksteile. Andere Typen sind nicht "
+        "erreichbar.",
     "{count} element(s) cannot be changed (see the preview for why).":
         "{count} Element(e) können nicht geändert werden (Grund in der Vorschau).",
     "The pen table cannot be read here (Archicad 27 and later): pens are picked by number.":

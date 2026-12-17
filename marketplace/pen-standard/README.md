@@ -125,9 +125,16 @@ A small test model, in an empty project:
 
 ## Limits
 
-- **Archicad 29 and later** for the pens of elements: Tapir reads and writes element fields
-  (`GetElementFields`, `SetElementFields`) only there. In Archicad 25 to 28 the script changes only
-  the pen parameters of placed library parts, and lists the other elements as not reachable.
+- **Per Archicad version:** in Archicad 29 and later the pens of all element types are read and
+  written through the element fields (`GetElementFields`, `SetElementFields`). In Archicad 25 to 28
+  there is no field table, so the script reads walls, slabs, columns, beams, roofs, shells, morphs,
+  curtain walls, doors, windows and skylights with `GetDetailsOfElements` and writes them with their
+  `Modify<Type>` command (`ModifyWalls`, ...), sorted into the same purposes by the names of the pen
+  keys, plus the pen parameters of placed library parts. Meshes, stairs, zones, hatches, lines,
+  texts and the other types are listed as not reachable, and the cover fill pens inside the floor
+  fill setting of slabs and roofs are not covered. A *Nothing to do* in Archicad 25 to 28 therefore
+  does not say the unlisted types are fine. Whether Archicad keeps each pen there is shown by the
+  read-back after Apply (*not kept*).
 - The pen table (pen numbers, colours and descriptions) is read in Archicad 27 and later; before
   that pens are picked by number only, from 1 to 255.
 - The elements of the window that is open: the floor plan's elements, or in a section, elevation,
