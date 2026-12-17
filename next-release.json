@@ -173,6 +173,14 @@
     {
      "text": "Template Alignment gives the template's indexes only to the attribute types you decided on, warns when the template file is the open project, and names the missing references of a Composite or Profile it could not import.",
      "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements gives the boundary pen and line type of Detail and Worksheet markers (penIndex, lineTypeIndex), the settings ModifyDetailMarkers writes, in every Archicad version.",
+     "highlight": false
+    },
+    {
+     "text": "GetCameras can read only the Camera Sets you name in cameraSets, in that order, instead of every Camera Set of the project.",
+     "highlight": false
     }
    ],
    "count": 2
@@ -218,7 +226,13 @@
   "ModifyRoofs and ModifyShells no longer change a roof's or shell's cover fill to Global when Archicad refuses part of the fill orientation they were given.",
   "The Room Heat Load script no longer takes plot and gross-area zones, hidden elements, linings and storey numbers for rooms and walls, which made its result far too low on real projects.",
   "ReindexAttributes and DeleteAndReplaceAttributes now replace and move line types, fills, surfaces and building materials that windows, doors and skylights use in their parameters, instead of failing on every such window and door.",
-  "Room Heat Load reads shells as roofs and ignores a terrain mesh at an implausible height, so halls under a shell and basement rooms get the right construction and ground level."
+  "Room Heat Load reads shells as roofs and ignores a terrain mesh at an implausible height, so halls under a shell and basement rooms get the right construction and ground level.",
+  "The OBJ and glTF export script no longer closes some window openings or fills the strips of a terrain mesh with holes.",
+  "GetCutPolygonsOfElements in Archicad 25 to 27 returns an empty cut (area 0) for an element the cutting plane misses instead of an error.",
+  "TriangulatePolygonsOfElements with convex: true no longer answers an empty list for a wall or slab: it returns their convex faces, or an error that says why Archicad gave none.",
+  "GetMarkerParametersOfElements and SetMarkerParametersOfElements refuse a Change Marker that shows only its cloud in Archicad 28 and 30 too, instead of reading and writing its hidden marker head.",
+  "GetElementTable's ElementType column and GetDetailsOfElements' type name MEP elements (routes, rigid segments, elbows, terminals, accessories) by their MEP type, as GetMEPElements does, instead of Unknown.",
+  "The OBJ and glTF export (export_obj.py) no longer writes wrong triangles for a face with many holes, such as a wall with many windows."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
