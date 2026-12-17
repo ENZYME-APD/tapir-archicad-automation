@@ -15,6 +15,12 @@
             "changelog": "Reads nothing until you press Read model; German texts use German Archicad's terms (Raum, Raumkategorie, Fassade); every table sorts by any column, keeps the column widths you set and selects the rooms or elements in Archicad on a double-click; every input and column heading explains itself on hover; a temperature per zone category, a zone category per room for the calculation and a 10-30 °C list for heated rooms; constructions open into their layers with an editable thermal conductivity, and a missing one is suggested from a similar building material of the project; the project location is shown for looking up θe; a guide to modelling for the calculation with Graphisoft's BIM modelling guidelines; one list of model problems that leads to the elements."
         },
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Shells are read as roofs, so a hall covered by a shell gets the shell's construction instead of the tiled roof above it; a terrain mesh whose level is more than 3 m below or 8 m above a room's floor is no longer taken as the ground there, and the project's ground level is used instead."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",

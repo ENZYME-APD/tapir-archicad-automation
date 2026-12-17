@@ -4591,6 +4591,31 @@
             "unit"
         ]
     },
+    "ElementRenovationStatus": {
+        "type": "object",
+        "description": "The renovation status of an element.",
+        "properties": {
+            "renovationStatus": {
+                "$ref": "#/RenovationStatus"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "renovationStatus"
+        ]
+    },
+    "ElementRenovationStatusOrError": {
+        "type": "object",
+        "description": "The renovation status of an element, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/ElementRenovationStatus"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
     "RenovationStatusName": {
         "type": "object",
         "properties": {
@@ -9478,6 +9503,14 @@
                 "type": "integer",
                 "minimum": 0,
                 "description": "The contour vertexIndex counts in: 0 (the default) for the outline, 1 and up for the holes in the order of holes in GetDetailsOfElements, as the contours of GetPolygonVertexIdsOfElements. Only with vertexIndex."
+            },
+            "content": {
+                "$ref": "#/DimensionWitnessTextContent",
+                "description": "Optional: what the dimension text of this witness point shows, the measured value or its custom text, as GetDimensionData returns it. Without it the point shows the measured value, or its customText when one is given."
+            },
+            "customText": {
+                "type": "string",
+                "description": "Optional custom text of this witness point's dimension text (API note contentUStr), e.g. \"F.St. {MeasuredValue}\" for a level mark with a prefix, as GetDimensionData returns it. Write {MeasuredValue} where the measured value goes (Archicad 26 and later; Archicad 25 refuses it); other Autotext keys are written as GetDimensionData returns them. Without content the witness point shows the custom text. When Archicad does not keep the text, the command reports an error instead of creating the dimension (#4225): Archicad 28 keeps no custom text given with content MeasuredValue."
             }
         },
         "additionalProperties": false
@@ -31249,7 +31282,7 @@
             "offset": { "$ref": "#/Coordinate2D", "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has." },
             "useFixedAngle": { "type": "boolean", "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)." },
             "visibility": { "$ref": "#/StoryVisibility", "description": "The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values." },
-            "isAutoOnStoryVisibility": { "type": "boolean", "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was." },
+            "isAutoOnStoryVisibility": { "type": "boolean", "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was." },
             "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was." },
             "lightIsOn": { "type": "boolean", "description": "The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was." }
         },
