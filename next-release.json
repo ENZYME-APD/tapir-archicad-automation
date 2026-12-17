@@ -71,9 +71,13 @@
     {
      "text": "The Department Adjacency and Travel Check marketplace script checks a hospital or school plan against its brief: which required adjacencies are met, how far the daily trips between departments walk, and which swaps of departments would shorten them.",
      "highlight": false
+    },
+    {
+     "text": "The new marketplace script Pen Standard sets the pens of the whole model (cut lines, cut and cover fills, view lines, outlines) to one standard by rules per element type, with the pens in use and a preview before anything changes.",
+     "highlight": false
     }
    ],
-   "count": 14
+   "count": 15
   },
   {
    "key": "commands",
@@ -161,6 +165,10 @@
     {
      "text": "CreateAssociativeDimensions takes a custom text for each witness point (content and customText, as GetDimensionData returns them), so level marks and dimensions are created with prefixes such as \"F.St.\" in front of the measured value.",
      "highlight": false
+    },
+    {
+     "text": "Pen Standard now also changes the pens of walls, slabs, columns, beams, roofs, shells, morphs, curtain walls, doors, windows and skylights in Archicad 25 to 28.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -214,6 +222,7 @@
   "Escape Travel Distances",
   "Evacuation Simulation (JuPedSim)",
   "Flattened PDF Publisher",
+  "Pen Standard",
   "Room Acoustics (RT60, C50, D50)",
   "Room Heat Load (EN 12831-1)",
   "Structural Scheme Check",

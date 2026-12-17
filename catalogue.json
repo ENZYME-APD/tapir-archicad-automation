@@ -1032,6 +1032,50 @@
       "downloads": 89
     },
     {
+      "slug": "pen-standard",
+      "name": "Pen Standard",
+      "summary": "Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.",
+      "category": "element-data-properties",
+      "tags": [
+        "pens",
+        "graphics",
+        "standard",
+        "cut-fill",
+        "drafting",
+        "batch",
+        "excel",
+        "csv"
+      ],
+      "author": {
+        "name": "willi weltmaister",
+        "github": "weltmaister"
+      },
+      "license": "MIT",
+      "entry": "PenStandard.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "First version.",
+          "commit": "e36b03701da68cb327623cb80dae6a4d5d59e169",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@e36b03701da68cb327623cb80dae6a4d5d59e169/marketplace/pen-standard/PenStandard.py",
+          "sha256": "720640d1e914593a81c687c790635ae3382c332c002864e0c9aabbcbecc71b97",
+          "date": "2026-12-16",
+          "time": "2026-12-16T11:17:50Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "place-symbols-in-rooms",
       "name": "Place Symbols in Rooms",
       "summary": "Places an object or lamp in the chosen zones, along the boundary (sockets) or in a grid (lights), with a preview before anything is placed.",
