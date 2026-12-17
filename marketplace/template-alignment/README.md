@@ -68,8 +68,9 @@ project the template's indexes are mostly taken by other attributes. With *Give 
 attributes the template's index* ticked, *Apply...* also:
 
 1. before the import, moves every attribute of the project that has a name of the template to the
-   template's index, and the attributes in the way to free indexes from the number you type (default
-   1000);
+   template's index, and the attributes in the way to free indexes from the number in *free indexes
+   from*, never to an index of the template, which a later import may want (see *Free indexes from*
+   below);
 2. after the import, the replacements, deletions and renames, does the same for the attributes that
    were imported.
 
@@ -83,6 +84,17 @@ known only from a second Archicad with the template open (step 2). Index 1 (the 
 solid line) is left alone. As the template's Building Materials, Surfaces and Layers then have their
 template index, *Keep references by index* (see Settings) imports Composites, Profiles and Layer
 Combinations right.
+
+#### Free indexes from
+
+With `auto` (the default; an empty field is the same), the attributes in the way go, per type, to
+the index just above the highest one of the project and of the template. To move an attribute to an
+index, Archicad first fills every free index below it with a temporary attribute, so a start far
+above the indexes in use (like 1000 when they end near 250) makes every move create and delete
+hundreds of them, and the moved attributes keep that high index for good. Type a number to choose
+the start yourself: *Apply...* then warns, per type, when it is not above the template's highest
+index (the attributes in the way skip the template's indexes but fill the gaps between them) or more
+than 50 above the highest index in use.
 
 ### Properties
 
@@ -115,7 +127,9 @@ only when every element was moved.
 - *Keep references by index*: off. With it, an imported Composite, Profile or Layer Combination refers
   to the Building Material, Surface or Layer of the same index in the project; use it only when the
   project and the template come from the same template, or with the template's indexes kept.
-- *Give the template's attributes the template's index*: off; *free indexes from*: 1000.
+- *Give the template's attributes the template's index*: off; *free indexes from*: `auto` (just above
+  the highest index of the project and the template, per type). A decisions file of version 1.2.0 or
+  earlier that holds 1000, the old default, opens with `auto`; another number in it is kept.
 - *Overwrite values* (Properties): off. *Delete the old property*: on.
 - *Match an item without the same ID by its name* (Classifications): on. *Delete the old system*: off.
 
@@ -188,4 +202,5 @@ it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities
 ## Credits
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
-test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording.
+test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording, version 1.3.0 their review in
+#4262.
