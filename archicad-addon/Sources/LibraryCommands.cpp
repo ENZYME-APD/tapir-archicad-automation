@@ -20,7 +20,6 @@
 #include "File.hpp"
 #include "FileSystem.hpp"
 #include "GSUnID.hpp"
-#include "BuiltInLibrary.hpp"
 
 #include <string>
 
@@ -747,24 +746,6 @@ static bool SetParentFromLoadedMainGuid (const GS::Guid& parentGuid, API_LibPart
     return false;
 }
 
-// The main GUID of the built-in subtype with the international name parentName, the same in every
-// language's library while its name is not: German Archicad's library has no part named "Railing Post
-// Component". Null when parentName is none of these subtypes.
-static GS::Guid GetBuiltInSubtypeMainGuid (const GS::UniString& parentName)
-{
-    static const std::pair<const char*, BL::BuiltInLibPartID> subtypes[] = {
-        { "Railing Rail Component", BL::BuiltInLibPartID::RailingRailComponentLibPartID },
-        { "Railing Post Component", BL::BuiltInLibPartID::RailingPostComponentLibPartID },
-        { "Railing End Component", BL::BuiltInLibPartID::RailingEndComponentLibPartID }
-    };
-    for (const auto& subtype : subtypes) {
-        if (GS::UniString (subtype.first) == parentName) {
-            return BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (subtype.second).GetMainGuid ();
-        }
-    }
-    return GS::Guid ();
-}
-
 // Fills parentUnID (and typeID, when the parent is found among the loaded library parts
 // and the caller did not set it) from "parentId" - the parent subtype's unique ID
 // ("{main}-{revision}") or main GUID (what GetAvailableLibraryParts reports) - or from
@@ -803,7 +784,7 @@ static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectS
         const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
         delete libPart.location;
         if (err != NoError) {
-            const GS::Guid builtInGuid = GetBuiltInSubtypeMainGuid (parentName);
+            const GS::Guid builtInGuid = GetBuiltInRailingSubtypeMainGuid (parentName);
             bool listingFailed = false;
             if (!builtInGuid.IsNull () && SetParentFromLoadedMainGuid (builtInGuid, newLibPart, listingFailed)) {
                 return {};
