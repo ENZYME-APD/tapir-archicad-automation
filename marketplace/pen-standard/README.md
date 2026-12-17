@@ -107,7 +107,14 @@ Only the pens elements use: the pen fields of the elements (`SetElementFields`) 
 parameters of placed library parts (`SetGDLParametersOfElements`). It never changes the pen table
 or a pen set. To change the colour or weight of a pen everywhere, change the pen in the pen set
 (*Options > Element Attributes > Pens & Colors*); where a rule moves every element from one pen that
-nothing else uses, the preview says that changing that pen in the pen set would look the same.
+no other element and no building material uses, the preview says that changing that pen in the pen
+set would look the same. It says so only when it read the whole project (hidden elements and library
+parts too), and it cannot see the other attributes (composites, profiles, line types, zone
+categories) or the drawings of worksheets, details and layouts: check those before you change the
+pen set.
+
+After *Apply* the report counts each element once, also one changed by both commands, and lists an
+element of which Archicad kept only some of the pens as partly changed, with the pens it did not keep.
 
 A cut fill pen that follows the building material (`BM` in the lists) is left alone and listed as
 skipped, unless you tick *Override the pens that follow the building material*: then the element
