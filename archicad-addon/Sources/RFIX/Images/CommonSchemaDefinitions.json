@@ -7918,6 +7918,17 @@
             "Unknown"
         ]
     },
+    "ElementOrMEPElementType": {
+        "description": "The type of an element, as ElementType names it; an MEP element (Archicad 28 or later) is named by its MEP type, as GetMEPElements names it, instead of Unknown.",
+        "oneOf": [
+            {
+                "$ref": "#/ElementType"
+            },
+            {
+                "$ref": "#/MEPElementType"
+            }
+        ]
+    },
     "ElementFilter": {
         "type": "string",
         "description": "A filter type for an element. Note: elements hidden by the design option combination of the current view (Archicad 29 or newer) fail IsVisibleByRenovation and pass IsOverriddenByRenovation even when the project has no renovation filter; use GetDesignOptionForElements and GetDesignOptionCombinationOfViews to tell them apart.",
@@ -40454,7 +40465,7 @@
                 "description": "The identifier of the element. Returned when elementId is listed in fields, and always when no elements are given."
             },
             "type": {
-                "$ref": "#/ElementType"
+                "$ref": "#/ElementOrMEPElementType"
             },
             "id": {
                 "type": "string"
@@ -44236,7 +44247,7 @@
                 "$ref": "#/ElementId"
             },
             "type": {
-                "$ref": "#/ElementType"
+                "$ref": "#/ElementOrMEPElementType"
             },
             "floorIndex": {
                 "type": "number"
