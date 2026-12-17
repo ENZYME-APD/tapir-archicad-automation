@@ -1,0 +1,265 @@
+{
+  "title": "ReindexAttributes and DeleteAndReplaceAttributes rewrite an attribute that a window's GDL parameter uses, instead of failing on the window (#4218)",
+  "minTapir": "3.0.1",
+  "minArchicad": "27",
+  "requiresEmpty": [ "Wall", "Window" ],
+  "steps": [
+    {
+      "id": "fills A, X and B (X only frees an index)",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "Tapir check 4218 fill A", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.1, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          },
+          {
+            "name": "Tapir check 4218 fill X", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.2, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          },
+          {
+            "name": "Tapir check 4218 fill B", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.3, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          }
+        ]
+      },
+      "save": { "fillA": "attributeIds[0].attributeId.guid", "fillX": "attributeIds[1].attributeId.guid", "fillB": "attributeIds[2].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 3, "name": "three fills created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "indexes of A, X and B",
+      "command": "GetFills",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${fillA}" } }, { "attributeId": { "guid": "${fillX}" } }, { "attributeId": { "guid": "${fillB}" } } ],
+        "fields": [ "subType" ]
+      },
+      "save": { "indexA": "fills[0].index", "indexX": "fills[1].index", "indexB": "fills[2].index" },
+      "expect": [
+        { "expr": "${indexB} - ${indexA}", "gt": 0, "name": "A and B are different fills" }
+      ]
+    },
+    {
+      "id": "free the index of X",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [ { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fillX}" } } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "X deleted" }
+      ]
+    },
+    {
+      "id": "wall for the windows",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1042.0, "y": 1042.0 }, "endCoordinate": { "x": 1052.0, "y": 1042.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "stopOnFail": true
+    },
+    {
+      "id": "a window of the tool defaults at the end of the wall, to find the window subtype",
+      "command": "CreateWindows",
+      "params": { "windowsData": [ { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 8.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9 } ] },
+      "save": { "defaultWindow": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "default window created" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "its library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${defaultWindow}" } } ] },
+      "save": { "defaultPart": "detailsOfElements[0].details.libPart.name" }
+    },
+    {
+      "id": "the subtype that part belongs to, as parent of the own part",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "${defaultPart}" } ] },
+      "save": { "windowSubtype": "libraryParts[0].parentUnId" },
+      "expect": [ { "path": "libraryParts[0].typeId", "eq": "Window", "name": "the default part is a window" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "own window part with a fill parameter tapirFill",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Fill Window 4218",
+            "parentId": "${windowSubtype}",
+            "type": "Window",
+            "path": "TapirCheckFillWindow4218/Tapir Check Fill Window 4218.gsm",
+            "a": 1.0,
+            "b": 1.2,
+            "script2D": "LINE2 -A / 2, 0, A / 2, 0",
+            "script3D": "ADDX -A / 2\nBLOCK A, B, 0.05\nDEL 1",
+            "parameters": [
+              { "name": "tapirFill", "type": "FillPattern", "value": 1, "description": "Tapir Fill" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [ { "path": "libraryParts[0].path", "exists": true, "name": "library part created" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new part can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "libraries reloaded" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the own window in the wall",
+      "command": "CreateWindows",
+      "params": { "windowsData": [ { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 2.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9, "libraryPartName": "Tapir Check Fill Window 4218" } ] },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "own window placed" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "tapirFill of the window set to fill A",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elementsWithGDLParameters": [ { "elementId": { "guid": "${w}" }, "gdlParameters": [ { "name": "tapirFill", "value": "${indexA}" } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "tapirFill written" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the window uses fill A",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ], "parameterNames": [ "tapirFill" ] },
+      "save": { "fillStart": "gdlParametersOfElements[0].parameters[0].value" },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].name", "eq": "tapirFill", "name": "the parameter" },
+        { "expr": "${fillStart} - ${indexA}", "approx": 0, "name": "tapirFill is A" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "case 1, dry run: moving A to X's index lists the window",
+      "command": "ReindexAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Fill",
+        "dryRun": true,
+        "attributes": [ { "attributeId": { "guid": "${fillA}" }, "newIndex": "${indexX}" } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].elements[*].elementId.guid", "contains": "${w}", "name": "lists the window" }
+      ]
+    },
+    {
+      "id": "case 2, the reported one: move A to X's index, rewriting the window's parameter",
+      "command": "ReindexAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Fill",
+        "attributes": [ { "attributeId": { "guid": "${fillA}" }, "newIndex": "${indexX}" } ]
+      },
+      "save": { "movedA": "attributes[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error (was: the window could not be changed)" },
+        { "path": "attributes[0].elements[*].elementId.guid", "contains": "${w}", "name": "rewrote the window" }
+      ]
+    },
+    {
+      "id": "A is at X's index, the old A is gone",
+      "command": "GetFills",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${movedA}" } }, { "attributeId": { "guid": "${fillA}" } } ],
+        "fields": [ "subType" ]
+      },
+      "save": { "indexMoved": "fills[0].index" },
+      "expect": [
+        { "expr": "${indexMoved} - ${indexX}", "approx": 0, "name": "new A at X's index" },
+        { "path": "fills[0].name", "eq": "Tapir check 4218 fill A", "name": "new A keeps the name" },
+        { "path": "fills[1].error", "exists": true, "name": "old A deleted" }
+      ]
+    },
+    {
+      "id": "the window follows A",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ], "parameterNames": [ "tapirFill" ] },
+      "save": { "fillMoved": "gdlParametersOfElements[0].parameters[0].value" },
+      "expect": [
+        { "expr": "${fillMoved} - ${indexX}", "approx": 0, "name": "tapirFill at A's new index" }
+      ]
+    },
+    {
+      "id": "case 3, the reported one: replace A by B, rewriting the window's parameter",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Fill",
+        "attributes": [ { "attributeId": { "guid": "${movedA}" }, "replacementAttributeId": { "guid": "${fillB}" } } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error (was: the window could not be changed)" },
+        { "path": "attributes[0].elements[*].elementId.guid", "contains": "${w}", "name": "rewrote the window" }
+      ]
+    },
+    {
+      "id": "A is deleted, B kept",
+      "command": "GetFills",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${movedA}" } }, { "attributeId": { "guid": "${fillB}" } } ],
+        "fields": [ "subType" ]
+      },
+      "expect": [
+        { "path": "fills[0].error", "exists": true, "name": "A deleted" },
+        { "path": "fills[1].name", "eq": "Tapir check 4218 fill B", "name": "B kept" }
+      ]
+    },
+    {
+      "id": "the window uses B",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ], "parameterNames": [ "tapirFill" ] },
+      "save": { "fillReplaced": "gdlParametersOfElements[0].parameters[0].value" },
+      "expect": [
+        { "expr": "${fillReplaced} - ${indexB}", "approx": 0, "name": "tapirFill is B" }
+      ]
+    },
+    {
+      "id": "the window keeps its size",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } } ], "parameterNames": [ "A", "B" ] },
+      "save": { "widthAfter": "gdlParametersOfElements[0].parameters[0].value", "heightAfter": "gdlParametersOfElements[0].parameters[1].value" },
+      "expect": [
+        { "expr": "${widthAfter}", "approx": 1.0, "name": "A is still 1.0" },
+        { "expr": "${heightAfter}", "approx": 1.2, "name": "B is still 1.2" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${w}" } }, { "elementId": { "guid": "${defaultWindow}" } } ] } },
+    { "command": "DeleteAttributes", "params": { "attributesToDelete": [ { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fillB}" } } } ] } },
+    { "command": "DeleteEmbeddedLibraryItems", "params": { "embeddedLibraryItems": [ { "path": "TapirCheckFillWindow4218" } ] } }
+  ]
+}
