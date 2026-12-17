@@ -1140,9 +1140,9 @@ class PenStandard:
                     count))
         self._step(_("Checking which elements can be changed..."), 0, 0)
         self.blocked = self._find_blocked(all_elements)
-        self._read_pens(types, by_type)
+        self._read_slot_pens(types, by_type)
 
-    def _read_pens(self, types: list[str], by_type: dict[str, list[dict]]) -> None:
+    def _read_slot_pens(self, types: list[str], by_type: dict[str, list[dict]]) -> None:
         """ Adds the pens of the given elements, per type, to the slots. """
         total = sum(len(by_type.get(t, [])) for t in types)
         done = 0
@@ -1889,15 +1889,15 @@ class PenStandard:
             return str(error.get("message") or error)
         return str(error or result)
 
-    def check_in_archicad(self, report: list[str] | None = None) -> None:
+    def check_in_archicad(self, report: list[str] | None = None) -> bool:
         """ Sends the planned changes to SetElementFields and SetGDLParametersOfElements with dryRun: Archicad checks
         them and changes nothing. A change it would refuse moves to Skipped with Archicad's reason, as does a library
-        part pen its Parameter Script would set to another pen. """
+        part pen its Parameter Script would set to another pen. Returns False when the check did not finish. """
         if not self.preview():
-            return
+            return False
         if not self.changes:
             self.window.set_status(_("Nothing to do."), "success")
-            return
+            return True
         typed, fields, gdl = self._change_requests(self.changes)
         refused: dict[str, str] = {}             # guid -> reason, for the field changes
         gdl_refused: dict[tuple, str] = {}       # (guid, GDL name) -> reason
@@ -1934,7 +1934,7 @@ class PenStandard:
                                     "the library part's Parameter Script would set it to pen {pen}", pen=int(got))
         except Cancelled:
             self.window.set_status(_("Cancelled."), "warning")
-            return
+            return False
         finally:
             self._done_working()
         kept = []
@@ -1958,14 +1958,15 @@ class PenStandard:
                            "beforehand: Apply reports what Archicad did not keep."))
         self._fill_preview(lines + list(report or []))
         self.window.set_status(lines[0], "warning" if moved else "success")
+        return True
 
     def apply(self) -> None:
         checked = self.checked
         if not self.preview():
             return
-        if checked:
-            # The changes Archicad would refuse stay out, as the check listed them.
-            self.check_in_archicad()
+        if checked and not self.check_in_archicad():
+            # The changes Archicad would refuse stay out, as the check listed them; a cancelled check applies nothing.
+            return
         if not self.changes:
             self.window.set_status(_("Nothing to do."), "success")
             return
@@ -2047,7 +2048,7 @@ class PenStandard:
         try:
             with self._working(_("Reading the pens of the changed elements again, to check which ones Archicad "
                                  "kept...")):
-                self._read_pens(list(by_type), by_type)
+                self._read_slot_pens(list(by_type), by_type)
         except Cancelled:
             self.model_read = False
             return False
