@@ -72,10 +72,39 @@
       "expect": [
         { "path": "dimensionsData[0].appearance", "eq": "Elevation", "name": "is an Elevation dimension" },
         { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
-        { "path": "dimensionsData[0].witnessPoints[0].content", "eq": "CustomText", "name": "first level shows its custom text" },
-        { "path": "dimensionsData[0].witnessPoints[0].customText", "eq": "F.St. {MeasuredValue}", "name": "first level's prefix and measured value" },
-        { "path": "dimensionsData[0].witnessPoints[1].content", "eq": "CustomText", "name": "second level shows its custom text" },
-        { "path": "dimensionsData[0].witnessPoints[1].customText", "eq": "R.Br. {MeasuredValue}", "name": "second level's prefix and measured value" }
+        { "path": "dimensionsData[0].witnessPoints[*].content", "contains": "CustomText", "name": "a level shows its custom text" }
+      ],
+      "expectAny": [
+        {
+          "name": "the point at x 975 shows its own text F.St. {MeasuredValue} (Archicad may reorder the points of an Elevation dimension)",
+          "cases": [
+            [
+              { "path": "dimensionsData[0].witnessPoints[0].coordinate.x", "approx": 975.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[0].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[0].customText", "eq": "F.St. {MeasuredValue}" }
+            ],
+            [
+              { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 975.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[1].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[1].customText", "eq": "F.St. {MeasuredValue}" }
+            ]
+          ]
+        },
+        {
+          "name": "the point at x 978 shows its own text R.Br. {MeasuredValue}",
+          "cases": [
+            [
+              { "path": "dimensionsData[0].witnessPoints[0].coordinate.x", "approx": 978.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[0].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[0].customText", "eq": "R.Br. {MeasuredValue}" }
+            ],
+            [
+              { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 978.0, "tol": 0.001 },
+              { "path": "dimensionsData[0].witnessPoints[1].content", "eq": "CustomText" },
+              { "path": "dimensionsData[0].witnessPoints[1].customText", "eq": "R.Br. {MeasuredValue}" }
+            ]
+          ]
+        }
       ]
     }
   ]

@@ -2544,8 +2544,10 @@ static void ApplyCreatedWitnessPointTexts (const GS::Array<WitnessPointText>& te
 // Reads a new dimension's witness points back with their autotexts as keys and names (each with a
 // leading space) the texts of ParseCreatedWitnessPointTexts that Archicad did not keep. Archicad may
 // reorder the witness points along the dimension line, and each point keeps its own note, so every
-// text written must be on a stored point of its own: those with a custom text are paired first.
-static GS::UniString GetCreatedWitnessPointTextsNotKept (const API_Guid& guid, const GS::Array<WitnessPointText>& texts)
+// text written must be on a stored point of its own: those with a custom text are paired first. The
+// text of a static point must be on the stored point at that point's coordinate, so a text Archicad
+// left on another point, after reordering them, is reported too (#4226).
+static GS::UniString GetCreatedWitnessPointTextsNotKept (const API_Guid& guid, const GS::Array<WitnessPointText>& texts, const GS::Array<AssociativeDimensionPoint>& witnessPoints)
 {
     if (texts.IsEmpty ()) {
         return {};
@@ -2567,10 +2569,14 @@ static GS::UniString GetCreatedWitnessPointTextsNotKept (const API_Guid& guid, c
             if (text.customText.HasValue () != withCustomText) {
                 continue;
             }
+            const AssociativeDimensionPoint* point = static_cast<UIndex> (text.index) < witnessPoints.GetSize () ? &witnessPoints[text.index] : nullptr;
+            const bool atCoordinate = point != nullptr && point->isStatic && point->hasCoordinate;
             bool found = false;
             for (UIndex i = 0; i < nDimElems && !found; ++i) {
                 const API_NoteType& note = (*memo.dimElems)[i].note;
+                const API_Coord& loc = (*memo.dimElems)[i].base.loc;
                 if (used[i] ||
+                    (atCoordinate && (std::abs (loc.x - point->coordinate.x) > 0.001 || std::abs (loc.y - point->coordinate.y) > 0.001)) ||
                     (text.contentType.HasValue () && note.contentType != text.contentType.Get ()) ||
                     (text.customText.HasValue () && !DimensionNoteTextMatches (GetDimensionNoteText (note), text.customText.Get ()))) {
                     continue;
@@ -21651,7 +21657,7 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             }
 
             const GS::UniString notKept = GetCreatedDimensionSettingsNotKept (data, element) +
-                GetCreatedWitnessPointTextsNotKept (element.header.guid, witnessPointTexts);
+                GetCreatedWitnessPointTextsNotKept (element.header.guid, witnessPointTexts, witnessPoints);
             if (!notKept.IsEmpty ()) {
                 elements.Push (DeleteDimensionWithSettingsNotKept (element.header.guid, notKept));
                 continue;
