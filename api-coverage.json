@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17 06:33 UTC",
+ "generatedAt": "2026-12-17 13:44 UTC",
  "versions": [
   25,
   26,
@@ -5791,10 +5791,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4226,
-     "title": "CreateAssociativeDimensions: content and customText per witness point"
-    },
-    {
      "number": 4219,
      "title": "Template Alignment 1.2.0, and ReindexAttributes / DeleteAndReplaceAttributes rewrite windows and doors (#4218)"
     },
@@ -6999,10 +6995,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4226,
-     "title": "CreateAssociativeDimensions: content and customText per witness point"
-    },
     {
      "number": 4062,
      "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
@@ -25408,10 +25400,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4226,
-     "title": "CreateAssociativeDimensions: content and customText per witness point"
-    },
-    {
      "number": 4164,
      "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
     },
@@ -37688,10 +37676,6 @@
     {
      "number": 4234,
      "title": "Camera Set check reads the sets with GetCameras, which works before Archicad 29"
-    },
-    {
-     "number": 4226,
-     "title": "CreateAssociativeDimensions: content and customText per witness point"
     },
     {
      "number": 4220,
