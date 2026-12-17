@@ -57,8 +57,11 @@ by its shown name (below) uses a name the library translates.
 8. *Export report...* saves an Excel workbook with the sheets *Report*, *Rules*, *Changes* (every
    pen of every element), *Skipped* and *Pens in use*; a CSV file holds the changes only.
 
-**Cancel** at the top, or the Stop button of the Tapir palette, stops reading or applying at the
-next batch. Pens changed before that stay changed (Undo takes them back).
+**Cancel** at the top, Esc, closing the window or the Stop button of the Tapir palette stops
+reading or applying at the next batch; the window stays open and says what was done. Pens changed
+before that stay changed (Undo takes them back). While it reads or applies, only Cancel works: the
+scope, the options and the rules are locked, so the pens read are those of the scope chosen when
+*Read model* was pressed.
 
 ## The pen purposes
 
