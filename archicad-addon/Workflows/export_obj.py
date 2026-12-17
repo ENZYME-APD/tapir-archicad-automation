@@ -20,13 +20,13 @@ the GUID, type and Element ID in the node's extras), every face cut into triangl
 normal of its face, and one glTF material per surface: the base colour and the alpha from the
 surface's colour and transparency (transparent ones blend), the roughness from its shine, double
 sided. A perspective camera of the 3D window becomes a glTF camera node named Archicad_3D_Window;
-its view cone is taken as the horizontal angle of a picture of --cameraAspect (16:9 unless given),
+its view cone is taken as the horizontal angle of a picture of --cameraAspect (the 3D window's width / height unless given),
 and Archicad's values are kept in the node's extras. An axonometric 3D window gives no camera.
 glTF is always Y up, so --zUp and --holes only apply to OBJ; --noMtl writes no materials.
 
     python archicad-addon/Workflows/export_obj.py [<output.obj|.glb>] [--format obj|glb]
         [--elementType Wall ...] [--selected] [--holes triangulate|bridge] [--zUp] [--noMtl]
-        [--cameraAspect 1.7778] [--batchSize 100] [--port 19723]
+        [--cameraAspect 1.82] [--batchSize 100] [--port 19723]
 
 Without an output path the file goes to the temp folder. Without --elementType or --selected every
 element visible in 3D is exported. Archicad is Z up; the file is written Y up (x, z, -y) for the
@@ -51,7 +51,7 @@ import aclib
 parser = argparse.ArgumentParser (description = 'Exports the 3D model of the project to an OBJ or a binary glTF file.')
 parser.add_argument ('output', nargs = '?', default = None, help = 'The file to write. Default: a new file in the temp folder.')
 parser.add_argument ('--format', choices = ['obj', 'glb'], default = None, help = 'obj (Wavefront OBJ with a .mtl) or glb (binary glTF 2.0). Default: glb for an output path ending in .glb, else obj.')
-parser.add_argument ('--cameraAspect', type = float, default = 16.0 / 9.0, help = 'glb: the width / height of the camera\'s picture (default 16:9).')
+parser.add_argument ('--cameraAspect', type = float, default = None, help = 'glb: the width / height of the camera\'s picture (default: the 3D window\'s, else 16:9).')
 parser.add_argument ('--elementType', action = 'append', default = [], help = 'Export only the elements of this type (e.g. Wall). Can be given more than once.')
 parser.add_argument ('--selected', action = 'store_true', help = 'Export only the elements selected in Archicad.')
 parser.add_argument ('--holes', choices = ['triangulate', 'bridge'], default = 'triangulate', help = 'How faces with holes are written.')
@@ -146,32 +146,77 @@ def LoopEdges (loop, coords):
         yield coords[loop[i]], coords[loop[(i + 1) % len (loop)]]
 
 
-def BridgeHoles (outline, holes, coords):
+def OnSegmentInterior (p, a, b):
+    # True when p lies on the segment a-b, not at an end of it.
+    if p == a or p == b:
+        return False
+    length2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+    if length2 <= 0.0:
+        return False
+    # Distance of p from the line, squared, against a millimetre-scale tolerance.
+    if Cross (a, b, p) ** 2 > 1e-12 * length2:
+        return False
+    dot = (p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])
+    return 0.0 < dot < length2
+
+
+def SeamBlocked (m, p, edges):
+    """True when the seam m-p crosses an edge, passes through a vertex of one, or runs along one."""
+    for a, b in edges:
+        if SegmentsCross (m, p, a, b):
+            return True
+        # Touching a vertex also covers an overlap of collinear edges.
+        if OnSegmentInterior (a, m, p) or OnSegmentInterior (b, m, p):
+            return True
+        if OnSegmentInterior (m, a, b) or OnSegmentInterior (p, a, b):
+            return True
+    return False
+
+
+def BridgeHoles (outline, holes, coords, variant = 0):
     """Joins the holes to the outline. The outline is counterclockwise, the holes clockwise; the
-    result is one loop of slots (vertex index, 2D point)."""
+    result is one loop of slots (vertex index, 2D point). A seam never crosses, touches or runs
+    along an edge. Variants 1 and 2 take the holes in another order, for a face whose loop of
+    variant 0 does not cover the right area."""
     merged = [(v, coords[v]) for v in outline]
     remaining = [[(v, coords[v]) for v in hole] for hole in holes]
-    # The hole reaching farthest in x first, so the seams of the later ones do not cross it.
-    remaining.sort (key = lambda hole: -max (p[0] for _, p in hole))
+    axis = 1 if variant == 1 else 0
+    if variant == 2:
+        remaining.sort (key = lambda hole: min (p[0] for _, p in hole))
+    else:
+        # The hole reaching farthest first, so the seams of the later ones do not cross it.
+        remaining.sort (key = lambda hole: -max (p[axis] for _, p in hole))
+
+    def Distance2 (a, b):
+        return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+
     while remaining:
         hole = remaining.pop (0)
-        holeStart = max (range (len (hole)), key = lambda i: hole[i][1][0])
-        m = hole[holeStart][1]
-        otherEdges = []
-        for other in remaining:
-            otherEdges += [(other[i][1], other[(i + 1) % len (other)][1]) for i in range (len (other))]
-        otherEdges += [(hole[i][1], hole[(i + 1) % len (hole)][1]) for i in range (len (hole))]
-        mergedEdges = [(merged[i][1], merged[(i + 1) % len (merged)][1]) for i in range (len (merged))]
-        candidates = sorted (range (len (merged)), key = lambda i: (merged[i][1][0] - m[0]) ** 2 + (merged[i][1][1] - m[1]) ** 2)
-        target = candidates[0]
-        for i in candidates:
-            p = merged[i][1]
-            if not any (SegmentsCross (m, p, a, b) for a, b in mergedEdges + otherEdges):
-                target = i
+        edges = []
+        for loop in remaining + [hole, merged]:
+            edges += [(loop[i][1], loop[(i + 1) % len (loop)][1]) for i in range (len (loop))]
+        found = None
+        for holeStart in sorted (range (len (hole)), key = lambda i: -hole[i][1][axis]):
+            m = hole[holeStart][1]
+            for i in sorted (range (len (merged)), key = lambda i: Distance2 (merged[i][1], m)):
+                if merged[i][1] != m and not SeamBlocked (m, merged[i][1], edges):
+                    found = (holeStart, i)
+                    break
+            if found:
                 break
+        if not found:
+            # No clean seam: the nearest vertex of the first choice, as before.
+            holeStart = max (range (len (hole)), key = lambda i: hole[i][1][axis])
+            found = (holeStart, min (range (len (merged)), key = lambda i: Distance2 (merged[i][1], hole[holeStart][1])))
+        holeStart, target = found
         holeLoop = hole[holeStart:] + hole[:holeStart + 1]
         merged = merged[:target + 1] + holeLoop + merged[target:]
     return merged
+
+
+def TriangleArea (triangle, coords):
+    (x1, y1), (x2, y2), (x3, y3) = (coords[v] for v in triangle)
+    return abs ((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) / 2.0
 
 
 def PointInTriangle (p, a, b, c):
@@ -244,10 +289,23 @@ def FacesOfPolygon (polygon, vertices, triangles = False):
     if SignedArea (outline, coords) < 0:
         outline = list (reversed (outline))
     holes = [list (reversed (hole)) if SignedArea (hole, coords) > 0 else hole for hole in holes]
-    merged = BridgeHoles (outline, holes, coords) if holes else [(v, coords[v]) for v in outline]
+    if not holes:
+        return EarClip ([(v, coords[v]) for v in outline])
+    # The faces must cover the outline minus the holes: when the triangles of a variant of the
+    # seams do not add up to that area, the next variant is tried and the closest one is written.
+    expected = abs (SignedArea (outline, coords)) - sum (abs (SignedArea (hole, coords)) for hole in holes)
+    best = None
+    for variant in range (3):
+        merged = BridgeHoles (outline, holes, coords, variant)
+        result = EarClip (merged)
+        error = abs (sum (TriangleArea (t, coords) for t in result) - expected)
+        if best is None or error < best[0]:
+            best = (error, merged, result)
+        if error <= 1e-6 * max (abs (expected), 1e-9):
+            break
     if args.holes == 'bridge' and not triangles:
-        return [[v for v, _ in merged]]
-    return EarClip (merged)
+        return [[v for v, _ in best[1]]]
+    return best[2]
 
 
 # --- Writing -----------------------------------------------------------------------------------
@@ -470,7 +528,13 @@ def GltfCamera ():
     viewCone = persp.get ('viewCone', 60.0)
     horizontal = viewCone if viewCone <= math.pi else math.radians (viewCone)
     horizontal = max (math.radians (1.0), min (math.radians (179.0), horizontal))
-    aspect = args.cameraAspect if args.cameraAspect > 0 else 16.0 / 9.0
+    aspect = args.cameraAspect
+    if aspect is None:
+        window = RunTapirCommand ('Get3DWindowSettings', required = False)
+        if window and window.get ('hSize', 0) > 0 and window.get ('vSize', 0) > 0:
+            aspect = window['hSize'] / window['vSize']
+    if aspect is None or aspect <= 0:
+        aspect = 16.0 / 9.0
     camera = {
         'name': 'Archicad_3D_Window',
         'type': 'perspective',
