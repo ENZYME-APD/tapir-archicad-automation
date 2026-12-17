@@ -34,7 +34,8 @@ language it was made in, also when it is opened in an Archicad of another langua
    view and the inputs first (reading takes minutes on a large project). Every input, and every
    column heading of every table, explains itself when the pointer rests on it, with where its
    default comes from. Every table sorts by a column when you click its heading, and its columns
-   keep the width you drag them to. The window has five tabs:
+   keep the width you drag them to, while the last column takes up the rest of the window's width;
+   the texts wrap at the window's width too. The window has five tabs:
    - **Project**: the national data set, the measurement basis, the ventilation, where the ground
      level comes from, the inputs the model cannot tell, what the zones of each **zone category**
      are and their internal temperature, and per storey what lies outside its rooms. Enter the
@@ -48,7 +49,8 @@ language it was made in, also when it is opened in an Archicad of another langua
      minimum air change n_min and heating-up allowance f_RH. Double-click a value to change it.
      Double-click the zone category to give a room another one for the calculation when the model's
      is wrong (the model is not changed): the room then gets that category's type and temperature as
-     its suggestion. Double-click any other column to select the zone in Archicad.
+     its suggestion. Double-click any other column to select the zone in Archicad. A type and a
+     temperature stored in the zone (see step 7) count as the room's own, on every computer.
    - **Constructions**: every construction with what is behind it (outside air, the ground, or
      another room), its thermal resistance R and U-value from the model, and **Your U**, where you
      enter a U-value the model does not have or that you want to replace. Open a construction (▸)
@@ -77,9 +79,22 @@ language it was made in, also when it is opened in an Archicad of another langua
    input with its value, unit, source and reference), *Constructions* and *Report*. A CSV file holds
    the rooms only.
 7. **Write to model...** (optional) writes the design heat load, the specific heat load and the
-   internal temperature into zone properties you pick on the Results tab. The properties must
-   already exist: create them in the Property Manager as number or text properties available for
-   zones. They then appear in schedules and in IFC.
+   internal temperature into zone properties you pick on the Results tab. **Pick...** lists, by
+   property group and with a search, only the custom number or text properties that every
+   calculated zone can take (their classification makes them available), and **New property...**
+   creates one, in a group it creates when the project has none of that name, available for the
+   classifications of those zones. They then appear in schedules and in IFC.
+   With *Also store each room's type and θint in the model* (on by default) it also stores, for
+   each calculated room and the unheated rooms next to them, the type (heated or unheated) and the
+   internal temperature the calculation used, in two custom properties of the zones named after
+   the IFC properties for them: `Pset_SpaceThermalRequirements` / `SpaceTemperatureWinterMin`
+   (°C; Undefined for an unheated room) and `Pset_SpaceCommon` / `IsExternal` (false; true marks
+   a zone as outside). It creates them, or makes them available for the zones' classifications,
+   when needed, and reads them back: a zone without a classification cannot take them, and the
+   status line says how many rooms kept them. **Read model** takes these values as the rooms' own
+   on every computer, before the room category's, so they are no longer only in this computer's
+   file; they replace this computer's entries for those rooms. Suggested values are stored too.
+   An IFC translator can map the two properties to the IFC property sets of the same names.
 
 Your entries are saved per project. When you run the script again after a plan change, the rooms
 that are new or have a changed area, volume or name are marked *new* or *changed*. So are new
@@ -89,7 +104,9 @@ keeps your earlier answers.
 To calculate one building or part of a larger model, select its zones in Archicad and press **Use
 selected zones**, then pick *Only the picked zones*. The rooms around them still count as neighbours,
 each with its own temperature. Only the picked rooms and the unheated rooms next to them are worked
-out, so a large model is calculated in the time of the rooms you picked.
+out, so a large model is calculated in the time of the rooms you picked. The Rooms, Constructions
+and Model problems tabs then show only the picked rooms and the rooms next to, above and below
+them; untick *Only the picked rooms and their neighbours* on any of them to see the whole model.
 
 ## Settings
 
@@ -223,7 +240,9 @@ norm, which counts the ventilation of the whole building differently.
 ## What it changes
 
 Nothing, unless you press **Write to model...**, which asks first and writes the chosen zone
-properties in one Undo step. It writes these files:
+properties (and, when ticked, the rooms' type and θint, creating their two properties when the
+project has none), or **New property...**, which creates a property. Each can be undone with Undo.
+It writes these files:
 
 - `Documents/Tapir/RoomHeatLoad/<project name>.json`: your entries for the project;
 - `Documents/Tapir/RoomHeatLoad.json`: the language you picked;

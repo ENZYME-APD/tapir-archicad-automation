@@ -36,8 +36,9 @@ Germany, DIN/TS 12831-1:2020-04), taken from the zones of the model:
 Nothing of the model is read until you press "Read model". Every input says where it came from: the
 model, your entry, physically derived, norm-based or a suggested default, and explains itself on hover.
 "Model problems" lists what looks wrong in the model, and a double-click leads to the elements. Your entries are saved per project in Documents/Tapir/RoomHeatLoad, so running it
-again after a plan change asks only for what is new or changed. Nothing in the model changes unless
-you press "Write to model".
+again after a plan change asks only for what is new or changed; "Write to model" can also store each
+room's type and θint in its zone, so that every computer reads them. Nothing in the model changes
+unless you press "Write to model" or create a property.
 
 A planning aid, not a certified heat load calculation.
 """
@@ -257,6 +258,20 @@ GUIDANCE = ("What the result depends on in the model:\n"
             "• Zones for a plot or a gross area get a zone category marked 'not a room'.")
 GUIDANCE_PARTS = ("Of Graphisoft's guidelines, the chapters on zones (rooms), walls, slabs, roofs, composites and "
                   "building materials, windows and doors, and the terrain matter for this result.")
+
+# Where each room's type and θint are kept in the model: custom properties of the zones, named after the IFC
+# properties for them (property group = IFC property set), so that every computer reads the same entries and an IFC
+# translator can map them. Heated: IsExternal false and a temperature; unheated: IsExternal false and no temperature
+# (Undefined); outside: IsExternal true.
+ROOM_INPUT_PROPERTIES = {"theta": ("Pset_SpaceThermalRequirements", "SpaceTemperatureWinterMin", "number",
+                                   "Internal design temperature of the room in °C (Room Heat Load, EN 12831-1)"),
+                         "external": ("Pset_SpaceCommon", "IsExternal", "boolean",
+                                      "Whether the zone is outside, not a room (Room Heat Load)")}
+
+# The custom property groups offered for a new property to write the results to.
+RESULT_PROPERTY_GROUP = "Room Heat Load"
+RESULT_PROPERTY_NAMES = {"phiHL": "Design heat load (W)", "specific": "Specific heat load (W/m²)",
+                         "theta": "Internal design temperature (°C)"}
 
 # Plausible design heat loads of a room in W/m²: outside this range the room is listed as a problem.
 PLAUSIBLE_SPECIFIC = (10.0, 250.0)
@@ -1476,12 +1491,20 @@ def sort_table(tree, column: str | None = None) -> None:
         tree.heading(name, text=text + ((" ▼" if reverse else " ▲") if name == column else ""))
 
 
+def follow_width(label, margin: int = 24) -> None:
+    """ The text of a label wraps at the width of the frame it is in, so it follows the window's width. """
+    label.configure(wraplength=300)
+    label.master.bind("<Configure>", lambda e: label.configure(wraplength=max(200, e.width - margin)), add="+")
+
+
 def setup_table(tree, tips: dict[str, str]) -> None:
-    """ Every column keeps the width the user drags it to (a horizontal scrollbar instead of squeezing the others
-    back), a click on a heading sorts by that column, and each heading explains itself on hover. """
+    """ Every column keeps the width the user drags it to, but the last one, which takes up the rest of the window's
+    width (a horizontal scrollbar when the columns are wider than the window); a click on a heading sorts by that
+    column, and each heading explains itself on hover. """
     tree.heading_texts = {}
-    for column in tree["columns"]:
-        tree.column(column, stretch=False)
+    columns = tree["columns"]
+    for column in columns:
+        tree.column(column, stretch=column == columns[-1])
         tree.heading_texts[column] = tree.heading(column, "text")
         tree.heading(column, command=lambda c=column: sort_table(tree, c))
     tree.column("#0", stretch=False)
@@ -1525,6 +1548,11 @@ class RoomHeatLoad:
         self.location_text = ""
         self.statuses: dict[str, str] = {}
         self.construction_rows: dict[str, dict] = {}
+        self.shown_construction_rows: dict[str, dict] = {}
+        self.custom_properties: dict[tuple[str, str], dict] = {}
+        self.availability: tuple[tuple, dict[str, int]] | None = None
+        self.model_inputs: dict[str, dict] = {}
+        self.scope_switches: list[ttk.Checkbutton] = []
         self.results: list[dict] = []
         self.lines: list[dict] = []
         self.unheated_temperatures: dict[str, float] = {}
@@ -1550,6 +1578,7 @@ class RoomHeatLoad:
     def _build_body(self) -> None:
         body = self.window.body
         body.rowconfigure(0, weight=1)
+        self.scope_only = tk.BooleanVar(value=True)
         self.notebook = ttk.Notebook(body)
         self.notebook.grid(row=0, column=0, sticky="nsew")
         self._build_project_tab()
@@ -1604,8 +1633,9 @@ class RoomHeatLoad:
         Tooltip(visible, _("Open the view (layer combination, renovation filter) that shows the building you want "
                            "to calculate before Read model, so that hidden variants and demolished parts do not count. "
                            "The terrain meshes are always read."))
-        self.basis_note = ttk.Label(method, text="", style="Muted.TLabel", wraplength=520, justify="left")
+        self.basis_note = ttk.Label(method, text="", style="Muted.TLabel", justify="left")
         self.basis_note.grid(row=len(rows) + 1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        follow_width(self.basis_note)
 
         scope = ttk.LabelFrame(tab, text=_("Rooms to calculate"), padding=(10, 6))
         scope.grid(row=0, column=1, sticky="new")
@@ -1616,8 +1646,9 @@ class RoomHeatLoad:
                         variable=self.scope, command=self._inputs_changed).grid(row=1, column=0, sticky="w")
         ttk.Button(scope, text=_("Use selected zones"), command=self.window.guarded(self.take_scope)).grid(
             row=1, column=1, sticky="w", padx=(8, 0))
-        self.scope_note = ttk.Label(scope, text="", style="Muted.TLabel", wraplength=480, justify="left")
+        self.scope_note = ttk.Label(scope, text="", style="Muted.TLabel", justify="left")
         self.scope_note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        follow_width(self.scope_note)
 
         values = ttk.LabelFrame(tab, text=_("Inputs the model cannot tell"), padding=(10, 6))
         values.grid(row=1, column=0, sticky="nsew", padx=(0, 8), pady=(8, 0))
@@ -1637,8 +1668,9 @@ class RoomHeatLoad:
             self.parameter_sources[parameter["key"]] = source
             for widget in (label, entry, source):
                 Tooltip(widget, lambda _e, key=parameter["key"]: self._parameter_tip(key))
-        self.location_label = ttk.Label(values, text="", style="Muted.TLabel", wraplength=560, justify="left")
+        self.location_label = ttk.Label(values, text="", style="Muted.TLabel", justify="left")
         self.location_label.grid(row=len(PARAMETERS), column=0, columnspan=4, sticky="w", pady=(6, 0))
+        follow_width(self.location_label)
         guide = ttk.Frame(values)
         guide.grid(row=len(PARAMETERS) + 1, column=0, columnspan=4, sticky="w", pady=(6, 0))
         guide_button = ttk.Button(guide, text=_("How to model for this calculation..."), command=self.show_guidance)
@@ -1667,11 +1699,13 @@ class RoomHeatLoad:
                     "the Rooms tab wins. Without an entry each zone gets a suggestion from its name.",
             "theta": "The internal design temperature of the heated rooms of the category, from 10 to 30 °C. A room's "
                      "own temperature on the Rooms tab wins. Without an entry: 24 °C for bathrooms, else 20 °C."})
-        ttk.Label(categories, text=_("Double-click Type or θint to set it for every zone of the category (a room's own "
-                                     "entry still wins); double-click elsewhere to select the zones in Archicad. Zones "
-                                     "that hold other zones, such as a plot or the gross area of a building, are "
-                                     "suggested as not a room."),
-                  style="Muted.TLabel", wraplength=480, justify="left").grid(row=1, column=0, sticky="w", pady=(4, 0))
+        note = ttk.Label(categories, text=_("Double-click Type or θint to set it for every zone of the category (a "
+                                            "room's own entry still wins); double-click elsewhere to select the zones "
+                                            "in Archicad. Zones that hold other zones, such as a plot or the gross "
+                                            "area of a building, are suggested as not a room."),
+                         style="Muted.TLabel", justify="left")
+        note.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        follow_width(note)
         stories = ttk.LabelFrame(right, text=_("Storeys: what is outside the rooms"), padding=(10, 6))
         stories.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
         stories.columnconfigure(0, weight=1)
@@ -1687,11 +1721,13 @@ class RoomHeatLoad:
                      "ground level: the ground below it, outside air above it.",
             "floor": "What is under a floor with no room below it. By the ground level: the ground when the floor "
                      "is at most 0.5 m above the ground level, else outside air."})
-        ttk.Label(stories, text=_("Double-click a value to change it, or a storey to select its zones in Archicad. By "
-                                  "the ground level: below the terrain (or the ground level input) the ground, above "
-                                  "it outside air. A room with nothing behind its wall faces outside; unheated spaces "
-                                  "need a zone of their own."),
-                  style="Muted.TLabel", wraplength=480, justify="left").grid(row=1, column=0, sticky="w", pady=(4, 0))
+        note = ttk.Label(stories, text=_("Double-click a value to change it, or a storey to select its zones in "
+                                         "Archicad. By the ground level: below the terrain (or the ground level input) "
+                                         "the ground, above it outside air. A room with nothing behind its wall faces "
+                                         "outside; unheated spaces need a zone of their own."),
+                         style="Muted.TLabel", justify="left")
+        note.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        follow_width(note)
 
     def _build_rooms_tab(self) -> None:
         tab = ttk.Frame(self.notebook, padding=10)
@@ -1700,12 +1736,16 @@ class RoomHeatLoad:
         tab.rowconfigure(1, weight=1)
         top = ttk.Frame(tab)
         top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        top.columnconfigure(2, weight=1)
         self.rooms_only_check = tk.BooleanVar(value=False)
         ttk.Checkbutton(top, text=_("Only rooms to check (new, changed or with a suggested type)"),
-                        variable=self.rooms_only_check, command=self._show_rooms).pack(side="left")
-        ttk.Label(top, text=_("Double-click Zone category, Type, θint, n_min or f_RH to change it; double-click "
-                              "elsewhere to select the zone in Archicad."),
-                  style="Muted.TLabel").pack(side="left", padx=(12, 0))
+                        variable=self.rooms_only_check, command=self._show_rooms).grid(row=0, column=0, sticky="w")
+        self._scope_switch(top).grid(row=0, column=1, sticky="w", padx=(12, 0))
+        note = ttk.Label(top, text=_("Double-click Zone category, Type, θint, n_min or f_RH to change it; double-click "
+                                     "elsewhere to select the zone in Archicad."),
+                         style="Muted.TLabel", justify="left")
+        note.grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        follow_width(note)
         self.room_tree = make_tree(tab, [("check", _("Check"), 70, "w"), ("story", _("Storey"), 110, "w"),
                                          ("number", _("No."), 60, "w"), ("name", _("Name"), 170, "w"),
                                          ("category", _("Zone category"), 150, "w"),
@@ -1725,12 +1765,15 @@ class RoomHeatLoad:
             "category": "The zone category. Double-click to give the room another one for this calculation when the "
                         "model's is wrong (the model is not changed); the room then gets the type and temperature of "
                         "that category as its suggestion.",
-            "type": "Heated, unheated, outside or not a room. * marks a suggestion from the zone's name. Unheated "
-                    "rooms get their temperature from their heat balance.",
+            "type": "Heated, unheated, outside or not a room. * marks a suggestion from the zone's name. Without an "
+                    "entry: the type stored in the zone (Write to model), else the room category's. Unheated rooms get "
+                    "their temperature from their heat balance.",
             "theta": "The internal design temperature of a heated room: a list from 10 to 30 °C in 0.5 K steps. "
-                     "Without an entry: the room category's, else 24 °C for bathrooms and 20 °C for other rooms. "
-                     "Unheated rooms get theirs from Calculate.",
-            "thetaSource": "Where θint comes from: your entry, the room category, a suggestion or the heat balance.",
+                     "Without an entry: the temperature stored in the zone (Write to model), else the room "
+                     "category's, else 24 °C for bathrooms and 20 °C for other rooms. Unheated rooms get theirs from "
+                     "Calculate.",
+            "thetaSource": "Where θint comes from: your entry, the model (stored in the zone), the room category, a "
+                           "suggestion or the heat balance.",
             "nMin": "The minimum air change of the room. Without an entry: the project input n_min.",
             "fRH": "The heating-up allowance of the room. Without an entry: the project input f_RH.",
             "area": "The area of the zone outline.",
@@ -1744,12 +1787,18 @@ class RoomHeatLoad:
         self.notebook.add(tab, text=_("Constructions"))
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(1, weight=1)
-        ttk.Label(tab, text=_("U-values by construction and what is behind it. Open a construction (▸) to see its "
-                              "layers; double-click λ of a layer to enter the thermal conductivity of its building "
-                              "material, and the U-value follows. Double-click Your U to enter the U-value of the "
-                              "whole construction instead (for example from a product data sheet); empty it to go "
-                              "back. Double-click elsewhere to select the elements in Archicad."), style="Muted.TLabel",
-                  wraplength=1100, justify="left").grid(row=0, column=0, sticky="w", pady=(0, 6))
+        top = ttk.Frame(tab)
+        top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        top.columnconfigure(0, weight=1)
+        self._scope_switch(top).grid(row=0, column=0, sticky="w")
+        note = ttk.Label(top, text=_("U-values by construction and what is behind it. Open a construction (▸) to see "
+                                     "its layers; double-click λ of a layer to enter the thermal conductivity of its "
+                                     "building material, and the U-value follows. Double-click Your U to enter the "
+                                     "U-value of the whole construction instead (for example from a product data "
+                                     "sheet); empty it to go back. Double-click elsewhere to select the elements in "
+                                     "Archicad."), style="Muted.TLabel", justify="left")
+        note.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        follow_width(note)
         self.construction_tree = make_tree(tab, [("check", _("Check"), 60, "w"), ("part", _("Part"), 100, "w"),
                                                  ("use", _("Behind it"), 110, "w"), ("name", _("Construction"), 260, "w"),
                                                  ("d", "d mm", 60, "e"), ("lambda", "λ W/(mK)", 80, "e"),
@@ -1779,7 +1828,7 @@ class RoomHeatLoad:
             "entry": "Your U-value of the whole construction; it wins over the layers. Double-click to enter it.",
             "used": "The U-value the calculation uses.",
             "source": "Where the used U-value (or a layer's λ) comes from.",
-            "area": "The area of the construction in the calculated rooms.",
+            "area": "The area of the construction in the rooms this tab shows.",
             "note": "Missing thermal conductivities, layers left out, where a suggestion comes from."})
 
     def _build_results_tab(self) -> None:
@@ -1787,8 +1836,9 @@ class RoomHeatLoad:
         self.notebook.add(tab, text=_("Results"))
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(1, weight=1)
-        self.result_note = ttk.Label(tab, text=_("Press Calculate."), wraplength=1100, justify="left")
+        self.result_note = ttk.Label(tab, text=_("Press Calculate."), justify="left")
         self.result_note.grid(row=0, column=0, sticky="w", pady=(0, 6))
+        follow_width(self.result_note, 44)
         columns = [("number", _("No."), 55, "w"), ("name", _("Name"), 150, "w"), ("story", _("Storey"), 90, "w"),
                    ("theta", "θint", 45, "e"), ("area", "A m²", 55, "e")]
         columns += [(c, _(CATEGORY_LABELS[c]), 75, "e") for c in CATEGORIES]
@@ -1814,30 +1864,53 @@ class RoomHeatLoad:
 
         write = ttk.LabelFrame(tab, text=_("Write to model (only when you press Write to model)"), padding=(10, 6))
         write.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        write.columnconfigure(1, weight=1)
         self.write_targets: dict[str, tk.StringVar] = {}
-        self.write_boxes: list[ttk.Combobox] = []
-        for column, (key, label) in enumerate((("phiHL", _("Design heat load (W) to")),
-                                               ("specific", _("Specific heat load (W/m²) to")),
-                                               ("theta", _("Internal temperature (°C) to")))):
-            ttk.Label(write, text=label).grid(row=0, column=column * 2, sticky="w", padx=(0 if column == 0 else 16, 0))
+        for row, (key, label) in enumerate((("phiHL", _("Design heat load (W) to")),
+                                            ("specific", _("Specific heat load (W/m²) to")),
+                                            ("theta", _("Internal temperature (°C) to")))):
+            ttk.Label(write, text=label).grid(row=row, column=0, sticky="w", pady=1)
             var = tk.StringVar(value="")
-            box = ttk.Combobox(write, textvariable=var, state="readonly", width=34)
-            box.grid(row=0, column=column * 2 + 1, sticky="w", padx=(6, 0))
-            Tooltip(box, _("An editable number or text property of the zones that Write to model fills with this "
-                           "value of each calculated room. Empty: not written."))
+            shown = ttk.Entry(write, textvariable=var, state="readonly")
+            shown.grid(row=row, column=1, sticky="ew", padx=(6, 0), pady=1)
+            button = ttk.Button(write, text=_("Pick..."), command=self.window.guarded(
+                lambda k=key: self._pick_property(k)))
+            button.grid(row=row, column=2, sticky="w", padx=(6, 0), pady=1)
+            tip = _("A custom number or text property of the zones that Write to model fills with this value of each "
+                    "calculated room. Pick... lists only the properties every calculated zone can take, by group "
+                    "and with a search, and can create a new one. Empty: not written.")
+            Tooltip(shown, tip)
+            Tooltip(button, tip)
             self.write_targets[key] = var
-            self.write_boxes.append(box)
-        ttk.Label(write, text=_("Pick editable number or text properties of the zones (create them in the Property "
-                                "Manager first). Leave a field empty to skip it."), style="Muted.TLabel").grid(
-            row=1, column=0, columnspan=6, sticky="w", pady=(4, 0))
+        self.store_inputs = tk.BooleanVar(value=True)
+        store = ttk.Checkbutton(write, variable=self.store_inputs, text=_(
+            "Also store each room's type and θint in the model (properties Pset_SpaceThermalRequirements / "
+            "SpaceTemperatureWinterMin and Pset_SpaceCommon / IsExternal)"))
+        store.grid(row=3, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        Tooltip(store, _("Write to model also stores the type (heated or unheated) and the internal design "
+                         "temperature the calculation used for each of its rooms in custom properties of the zones, "
+                         "named after the IFC properties for them, and creates them when the project has none. Read "
+                         "model takes them as the rooms' values on every computer, so they are not only in this "
+                         "computer's file; an IFC translator can map them to the IFC property sets. Suggested values "
+                         "are stored too, and count as values from the model afterwards."))
+        note = ttk.Label(write, text=_("Leave a field empty to skip it. Only the custom properties every calculated "
+                                       "zone can take (their classification) are offered."),
+                         style="Muted.TLabel", justify="left")
+        note.grid(row=4, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        follow_width(note)
 
     def _build_problems_tab(self) -> None:
         tab = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(tab, text=_("Model problems"))
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(1, weight=1)
-        self.problem_note = ttk.Label(tab, text=_("Press Read model."), wraplength=1100, justify="left")
-        self.problem_note.grid(row=0, column=0, sticky="w", pady=(0, 6))
+        top = ttk.Frame(tab)
+        top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        top.columnconfigure(0, weight=1)
+        self._scope_switch(top).grid(row=0, column=0, sticky="w")
+        self.problem_note = ttk.Label(top, text=_("Press Read model."), justify="left")
+        self.problem_note.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        follow_width(self.problem_note)
         self.problem_tree = make_tree(tab, [("what", _("Element"), 110, "w"), ("story", _("Storey"), 110, "w"),
                                             ("item", _("Room or construction"), 260, "w"),
                                             ("reason", _("Problem"), 700, "w")], height=18)
@@ -1848,6 +1921,25 @@ class RoomHeatLoad:
             "story": "The storey of the room.",
             "item": "The room (number and name) or the construction.",
             "reason": "What looks wrong or could not be calculated, and what to check in the model."})
+
+    def _scope_switch(self, parent) -> ttk.Checkbutton:
+        """ The switch, on the Rooms, Constructions and Model problems tabs, between the picked rooms with their
+        neighbours and the whole model; one setting for all three. """
+        switch = ttk.Checkbutton(parent, variable=self.scope_only, command=self.window.guarded(self._scope_view_changed),
+                                 text=_("Only the picked rooms and their neighbours (off: the whole model)"))
+        Tooltip(switch, _("With Only the picked zones on the Project tab, the Rooms, Constructions and Model problems "
+                          "tabs show the picked rooms, the rooms next to, above and below them and the unheated rooms "
+                          "the calculation needs. Turn it off to see the whole model. It does not change what is "
+                          "calculated."))
+        self.scope_switches.append(switch)
+        return switch
+
+    def _scope_view_changed(self) -> None:
+        self.data["scope"]["showPickedOnly"] = bool(self.scope_only.get())
+        self.save_data()
+        if self.model is not None:
+            self._collect_constructions()
+            self._show_rooms()
 
     # -- cell editing --
 
@@ -1990,18 +2082,253 @@ class RoomHeatLoad:
             print(f"No properties: {e}")
             properties = []
         self.properties = {}
+        self.custom_properties = {}
+        self.availability = None
         for p in properties:
-            if "propertyId" not in p or not p.get("propertyIsEditable"):
+            if "propertyId" not in p or p.get("propertyType") != "Custom":
                 continue
-            if p.get("propertyValueType") not in ("Real", "Integer", "String"):
+            group, name = str(p.get("propertyGroupName", "")), str(p.get("propertyName", ""))
+            info = {"id": p["propertyId"], "type": p.get("propertyValueType"), "group": group, "name": name,
+                    "measure": p.get("propertyMeasureType"), "collection": p.get("propertyCollectionType", "Single"),
+                    "availability": [a for a in p.get("availability") or [] if isinstance(a, dict)]}
+            self.custom_properties[(group, name)] = info
+            # what can take a number of watts or degrees: a single number (not a length, area, volume or angle), an
+            # integer or a text, which the user may edit and no expression computes
+            if not p.get("propertyIsEditable") or p.get("isExpressionBased") or info["collection"] != "Single":
                 continue
-            if p.get("propertyCollectionType", "Single") != "Single":
+            if info["type"] not in ("Real", "Integer", "String") or \
+                    (info["type"] == "Real" and info["measure"] not in (None, "Default", "Undefined")):
                 continue
-            label = f"{p.get('propertyGroupName', '')} / {p.get('propertyName', '')}"
-            self.properties[label] = {"id": p["propertyId"], "type": p.get("propertyValueType")}
-        names = [""] + sorted(self.properties, key=str.lower)
-        for box in self.write_boxes:
-            box.configure(values=names)
+            self.properties[f"{group} / {name}"] = info
+
+    def _target_zones(self) -> list[str]:
+        """ The zones Write to model writes to: the calculated rooms, else the heated rooms that would be. """
+        if self.model is None:
+            return []
+        if self.results:
+            return [r["guid"] for r in self.results if r["guid"] in self.model.zones]
+        picked = set(self.data["scope"].get("guids") or []) if self.scope.get() == "selection" else None
+        return [g for g in self.model.zones if self._room_type(g)[0] == "heated" and (picked is None or g in picked)]
+
+    def _zone_ids(self, guids) -> list[dict]:
+        return [{"elementId": self.model.zones[g]["elementId"]} for g in guids if self.model and g in self.model.zones]
+
+    def _available_for(self, properties: dict[str, dict], zones: list[str]) -> dict[str, int]:
+        """ For each property (a name and its id), for how many of the zones it is available (by their
+        classification), read from Archicad with GetPropertyValuesOfElements and includeAvailability. """
+        labels = list(properties)
+        counts = {label: 0 for label in labels}
+        elements = self._zone_ids(zones)
+        if not labels or not elements:
+            return counts
+        ids = [{"propertyId": properties[label]} for label in labels]
+        size = max(1, 4000 // len(labels))
+        for chunk in batched(elements, size):
+            answer = run_tapir("GetPropertyValuesOfElements", {"elements": chunk, "properties": ids,
+                                                               "includeAvailability": True})
+            for item in answer.get("propertyValuesForElements", []):
+                values = item.get("propertyValues", []) if isinstance(item, dict) else []
+                for label, value in zip(labels, values):
+                    if isinstance(value, dict) and value.get("isAvailable") is True:
+                        counts[label] += 1
+        return counts
+
+    def _availability_of(self, zones: list[str]) -> dict[str, int]:
+        key = tuple(sorted(zones))
+        if self.availability is None or self.availability[0] != key:
+            with self.window.busy(_("Finding the properties the zones can take...")):
+                self.availability = (key, self._available_for(
+                    {label: info["id"] for label, info in self.properties.items()}, zones))
+        return self.availability[1]
+
+    def _pick_property(self, key: str) -> None:
+        """ A window to pick the property a result is written to: the custom properties every zone to write can take
+        (their classification makes them available), by group and with a search; or a new one. """
+        zones = self._target_zones()
+        counts = self._availability_of(zones) if zones else None
+        offered = [label for label in self.properties if counts is None or counts.get(label, 0) == len(zones)]
+        dialog = tk.Toplevel(self.window.root)
+        dialog.title(_("Pick a property"))
+        dialog.transient(self.window.root)
+        try:
+            dialog.attributes("-topmost", bool(self.window.keep_on_top.get()))
+        except tk.TclError:
+            pass
+        dialog.minsize(520, 420)
+        frame = ttk.Frame(dialog, padding=10)
+        frame.pack(fill="both", expand=True)
+        frame.columnconfigure(1, weight=1)
+        frame.rowconfigure(2, weight=1)
+        if counts is None:
+            text = _("Read the model first to see only the properties the zones can take. Every custom number or text "
+                     "property is listed now.")
+        else:
+            text = _("The custom number or text properties all {count} zone(s) to write can take. {hidden} more are "
+                     "not available for every one of them (their classification).", count=len(zones),
+                     hidden=len(self.properties) - len(offered))
+        note = ttk.Label(frame, text=text, style="Muted.TLabel", justify="left")
+        note.grid(row=0, column=0, columnspan=2, sticky="w")
+        follow_width(note)
+        ttk.Label(frame, text=_("Search")).grid(row=1, column=0, sticky="w", pady=6)
+        search = tk.StringVar()
+        search_entry = ttk.Entry(frame, textvariable=search)
+        search_entry.grid(row=1, column=1, sticky="ew", padx=(6, 0), pady=6)
+        tree = make_tree(frame, [("kind", _("Type"), 90, "w")], height=14, show_tree=True)
+        tree.heading("#0", text=_("Property group / property"), anchor="w")
+        tree.column("#0", width=360, stretch=True)
+        tree.container.grid(row=2, column=0, columnspan=2, sticky="nsew")
+        kinds = {"Real": _("number"), "Integer": _("integer"), "String": _("text")}
+
+        def fill(*_args) -> None:
+            words = search.get().lower().split()
+            tree.delete(*tree.get_children())
+            groups: dict[str, list[str]] = {}
+            for label in sorted(offered, key=str.lower):
+                if all(w in label.lower() for w in words):
+                    groups.setdefault(self.properties[label]["group"], []).append(label)
+            for group in sorted(groups, key=str.lower):
+                node = tree.insert("", "end", iid="group:" + group, text=group, open=bool(words) or len(groups) == 1)
+                for label in groups[group]:
+                    tree.insert(node, "end", iid=label, text=self.properties[label]["name"],
+                                values=(kinds.get(self.properties[label]["type"], ""),))
+            current = self.write_targets[key].get()
+            if current and tree.exists(current):
+                tree.see(current)
+                tree.selection_set(current)
+
+        def choose(label: str | None) -> None:
+            if label is not None:
+                self.write_targets[key].set(label)
+                self.save_data()
+            dialog.destroy()
+
+        def use(_event=None) -> None:
+            picked = [i for i in tree.selection() if i in self.properties]
+            if picked:
+                choose(picked[0])
+
+        def create() -> None:
+            dialog.destroy()
+            self.window.guarded(lambda: self._new_result_property(key))()
+
+        search.trace_add("write", fill)
+        tree.bind("<Double-1>", use)
+        buttons = ttk.Frame(frame)
+        buttons.grid(row=3, column=0, columnspan=2, sticky="e", pady=(8, 0))
+        ttk.Button(buttons, text=_("New property..."), command=create).pack(side="left")
+        ttk.Button(buttons, text=_("No property"), command=lambda: choose("")).pack(side="left", padx=(6, 0))
+        ttk.Button(buttons, text=_("Cancel"), command=lambda: choose(None)).pack(side="left", padx=(6, 0))
+        ttk.Button(buttons, text=_("Use"), command=use, default="active").pack(side="left", padx=(6, 0))
+        dialog.bind("<Escape>", lambda _e: choose(None))
+        fill()
+        search_entry.focus_set()
+
+    def _classification_items(self, zones: list[str]) -> tuple[list[dict], int]:
+        """ The classification items of the zones in every classification system, and how many zones have none. """
+        systems = run_command("GetAllClassificationSystems").get("classificationSystems", [])
+        system_ids = [{"classificationSystemId": s["classificationSystemId"]} for s in systems
+                      if isinstance(s, dict) and s.get("classificationSystemId")]
+        items: dict[str, dict] = {}
+        unclassified = 0
+        if not system_ids:
+            return [], len(zones)
+        for chunk in batched(self._zone_ids(zones)):
+            answer = run_tapir("GetClassificationsOfElements", {"elements": chunk,
+                                                                "classificationSystemIds": system_ids})
+            for entry in answer.get("elementClassifications", []):
+                found = False
+                for classification in (entry.get("classificationIds", []) if isinstance(entry, dict) else []):
+                    item = classification.get("classificationItemId") if isinstance(classification, dict) else None
+                    if isinstance(item, dict) and item.get("guid"):
+                        items[item["guid"]] = item
+                        found = True
+                if not found:
+                    unclassified += 1
+        return [{"classificationItemId": item} for item in items.values()], unclassified
+
+    def _create_property(self, group: str, name: str, kind: str, description: str, zones: list[str]) -> dict:
+        """ Creates a custom property of the zones, in a property group it creates when the project has none of that
+        name, available for the classification items of the zones; gives its id, else raises an ArchicadError. """
+        availability, _unclassified = self._classification_items(zones)
+        definition = {"propertyDefinition": {"name": name, "description": description, "type": kind,
+                                             "isEditable": True, "availability": availability,
+                                             "group": {"name": group}}}
+        for attempt in range(2):
+            answer = run_tapir("CreatePropertyDefinitions", {"propertyDefinitions": [definition]})
+            item = (answer.get("propertyIds") or [{}])[0]
+            if isinstance(item, dict) and item.get("propertyId"):
+                return item["propertyId"]
+            if attempt == 0 and "group" in str(item.get("error", "")).lower():
+                # no group of that name yet: create it, then the property in it
+                run_tapir("CreatePropertyGroups", {"propertyGroups": [{"propertyGroup": {"name": group}}]})
+                continue
+            raise ArchicadError(_("The property {name} was not created: {error}", name=f"{group} / {name}",
+                                  error=(item.get("error") or {}).get("message", item) if isinstance(item, dict)
+                                  else item))
+        raise ArchicadError(_("The property {name} was not created.", name=f"{group} / {name}"))
+
+    def _new_result_property(self, key: str) -> None:
+        """ Creates a number property of the zones for a result, after asking for its group and name. """
+        zones = self._target_zones()
+        dialog = tk.Toplevel(self.window.root)
+        dialog.title(_("New property"))
+        dialog.transient(self.window.root)
+        try:
+            dialog.attributes("-topmost", bool(self.window.keep_on_top.get()))
+        except tk.TclError:
+            pass
+        frame = ttk.Frame(dialog, padding=10)
+        frame.pack(fill="both", expand=True)
+        frame.columnconfigure(1, weight=1)
+        groups = sorted({info["group"] for info in self.custom_properties.values()}, key=str.lower)
+        group = tk.StringVar(value=_(RESULT_PROPERTY_GROUP))
+        name = tk.StringVar(value=_(RESULT_PROPERTY_NAMES[key]))
+        ttk.Label(frame, text=_("Property group")).grid(row=0, column=0, sticky="w", pady=2)
+        ttk.Combobox(frame, textvariable=group, values=groups, width=40).grid(row=0, column=1, sticky="ew", padx=(6, 0))
+        ttk.Label(frame, text=_("Property name")).grid(row=1, column=0, sticky="w", pady=2)
+        ttk.Entry(frame, textvariable=name, width=40).grid(row=1, column=1, sticky="ew", padx=(6, 0))
+        note = ttk.Label(frame, style="Muted.TLabel", justify="left", text=_(
+            "A number property of the zones, available for the classifications of the {count} zone(s) to write. A "
+            "new group is created when the project has none of that name.", count=len(zones)))
+        note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        follow_width(note)
+
+        def create() -> None:
+            group_name, property_name = group.get().strip(), name.get().strip()
+            if not group_name or not property_name:
+                self.window.set_status(_("Enter the group and the name of the new property."), "warning")
+                return
+            if (group_name, property_name) in self.custom_properties:
+                self.window.set_status(_("The project already has the property {name}: pick it instead.",
+                                         name=f"{group_name} / {property_name}"), "warning")
+                return
+            dialog.destroy()
+            with self.window.busy(_("Creating the property...")):
+                self._create_property(group_name, property_name, "number", _(RESULT_PROPERTY_NAMES[key]), zones)
+                self._load_properties()
+            label = f"{group_name} / {property_name}"
+            if label not in self.properties:
+                self.window.set_status(_("The property {name} was created but cannot be read back.", name=label),
+                                       "warning")
+                return
+            self.write_targets[key].set(label)
+            self.save_data()
+            # read back for which zones Archicad made it available
+            available = self._available_for({label: self.properties[label]["id"]}, zones).get(label, 0) if zones else 0
+            if zones and available < len(zones):
+                self.window.set_status(_("Created {name}; it is available for {available} of {count} zone(s) only: "
+                                         "zones without a classification cannot take a custom property. Classify "
+                                         "them, or make the property available for them in the Property Manager.",
+                                         name=label, available=available, count=len(zones)), "warning")
+            else:
+                self.window.set_status(_("Created the property {name}.", name=label), "ok")
+
+        buttons = ttk.Frame(frame)
+        buttons.grid(row=3, column=0, columnspan=2, sticky="e", pady=(8, 0))
+        ttk.Button(buttons, text=_("Cancel"), command=dialog.destroy).pack(side="left")
+        ttk.Button(buttons, text=_("Create"), command=self.window.guarded(create), default="active").pack(
+            side="left", padx=(6, 0))
+        dialog.bind("<Escape>", lambda _e: dialog.destroy())
 
     # -- saved entries --
 
@@ -2040,6 +2367,8 @@ class RoomHeatLoad:
                 var.set(target)
         if self.data["scope"].get("mode") in ("all", "selection"):
             self.scope.set(self.data["scope"]["mode"])
+        if isinstance(self.data["scope"].get("showPickedOnly"), bool):
+            self.scope_only.set(self.data["scope"]["showPickedOnly"])
         language = read_global_settings().get("language")
         if language in LANGUAGES:
             self.language.set(_(LANGUAGES[language]))
@@ -2115,8 +2444,12 @@ class RoomHeatLoad:
         picked = self.data["scope"].get("guids") or []
         self.scope_note.configure(text=_("{count} zone(s) picked. Rooms outside the picked ones still count as "
                                          "neighbours.", count=len(picked)))
+        for switch in self.scope_switches:
+            switch.state(["!disabled"] if self.scope.get() == "selection" else ["disabled"])
+        self.availability = None
         if self.model is not None:
             self._collect_constructions()
+            self._show_rooms()
 
     # -- reading the model --
 
@@ -2139,6 +2472,14 @@ class RoomHeatLoad:
             end_progress()
         self.model = reader
         self.result_problems = []
+        self.availability = None
+        with self.window.busy(_("Reading the room types and temperatures stored in the zones...")):
+            self._load_properties()
+            try:
+                replaced = self._read_room_inputs()
+            except ArchicadError as e:
+                print(f"The room types and temperatures stored in the zones were not read: {e}")
+                self.model_inputs, replaced = {}, 0
         self._types_changed(collect=False)
         self._prepare_rooms()
         self._show_stories()
@@ -2155,6 +2496,11 @@ class RoomHeatLoad:
             message += _("{count} zone(s) are not rooms (plot, gross area) and are ignored. ", count=ignored)
         if to_check:
             message += _("{count} room(s) are new or changed: see the Rooms tab. ", count=to_check)
+        if self.model_inputs:
+            message += _("{count} room(s) have their type and θint stored in the model. ", count=len(self.model_inputs))
+        if replaced:
+            message += _("{count} of this computer's room entries were replaced by the values stored in the model. ",
+                         count=replaced)
         if self.problems:
             message += _("{count} model problem(s): see the Model problems tab. ", count=len(self.problems))
         if self.model.notes:
@@ -2162,7 +2508,7 @@ class RoomHeatLoad:
         if not self.model.zones:
             self.window.set_status(_("The model has no zones. Every room needs a zone."), "warning")
             return
-        self.window.set_status(message, "warning" if to_check or self.model.notes else "ok")
+        self.window.set_status(message, "warning" if to_check or replaced or self.model.notes else "ok")
 
     def _lambda_entries(self) -> dict[str, float]:
         """ Your thermal conductivities per building material. """
@@ -2254,6 +2600,9 @@ class RoomHeatLoad:
         saved = (self.data["rooms"].get(guid) or {}).get("type")
         if saved in ROOM_TYPES:
             return saved, "entry"
+        stored = (self.model_inputs.get(guid) or {}).get("type")
+        if stored in ROOM_TYPES:
+            return stored, "model"
         zone = self.model.zones.get(guid) if self.model else None
         if zone is None:
             return "heated", "suggested"
@@ -2377,6 +2726,10 @@ class RoomHeatLoad:
                 return None, "derived", _("worked out by Calculate")
             if kind in ("outside", "ignore"):
                 return None, "model", ""
+            stored = (self.model_inputs.get(guid) or {}).get("theta")
+            if stored is not None:
+                return stored, "model", _("stored in the zone's property {name}",
+                                          name=" / ".join(ROOM_INPUT_PROPERTIES["theta"][:2]))
             return self._theta_suggestion(guid)
         value, source, ref = self._parameter("nMin" if key == "nMin" else "fRH")
         return value, source, _("project default")
@@ -2384,6 +2737,9 @@ class RoomHeatLoad:
     def _room_rows(self) -> list[str]:
         zones = self.model.zones
         order = sorted(zones, key=lambda g: (-zones[g]["floor"], zones[g]["number"], zones[g]["name"]))
+        shown = self._shown_zones()
+        if shown is not None:
+            order = [g for g in order if g in shown]
         if self.rooms_only_check.get():
             order = [g for g in order if self.statuses.get(g) or self._room_type(g)[1] == "suggested"
                      and self._room_type(g)[0] != "heated"]
@@ -2447,9 +2803,11 @@ class RoomHeatLoad:
                     room.pop("category", None)
                 else:
                     room["category"] = chosen
-                # the new category's type and temperature become the room's suggestion
+                # the new category's type and temperature become the room's suggestion, also over what the model
+                # keeps for it (until Write to model stores the room's values again)
                 room.pop("type", None)
                 room.pop("theta", None)
+                self.model_inputs.pop(guid, None)
                 self.save_data()
                 self._types_changed()
                 self._show_categories()
@@ -2459,8 +2817,11 @@ class RoomHeatLoad:
             self._edit_cell(self.room_tree, guid, column, current, options, commit_category)
             return
         if column == "theta":
-            value, _source, _ref = self._theta_suggestion(guid)
-            suggestion = _("suggestion: {value} °C", value=fmt(value, 1))
+            stored = (self.model_inputs.get(guid) or {}).get("theta")
+            if stored is not None:
+                suggestion = _("from the model: {value} °C", value=fmt(stored, 1))
+            else:
+                suggestion = _("suggestion: {value} °C", value=fmt(self._theta_suggestion(guid)[0], 1))
             entry = parse_number(room.get("theta"))
 
             def commit_theta(text: str) -> None:
@@ -2631,6 +2992,21 @@ class RoomHeatLoad:
                     queue.append(other)
         return [g for g in rooms if g in needed]
 
+    def _shown_zones(self) -> set[str] | None:
+        """ The zones the Rooms, Constructions and Model problems tabs show: with picked zones and the switch on, the
+        picked zones, the rooms the calculation needs and every room next to, above or below them; None for the
+        whole model. """
+        if self.model is None or self.scope.get() != "selection" or not self.scope_only.get():
+            return None
+        picked = [g for g in self.data["scope"].get("guids") or [] if g in self.model.zones]
+        if not picked:
+            return None
+        shown = set(picked) | set(self._needed_zones())
+        for guid in list(shown):
+            if self._is_room(guid):
+                shown.update(b["neighbour"] for b in self._boundaries(guid) if b.get("neighbour"))
+        return shown
+
     def _base_name(self, base: str) -> str:
         if base == "cw":
             return _("Curtain wall")
@@ -2642,8 +3018,18 @@ class RoomHeatLoad:
         return _("Unknown construction (no element found)")
 
     def _collect_constructions(self) -> None:
+        """ The constructions of the rooms calculated (for the calculation and the export), and of the rooms the tabs
+        show: the same, or every room of the model when the tabs show the whole model. """
+        self.construction_rows = self._constructions_of(self._needed_zones())
+        if self.scope.get() == "selection" and self._shown_zones() is None:
+            self.shown_construction_rows = self._constructions_of([g for g in self.model.zones if self._is_room(g)])
+        else:
+            self.shown_construction_rows = self.construction_rows
+        self._show_constructions()
+        self._find_problems()
+
+    def _constructions_of(self, needed: list[str]) -> dict[str, dict]:
         rows: dict[str, dict] = {}
-        needed = self._needed_zones()
         last = time.monotonic()
         for number, guid in enumerate(needed, start=1):
             if time.monotonic() - last > 0.5:
@@ -2657,9 +3043,7 @@ class RoomHeatLoad:
                 row["area"] += b["area"]
                 row["elements"].update(g for g in (b.get("element"), *b.get("elements", ())) if g)
                 row["zones"].add(guid)
-        self.construction_rows = rows
-        self._show_constructions()
-        self._find_problems()
+        return rows
 
     def _construction_u(self, key: str, part: str, use: str, base: str) -> tuple[float | None, str, str]:
         """ The U-value of a construction (not of the ground, which is worked out per room). """
@@ -2685,7 +3069,7 @@ class RoomHeatLoad:
         tree.delete(*tree.get_children())
         self.layer_rows = {}
         saved = self.data["constructions"]
-        order = sorted(self.construction_rows.values(), key=lambda r: (list(PARTS).index(r["part"]),
+        order = sorted(self.shown_construction_rows.values(), key=lambda r: (list(PARTS).index(r["part"]),
                                                                        list(USES).index(r["use"]),
                                                                        self._base_name(r["base"])))
         for row in order:
@@ -2784,7 +3168,7 @@ class RoomHeatLoad:
 
     def _select_construction(self, key: str) -> None:
         """ Selects the elements of a construction in Archicad (the walls, slabs, roofs, windows or doors). """
-        row = self.construction_rows.get(key)
+        row = self.shown_construction_rows.get(key)
         if not row or not row["elements"]:
             self.window.set_status(_("No element of the model belongs to this construction."), "warning")
             return
@@ -2806,7 +3190,8 @@ class RoomHeatLoad:
             return
         problems = []
         zones = self.model.zones
-        rooms = [g for g in self.model.analysed if g in zones and self._is_room(g)]
+        shown = self._shown_zones()
+        rooms = [g for g in self.model.analysed if g in zones and self._is_room(g) and (shown is None or g in shown)]
         for g in sorted(rooms, key=lambda g: (-zones[g]["floor"], zones[g]["number"], zones[g]["name"])):
             zone = zones[g]
             for note in zone["notes"]:
@@ -2822,7 +3207,7 @@ class RoomHeatLoad:
             if zone["height"] < 1.5 and self._room_type(g)[0] == "heated":
                 problems.append(self._room_problem(g, _("the zone is only {height} m high: check its height",
                                                          height=fmt(zone["height"], 2))))
-        for key, row in sorted(self.construction_rows.items(), key=lambda item: self._base_name(item[1]["base"])):
+        for key, row in sorted(self.shown_construction_rows.items(), key=lambda item: self._base_name(item[1]["base"])):
             info = self.model.bases.get(row["base"]) or {}
             used, source, _ref = self._construction_u(key, row["part"], row["use"], row["base"])
             reasons = []
@@ -2860,6 +3245,8 @@ class RoomHeatLoad:
             notes.append(_("{count} zone(s) the current view hides are left out", count=self.model.hidden_zones))
         text = _("{count} problem(s). Double-click one to select its elements in Archicad, fix them in the model and "
                  "press Read model again.", count=len(rows)) if rows else _("No problems found.")
+        if self._shown_zones() is not None:
+            text += " " + _("Only the picked rooms and their neighbours are shown.")
         if notes:
             text += " " + _("Note: ") + "; ".join(notes) + "."
         self.problem_note.configure(text=text)
@@ -3352,15 +3739,31 @@ class RoomHeatLoad:
             return
         targets = {key: self.properties[var.get()] for key, var in self.write_targets.items()
                    if var.get() and var.get() in self.properties}
-        if not targets:
+        store = bool(self.store_inputs.get())
+        if not targets and not store:
             self.notebook.select(3)
             self.window.set_status(_("Pick at least one property to write to (Results tab)."), "warning")
             return
         names = ", ".join(var.get() for var in self.write_targets.values() if var.get() in self.properties)
-        if not self.window.ask_ok_cancel(_("Room Heat Load (EN 12831-1)"), _(
-                "Write the results of {count} room(s) into the properties {names} of their zones?\n\n"
-                "This can be undone in Archicad with Undo.", count=len(self.results), names=names)):
+        question = _("Write the results of {count} room(s) into the properties {names} of their zones?",
+                     count=len(self.results), names=names) if targets else ""
+        if store:
+            question += ("\n\n" if question else "") + _(
+                "Store the type and θint of the calculated rooms in their zones (properties {theta} and {external}, "
+                "created when the project has none)?", theta=" / ".join(ROOM_INPUT_PROPERTIES["theta"][:2]),
+                external=" / ".join(ROOM_INPUT_PROPERTIES["external"][:2]))
+        if not self.window.ask_ok_cancel(_("Room Heat Load (EN 12831-1)"), question + "\n\n" + _(
+                "This can be undone in Archicad with Undo.")):
             return
+        stored, stored_all = "", True
+        if store:
+            with self.window.busy(_("Storing the room types and temperatures...")):
+                stored, stored_all = self._store_room_inputs()
+            self._types_changed()
+            self._show_rooms()
+            if not targets:
+                self.window.set_status(stored, "ok" if stored_all else "warning")
+                return
         values = []
         for row in self.results:
             for key, target in targets.items():
@@ -3384,10 +3787,119 @@ class RoomHeatLoad:
             print(f"Not written: {item.get('error', item)}")
         if failed_count:
             self.window.set_status(_("{failed} of {count} value(s) were not written: is the property available for "
-                                     "zones? See the palette's output.", failed=failed_count, count=len(values)),
-                                   "warning")
+                                     "zones? See the palette's output.", failed=failed_count, count=len(values)) +
+                                   (" " + stored if stored else ""), "warning")
         else:
-            self.window.set_status(_("Wrote {count} value(s) into the zones.", count=len(values)), "ok")
+            self.window.set_status(_("Wrote {count} value(s) into the zones.", count=len(values)) +
+                                   (" " + stored if stored else ""), "ok" if stored_all else "warning")
+
+    # -- the rooms' type and temperature in the model --
+
+    def _room_input_ids(self) -> dict[str, dict]:
+        """ The ids of the properties that keep the rooms' type and temperature, where the project has them. """
+        ids = {}
+        for key, (group, name, kind, _description) in ROOM_INPUT_PROPERTIES.items():
+            info = self.custom_properties.get((group, name))
+            if info and info["type"] == ("Boolean" if kind == "boolean" else "Real") and info["collection"] == "Single":
+                ids[key] = info["id"]
+        return ids
+
+    def _read_room_inputs(self, adopt: bool = True) -> int:
+        """ Reads the type and temperature each zone keeps in the model (stored by Write to model, maybe on another
+        computer). With adopt (Read model) they replace this computer's entries for those rooms; gives how many
+        entries they changed. """
+        self.model_inputs = {}
+        ids = self._room_input_ids()
+        if "external" not in ids:
+            return 0
+        keys = list(ids)
+        zones = list(self.model.zones)
+        for chunk in batched(zones):
+            answer = run_tapir("GetPropertyValuesOfElements", {"elements": self._zone_ids(chunk), "useSIUnits": True,
+                                                               "properties": [{"propertyId": ids[k]} for k in keys]})
+            for guid, item in zip(chunk, answer.get("propertyValuesForElements", [])):
+                values = {}
+                for key, value in zip(keys, item.get("propertyValues", []) if isinstance(item, dict) else []):
+                    if isinstance(value, dict) and isinstance(value.get("propertyValue"), dict):
+                        values[key] = str(value["propertyValue"].get("value", ""))
+                external = values.get("external", "").strip().lower()
+                if external not in ("true", "false"):
+                    continue    # not available for the zone, or never stored
+                theta = parse_number(values.get("theta"))
+                if external == "true":
+                    self.model_inputs[guid] = {"type": "outside"}
+                elif theta is not None:
+                    self.model_inputs[guid] = {"type": "heated", "theta": theta}
+                else:
+                    self.model_inputs[guid] = {"type": "unheated"}
+        if not adopt:
+            return 0
+        changed = 0
+        for guid, stored in self.model_inputs.items():
+            room = self.data["rooms"].get(guid)
+            if not isinstance(room, dict):
+                continue
+            if "type" in room:
+                changed += room.pop("type") != stored["type"]
+            if "theta" in stored and "theta" in room:
+                entry = parse_number(room.pop("theta"))
+                changed += entry is None or abs(entry - stored["theta"]) > 1e-6
+        if changed:
+            self.save_data()
+        return changed
+
+    def _store_room_inputs(self) -> tuple[str, bool]:
+        """ Stores the type and the internal temperature of the calculated rooms (and the unheated rooms next to them)
+        in properties of their zones, creating the properties (or making them available for the zones' classification)
+        where needed, then reads them back. Gives what happened, for the status line, and whether every room kept
+        them. """
+        zones = [g for g in dict.fromkeys(self._needed_zones() + [r["guid"] for r in self.results])
+                 if g in self.model.zones and self._room_type(g)[0] in ("heated", "unheated")]
+        if not zones:
+            return _("No room to store the type and θint of."), False
+        ids = self._room_input_ids()
+        items, unclassified = self._classification_items(zones)
+        for key, (group, name, kind, description) in ROOM_INPUT_PROPERTIES.items():
+            if key not in ids:
+                self._create_property(group, name, kind, _(description), zones)
+            else:
+                # make it available for the zones' classifications it is not yet available for
+                info = self.custom_properties[(group, name)]
+                have = {str((a.get("classificationItemId") or {}).get("guid", "")).lower() for a in info["availability"]}
+                missing = [i for i in items if str(i["classificationItemId"].get("guid", "")).lower() not in have]
+                if missing:
+                    results = run_tapir("UpdatePropertyDefinitions", {"propertyDefinitions": [
+                        {"propertyId": info["id"], "availability": {"add": missing}}]}).get("executionResults", [])
+                    for result in results:
+                        if isinstance(result, dict) and (result.get("success") is False or "error" in result):
+                            print(f"{group} / {name} not made available: {result.get('error', result)}")
+        self._load_properties()
+        ids = self._room_input_ids()
+        if len(ids) < len(ROOM_INPUT_PROPERTIES):
+            return _("The room types and temperatures were not stored: the properties could not be created."), False
+        wanted, values = {}, []
+        for guid in zones:
+            kind = self._room_type(guid)[0]
+            theta = self._room_value(guid, "theta")[0] if kind == "heated" else None
+            element = self.model.zones[guid]["elementId"]
+            values.append({"elementId": element, "propertyId": ids["external"], "propertyValue": {"value": "False"}})
+            if theta is not None:
+                values.append({"elementId": element, "propertyId": ids["theta"],
+                               "propertyValue": {"value": f"{theta:.1f}"}})
+            else:
+                values.append({"elementId": element, "propertyId": ids["theta"], "valueStatus": "UserUndefined"})
+            wanted[guid] = {"type": kind, "theta": theta}
+        for chunk in batched(values):
+            run_tapir("SetPropertyValuesOfElements", {"elementPropertyValues": chunk})
+        # what Archicad kept, read back: a zone it refused keeps its old values and is reported
+        self._read_room_inputs(adopt=False)
+        kept = sum(1 for g, w in wanted.items() if (self.model_inputs.get(g) or {}).get("type") == w["type"] and
+                   (w["theta"] is None or abs(self.model_inputs[g].get("theta", -999.0) - w["theta"]) < 0.05))
+        text = _("Stored the type and θint of {kept} of {count} room(s) in the model.", kept=kept, count=len(zones))
+        if kept < len(zones):
+            text += " " + _("The others did not keep them: zones without a classification cannot take a custom "
+                            "property ({unclassified} of them have none).", unclassified=unclassified)
+        return text, kept == len(zones)
 
     # -- closing --
 
@@ -3617,10 +4129,115 @@ GERMAN = {
     "Design heat load (W) to": "Norm-Heizlast (W) in",
     "Specific heat load (W/m²) to": "Spezifische Heizlast (W/m²) in",
     "Internal temperature (°C) to": "Norm-Innentemperatur (°C) in",
-    "Pick editable number or text properties of the zones (create them in the Property Manager first). Leave a "
-    "field empty to skip it.":
-        "Bearbeitbare Zahl- oder Texteigenschaften der Räume wählen (vorher im Eigenschaften-Manager anlegen). Leer "
-        "lassen, um ein Feld zu überspringen.",
+    "Leave a field empty to skip it. Only the custom properties every calculated zone can take (their "
+    "classification) are offered.":
+        "Leer lassen, um ein Feld zu überspringen. Angeboten werden nur die eigenen Eigenschaften, die jeder berechnete "
+        "Raum annehmen kann (nach seiner Klassifizierung).",
+    "Pick...": "Wählen...",
+    "A custom number or text property of the zones that Write to model fills with this value of each calculated "
+    "room. Pick... lists only the properties every calculated zone can take, by group and with a search, and can "
+    "create a new one. Empty: not written.":
+        "Eine eigene Zahl- oder Texteigenschaft der Räume, die In Modell schreiben mit diesem Wert jedes berechneten "
+        "Raums füllt. Wählen... zeigt nur die Eigenschaften, die jeder berechnete Raum annehmen kann, nach Gruppen und "
+        "mit einer Suche, und kann eine neue anlegen. Leer: wird nicht geschrieben.",
+    "Also store each room's type and θint in the model (properties Pset_SpaceThermalRequirements / "
+    "SpaceTemperatureWinterMin and Pset_SpaceCommon / IsExternal)":
+        "Auch Art und θint jedes Raums im Modell speichern (Eigenschaften Pset_SpaceThermalRequirements / "
+        "SpaceTemperatureWinterMin und Pset_SpaceCommon / IsExternal)",
+    "Write to model also stores the type (heated or unheated) and the internal design temperature the calculation "
+    "used for each of its rooms in custom properties of the zones, named after the IFC properties for them, and "
+    "creates them when the project has none. Read model takes them as the rooms' values on every computer, so they "
+    "are not only in this computer's file; an IFC translator can map them to the IFC property sets. Suggested values "
+    "are stored too, and count as values from the model afterwards.":
+        "In Modell schreiben speichert auch die Art (beheizt oder unbeheizt) und die Norm-Innentemperatur, mit denen "
+        "die Berechnung jeden ihrer Räume gerechnet hat, in eigenen Eigenschaften der Räume, benannt nach den "
+        "IFC-Eigenschaften dafür, und legt sie an, wenn das Projekt keine hat. Modell lesen übernimmt sie auf jedem "
+        "Rechner als Werte der Räume, sie stehen also nicht nur in der Datei dieses Rechners; ein IFC-Übersetzer kann "
+        "sie den IFC-Eigenschaftensätzen zuordnen. Vorschlagswerte werden mitgespeichert und gelten danach als Werte "
+        "aus dem Modell.",
+    "Only the picked rooms and their neighbours (off: the whole model)":
+        "Nur die gewählten Räume und ihre Nachbarn (aus: das ganze Modell)",
+    "With Only the picked zones on the Project tab, the Rooms, Constructions and Model problems tabs show the picked "
+    "rooms, the rooms next to, above and below them and the unheated rooms the calculation needs. Turn it off to see "
+    "the whole model. It does not change what is calculated.":
+        "Mit „Nur die gewählten Räume“ auf der Registerkarte Projekt zeigen die Registerkarten Räume, Bauteile und "
+        "Modellprobleme die gewählten Räume, die Räume neben, über und unter ihnen und die unbeheizten Räume, die die "
+        "Berechnung braucht. Ausschalten, um das ganze Modell zu sehen. Was berechnet wird, ändert sich nicht.",
+    "Only the picked rooms and their neighbours are shown.": "Gezeigt werden nur die gewählten Räume und ihre Nachbarn.",
+    "Finding the properties the zones can take...": "Die Eigenschaften suchen, die die Räume annehmen können...",
+    "Pick a property": "Eigenschaft wählen",
+    "Read the model first to see only the properties the zones can take. Every custom number or text property is "
+    "listed now.":
+        "Zuerst das Modell lesen, um nur die Eigenschaften zu sehen, die die Räume annehmen können. Jetzt ist jede "
+        "eigene Zahl- oder Texteigenschaft aufgeführt.",
+    "The custom number or text properties all {count} zone(s) to write can take. {hidden} more are not available for "
+    "every one of them (their classification).":
+        "Die eigenen Zahl- oder Texteigenschaften, die alle {count} zu schreibenden Räume annehmen können. {hidden} "
+        "weitere sind nicht für jeden von ihnen verfügbar (nach ihrer Klassifizierung).",
+    "Search": "Suchen",
+    "Property group / property": "Eigenschaftsgruppe / Eigenschaft",
+    "number": "Zahl",
+    "integer": "Ganzzahl",
+    "text": "Text",
+    "New property...": "Neue Eigenschaft...",
+    "No property": "Keine Eigenschaft",
+    "Cancel": "Abbrechen",
+    "Use": "Übernehmen",
+    "New property": "Neue Eigenschaft",
+    "Property group": "Eigenschaftsgruppe",
+    "Property name": "Name der Eigenschaft",
+    "A number property of the zones, available for the classifications of the {count} zone(s) to write. A new group "
+    "is created when the project has none of that name.":
+        "Eine Zahleigenschaft der Räume, verfügbar für die Klassifizierungen der {count} zu schreibenden Räume. Eine "
+        "neue Gruppe wird angelegt, wenn das Projekt keine dieses Namens hat.",
+    "Create": "Anlegen",
+    "Enter the group and the name of the new property.": "Gruppe und Namen der neuen Eigenschaft eingeben.",
+    "The project already has the property {name}: pick it instead.":
+        "Das Projekt hat die Eigenschaft {name} schon: wählen Sie sie stattdessen.",
+    "Creating the property...": "Die Eigenschaft wird angelegt...",
+    "The property {name} was created but cannot be read back.":
+        "Die Eigenschaft {name} wurde angelegt, lässt sich aber nicht zurücklesen.",
+    "Created {name}; it is available for {available} of {count} zone(s) only: zones without a classification cannot "
+    "take a custom property. Classify them, or make the property available for them in the Property Manager.":
+        "{name} angelegt; sie ist nur für {available} von {count} Räumen verfügbar: Räume ohne Klassifizierung können "
+        "keine eigene Eigenschaft annehmen. Klassifizieren Sie sie, oder machen Sie die Eigenschaft im "
+        "Eigenschaften-Manager für sie verfügbar.",
+    "Created the property {name}.": "Die Eigenschaft {name} wurde angelegt.",
+    "The property {name} was not created: {error}": "Die Eigenschaft {name} wurde nicht angelegt: {error}",
+    "The property {name} was not created.": "Die Eigenschaft {name} wurde nicht angelegt.",
+    "Room Heat Load": "Heizlast",
+    "Design heat load (W)": "Norm-Heizlast (W)",
+    "Specific heat load (W/m²)": "Spezifische Heizlast (W/m²)",
+    "Internal design temperature (°C)": "Norm-Innentemperatur (°C)",
+    "Internal design temperature of the room in °C (Room Heat Load, EN 12831-1)":
+        "Norm-Innentemperatur des Raums in °C (Raumweise Heizlast, DIN EN 12831-1)",
+    "Whether the zone is outside, not a room (Room Heat Load)":
+        "Ob der Raum außen liegt, also kein Raum ist (Raumweise Heizlast)",
+    "from the model: {value} °C": "aus dem Modell: {value} °C",
+    "stored in the zone's property {name}": "in der Eigenschaft {name} des Raums gespeichert",
+    "Reading the room types and temperatures stored in the zones...":
+        "Die in den Räumen gespeicherten Arten und Temperaturen werden gelesen...",
+    "{count} room(s) have their type and θint stored in the model. ":
+        "{count} Raum/Räume haben Art und θint im Modell gespeichert. ",
+    "{count} of this computer's room entries were replaced by the values stored in the model. ":
+        "{count} Raumeingaben dieses Rechners wurden durch die im Modell gespeicherten Werte ersetzt. ",
+    "Write the results of {count} room(s) into the properties {names} of their zones?":
+        "Die Ergebnisse von {count} Raum/Räumen in die Eigenschaften {names} ihrer Räume schreiben?",
+    "Store the type and θint of the calculated rooms in their zones (properties {theta} and {external}, created when "
+    "the project has none)?":
+        "Art und θint der berechneten Räume in ihren Räumen speichern (Eigenschaften {theta} und {external}, angelegt, "
+        "wenn das Projekt keine hat)?",
+    "This can be undone in Archicad with Undo.": "Das lässt sich in Archicad mit Rückgängig zurücknehmen.",
+    "Storing the room types and temperatures...": "Arten und Temperaturen der Räume werden gespeichert...",
+    "No room to store the type and θint of.": "Kein Raum, dessen Art und θint gespeichert werden könnten.",
+    "The room types and temperatures were not stored: the properties could not be created.":
+        "Arten und Temperaturen der Räume wurden nicht gespeichert: die Eigenschaften ließen sich nicht anlegen.",
+    "Stored the type and θint of {kept} of {count} room(s) in the model.":
+        "Art und θint von {kept} von {count} Räumen im Modell gespeichert.",
+    "The others did not keep them: zones without a classification cannot take a custom property ({unclassified} of "
+    "them have none).":
+        "Die anderen haben sie nicht behalten: Räume ohne Klassifizierung können keine eigene Eigenschaft annehmen "
+        "({unclassified} von ihnen haben keine).",
     # messages
     "Reading the project...": "Projekt wird gelesen...",
     "Reading the model...": "Modell wird gelesen...",
@@ -3748,10 +4365,6 @@ GERMAN = {
     "Press Calculate first; there is nothing to write yet.": "Zuerst Berechnen drücken; es gibt noch nichts zu schreiben.",
     "Pick at least one property to write to (Results tab).":
         "Mindestens eine Eigenschaft zum Schreiben wählen (Registerkarte Ergebnisse).",
-    "Write the results of {count} room(s) into the properties {names} of their zones?\n\nThis can be undone in "
-    "Archicad with Undo.":
-        "Die Ergebnisse von {count} Raum/Räumen in ihre Eigenschaften {names} schreiben?\n\nDas lässt "
-        "sich in Archicad mit Rückgängig zurücknehmen.",
     "Writing the results...": "Ergebnisse werden geschrieben...",
     "{failed} of {count} value(s) were not written: is the property available for zones? See the palette's output.":
         "{failed} von {count} Wert(en) wurden nicht geschrieben: ist die Eigenschaft für Räume verfügbar? Siehe die "
@@ -3928,17 +4541,22 @@ GERMAN = {
     "(the model is not changed); the room then gets the type and temperature of that category as its suggestion.":
         "Die Raumkategorie. Doppelklick gibt dem Raum für diese Berechnung eine andere, wenn die im Modell falsch ist "
         "(das Modell bleibt unverändert); der Raum bekommt dann Art und Temperatur dieser Kategorie als Vorschlag.",
-    "Heated, unheated, outside or not a room. * marks a suggestion from the zone's name. Unheated rooms get their "
-    "temperature from their heat balance.":
-        "Beheizt, unbeheizt, außen oder kein Raum. * kennzeichnet einen Vorschlag nach dem Raumnamen. Unbeheizte Räume "
-        "bekommen ihre Temperatur aus ihrer Wärmebilanz.",
+    "Heated, unheated, outside or not a room. * marks a suggestion from the zone's name. Without an entry: the type "
+    "stored in the zone (Write to model), else the room category's. Unheated rooms get their temperature from their "
+    "heat balance.":
+        "Beheizt, unbeheizt, außen oder kein Raum. * kennzeichnet einen Vorschlag nach dem Raumnamen. Ohne Eingabe: die "
+        "im Raum gespeicherte Art (In Modell schreiben), sonst die der Raumkategorie. Unbeheizte Räume bekommen ihre "
+        "Temperatur aus ihrer Wärmebilanz.",
     "The internal design temperature of a heated room: a list from 10 to 30 °C in 0.5 K steps. Without an entry: the "
-    "room category's, else 24 °C for bathrooms and 20 °C for other rooms. Unheated rooms get theirs from Calculate.":
+    "temperature stored in the zone (Write to model), else the room category's, else 24 °C for bathrooms and 20 °C "
+    "for other rooms. Unheated rooms get theirs from Calculate.":
         "Die Norm-Innentemperatur eines beheizten Raums: eine Liste von 10 bis 30 °C in Schritten von 0,5 K. Ohne "
-        "Eingabe: die der Raumkategorie, sonst 24 °C für Bäder und 20 °C für andere Räume. Unbeheizte Räume bekommen "
-        "ihre mit Berechnen.",
-    "Where θint comes from: your entry, the room category, a suggestion or the heat balance.":
-        "Woher θint kommt: Ihre Eingabe, die Raumkategorie, ein Vorschlag oder die Wärmebilanz.",
+        "Eingabe: die im Raum gespeicherte Temperatur (In Modell schreiben), sonst die der Raumkategorie, sonst 24 °C "
+        "für Bäder und 20 °C für andere Räume. Unbeheizte Räume bekommen ihre mit Berechnen.",
+    "Where θint comes from: your entry, the model (stored in the zone), the room category, a suggestion or the heat "
+    "balance.":
+        "Woher θint kommt: Ihre Eingabe, das Modell (im Raum gespeichert), die Raumkategorie, ein Vorschlag oder die "
+        "Wärmebilanz.",
     "The minimum air change of the room. Without an entry: the project input n_min.":
         "Der Mindestluftwechsel des Raums. Ohne Eingabe: die Projekteingabe n_min.",
     "The heating-up allowance of the room. Without an entry: the project input f_RH.":
@@ -3980,7 +4598,8 @@ GERMAN = {
         "Ihr U-Wert des ganzen Aufbaus; er hat Vorrang vor den Schichten. Doppelklick zum Eingeben.",
     "The U-value the calculation uses.": "Der U-Wert, den die Berechnung verwendet.",
     "Where the used U-value (or a layer's λ) comes from.": "Woher der verwendete U-Wert (oder das λ einer Schicht) kommt.",
-    "The area of the construction in the calculated rooms.": "Die Fläche des Aufbaus in den berechneten Räumen.",
+    "The area of the construction in the rooms this tab shows.":
+        "Die Fläche des Aufbaus in den Räumen, die diese Registerkarte zeigt.",
     "Missing thermal conductivities, layers left out, where a suggestion comes from.":
         "Fehlende Wärmeleitfähigkeiten, ausgelassene Schichten, woher ein Vorschlag kommt.",
     "The zone number.": "Die Raumnummer.",
@@ -3998,10 +4617,6 @@ GERMAN = {
         "Modellprobleme.",
     "The transmission heat loss in W through the room's boundaries of this kind.":
         "Der Transmissionswärmeverlust in W durch die Bauteile dieser Art um den Raum.",
-    "An editable number or text property of the zones that Write to model fills with this value of each calculated "
-    "room. Empty: not written.":
-        "Eine bearbeitbare Zahl- oder Texteigenschaft der Räume, die In Modell schreiben mit diesem Wert jedes "
-        "berechneten Raums füllt. Leer: wird nicht geschrieben.",
     # model problems
     "Model problems": "Modellprobleme",
     "Press Read model.": "Modell lesen drücken.",
