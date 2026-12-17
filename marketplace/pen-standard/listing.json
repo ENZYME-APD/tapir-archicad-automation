@@ -9,6 +9,12 @@
     "entry": "PenStandard.py",
     "versions": [
         {
+            "version": "1.2.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Lines, arcs, circles, polylines, splines and fill contours are drafting lines, a purpose of their own, so a rule for the outline of all types no longer changes them; the fill and background pens of a fill follow its fill category (cut, cover or drafting fill); a library part pen is sorted by its GDL name only when every word of the name says so (backrest_pen, textBgPen, gs_control_pen or gs_preview_pen keep their own name), and the lists mark such pens 'by GDL name'. A saved rule for the outline or cover fill no longer reaches lines and drafting fills: add a rule for drafting lines or drafting fills to set them."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
