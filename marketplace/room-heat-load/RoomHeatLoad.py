@@ -92,6 +92,7 @@ PROBES = (0.12, 0.35, 0.8)  # the points beyond a wall's far face where the zone
 MAX_WALL = 1.2          # a hit thicker than this runs along a wall, not across it
 CHAIN_GAP = 0.1         # walls or slabs closer than this to each other form one construction (a lining, a screed)
 MIN_AREA = 0.05         # m2: smaller floor and ceiling parts are left out
+MIN_HOLE = 1.0          # m2: a smaller hole in a building's floor (a pillar, walls meeting) is no courtyard
 SLAB_TOLERANCE = 0.6    # a slab is the floor or ceiling of a zone when it is this close to its bottom or top
 STACK_GAP = 1.6         # a zone above or below counts when its bottom or top is at most this far from the room's
 WALL_GAP = 0.6          # floor or ceiling area this close to a zone above or below lies under that zone's walls
@@ -188,9 +189,12 @@ PARAMETER_BY_KEY = {p["key"]: p for p in PARAMETERS}
 # Energy Act, GEG 2020 Anlage 1, a published law; rough estimates between rooms.
 GEG = "GEG 2020 Anlage 1, reference building"
 ROUGH = "rough estimate: enter your value"
+# To the ground the norm takes an equivalent U, the ground included; without R from the model the reference
+# building's construction U stands in for it, which leaves the ground's own resistance out (on the safe side).
+GEG_GROUND = "GEG 2020 Anlage 1 construction U, used as the equivalent U to the ground: enter yours"
 SUGGESTED_U = {
-    ("wall", "outside"): (0.28, GEG), ("wall", "ground"): (0.35, GEG), ("wall", "inside"): (1.5, ROUGH),
-    ("floor", "ground"): (0.35, GEG), ("floor", "outside"): (0.28, GEG), ("floor", "inside"): (1.0, ROUGH),
+    ("wall", "outside"): (0.28, GEG), ("wall", "ground"): (0.35, GEG_GROUND), ("wall", "inside"): (1.5, ROUGH),
+    ("floor", "ground"): (0.35, GEG_GROUND), ("floor", "outside"): (0.28, GEG), ("floor", "inside"): (1.0, ROUGH),
     ("ceiling", "outside"): (0.20, GEG), ("ceiling", "inside"): (1.0, ROUGH),
     ("window", "outside"): (1.3, GEG), ("window", "inside"): (2.0, ROUGH),
     ("door", "outside"): (1.8, GEG), ("door", "inside"): (2.0, ROUGH),
@@ -270,11 +274,17 @@ def ground_wall_u(depth: float, wall_thickness: float, floor_thickness: float, l
 
 
 def characteristic_dimension(footprint) -> float | None:
-    """ B' = A / (0.5 P) of a floor slab on the ground: its area over half its exposed perimeter. """
+    """ B' = A / (0.5 P) of a floor slab on the ground: its area over half its exposed perimeter, the outer
+    outline and the outline of every courtyard (a hole of at least MIN_HOLE). """
     if footprint is None or footprint.is_empty:
         return None
-    perimeter = sum(p.exterior.length for p in polygons_of(footprint))
-    return footprint.area / (0.5 * perimeter) if perimeter > EPSILON else None
+    perimeter = 0.0
+    area = 0.0
+    for p in polygons_of(footprint):
+        holes = [ring for ring in p.interiors if Polygon(ring).area >= MIN_HOLE]
+        perimeter += p.exterior.length + sum(ring.length for ring in holes)
+        area += Polygon(p.exterior).area - sum(Polygon(ring).area for ring in holes)
+    return area / (0.5 * perimeter) if perimeter > EPSILON and area > EPSILON else None
 
 
 def ventilation_loss(volume: float, n_min: float, n_infiltration: float, theta_i: float, theta_e: float,
@@ -419,7 +429,7 @@ class ModelReader:
         self.categories: dict[str, dict] = {}
         self.element_base: dict[str, str] = {}
         self.bases: dict[str, dict] = {}
-        self.wall_thickness: dict[int, list[float]] = {}
+        self.wall_thickness: dict[str, float] = {}
         self.hidden_zones = 0
         self.skipped_openings = 0
         self.ignored: set[str] = set()
@@ -870,9 +880,7 @@ class ModelReader:
         bodies = [w["body"] for w in self.walls]
         self.wall_tree = STRtree(bodies) if bodies else None
         self.slab_tree = STRtree([s["polygon"] for s in self.slabs]) if self.slabs else None
-        for wall in self.walls:
-            if wall["kind"] == "wall" and wall["thickness"]:
-                self.wall_thickness.setdefault(wall["floor"], []).append(wall["thickness"])
+        self.wall_thickness = {w["guid"]: w["thickness"] for w in self.walls if w["kind"] == "wall" and w["thickness"]}
         self.set_ignored(self.ignored, force=True)
         axes = {w["guid"]: w.get("axis") for w in self.walls if w["kind"] == "wall"}
         skipped = sum(1 for o in self.openings if axes.get(o["wall"]) is None or not axes[o["wall"]].straight)
@@ -1965,21 +1973,25 @@ class RoomHeatLoad:
         same_above = min(zone["restAboveCovered"], rest_above)
         exposed_below = rest_below - same_below
         height = zone["height"]
+        wall_bottom = zone["bottom"]
         if external:
             height = zone["heightExt"]
             # external dimensions start at the underside of a floor on the ground or over outside air
             if exposed_below > 0.5 * zone["area"] and zone["floorThickness"] > 0:
                 height += zone["floorThickness"]
+                wall_bottom -= zone["floorThickness"]
+        # the walls are measured from their own bottom: the band of the floor slab below the terrain is in the ground
+        wall_depth = max(0.0, ground - wall_bottom)
         if story["walls"] == "auto":
-            # the part of the wall between the room's floor and the ground level touches the ground
-            ground_height = min(depth, height)
+            # the part of the wall between its bottom and the ground level touches the ground
+            ground_height = min(wall_depth, height)
         else:
             ground_height = height if story["walls"] == "ground" else 0.0
         for piece in zone["pieces"]:
             part = "glazing" if piece["kind"] == "cw" else "wall"
             length = piece["lengthExt"] if external else piece["length"]
             common = {"part": part, "base": piece["base"], "element": piece["element"],
-                      "elements": piece["elements"], "depth": depth}
+                      "elements": piece["elements"], "depth": wall_depth}
             if self._is_room(piece["neighbour"]):
                 result.append({**common, "use": "inside", "neighbour": piece["neighbour"], "area": length * height})
                 continue
@@ -2188,24 +2200,46 @@ class RoomHeatLoad:
                 return self._construction_u(b["key"], b["part"], b["use"], b["base"])
             lam = p["lambdaGround"]
             zone = self.model.zones[guid]
-            thicknesses = self.model.wall_thickness.get(zone["floor"]) or [DEFAULT_WALL_THICKNESS]
-            w = sum(thicknesses) / len(thicknesses)
+            building = b_dash.get(guid) or {}
+            w = building.get("w") or self._external_wall_thickness(self._boundaries(guid)) or DEFAULT_WALL_THICKNESS
             floor_base = self.model.stack_base([s["guid"] for s in zone["floorStack"]]) if zone["floorStack"] else ""
             floor_info = self.model.bases.get(floor_base)
             r_floor = floor_info["r"] if floor_info and floor_info["r"] is not None else 1.0 / 0.35 - 0.21
             d_t = w + lam * (RSI["floor"] + r_floor + RSE)
-            bd = b_dash.get(guid) or 2.0 * math.sqrt(max(zone["area"], 1.0))
+            bd = building.get("b")
+            if not bd:
+                # no building outline found: the room's own outline, else a square of its area (A / (0.5 · 4√A))
+                outline = zone.get("outerPolygon") if self._measurement() == "external" else None
+                bd = characteristic_dimension(outline if outline is not None else zone["polygon"]) or \
+                    0.5 * math.sqrt(max(zone["area"], 1.0))
             if b["part"] == "floor":
                 return ground_floor_u(bd, d_t, b["depth"], lam), "derived", \
-                    _("EN ISO 13370, B' = {b} m, z = {z} m", b=fmt(bd, 2), z=fmt(b["depth"], 2))
+                    _("EN ISO 13370, B' = {b} m, w = {w} m, z = {z} m", b=fmt(bd, 2), w=fmt(w, 2),
+                      z=fmt(b["depth"], 2))
             d_w = lam * (RSI["wall"] + r + RSE)
             return ground_wall_u(b["depth"], d_w, d_t, lam), "derived", \
                 _("EN ISO 13370 basement wall, z = {z} m", z=fmt(b["depth"], 2))
         return self._construction_u(b["key"], b["part"], b["use"], b["base"])
 
-    def _characteristic_dimensions(self, boundaries: dict[str, list[dict]]) -> dict[str, float]:
-        """ B' of every room with a floor on the ground: of the building it belongs to, the rooms at the same level
-        whose outlines (closed over the walls between them) touch its own, not of every zone of the storey. """
+    def _external_wall_thickness(self, lines: list[dict]) -> float | None:
+        """ The mean thickness of the walls of a room that face outside air or the ground (w of EN ISO 13370),
+        each with the linings lying against it and weighted by its area; None when it has none. """
+        thickness = self.model.wall_thickness
+        total = weight = 0.0
+        for b in lines:
+            if b["part"] != "wall" or b["use"] not in ("outside", "ground"):
+                continue
+            width = sum(thickness.get(e, 0.0) for e in b["elements"])
+            if width > EPSILON and b["area"] > EPSILON:
+                total += width * b["area"]
+                weight += b["area"]
+        return total / weight if weight > EPSILON else None
+
+    def _characteristic_dimensions(self, boundaries: dict[str, list[dict]]) -> dict[str, dict]:
+        """ B' and w of every room with a floor on the ground, of the building it belongs to: the rooms of the same
+        kind (heated, or unheated) at the same level whose outlines (closed over the walls between them) touch its
+        own, not every zone of the storey. An unheated garage or cellar beside the heated rooms is not part of the
+        heated building's floor: the wall to it is part of its exposed perimeter. """
         result = {}
         external = self._measurement() == "external"
         zones = self.model.zones
@@ -2213,11 +2247,12 @@ class RoomHeatLoad:
                                                                   for b in lines)]
         groups: dict[tuple, list[str]] = {}
         for g in on_ground:
-            groups.setdefault((zones[g]["floor"], round(zones[g]["bottom"] * 2) / 2), []).append(g)
-        for (floor, _level), guids in groups.items():
+            kind = self._room_type(g)[0]
+            groups.setdefault((kind, zones[g]["floor"], round(zones[g]["bottom"] * 2) / 2), []).append(g)
+        for (kind, floor, _level), guids in groups.items():
             level = min(zones[g]["bottom"] for g in guids)
             members = [z for z in zones.values() if z["floor"] == floor and self._is_room(z["guid"])
-                       and abs(z["bottom"] - level) <= 0.6]
+                       and self._room_type(z["guid"])[0] == kind and abs(z["bottom"] - level) <= 0.6]
             outlines = [(z.get("outerPolygon") if external and z.get("outerPolygon") is not None else z["polygon"])
                         for z in members]
             if not outlines:
@@ -2226,13 +2261,21 @@ class RoomHeatLoad:
             footprint = unary_union([o.buffer(0.35, join_style="mitre") for o in outlines]).buffer(
                 -0.35, join_style="mitre")
             parts = polygons_of(footprint)
+            part_of = {}
             for g in guids:
                 point = zones[g]["polygon"].representative_point()
-                part = next((p for p in parts if p.covers(point)), None) or \
-                    min(parts, key=lambda p: p.distance(point), default=None)
-                value = characteristic_dimension(part) if part is not None else None
-                if value:
-                    result[g] = value
+                part_of[g] = next((i for i, p in enumerate(parts) if p.covers(point)), None)
+                if part_of[g] is None and parts:
+                    part_of[g] = min(range(len(parts)), key=lambda i: parts[i].distance(point))
+            # w: the external walls of the building's rooms on the ground, not the partitions
+            walls = {}
+            for g in guids:
+                lines = [b for b in boundaries[g] if b["part"] == "wall" and b["use"] in ("outside", "ground")]
+                walls.setdefault(part_of[g], []).extend(lines)
+            for g in guids:
+                index = part_of[g]
+                value = characteristic_dimension(parts[index]) if index is not None else None
+                result[g] = {"b": value, "w": self._external_wall_thickness(walls.get(index, []))}
         return result
 
     def _term(self, guid: str, b: dict, p: dict, b_dash: dict, temperature) -> dict:
@@ -2565,7 +2608,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.1 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.2 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
@@ -2746,6 +2789,8 @@ GERMAN = {
     "project zero; used where no terrain mesh reaches the room":
         "Projektnullpunkt; gilt, wo kein Geländenetz den Raum erreicht",
     "GEG 2020 Anlage 1, reference building": "GEG 2020 Anlage 1, Referenzgebäude",
+    "GEG 2020 Anlage 1 construction U, used as the equivalent U to the ground: enter yours":
+        "U des Bauteils nach GEG 2020 Anlage 1, als äquivalentes U gegen Erdreich verwendet: eigenen Wert eingeben",
     "rough estimate: enter your value": "grobe Schätzung: eigenen Wert eingeben",
     "commonly published design temperature (24 °C bathrooms, 20 °C other rooms); check it against your national annex":
         "üblich veröffentlichte Norm-Innentemperatur (24 °C Bäder, 20 °C sonstige Räume); mit dem nationalen Anhang prüfen",
@@ -2910,7 +2955,7 @@ GERMAN = {
     "The design external temperature must be below the room temperatures.":
         "Die Norm-Außentemperatur muss unter den Raumtemperaturen liegen.",
     "your equivalent U-value to the ground": "Ihr äquivalenter U-Wert gegen Erdreich",
-    "EN ISO 13370, B' = {b} m, z = {z} m": "DIN EN ISO 13370, B' = {b} m, z = {z} m",
+    "EN ISO 13370, B' = {b} m, w = {w} m, z = {z} m": "DIN EN ISO 13370, B' = {b} m, w = {w} m, z = {z} m",
     "EN ISO 13370 basement wall, z = {z} m": "DIN EN ISO 13370 Kellerwand, z = {z} m",
     "Read the model first; it needs zones.": "Zuerst das Modell lesen; es braucht Zonen.",
     "Calculating...": "Wird berechnet...",

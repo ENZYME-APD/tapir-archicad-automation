@@ -110,8 +110,11 @@ Every value in the window and the export is marked as one of:
 - **physically derived**: values the norm takes from its own tables, worked out here from
   building physics:
   - the U-value to the ground, from the EN ISO 13370 equations (floor on the ground or basement
-    floor from B' = A / (0.5 P) of the storey's footprint and the equivalent thickness d_t; basement
-    walls from the depth z below ground level). The heat loss to the ground is
+    floor from B' = A / (0.5 P) of the heated building's floor and the equivalent thickness
+    d_t = w + λg (Rsi + Rf + Rse), w the thickness of the external walls; basement walls from the
+    depth z below ground level). Where the model gives no R, the suggested U of the construction
+    (GEG reference building) is used as the equivalent U to the ground, which leaves the ground's
+    own resistance out; it is labelled so, and your equivalent U replaces it. The heat loss to the ground is
     A · (U + ΔU_TB) · f_g1 · G_w · (θint − θm,e). That is the norm's f_g1 · f_g2 · (θint − θe),
     because f_g2 = (θint − θm,e) / (θint − θe).
   - the infiltration, n50 × 0.05 per hour.
@@ -178,8 +181,14 @@ norm, which counts the ventilation of the whole building differently.
 - **Ground level**: the terrain at each room, from the largest mesh under it (at least four times
   the room's area): its points nearest the room, at story level + mesh level + the point's height.
   Where no mesh is under the room, the *Ground level* input.
-- **B'** of a floor on the ground: of the building the room stands in, the rooms at the same level
-  whose outlines (closed over the walls between them) form one piece, not of every zone of the storey.
+- **B'** of a floor on the ground: of the building the room stands in, the heated rooms at the same
+  level whose outlines (closed over the walls between them) form one piece, not of every zone of the
+  storey. An unheated garage or cellar beside them is not part of it: the wall to it belongs to the
+  exposed perimeter P. P is the outer outline and the outline of every courtyard (a hole of at least
+  1 m²). An unheated room on the ground takes the unheated rooms around it the same way. A room
+  whose building outline cannot be found takes B' of its own outline.
+- **w** in d_t: the mean thickness of the walls to outside air or the ground of those rooms (with the
+  linings against them), weighted by area; partitions do not count. Without any, 0.30 m.
 - **Volume**: Archicad's zone volume, which roofs and solid operations cut, where it is smaller than
   the zone's outline × height.
 - **Measurement basis**:
@@ -189,7 +198,8 @@ norm, which counts the ventilation of the whole building differently.
     pilaster, a niche, a reveal) make the moved edges cross, the outline is closed over them and
     every edge is lengthened by the same factor. Heights run from the room's floor to the top of
     its ceiling or roof (level to level), and a floor on the ground or over outside air adds its
-    slabs' thickness. Floor and ceiling areas to the ground and outside air use the moved outline.
+    slabs' thickness. The part of that band below the ground level counts as wall to the ground,
+    the rest as wall to outside air. Floor and ceiling areas to the ground and outside air use the moved outline.
     The volume for the ventilation is always the internal one.
 
 ## What it changes
@@ -250,11 +260,14 @@ The hand calculation with **internal dimensions** (data set *EN 12831-1 without 
 | **Design heat load Φ_HL** | | | | **1221.8 W, 61.1 W/m²** |
 
 With **external dimensions** (data set *Germany*): the outline becomes 5.60 × 4.60 m (perimeter
-20.40 m, 25.76 m²) and the height 2.50 + 0.30 (roof) + 0.30 (floor slab) = 3.10 m. The walls are
-20.40 × 3.10 − 1.875 = 61.365 m² → **815.8 W**. The window stays **84.0 W**. The roof is
-25.76 m² → **242.8 W**. For the floor, B' = 25.76 / 10.20 = 2.525 m and U = 0.2540, so
+20.40 m, 25.76 m²) and the height 2.50 + 0.30 (roof) + 0.30 (floor slab) = 3.10 m. The 0.30 m band
+of the floor slab lies below the ground level (0), so it is wall to the ground: 20.40 × 0.30 =
+6.12 m², U = 2 · 2.0 / (π · 0.30) · (1 + 0.5 · 6.72 / 7.02) · ln(0.30 / 6.34 + 1) = 0.2901
+(d_w = 2.0 × (0.13 + 3.00 + 0.04) = 6.34 m), so 6.12 × 0.3901 × 1.45 × 10 = **34.6 W**. The walls to
+outside are 20.40 × 2.80 − 1.875 = 55.245 m² → **734.5 W**. The window stays **84.0 W**. The roof
+is 25.76 m² → **242.8 W**. For the floor, B' = 25.76 / 10.20 = 2.525 m and U = 0.2540, so
 25.76 × 0.3540 × 1.45 × 10 = **132.2 W**. Ventilation stays **272.0 W** (internal volume). Together
-**1546.9 W, 77.3 W/m²**.
+**1500.1 W, 75.0 W/m²**.
 
 This hand calculation checks that the script applies the formulas above to what it reads from the
 model. **It has not yet been compared with the script's result in Archicad, nor with a heat load
