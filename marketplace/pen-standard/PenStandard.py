@@ -22,13 +22,19 @@ lines, one for the fill backgrounds, and so on, by pen rules per element type.
 - The pen purposes are read from the running Archicad: every pen field of every element type that
   Tapir can write (GetElementFieldDefinitions, Archicad 29 and later) is put under its purpose (cut
   lines, cut fill foreground and background, cover fill foreground and background, view lines,
-  hidden lines, outline); a pen field that fits none keeps its own name as its purpose. The pen
-  parameters of placed library parts (objects, lamps, doors, windows, skylights) are added by their
-  GDL names.
+  hidden lines, outline); a pen field that fits none keeps its own name as its purpose, shown with
+  its element type. The pen parameters of placed library parts (objects, lamps, doors, windows,
+  skylights) are added by their GDL names, and the ones no name rule sorts are grouped by the name
+  the object settings show.
+- Nothing is read when the window opens: choose the scope, then press *Read model*. The lists then
+  hold only the element types, purposes and pens of the elements in the scope.
 - *Pens in use* lists, per type and purpose, which pens the elements use today and how many.
 - *Preview* lists every change (type, purpose, from pen, to pen, elements) and what is skipped and
-  why. Nothing changes before *Apply*. After Apply the model is read again: a second run on the same
-  model says "nothing to do".
+  why. Nothing changes before *Apply*. After Apply the model is read again, to check which pens
+  Archicad kept: a second run on the same model says "nothing to do".
+- The purposes are a tree, grouped as in Archicad (cut, surface and cover fill, view lines, outline,
+  other pen fields per element type, library part parameters); *Pen table...* picks a pen from the
+  pens of the active pen table, by colour, as Archicad's own pen palettes do.
 - The rules and choices are saved per project in Documents/Tapir/PenStandard, and can be exported
   and imported.
 
@@ -246,6 +252,95 @@ def classify_gdl_parameter(name: str) -> str:
     return f"gdl:{name}"
 
 
+# The standard purposes, grouped as the rule editor shows them, in that order.
+PURPOSE_GROUPS = [
+    ("Cut", ["cutLines", "cutFillForeground", "cutFillBackground"]),
+    ("Surface and cover fill", ["coverFillForeground", "coverFillBackground"]),
+    ("View lines", ["viewLines", "hiddenLines"]),
+    ("Outline", ["outline"]),
+]
+
+# The pen fields that keep their own purpose ("field:<name>"), named in the words of the element
+# settings: (English, German). TYPE_FIELD_LABELS first, for a name that means something else in one type.
+FIELD_LABELS = {
+    "pen": ("Pen", "Stift"),
+    "arrowPen": ("Arrowhead pen", "Stift Pfeilspitze"),
+    "notePen": ("Text pen", "Textstift"),
+    "textPen": ("Text pen", "Textstift"),
+    "backgroundPen": ("Text background pen", "Stift Texthintergrund"),
+    "framePen": ("Text frame pen", "Stift Textrahmen"),
+    "contourPen": ("Text frame pen", "Stift Textrahmen"),
+    "fillPen": ("Text background fill pen", "Stift Texthintergrund-Füllung"),
+    "fillBgPen": ("Text background fill, background pen", "Texthintergrund-Füllung, Hintergrundstift"),
+    "leaderPen": ("Leader line pen", "Stift Hinweislinie"),
+    "linPen": ("Dimension line pen", "Stift Maßlinie"),
+    "defWitnessExtensionLinePen": ("Witness line pen", "Stift Maßhilfslinie"),
+    "markerPen": ("Marker pen", "Stift Marker"),
+    "sectContPen": ("Cut contour pen", "Stift Schnittkontur"),
+    "sectFillPen": ("Cut fill foreground pen", "Vordergrundstift Schnittfüllung"),
+    "sectBGPen": ("Cut fill background pen", "Hintergrundstift Schnittfüllung"),
+    "refPen": ("Reference line pen", "Stift Referenzlinie"),
+    "referenceLinePen": ("Reference line pen", "Stift Referenzlinie"),
+    "levelPen": ("Level line pen", "Stift Höhenlinien"),
+    "symbolFillPen": ("Symbol fill foreground pen", "Vordergrundstift Symbolfüllung"),
+    "symbolFillBkgPen": ("Symbol fill background pen", "Hintergrundstift Symbolfüllung"),
+    "boundaryPen": ("Boundary contour pen", "Stift Begrenzungskontur"),
+    "sectPen": ("Cut elements: line pen", "Geschnittene Elemente: Linienstift"),
+    "sectFillBGPen": ("Cut elements: fill background pen", "Geschnittene Elemente: Hintergrundstift Füllung"),
+    "modelElemPen": ("Uncut elements: uniform pen", "Ungeschnittene Elemente: einheitlicher Stift"),
+    "modelUncutSurfBGPen": ("Uncut surfaces: uniform fill pen", "Ungeschnittene Oberflächen: einheitlicher Füllstift"),
+    "shadFillPen": ("Shadow fill foreground pen", "Vordergrundstift Schattenfüllung"),
+    "shadFillBGPen": ("Shadow fill background pen", "Hintergrundstift Schattenfüllung"),
+    "distAreaElemPen": ("Distant area: uniform pen", "Fernbereich: einheitlicher Stift"),
+    "distAreaShadFillPen": ("Distant area: shadow fill foreground pen", "Fernbereich: Vordergrundstift Schattenfüllung"),
+    "distAreaShadFillBGPen": ("Distant area: shadow fill background pen",
+                              "Fernbereich: Hintergrundstift Schattenfüllung"),
+    "distAreaUncutSurfBGPen": ("Distant area: uniform fill pen of uncut surfaces",
+                               "Fernbereich: einheitlicher Füllstift ungeschnittener Oberflächen"),
+    "limitLinePen": ("Horizontal limit line pen", "Stift horizontale Begrenzungslinie"),
+    "shLinePen": ("Story level line pen", "Stift Geschosslinie"),
+    "shMarkerPen": ("Story level marker pen", "Stift Geschossmarker"),
+    "linePen": ("Line pen", "Linienstift"),
+    "borderPen": ("Frame pen", "Stift Rahmen"),
+}
+_MARKER_TYPES = ("CutPlane", "Elevation", "InteriorElevation")
+TYPE_FIELD_LABELS = {
+    ("Text", "pen"): ("Text pen", "Textstift"),
+    ("Label", "pen"): ("Label pen", "Stift Beschriftung"),
+    ("Hotspot", "pen"): ("Hotspot pen", "Stift Hotspot"),
+    ("Zone", "pen"): ("Zone stamp pen", "Stift Zonenstempel"),
+    ("Stair", "pen"): ("Symbol line pen", "Stift Symbollinien"),
+    ("LevelDimension", "pen"): ("Level dimension pen", "Stift Höhenkote"),
+    ("Detail", "pen"): ("Marker pen", "Stift Marker"),
+    ("Worksheet", "pen"): ("Marker pen", "Stift Marker"),
+    ("Drawing", "pen"): ("Title pen", "Stift Titel"),
+    ("Drawing", "textPen"): ("Title text pen", "Textstift Titel"),
+    **{(t, "sectFillPen"): ("Cut elements: fill foreground pen", "Geschnittene Elemente: Vordergrundstift Füllung")
+       for t in _MARKER_TYPES},
+    **{(t, "linePen"): ("Marker line pen", "Stift Markerlinie") for t in _MARKER_TYPES},
+    **{(t, "textPen"): ("Marker text pen", "Textstift Marker") for t in _MARKER_TYPES},
+}
+
+
+def field_label(name: str, element_type: str | None = None) -> str | None:
+    """ The name of a pen field in the language of the window, None for a field no table names. """
+    pair = TYPE_FIELD_LABELS.get((element_type, name)) or FIELD_LABELS.get(name)
+    if not pair:
+        return None
+    return pair[1] if LANGUAGE == "de" else pair[0]
+
+
+def slot_purposes(slot: dict) -> list[str]:
+    """ The purposes a rule may name for this pen, the most precise first: a library part parameter's
+    own GDL name ("gdl:<name>"), then the name its object settings show ("gdlshown:<name>"). """
+    return [slot["purpose"]] + ([slot["group"]] if slot.get("group") else [])
+
+
+def slot_group(slot: dict) -> str:
+    """ The purpose the lists show a pen under: the shown name of a library part parameter, else its purpose. """
+    return slot.get("group") or slot["purpose"]
+
+
 # ---- rules ----
 
 def rule_specificity(rule: dict) -> int:
@@ -254,18 +349,22 @@ def rule_specificity(rule: dict) -> int:
     return 0 if ALL_TYPES in types else 1000 - len(types)
 
 
-def pick_rule(rules: list[dict], element_type: str, purpose: str) -> dict | None:
+def pick_rule(rules: list[dict], element_type: str, purposes: str | list[str]) -> dict | None:
     """ The rule that sets the pen of this type and purpose: the most specific one, the later one of two
-    equally specific ones. """
+    equally specific ones. purposes: the pen's purposes, the most precise first (slot_purposes); a rule
+    for a more precise one wins, then the one for fewer types. """
+    if isinstance(purposes, str):
+        purposes = [purposes]
     best = None
     best_score = -1
     for rule in rules:
-        if rule.get("purpose") != purpose:
+        purpose = rule.get("purpose")
+        if purpose not in purposes:
             continue
         types = rule.get("types") or [ALL_TYPES]
         if ALL_TYPES not in types and element_type not in types:
             continue
-        score = rule_specificity(rule)
+        score = (len(purposes) - purposes.index(purpose)) * 10000 + rule_specificity(rule)
         if score >= best_score:
             best, best_score = rule, score
     return best
@@ -284,7 +383,7 @@ def plan_changes(slots: list[dict], rules: list[dict], blocked: dict[str, str], 
     building material), "optional" (an OverriddenPen field)}. """
     changes, skipped, unchanged = [], [], 0
     for slot in slots:
-        rule = pick_rule(rules, slot["type"], slot["purpose"])
+        rule = pick_rule(rules, slot["type"], slot_purposes(slot))
         if rule is None:
             continue
         target = rule["pen"]
@@ -349,14 +448,39 @@ class Cancelled(Exception):
     pass
 
 
+def resizable_columns(tree: ttk.Treeview) -> ttk.Treeview:
+    """ Each column keeps the width it is dragged to, while the window stays open; a horizontal scrollbar
+    shows what no longer fits. """
+    for column in tree["columns"]:
+        tree.column(column, stretch=False)
+    scrollbar = ttk.Scrollbar(tree.container, orient="horizontal", command=tree.xview)
+    tree.configure(xscrollcommand=scrollbar.set)
+    scrollbar.grid(row=1, column=0, sticky="ew")
+    return tree
+
+
+def text_color_on(background: str) -> str:
+    """ Black or white, whichever reads better on the colour #rrggbb. """
+    try:
+        r, g, b = (int(background[i:i + 2], 16) for i in (1, 3, 5))
+    except (ValueError, IndexError):
+        return "#000000"
+    return "#000000" if 0.299 * r + 0.587 * g + 0.114 * b > 140 else "#ffffff"
+
+
+def short_list(names, limit: int = 3) -> str:
+    names = list(names)
+    return ", ".join(names[:limit]) + (", …" if len(names) > limit else "")
+
+
 # ---- the window ----
 
 class PenStandard:
     def __init__(self):
         self.window = ScriptWindow(
             _(SCRIPT_NAME),
-            _("Sets the pens of the elements to one standard by rules per element type and pen purpose. Read the "
-              "model, look at the pens in use, write the rules, check the preview, then Apply."),
+            _("Sets the pens of the elements to one standard by rules per element type and pen purpose. Choose the "
+              "scope and read the model, look at the pens in use, write the rules, check the preview, then Apply."),
             min_width=900, min_height=620)
         self.root = self.window.root
         self.cancel_requested = False
@@ -369,6 +493,10 @@ class PenStandard:
         self.stories: dict[int, str] = {}
         self.pen_fields: dict[str, list[dict]] = {}   # element type -> pen field definitions
         self.purpose_labels: dict[str, str] = {}      # purpose key -> label, also of "field:" and "gdl:" ones
+        self.field_types: dict[str, set] = {}         # "field:<name>" -> the element types with that pen field
+        self.gdl_names: dict[str, set] = {}           # shown name of a library part pen -> its GDL names
+        self.gdl_parts: dict[str, set] = {}           # GDL name -> the library parts that have it
+        self.gdl_elements: dict[str, set] = {}        # GDL name -> the elements that have it
         self.slots: list[dict] = []
         self.blocked: dict[str, str] = {}
         self.not_reachable: list[tuple[str, str, int]] = []   # (type, reason, elements)
@@ -383,7 +511,7 @@ class PenStandard:
         self._in_use_rows: dict[str, tuple] = {}     # tree item -> (type, purpose, most frequent pen, guids)
         self._skipped_rows: dict[str, list] = {}     # tree item -> guids
         self._type_keys: list[str] = [ALL_TYPES]
-        self._purpose_keys: list[str] = list(PURPOSES)
+        self._purpose_items: dict[str, tuple] = {}   # purpose tree item -> (purpose, element type or None)
 
         self.scope = tk.StringVar(value="project")
         self.story = tk.StringVar()
@@ -439,14 +567,16 @@ class PenStandard:
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(1, weight=1)
         self.notebook.add(tab, text=_("Pens in use"))
-        self.in_use_note = ttk.Label(tab, text=_("Press Read model to list the pens the elements use."),
+        self.in_use_note = ttk.Label(tab, text=_(
+            "Nothing is read yet. Choose the scope above (whole project, selection, current story or one story), "
+            "then press Read model to list the pens the elements of that scope use."),
                                      style="Muted.TLabel", justify="left")
         self.in_use_note.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         tab.bind("<Configure>", lambda e: self.in_use_note.configure(wraplength=max(300, e.width - 24)))
-        self.in_use_tree = make_tree(tab, [("type", _("Element type"), 160, "w"), ("purpose", _("Purpose"), 230, "w"),
-                                           ("pens", _("Pens in use (pen: elements)"), 300, "w"),
-                                           ("elements", _("Elements"), 80, "e"), ("most", _("Most frequent"), 100, "e")],
-                                     height=14)
+        self.in_use_tree = resizable_columns(make_tree(
+            tab, [("type", _("Element type"), 160, "w"), ("purpose", _("Purpose"), 260, "w"),
+                  ("pens", _("Pens in use (pen: elements)"), 240, "w"), ("elements", _("Elements"), 80, "e"),
+                  ("most", _("Most frequent"), 100, "e"), ("api", _("API name"), 220, "w")], height=14))
         self.in_use_tree.container.grid(row=1, column=0, sticky="nsew")
         buttons = ttk.Frame(tab)
         buttons.grid(row=2, column=0, sticky="ew", pady=(6, 0))
@@ -461,37 +591,57 @@ class PenStandard:
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(0, weight=1)
         self.notebook.add(tab, text=_("Rules"))
-        self.rules_tree = make_tree(tab, [("types", _("Element types"), 330, "w"), ("purpose", _("Purpose"), 260, "w"),
-                                          ("pen", _("Pen"), 260, "w")], height=10)
+        self.rules_tree = resizable_columns(make_tree(
+            tab, [("types", _("Element types"), 300, "w"), ("purpose", _("Purpose"), 330, "w"),
+                  ("pen", _("Pen"), 240, "w")], height=7))
         self.rules_tree.container.grid(row=0, column=0, sticky="nsew")
         self.rules_tree.bind("<<TreeviewSelect>>", lambda _e: self._rule_to_editor())
 
         editor = ttk.LabelFrame(tab, text=_("Rule"), padding=8)
         editor.grid(row=1, column=0, sticky="ew", pady=(8, 0))
         editor.columnconfigure(1, weight=1)
+        editor.columnconfigure(3, weight=3)
         ttk.Label(editor, text=_("Element types")).grid(row=0, column=0, sticky="nw", padx=(0, 8))
         types_frame = ttk.Frame(editor)
-        types_frame.grid(row=0, column=1, sticky="ew")
+        types_frame.grid(row=0, column=1, sticky="nsew")
         types_frame.columnconfigure(0, weight=1)
-        self.types_list = tk.Listbox(types_frame, selectmode="extended", height=6, exportselection=False)
-        self.types_list.grid(row=0, column=0, sticky="ew")
+        types_frame.rowconfigure(0, weight=1)
+        self.types_list = tk.Listbox(types_frame, selectmode="extended", height=8, width=24, exportselection=False)
+        self.types_list.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(types_frame, orient="vertical", command=self.types_list.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
         self.types_list.configure(yscrollcommand=scrollbar.set)
         self.types_list.bind("<<ListboxSelect>>", lambda _e: self._fill_purposes())
 
-        ttk.Label(editor, text=_("Purpose")).grid(row=1, column=0, sticky="w", padx=(0, 8), pady=(6, 0))
-        self.purpose = tk.StringVar()
-        self.purpose_box = ttk.Combobox(editor, textvariable=self.purpose, state="readonly", width=50)
-        self.purpose_box.grid(row=1, column=1, sticky="w", pady=(6, 0))
-        self.purpose_box.bind("<<ComboboxSelected>>", lambda _e: self._suggest_pen())
+        ttk.Label(editor, text=_("Purpose")).grid(row=0, column=2, sticky="nw", padx=(12, 8))
+        purpose_frame = ttk.Frame(editor)
+        purpose_frame.grid(row=0, column=3, sticky="nsew")
+        purpose_frame.columnconfigure(0, weight=1)
+        purpose_frame.rowconfigure(0, weight=1)
+        self.purpose_tree = ttk.Treeview(purpose_frame, columns=("api",), height=8, show="tree headings",
+                                         selectmode="browse")
+        self.purpose_tree.heading("#0", text=_("Purpose"), anchor="w")
+        self.purpose_tree.heading("api", text=_("API name"), anchor="w")
+        self.purpose_tree.column("#0", width=360, stretch=False)
+        self.purpose_tree.column("api", width=220, stretch=False)
+        self.purpose_tree.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(purpose_frame, orient="vertical", command=self.purpose_tree.yview)
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        xscrollbar = ttk.Scrollbar(purpose_frame, orient="horizontal", command=self.purpose_tree.xview)
+        xscrollbar.grid(row=1, column=0, sticky="ew")
+        self.purpose_tree.configure(yscrollcommand=scrollbar.set, xscrollcommand=xscrollbar.set)
+        self.purpose_tree.bind("<<TreeviewSelect>>", lambda _e: self._purpose_picked())
+        self.purpose_tree.bind("<ButtonRelease-1>", self._purpose_clicked)
 
-        ttk.Label(editor, text=_("Pen")).grid(row=2, column=0, sticky="w", padx=(0, 8), pady=(6, 0))
+        ttk.Label(editor, text=_("Pen")).grid(row=1, column=0, sticky="w", padx=(0, 8), pady=(6, 0))
         pen_row = ttk.Frame(editor)
-        pen_row.grid(row=2, column=1, sticky="w", pady=(6, 0))
+        pen_row.grid(row=1, column=1, columnspan=3, sticky="w", pady=(6, 0))
         self.pen = tk.StringVar()
-        self.pen_box = ttk.Combobox(pen_row, textvariable=self.pen, width=40)
+        self.pen_box = ttk.Combobox(pen_row, textvariable=self.pen, width=34)
         self.pen_box.pack(side="left")
+        self.pen_table_button = ttk.Button(pen_row, text=_("Pen table..."),
+                                           command=self.window.guarded(self.open_pen_table))
+        self.pen_table_button.pack(side="left", padx=(6, 0))
         self.pen_swatch = tk.Label(pen_row, width=3, relief="solid", borderwidth=1)
         self.pen_swatch.pack(side="left", padx=(6, 0))
         self.pen_info = ttk.Label(pen_row, text="", style="Muted.TLabel")
@@ -499,7 +649,7 @@ class PenStandard:
         self.pen.trace_add("write", lambda *_a: self._show_pen())
 
         buttons = ttk.Frame(editor)
-        buttons.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        buttons.grid(row=2, column=0, columnspan=4, sticky="ew", pady=(8, 0))
         ttk.Button(buttons, text=_("Add rule"), command=self.window.guarded(self.add_rule)).pack(side="left")
         ttk.Button(buttons, text=_("Change rule"), command=self.window.guarded(self.change_rule)).pack(side="left",
                                                                                                     padx=(6, 0))
@@ -524,14 +674,15 @@ class PenStandard:
         self.preview_note = ttk.Label(tab, text=_("Press Preview to see what the rules change."), justify="left")
         self.preview_note.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         tab.bind("<Configure>", lambda e: self.preview_note.configure(wraplength=max(300, e.width - 24)))
-        self.changes_tree = make_tree(tab, [("type", _("Element type"), 160, "w"), ("purpose", _("Purpose"), 230, "w"),
-                                            ("from", _("From pen"), 110, "e"), ("to", _("To pen"), 90, "e"),
-                                            ("elements", _("Elements"), 80, "e")], height=9)
+        self.changes_tree = resizable_columns(make_tree(
+            tab, [("type", _("Element type"), 160, "w"), ("purpose", _("Purpose"), 280, "w"),
+                  ("from", _("From pen"), 110, "e"), ("to", _("To pen"), 90, "e"), ("elements", _("Elements"), 80, "e")],
+            height=9))
         self.changes_tree.container.grid(row=1, column=0, sticky="nsew")
         ttk.Label(tab, text=_("Skipped, with the reason")).grid(row=2, column=0, sticky="w", pady=(8, 4))
-        self.skipped_tree = make_tree(tab, [("type", _("Element type"), 160, "w"), ("purpose", _("Purpose"), 230, "w"),
-                                            ("reason", _("Reason"), 380, "w"), ("elements", _("Elements"), 80, "e")],
-                                      height=6)
+        self.skipped_tree = resizable_columns(make_tree(
+            tab, [("type", _("Element type"), 160, "w"), ("purpose", _("Purpose"), 280, "w"),
+                  ("reason", _("Reason"), 380, "w"), ("elements", _("Elements"), 80, "e")], height=6))
         self.skipped_tree.container.grid(row=3, column=0, sticky="nsew")
         buttons = ttk.Frame(tab)
         buttons.grid(row=4, column=0, sticky="ew", pady=(6, 0))
@@ -570,16 +721,49 @@ class PenStandard:
         return self.type_names.get(element_type) or (TYPE_NAMES_DE.get(element_type) if LANGUAGE == "de" else None) \
             or element_type
 
-    def purpose_label(self, purpose: str) -> str:
+    def purpose_label(self, purpose: str, element_type: str | None = None) -> str:
+        """ The name of a purpose. A pen field of its own is named for element_type, or, without one, with
+        the element types that have it. """
         if purpose in PURPOSES:
             return _(PURPOSES[purpose])
+        if purpose.startswith("field:"):
+            name = purpose[6:]
+            if element_type and element_type != ALL_TYPES:
+                return field_label(name, element_type) or _("Pen field {name}", name=name)
+            types = [t for t in ELEMENT_TYPES if t in self.field_types.get(purpose, ())]
+            label = field_label(name, types[0] if len(types) == 1 else None) or _("Pen field {name}", name=name)
+            return f"{label} ({short_list(self.type_label(t) for t in types)})" if types else label
+        if purpose.startswith("gdlshown:"):
+            return _("Library part: {shown}", shown=purpose[9:])
         if purpose in self.purpose_labels:
             return self.purpose_labels[purpose]
-        if purpose.startswith("field:"):
-            return _("Pen field {name}", name=purpose[6:])
         if purpose.startswith("gdl:"):
             return _("Library part parameter {name}", name=purpose[4:])
         return purpose
+
+    def purpose_api_names(self, purpose: str, element_type: str | None = None) -> str:
+        """ The Archicad API names behind a purpose: pen fields, or GDL parameter names. """
+        if purpose.startswith("field:"):
+            return purpose[6:]
+        if purpose.startswith("gdl:"):
+            return purpose[4:]
+        if purpose.startswith("gdlshown:"):
+            return ", ".join(sorted(self.gdl_names.get(purpose[9:], ())))
+        names = {field_name(f["path"]) for t, fields in self.pen_fields.items() for f in fields
+                 if f["purpose"] == purpose and (element_type in (None, ALL_TYPES) or t == element_type)}
+        return ", ".join(sorted(names))
+
+    def _index_purposes(self) -> None:
+        """ Which element types have each pen field of its own, from the field definitions and what was read. """
+        types: dict[str, set] = defaultdict(set)
+        for element_type, fields in self.pen_fields.items():
+            for field in fields:
+                if field["purpose"].startswith("field:"):
+                    types[field["purpose"]].add(element_type)
+        for slot in self.slots:
+            if slot["purpose"].startswith("field:"):
+                types[slot["purpose"]].add(slot["type"])
+        self.field_types = dict(types)
 
     def pen_label(self, pen: int | None) -> str:
         if pen is None:
@@ -605,10 +789,13 @@ class PenStandard:
             self._read_pens()
             self._read_stories()
             self._read_field_definitions()
+            self._index_purposes()
         self._load_data()
         self._fill_types()
+        self._fill_purposes()
         self._fill_rules()
-        self.read_model()
+        # Nothing is read before the user chose the scope and pressed Read model: a large model takes long.
+        self.window.set_status(_("Choose the scope, then press Read model."))
 
     def _read_type_names(self) -> None:
         try:
@@ -801,11 +988,20 @@ class PenStandard:
                     blocked[guid] = _("not editable: locked, on a locked or hidden layer, or not reserved in Teamwork")
         return blocked
 
-    def read_model(self) -> None:
+    def _scope_text(self) -> str:
+        scope = self.scope.get()
+        if scope == "story":
+            return _("story {story}", story=self.story.get() or "?")
+        return {"project": _("the whole project"), "selection": _("the selection"),
+                "currentStory": _("the current story")}.get(scope, scope)
+
+    def read_model(self, reason: str | None = None) -> None:
+        """ Reads the pens of the elements of the scope; reason says why, when it is not the Read model button. """
         self.save_data()
         self.model_read = False
+        text = reason or _("Reading the pens of {scope}...", scope=self._scope_text())
         try:
-            with self._working(_("Reading the model...")):
+            with self._working(text):
                 self._read_model()
         except Cancelled:
             self.window.set_status(_("Cancelled."), "warning")
@@ -814,10 +1010,13 @@ class PenStandard:
             self._done_working()
         self.model_read = True
         self.read_with = self._read_options()
+        self._index_purposes()
         self._fill_in_use()
+        self._fill_types()
         self._fill_purposes()
-        self.window.set_status(_("Read {slots} pen(s) of {elements} element(s).", slots=len(self.slots),
-                                 elements=self.element_count), "success")
+        self._fill_rules()
+        self.window.set_status(_("Read {slots} pen(s) of {elements} element(s) in {scope}.", slots=len(self.slots),
+                                 elements=self.element_count, scope=self._scope_text()), "success")
 
     def _read_model(self) -> None:
         types = list(self.pen_fields)
@@ -832,6 +1031,9 @@ class PenStandard:
         self.slots = []
         self.not_reachable = []
         self.purpose_labels = {}
+        self.gdl_names = defaultdict(set)
+        self.gdl_parts = defaultdict(set)
+        self.gdl_elements = defaultdict(set)
         all_elements = [e for t in types for e in by_type.get(t, [])]
         self.element_count = len(all_elements)
         for element_type in types_without:
@@ -915,9 +1117,11 @@ class PenStandard:
                 print(f"Cannot read the parameters of {element_type}: {e}")
                 self.not_reachable.append((element_type, _("the library part parameters cannot be read"), len(chunk)))
                 continue
+            parts = self._library_part_names(element_type, chunk)
             for element, answer in zip(chunk, answers):
                 if not isinstance(answer, dict) or "parameters" not in answer:
                     continue
+                guid = element["elementId"]["guid"]
                 for parameter in answer["parameters"]:
                     if parameter.get("type") != "PenColor" or "dimension1" in parameter:
                         continue
@@ -929,24 +1133,46 @@ class PenStandard:
                         continue
                     name = str(parameter.get("name") or "")
                     purpose = classify_gdl_parameter(name)
-                    if purpose.startswith("gdl:"):
-                        shown = parameter.get("displayName") or name
-                        self.purpose_labels[purpose] = _("Library part: {shown} ({name})", shown=shown, name=name)
-                    slot = {"guid": element["elementId"]["guid"], "type": element_type, "source": "gdl", "key": name,
+                    slot = {"guid": guid, "type": element_type, "source": "gdl", "key": name,
                             "purpose": purpose, "pen": int(value), "optional": False}
+                    if purpose.startswith("gdl:"):
+                        # One pen has a different GDL name in each part (Pen-Font, T-Pen, ...): such pens are listed
+                        # under the name the object settings show, with the GDL names behind it.
+                        shown = str(parameter.get("displayName") or "").strip() or name
+                        self.purpose_labels[purpose] = _("Library part: {shown} ({name})", shown=shown, name=name)
+                        slot["group"] = f"gdlshown:{shown}"
+                        self.gdl_names[shown].add(name)
+                        self.gdl_elements[name].add(guid)
+                        if guid in parts:
+                            self.gdl_parts[name].add(parts[guid])
                     if "Disabled" in flags or parameter.get("isLocked"):
                         slot["locked"] = True
                     self.slots.append(slot)
             done += len(chunk)
 
+    def _library_part_names(self, element_type: str, chunk: list[dict]) -> dict[str, str]:
+        """ guid -> the name of the element's library part, to count the parts behind a pen parameter. Skylights
+        are not answered (the elements are counted then). """
+        if element_type not in ("Object", "Lamp", "Window", "Door"):
+            return {}
+        try:
+            answers = run_tapir("GetMissingLibPartNames", {"elements": chunk}).get("libPartNames", [])
+        except ArchicadError as e:
+            print(f"The library part names of {element_type} cannot be read: {e}")
+            return {}
+        return {element["elementId"]["guid"]: str(answer["libPartName"]) for element, answer in zip(chunk, answers)
+                if isinstance(answer, dict) and answer.get("libPartName")}
+
     # -- pens in use --
 
-    def _in_use(self) -> dict[tuple[str, str], tuple[Counter, set]]:
-        groups: dict[tuple[str, str], tuple[Counter, set]] = {}
+    def _in_use(self) -> dict[tuple[str, str], tuple[Counter, set, set]]:
+        """ (type, purpose) -> (pen -> count, element guids, API names of the pen fields or parameters). """
+        groups: dict[tuple[str, str], tuple[Counter, set, set]] = {}
         for slot in self.slots:
-            counter, guids = groups.setdefault((slot["type"], slot["purpose"]), (Counter(), set()))
+            counter, guids, keys = groups.setdefault((slot["type"], slot_group(slot)), (Counter(), set(), set()))
             counter[slot["pen"]] += 1
             guids.add(slot["guid"])
+            keys.add(slot["key"] if slot["source"] == "gdl" else field_name(slot["key"]))
         return groups
 
     def _fill_in_use(self) -> None:
@@ -956,12 +1182,13 @@ class PenStandard:
         groups = self._in_use()
         order = {t: i for i, t in enumerate(ELEMENT_TYPES)}
         purpose_order = {p: i for i, p in enumerate(PURPOSES)}
-        for (element_type, purpose), (counter, guids) in sorted(
-                groups.items(), key=lambda g: (order.get(g[0][0], 99), purpose_order.get(g[0][1], 99), g[0][1])):
+        for (element_type, purpose), (counter, guids, keys) in sorted(
+                groups.items(), key=lambda g: (order.get(g[0][0], 99), purpose_order.get(g[0][1], 99),
+                                               self.purpose_label(g[0][1], g[0][0]).lower())):
             pens = ", ".join(f"{self._short_pen(pen)}: {count}" for pen, count in counter.most_common())
             most = counter.most_common(1)[0][0]
-            item = tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose), pens,
-                                                  len(guids), self._short_pen(most)))
+            item = tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose, element_type),
+                                                  pens, len(guids), self._short_pen(most), ", ".join(sorted(keys))))
             self._in_use_rows[item] = (element_type, purpose, most, sorted(guids))
         notes = []
         if not self.fields_available:
@@ -975,9 +1202,10 @@ class PenStandard:
             notes.append(_("{count} element(s) cannot be changed (see the preview for why).", count=len(self.blocked)))
         if not self.pens:
             notes.append(_("The pen table cannot be read here (Archicad 27 and later): pens are picked by number."))
-        self.in_use_note.configure(text="\n".join(notes) or _(
-            "Pens of {elements} element(s). Select rows and press Rule from the most frequent pen to start the rules "
-            "from what the model mostly uses.", elements=self.element_count))
+        notes.insert(0, _(
+            "Pens of {elements} element(s) in {scope}. Select rows and press Rule from the most frequent pen to start "
+            "the rules from what the model mostly uses.", elements=self.element_count, scope=self._scope_text()))
+        self.in_use_note.configure(text="\n".join(notes))
 
     def _short_pen(self, pen: int | None) -> str:
         return _("BM") if pen is None else str(pen)
@@ -1014,46 +1242,146 @@ class PenStandard:
 
     # -- rules --
 
-    def _fill_types(self) -> None:
+    def _fill_types(self, extra: list[str] | tuple = ()) -> None:
+        """ The element types of the rule editor: once the model is read, only the types the scope has (and extra,
+        the types of the rule being edited); before, every type the script can read. """
+        chosen = set(self._chosen_types())
+        if self.model_read:
+            present = {s["type"] for s in self.slots}
+        else:
+            present = set(self.pen_fields) | set(LIBRARY_PART_TYPES)
+        keys = [t for t in ELEMENT_TYPES if t in present or t in extra]
+        keys += [t for t in extra if t not in keys and t != ALL_TYPES]
+        self._type_keys = [ALL_TYPES] + keys
         self.types_list.delete(0, "end")
-        self._type_keys = [ALL_TYPES] + [t for t in ELEMENT_TYPES if t in self.pen_fields or t in LIBRARY_PART_TYPES]
-        for key in self._type_keys:
-            self.types_list.insert("end", self.type_label(key))
+        for number, key in enumerate(self._type_keys):
+            label = self.type_label(key)
+            if key != ALL_TYPES and key not in present:
+                label += "  " + _("(not in the scope)")
+            self.types_list.insert("end", label)
+            if key in chosen and chosen != {ALL_TYPES}:
+                self.types_list.selection_set(number)
 
     def _chosen_types(self) -> list[str]:
-        chosen = [self._type_keys[i] for i in self.types_list.curselection()]
+        chosen = [self._type_keys[i] for i in self.types_list.curselection() if i < len(self._type_keys)]
         return [ALL_TYPES] if not chosen or ALL_TYPES in chosen else chosen
 
-    def _purposes_for(self, types: list[str]) -> list[str]:
-        """ The purposes the chosen types have: every standard one first, then their own pen fields and parameters. """
-        known = set()
-        for element_type in (self._type_keys[1:] if ALL_TYPES in types else types):
-            known |= {f["purpose"] for f in self.pen_fields.get(element_type, [])}
-        known |= {s["purpose"] for s in self.slots if ALL_TYPES in types or s["type"] in types}
-        own = sorted((p for p in known if p not in PURPOSES), key=lambda p: self.purpose_label(p).lower())
-        return list(PURPOSES) + own
+    def _available_purposes(self, types: list[str]) -> dict[str, set]:
+        """ purpose -> the chosen element types that have it: once the model is read, only what the elements of the
+        scope have (library part pens also under their shown name); before, every pen field Tapir can write. """
+        found: dict[str, set] = defaultdict(set)
+        every = ALL_TYPES in types
+        if self.model_read:
+            for slot in self.slots:
+                if every or slot["type"] in types:
+                    for purpose in slot_purposes(slot):
+                        found[purpose].add(slot["type"])
+        else:
+            for element_type, fields in self.pen_fields.items():
+                if every or element_type in types:
+                    for field in fields:
+                        found[field["purpose"]].add(element_type)
+        return found
 
-    def _fill_purposes(self) -> None:
-        self._purpose_keys = self._purposes_for(self._chosen_types())
-        labels = []
-        for key in self._purpose_keys:
-            label = self.purpose_label(key)
-            if not self._purpose_exists(key):
-                label += "  " + _("(not available here)")
-            labels.append(label)
-        self.purpose_box.configure(values=labels)
+    def _fill_purposes(self, keep: tuple | None = None) -> None:
+        """ The purposes as a tree: the standard ones by group first, then the pen fields of their own per element
+        type, then the library part parameters by the name the object settings show. keep: (purpose, type) to
+        select, by default the one selected now. """
+        tree = self.purpose_tree
+        keep = keep or self._chosen_purpose_item()
+        tree.delete(*tree.get_children())
+        self._purpose_items = {}
+        types = self._chosen_types()
+        found = self._available_purposes(types)
 
-    def _purpose_exists(self, purpose: str) -> bool:
-        return any(f["purpose"] == purpose for fields in self.pen_fields.values() for f in fields) \
-            or any(s["purpose"] == purpose for s in self.slots)
+        def add(parent: str, purpose: str, element_type: str | None, text: str, api: str, is_open: bool = False) -> str:
+            item = tree.insert(parent, "end", text=text, values=(api,), open=is_open)
+            self._purpose_items[item] = (purpose, element_type)
+            return item
+
+        for title, purposes in PURPOSE_GROUPS:
+            present = [p for p in purposes if p in found]
+            if present:
+                group = tree.insert("", "end", text=_(title), open=True)
+                for purpose in present:
+                    add(group, purpose, None, self.purpose_label(purpose), self.purpose_api_names(purpose))
+        own = [p for p in found if p.startswith("field:")]
+        if own:
+            group = tree.insert("", "end", text=_("Other pen fields of the element"), open=True)
+            shown_types = [t for t in ELEMENT_TYPES if any(t in found[p] for p in own)]
+            for element_type in shown_types:
+                node = tree.insert(group, "end", text=self.type_label(element_type), open=len(shown_types) <= 3)
+                for purpose in sorted((p for p in own if element_type in found[p]),
+                                      key=lambda p: self.purpose_label(p, element_type).lower()):
+                    add(node, purpose, element_type, self.purpose_label(purpose, element_type), purpose[6:])
+        shown_names = sorted((p for p in found if p.startswith("gdlshown:")), key=lambda p: p.lower())
+        lone = sorted((p for p in found if p.startswith("gdl:")
+                       and not any(p[4:] in self.gdl_names.get(s[9:], ()) for s in shown_names)), key=str.lower)
+        if shown_names or lone:
+            group = tree.insert("", "end", text=_("Library part parameters"), open=True)
+            for shown in shown_names:
+                names = sorted(n for n in self.gdl_names.get(shown[9:], ()) if f"gdl:{n}" in found)
+                node = add(group, shown, None, f"{shown[9:]}  ({self._count_parts(names)})", ", ".join(names))
+                if len(names) > 1:
+                    # one step below, for when two GDL names under one shown name mean different pens
+                    for name in names:
+                        parts = sorted(self.gdl_parts.get(name, ()))
+                        add(node, f"gdl:{name}", None, _("only {name}: {parts}", name=name, parts=(
+                            short_list(parts) if parts else self._count_parts([name]))), name)
+            for purpose in lone:
+                add(group, purpose, None, self.purpose_label(purpose), purpose[4:])
+
+        if keep and keep[0] and not self._select_purpose(keep):
+            # the purpose of a rule that the scope does not have
+            add("", keep[0], keep[1], self.purpose_label(keep[0], keep[1]) + "  " + _("(not in the scope)"),
+                self.purpose_api_names(keep[0], keep[1]))
+            self._select_purpose(keep)
+
+    def _count_parts(self, names: list[str]) -> str:
+        parts = set().union(*(self.gdl_parts.get(n, set()) for n in names)) if names else set()
+        if parts:
+            return _("{count} library part(s)", count=len(parts))
+        elements = set().union(*(self.gdl_elements.get(n, set()) for n in names)) if names else set()
+        return _("{count} element(s)", count=len(elements))
+
+    def _select_purpose(self, keep: tuple) -> bool:
+        """ Selects the item of (purpose, type), or else the first item of the purpose. """
+        purpose, element_type = keep
+        items = [i for i, (p, t) in self._purpose_items.items() if p == purpose]
+        exact = [i for i in items if self._purpose_items[i][1] == element_type]
+        item = (exact or items or [None])[0]
+        if item is None:
+            return False
+        parent = self.purpose_tree.parent(item)
+        while parent:
+            self.purpose_tree.item(parent, open=True)
+            parent = self.purpose_tree.parent(parent)
+        self.purpose_tree.selection_set(item)
+        self.purpose_tree.see(item)
+        return True
+
+    def _chosen_purpose_item(self) -> tuple | None:
+        selection = self.purpose_tree.selection()
+        return self._purpose_items.get(selection[0]) if selection else None
 
     def _chosen_purpose(self) -> str | None:
-        text = self.purpose.get()
-        for key in getattr(self, "_purpose_keys", []):
-            label = self.purpose_label(key)
-            if text == label or text.startswith(label + "  "):
-                return key
-        return None
+        item = self._chosen_purpose_item()
+        return item[0] if item else None
+
+    def _purpose_clicked(self, _event=None) -> None:
+        """ A pen field of its own picked under its element type while the rule is for all types: the rule is for
+        that type, as another type's field of the same API name (pen, textPen, ...) is another pen. """
+        item = self._chosen_purpose_item()
+        if not item or not item[1] or ALL_TYPES not in self._chosen_types() or item[1] not in self._type_keys:
+            return
+        self.types_list.selection_clear(0, "end")
+        self.types_list.selection_set(self._type_keys.index(item[1]))
+        self._fill_purposes(keep=item)
+        self.window.set_status(_("Element types set to {type}: this pen field belongs to {type}.",
+                                 type=self.type_label(item[1])))
+
+    def _purpose_picked(self) -> None:
+        self._suggest_pen()
 
     def _chosen_pen(self) -> int:
         text = self.pen.get().strip()
@@ -1083,10 +1411,73 @@ class PenStandard:
         """ The pen most elements of the chosen types use for the chosen purpose, as a start. """
         purpose = self._chosen_purpose()
         types = self._chosen_types()
-        counter = Counter(s["pen"] for s in self.slots if s["purpose"] == purpose and s["pen"] is not None
+        counter = Counter(s["pen"] for s in self.slots if purpose in slot_purposes(s) and s["pen"] is not None
                           and (ALL_TYPES in types or s["type"] in types))
         if counter and not self.pen.get().strip():
             self.pen.set(self.pen_label(counter.most_common(1)[0][0]))
+
+    def open_pen_table(self) -> None:
+        """ The pens of the active pen table as a matrix of their colours with their numbers, as Archicad's pen
+        palettes show them: the current pen is framed, a click picks a pen. """
+        if not self.pens:
+            self.window.set_status(_("The pen table cannot be read here (Archicad 27 and later): enter the pen number."),
+                                   "warning")
+            return
+        match = re.match(r"\s*(\d+)", self.pen.get())
+        current = int(match.group(1)) if match else None
+        count = max(self.pens)
+        columns, size = 16, 30
+        rows = (count + columns - 1) // columns
+        top = tk.Toplevel(self.root)
+        top.title(_("Pen table"))
+        top.transient(self.root)
+        top.resizable(False, False)
+        canvas = tk.Canvas(top, width=columns * size + 2, height=rows * size + 2, highlightthickness=0,
+                           background="#ffffff")
+        canvas.pack(padx=8, pady=(8, 4))
+        info = ttk.Label(top, text=_("Click a pen to pick it."), style="Muted.TLabel")
+        info.pack(fill="x", padx=8, pady=(0, 8))
+        for index in range(1, count + 1):
+            row, column = divmod(index - 1, columns)
+            x, y = column * size + 1, row * size + 1
+            color = (self.pens.get(index) or {}).get("color") or "#ffffff"
+            canvas.create_rectangle(x + 1, y + 1, x + size - 1, y + size - 1, fill=color, outline="#9e9e9e")
+            canvas.create_text(x + size / 2, y + size / 2, text=str(index), fill=text_color_on(color),
+                               font=("TkDefaultFont", 8))
+            if index == current:
+                canvas.create_rectangle(x, y, x + size, y + size, outline="#000000", width=3)
+                canvas.create_rectangle(x + 2, y + 2, x + size - 2, y + size - 2, outline="#ffffff", width=1)
+
+        def pen_at(event) -> int | None:
+            column, row = int(event.x // size), int(event.y // size)
+            index = row * columns + column + 1
+            return index if 0 <= column < columns and 1 <= index <= count else None
+
+        def hover(event) -> None:
+            index = pen_at(event)
+            pen = self.pens.get(index) if index else None
+            if pen is None:
+                info.configure(text=_("Click a pen to pick it."))
+                return
+            width = pen.get("width")
+            info.configure(text=f"{index} – {pen['description']}" +
+                           (f"  {width:.2f} mm" if isinstance(width, (int, float)) else ""))
+
+        def pick(event) -> None:
+            index = pen_at(event)
+            if index and index in self.pens:
+                self.pen.set(self.pen_label(index))
+                top.destroy()
+
+        canvas.bind("<Motion>", hover)
+        canvas.bind("<Button-1>", pick)
+        top.bind("<Escape>", lambda _e: top.destroy())
+        button = self.pen_table_button
+        x = max(0, min(button.winfo_rootx(), top.winfo_screenwidth() - columns * size - 40))
+        y = max(0, min(button.winfo_rooty() + button.winfo_height() + 4, top.winfo_screenheight() - rows * size - 100))
+        top.geometry(f"+{x}+{y}")
+        top.focus_set()
+        top.grab_set()
 
     def _rule_from_editor(self) -> dict:
         purpose = self._chosen_purpose()
@@ -1098,8 +1489,10 @@ class PenStandard:
         tree = self.rules_tree
         tree.delete(*tree.get_children())
         for number, rule in enumerate(self.rules):
+            types = [t for t in rule["types"] if t != ALL_TYPES]
             tree.insert("", "end", iid=str(number), values=(
-                ", ".join(self.type_label(t) for t in rule["types"]), self.purpose_label(rule["purpose"]),
+                ", ".join(self.type_label(t) for t in rule["types"]),
+                self.purpose_label(rule["purpose"], types[0] if len(types) == 1 else None),
                 self.pen_label(rule["pen"])))
 
     def _rule_to_editor(self) -> None:
@@ -1108,11 +1501,12 @@ class PenStandard:
             return
         rule = self.rules[int(selection[0])]
         self.types_list.selection_clear(0, "end")
+        self._fill_types(extra=[t for t in rule["types"] if t != ALL_TYPES])
         for i, key in enumerate(self._type_keys):
-            if key in rule["types"]:
+            if key in rule["types"] and ALL_TYPES not in rule["types"]:
                 self.types_list.selection_set(i)
-        self._fill_purposes()
-        self.purpose.set(self.purpose_label(rule["purpose"]))
+        types = [t for t in rule["types"] if t != ALL_TYPES]
+        self._fill_purposes(keep=(rule["purpose"], types[0] if len(types) == 1 else None))
         self.pen.set(self.pen_label(rule["pen"]))
 
     def add_rule(self) -> None:
@@ -1203,46 +1597,50 @@ class PenStandard:
             self.changes.remove(change)
             self.skipped.append({**change, "reason": _("the library part locks this parameter")})
 
-    def preview(self) -> None:
+    def preview(self) -> bool:
+        """ Plans the changes of the rules on the pens read; True when it did. It never reads the model itself. """
         self.save_data()
-        if not self.model_read or self.read_with != self._read_options():
-            # the scope or the options changed since the model was read
-            self.read_model()
-            if not self.model_read:
-                self.changes = []
-                return
+        self.changes = []
+        if not self.model_read:
+            self.window.set_status(_("Press Read model first: the pens are read only then, for the scope chosen "
+                                     "above."), "warning")
+            return False
+        if self.read_with != self._read_options():
+            self.window.set_status(_("The scope or the options changed since the model was read. Press Read model "
+                                     "to read the elements of the new scope."), "warning")
+            return False
         if not self.rules:
-            self.changes = []
             self.window.set_status(_("Write at least one rule first (Rules tab)."), "warning")
             self.notebook.select(1)
-            return
+            return False
         self._plan()
         self._fill_preview()
         self.notebook.select(2)
+        return True
 
     def _fill_preview(self, report: list[str] | None = None) -> None:
         tree = self.changes_tree
         tree.delete(*tree.get_children())
         groups: dict[tuple, set] = defaultdict(set)
         for change in self.changes:
-            groups[(change["type"], change["purpose"], change["pen"], change["to"])].add(change["guid"])
+            groups[(change["type"], slot_group(change), change["pen"], change["to"])].add(change["guid"])
         order = {t: i for i, t in enumerate(ELEMENT_TYPES)}
         for (element_type, purpose, old, new), guids in sorted(
                 groups.items(), key=lambda g: (order.get(g[0][0], 99), g[0][1], str(g[0][2]))):
-            tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose),
+            tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose, element_type),
                                            self._short_pen(old), new, len(guids)))
         tree = self.skipped_tree
         tree.delete(*tree.get_children())
         self._skipped_rows = {}
         skipped: dict[tuple, set] = defaultdict(set)
         for slot in self.skipped:
-            skipped[(slot["type"], slot["purpose"], slot["reason"])].add(slot["guid"])
+            skipped[(slot["type"], slot_group(slot), slot["reason"])].add(slot["guid"])
         for element_type, reason, count in self.not_reachable:
             item = tree.insert("", "end", values=(self.type_label(element_type), "", reason, count))
             self._skipped_rows[item] = []
         for (element_type, purpose, reason), guids in sorted(skipped.items(), key=lambda g: (order.get(g[0][0], 99), g[0][1])):
-            item = tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose), reason,
-                                                  len(guids)))
+            item = tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose, element_type),
+                                                  reason, len(guids)))
             self._skipped_rows[item] = sorted(guids)
         elements = len({c["guid"] for c in self.changes})
         lines = list(report or [])
@@ -1267,7 +1665,7 @@ class PenStandard:
                 used_by[slot["pen"]].add((slot["type"], slot["purpose"]))
         by_rule: dict[int, list[dict]] = defaultdict(list)
         for change in self.changes:
-            by_rule[id(pick_rule(self.rules, change["type"], change["purpose"]))].append(change)
+            by_rule[id(pick_rule(self.rules, change["type"], slot_purposes(change)))].append(change)
         for changes in by_rule.values():
             olds = {c["pen"] for c in changes}
             if len(olds) != 1 or None in olds:
@@ -1286,7 +1684,8 @@ class PenStandard:
     # -- apply --
 
     def apply(self) -> None:
-        self.preview()
+        if not self.preview():
+            return
         if not self.changes:
             self.window.set_status(_("Nothing to do."), "success")
             return
@@ -1345,10 +1744,17 @@ class PenStandard:
         finally:
             self._done_working()
         before = len(self.changes)
-        self.read_model()
-        self._plan()
+        self.read_model(_("Reading the pens of {scope} again, to check which ones Archicad kept...",
+                          scope=self._scope_text()))
+        if self.model_read:
+            self._plan()
+        else:
+            self.changes, self.skipped, self.unchanged = [], [], 0
+            cancelled = True
         report = [_("Changed {changed} element(s) in {steps} Undo step(s) (Edit > Undo in Archicad takes back one at a "
-                    "time).", changed=changed, steps=steps)]
+                    "time).", changed=changed, steps=steps),
+                  _("The pens of {scope} were read again after Apply, to check which ones Archicad kept.",
+                    scope=self._scope_text())]
         if cancelled:
             report.append(_("Cancelled: the pens changed before that stay changed."))
         if failures:
@@ -1386,17 +1792,17 @@ class PenStandard:
         if not path:
             return
         change_headers = [_("Element type"), _("Purpose"), _("From pen"), _("To pen"), _("Element GUID")]
-        change_rows = [[self.type_label(c["type"]), self.purpose_label(c["purpose"]), self._short_pen(c["pen"]), c["to"],
+        change_rows = [[self.type_label(c["type"]), self.purpose_label(c["purpose"], c["type"]), self._short_pen(c["pen"]), c["to"],
                         c["guid"]] for c in self.changes]
         if not path.lower().endswith(".xlsx"):
             write_table(path, change_headers, change_rows)
         else:
             in_use_rows = []
-            for (element_type, purpose), (counter, guids) in sorted(self._in_use().items()):
+            for (element_type, purpose), (counter, _guids, keys) in sorted(self._in_use().items()):
                 for pen, count in counter.most_common():
-                    in_use_rows.append([self.type_label(element_type), self.purpose_label(purpose), self._short_pen(pen),
-                                        count])
-            skipped_rows = [[self.type_label(s["type"]), self.purpose_label(s["purpose"]), self._short_pen(s["pen"]),
+                    in_use_rows.append([self.type_label(element_type), self.purpose_label(purpose, element_type),
+                                        self._short_pen(pen), count, ", ".join(sorted(keys))])
+            skipped_rows = [[self.type_label(s["type"]), self.purpose_label(s["purpose"], s["type"]), self._short_pen(s["pen"]),
                              s["to"], s["reason"], s["guid"]] for s in self.skipped]
             skipped_rows += [[self.type_label(t), "", "", "", reason, f"{count} ×"] for t, reason, count in self.not_reachable]
             write_workbook(path, [
@@ -1405,7 +1811,7 @@ class PenStandard:
                 (_("Changes"), change_headers, change_rows),
                 (_("Skipped"), [_("Element type"), _("Purpose"), _("From pen"), _("To pen"), _("Reason"), _("Element GUID")],
                  skipped_rows),
-                (_("Pens in use"), [_("Element type"), _("Purpose"), _("Pen"), _("Pens")], in_use_rows),
+                (_("Pens in use"), [_("Element type"), _("Purpose"), _("Pen"), _("Pens"), _("API name")], in_use_rows),
             ])
         self.window.set_status(_("Exported to {path}.", path=path), "success")
 
@@ -1428,10 +1834,55 @@ TYPE_NAMES_DE = {
 
 GERMAN = {
     "Pen Standard": "Stiftstandard",
-    "Sets the pens of the elements to one standard by rules per element type and pen purpose. Read the model, look at "
-    "the pens in use, write the rules, check the preview, then Apply.":
-        "Setzt die Stifte der Elemente nach Regeln je Elementtyp und Stiftzweck auf einen Standard. Modell lesen, "
-        "verwendete Stifte ansehen, Regeln schreiben, Vorschau prüfen, dann Anwenden.",
+    "Sets the pens of the elements to one standard by rules per element type and pen purpose. Choose the scope and "
+    "read the model, look at the pens in use, write the rules, check the preview, then Apply.":
+        "Setzt die Stifte der Elemente nach Regeln je Elementtyp und Stiftzweck auf einen Standard. Bereich wählen und "
+        "Modell lesen, verwendete Stifte ansehen, Regeln schreiben, Vorschau prüfen, dann Anwenden.",
+    "Nothing is read yet. Choose the scope above (whole project, selection, current story or one story), then press "
+    "Read model to list the pens the elements of that scope use.":
+        "Noch ist nichts gelesen. Oben den Bereich wählen (ganzes Projekt, Auswahl, aktuelles Geschoss oder ein "
+        "Geschoss), dann Modell lesen drücken, um die Stifte der Elemente dieses Bereichs aufzulisten.",
+    "Choose the scope, then press Read model.": "Bereich wählen, dann Modell lesen drücken.",
+    "API name": "API-Name",
+    "Pen table...": "Stifttabelle...",
+    "Pen table": "Stifttabelle",
+    "Click a pen to pick it.": "Einen Stift anklicken, um ihn zu wählen.",
+    "The pen table cannot be read here (Archicad 27 and later): enter the pen number.":
+        "Die Stifttabelle lässt sich hier nicht lesen (ab Archicad 27): die Stiftnummer eingeben.",
+    "the whole project": "dem ganzen Projekt",
+    "the selection": "der Auswahl",
+    "the current story": "dem aktuellen Geschoss",
+    "story {story}": "Geschoss {story}",
+    "Reading the pens of {scope}...": "Die Stifte in {scope} werden gelesen...",
+    "Read {slots} pen(s) of {elements} element(s) in {scope}.":
+        "{slots} Stift(e) von {elements} Element(en) in {scope} gelesen.",
+    "Pens of {elements} element(s) in {scope}. Select rows and press Rule from the most frequent pen to start the "
+    "rules from what the model mostly uses.":
+        "Stifte von {elements} Element(en) in {scope}. Zeilen auswählen und Regel aus dem häufigsten Stift drücken, "
+        "um die Regeln mit dem zu beginnen, was das Modell meist verwendet.",
+    "Press Read model first: the pens are read only then, for the scope chosen above.":
+        "Zuerst Modell lesen drücken: erst dann werden die Stifte gelesen, für den oben gewählten Bereich.",
+    "The scope or the options changed since the model was read. Press Read model to read the elements of the new "
+    "scope.":
+        "Bereich oder Optionen haben sich seit dem Lesen des Modells geändert. Modell lesen drücken, um die Elemente "
+        "des neuen Bereichs zu lesen.",
+    "Reading the pens of {scope} again, to check which ones Archicad kept...":
+        "Die Stifte in {scope} werden erneut gelesen, um zu prüfen, welche Archicad übernommen hat...",
+    "The pens of {scope} were read again after Apply, to check which ones Archicad kept.":
+        "Die Stifte in {scope} wurden nach Anwenden erneut gelesen, um zu prüfen, welche Archicad übernommen hat.",
+    "Cut": "Schnitt",
+    "Surface and cover fill": "Oberfläche und Deckfüllung",
+    "View lines": "Ansichtslinien",
+    "Outline": "Umriss",
+    "Other pen fields of the element": "Weitere Stiftfelder des Elements",
+    "Library part parameters": "Parameter der Bibliotheksteile",
+    "Library part: {shown}": "Bibliotheksteil: {shown}",
+    "only {name}: {parts}": "nur {name}: {parts}",
+    "{count} library part(s)": "{count} Bibliotheksteil(e)",
+    "{count} element(s)": "{count} Element(e)",
+    "(not in the scope)": "(nicht im Bereich)",
+    "Element types set to {type}: this pen field belongs to {type}.":
+        "Elementtypen auf {type} gesetzt: dieses Stiftfeld gehört zu {type}.",
     "Automatic (Archicad's language)": "Automatisch (Sprache von Archicad)",
     "Read model": "Modell lesen",
     "Preview": "Vorschau",
@@ -1459,8 +1910,6 @@ GERMAN = {
     "Hidden lines": "Verdeckte Linien",
     "Outline (uncut contour)": "Umriss (ungeschnittene Kontur)",
     "Pens in use": "Verwendete Stifte",
-    "Press Read model to list the pens the elements use.":
-        "Modell lesen drücken, um die Stifte der Elemente aufzulisten.",
     "Element type": "Elementtyp",
     "Element types": "Elementtypen",
     "Purpose": "Zweck",
@@ -1510,7 +1959,6 @@ GERMAN = {
         "nicht bearbeitbar: gesperrt, auf einer gesperrten oder ausgeblendeten Ebene oder in Teamwork nicht reserviert",
     "Reading the model...": "Modell wird gelesen...",
     "Cancelled.": "Abgebrochen.",
-    "Read {slots} pen(s) of {elements} element(s).": "{slots} Stift(e) von {elements} Element(en) gelesen.",
     "Archicad {version}: Tapir has no command for the pens of this type (element fields: Archicad 29 and later)":
         "Archicad {version}: Tapir hat keinen Befehl für die Stifte dieses Typs (Elementfelder: ab Archicad 29)",
     "the pens cannot be read": "die Stifte lassen sich nicht lesen",
@@ -1529,15 +1977,10 @@ GERMAN = {
         "{count} Element(e) können nicht geändert werden (Grund in der Vorschau).",
     "The pen table cannot be read here (Archicad 27 and later): pens are picked by number.":
         "Die Stifttabelle lässt sich hier nicht lesen (ab Archicad 27): Stifte werden per Nummer gewählt.",
-    "Pens of {elements} element(s). Select rows and press Rule from the most frequent pen to start the rules from what "
-    "the model mostly uses.":
-        "Stifte von {elements} Element(en). Zeilen auswählen und Regel aus dem häufigsten Stift drücken, um die Regeln "
-        "mit dem zu beginnen, was das Modell meist verwendet.",
     "Select one or more rows first.": "Zuerst eine oder mehrere Zeilen auswählen.",
     "{count} rule(s) added. Change the pens there, or merge them into rules for all types.":
         "{count} Regel(n) hinzugefügt. Dort die Stifte ändern oder sie zu Regeln für alle Typen zusammenfassen.",
     "Selected {count} element(s) in Archicad.": "{count} Element(e) in Archicad ausgewählt.",
-    "(not available here)": "(hier nicht verfügbar)",
     "Enter a pen number, or pick a pen of the list.": "Eine Stiftnummer eingeben oder einen Stift der Liste wählen.",
     "A pen number is between 1 and 255.": "Eine Stiftnummer liegt zwischen 1 und 255.",
     "The active pen table has no pen {pen} (it has {count}).":
