@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.2.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Windows, doors and curtain walls can take their U-value per element from a property you pick on the Constructions tab (for example ThermalTransmittance), so windows of the same library part with different glazing or size, and different curtain walls, get their own rows and U-values; an element without a value falls back to the entry for its library part, else the suggestion. Without a pick, a property named ThermalTransmittance or U-Wert is looked up by its name and preselected only when exactly one fits."
+        },
+        {
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",

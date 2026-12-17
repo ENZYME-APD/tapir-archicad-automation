@@ -36,7 +36,8 @@ in a German, Austrian or Swiss Archicad, English otherwise. You can also pick th
    - **Constructions**: every construction with what is behind it (outside air, the ground, or
      another room), its thermal resistance R and U-value from the model, and **Your U**, where you
      enter a U-value the model does not have or that you want to replace. Windows and doors are
-     listed per library part.
+     listed per library part, curtain walls together, unless they have their own U-value in a
+     property (see *U-values of windows, doors and curtain walls* below).
    - **Results**: per room the transmission loss split by building element, the ventilation loss,
      the heating-up allowance, the design heat load Φ_HL in W and in W/m², and sums per storey and
      for the building. Double-click a room to select its zone.
@@ -58,6 +59,30 @@ Your entries are saved per project. When you run the script again after a plan c
 that are new or have a changed area, volume or name are marked *new* or *changed*. So are new
 constructions and suggested room types. *Only rooms to check* lists just those. Everything else
 keeps your earlier answers.
+
+### U-values of windows, doors and curtain walls
+
+Windows of the same library part often have different glazing or sizes, and so different U-values.
+At the top of the **Constructions** tab you can pick, separately for windows, doors and curtain
+walls, a number or text property that holds each element's U-value in W/(m²K), for example a
+property *ThermalTransmittance* in a group *Pset_WindowCommon* (the IFC4 name). Each element's value
+is then read with that property:
+
+- Elements of the same library part with different values are separate rows, each *from the model*
+  with the property named in the notes. Curtain walls get a row per value, so each curtain wall can
+  have its own U-value.
+- An element without a value in the property (or with one that is not a number above 0 and below
+  10) falls back as without a property: to your entry for its library part (for curtain walls, the
+  entry for all curtain walls), else to the suggestion, marked *U?* and *no value in* the property.
+- Your entry in a row still wins over the value read.
+
+When you have not picked a property, the script looks for one named *ThermalTransmittance* or
+*U-Wert* in the project, with Tapir's ResolveNames command, and never guesses: exactly one such
+property (of the part's group, *Window*, *Door* or *Curtain wall* in its name, when there are several)
+is preselected; several, or only similar names, are listed for you to pick from; with none, the note
+says that the project has no such property and nothing is read. Your pick, also an empty one, is
+saved with the project. Archicad's IFC properties that are not Archicad properties cannot be read:
+map them to a property first.
 
 To calculate one building or part of a larger model, select its zones in Archicad and press **Use
 selected zones**, then pick *Only the picked zones*. The rooms around them still count as neighbours,
@@ -88,6 +113,7 @@ out, so a large model is calculated in the time of the rooms you picked.
 | Room type | your entry for the room, else your entry for its zone category, else: *not a room* for a zone that holds other zones (a plot, a gross area); *outside* for balconies, terraces and loggias; *unheated* for garages, carports, cellars (Keller), attics (Dachraum, Dachboden), cold stores, lift shafts and shafts; heated otherwise, read from the zone's name and its category's name | |
 | Storeys: exterior walls touch | by the ground level: the ground below it, outside air above it | |
 | Storeys: floor with no room below | by the ground level: the ground when the room's floor is at most 0.5 m above it, outside air higher up | |
+| U-value of each window, door and curtain wall from the property | the one property named *ThermalTransmittance* or *U-Wert* of the part, if the project has it; else none | looked up with ResolveNames |
 
 Suggested U-values where the model gives none are those of the reference building of the German
 Buildings Energy Act (GEG 2020 Anlage 1): exterior wall 0.28, wall or floor to the ground 0.35, roof
@@ -104,6 +130,8 @@ Every value in the window and the export is marked as one of:
   structures. Each layer gives R = thickness / thermal conductivity of its building material, and
   U = 1 / (Rsi + ΣR + Rse) with the surface resistances of EN ISO 6946: Rsi 0.13 for walls, 0.10
   upwards, 0.17 downwards, Rse 0.04 to outside air, 0 to the ground, Rsi on both sides between rooms.
+  The U-values of windows, doors and curtain walls read from the property you picked are from the
+  model too.
 - **your entry**: what you typed. To follow the norm, replace the derived and suggested values
   with the ones from your licensed copy of the norm.
 - **norm-based**: a single, commonly published value of the norm (f_g1).
