@@ -55,7 +55,8 @@ language it was made in, also when it is opened in an Archicad of another langua
      another room), its thermal resistance R and U-value from the model, and **Your U**, where you
      enter a U-value the model does not have or that you want to replace. Open a construction (▸)
      to see its layers with their thickness, thermal conductivity λ and R. Double-click a layer's λ
-     to enter the value of its building material; it applies to every layer of that building
+     to enter the value of its building material, or, where it has none, to pick the λ of a building
+     material of the project with a similar name; it applies to every layer of that building
      material, and the U-values follow. Double-click any other column to select the elements of the
      construction in Archicad. Windows and doors are listed per library part.
    - **Results**: per room the transmission loss split by building element, the ventilation loss,
@@ -129,7 +130,7 @@ them; untick *Only the picked rooms and their neighbours* on any of them to see 
 | Elements read | only those the current view shows (layer combination and renovation filter) | |
 | Ground level | from the terrain meshes, also on hidden layers; else 0 (project zero) | |
 | Room temperature | your entry for the room, else your entry for its zone category, else 24 °C bathrooms, 20 °C other rooms | commonly published values; check them against your annex |
-| Thermal conductivity λ of a building material | your entry, else the building material's in the project, else the value of the project's building material whose name shares the most words with it (marked *suggested default*), else none | no table of DIN 4108-4 or EN ISO 10456 is built in: they are copyrighted |
+| Thermal conductivity λ of a building material | your entry, else the building material's in the project, else none: the layer is marked and listed under *Model problems*, and double-clicking its λ offers the λ of the project's building materials whose names share words with it (most shared words first) to pick from, or to type a value; a similar name is never used by itself | no table of DIN 4108-4 or EN ISO 10456 is built in: they are copyrighted |
 | Room type | your entry for the room, else your entry for its zone category, else: *not a room* for a zone that holds other zones (a plot, a gross area); *outside* for balconies, terraces and loggias; *unheated* for garages, carports, cellars (Keller), attics (Dachraum, Dachboden), cold stores, lift shafts and shafts; heated otherwise, read from the zone's name and its category's name | |
 | Storeys: exterior walls touch | by the ground level: the ground below it, outside air above it | |
 | Storeys: floor with no room below | by the ground level: the ground when the room's floor is at most 0.5 m above it, outside air higher up | |
@@ -258,9 +259,9 @@ Germany's PDF on pub.graphisoft.de in your browser, only after you confirm it.
   or polygonal walls, skylights and roof windows are not counted, and the note says how many.
 - Curved zone edges are taken as straight lines between their points.
 - The layers of complex profile walls are not read: enter their U-value.
-- Air layers and building materials without a thermal conductivity, and with no similar building
-  material in the project, give no U-value from the model: the construction is marked and its
-  suggested default is used until you enter λ for the layer or a U-value for the construction.
+- Air layers and building materials without a thermal conductivity give no U-value from the model:
+  the construction is marked, listed under *Model problems*, and its suggested default is used
+  until you enter or pick λ for the layer or enter a U-value for the construction.
 - θe, θm,e and the groundwater factor are not filled in from the project location: DIN/TS 12831-1's
   tables per postcode are copyrighted, the German states publish groundwater depths and terrain
   heights (DGM) each in their own way, and the script does not go online. Look them up for the

@@ -276,6 +276,9 @@ RESULT_PROPERTY_NAMES = {"phiHL": "Design heat load (W)", "specific": "Specific 
 # Plausible design heat loads of a room in W/m²: outside this range the room is listed as a problem.
 PLAUSIBLE_SPECIFIC = (10.0, 250.0)
 
+# How many building materials with a similar name are offered to pick a missing λ from.
+LAMBDA_CANDIDATES = 6
+
 # Words of building material names that say nothing about the material; not used to find a similar one.
 GENERIC_WORDS = {"allgemein", "general", "generic", "neu", "new", "bestand", "existing", "standard", "default",
                  "material", "baustoff", "schicht", "layer", "und", "and", "mit", "with", "für", "for", "the", "der",
@@ -502,7 +505,9 @@ class ModelReader:
         self.element_base: dict[str, str] = {}
         self.bases: dict[str, dict] = {}
         self.materials: dict[str, dict] = {}
-        self.suggested_lambdas: dict[str, tuple[float, str]] = {}
+        # for a building material without λ: the project's building materials with a similar name and their λ, best
+        # first, offered to pick from and never used by themselves
+        self.lambda_candidates: dict[str, list[tuple[str, float]]] = {}
         self.lambda_entries: dict[str, float] = {}
         self.wall_thickness: dict[int, list[float]] = {}
         self.hidden_zones = 0
@@ -813,8 +818,8 @@ class ModelReader:
                 item = self._unwrap(item, "composite")
                 if "error" not in item:
                     composite_data[guid] = item
-        # every building material of the project: those of the constructions, and the others to suggest a thermal
-        # conductivity from where one has none
+        # every building material of the project: those of the constructions, and the others to offer to pick a
+        # thermal conductivity from where one has none
         materials = {b.split(":")[1] for b in self.element_base.values() if b.startswith("mat:")}
         for item in composite_data.values():
             for skin in item.get("skins") or []:
@@ -844,7 +849,7 @@ class ModelReader:
                         "name": str(item.get("name") or "?"),
                         "lambda": float(conductivity) if isinstance(conductivity, (int, float)) and conductivity > 0
                         else None}
-        self._suggest_lambdas()
+        self._find_lambda_candidates()
 
         def material_layer(guid: str | None, thickness: float) -> dict:
             name = (self.materials.get(guid) or {}).get("name", "?") if guid else "?"
@@ -874,10 +879,12 @@ class ModelReader:
             self.bases[base] = info
         self.recompute()
 
-    def _suggest_lambdas(self) -> None:
-        """ For a building material without a thermal conductivity: the value of the project's building material
-        whose name shares the most words with its name, if any. No table of the norms is built in: DIN 4108-4 and
-        EN ISO 10456 are copyrighted. """
+    def _find_lambda_candidates(self) -> None:
+        """ For a building material without a thermal conductivity: the project's building materials whose names
+        share words with its name, most shared words first, for you to pick from. None is used by itself: a similar
+        name is no evidence of the same material ("Porenbeton" is not "Stahlbeton"), so the layer stays without λ
+        until you pick or enter one. No table of the norms is built in: DIN 4108-4 and EN ISO 10456 are
+        copyrighted. """
         def words(name: str) -> set[str]:
             return {w for w in re.findall(r"[^\W\d_]{3,}", name.lower()) if w not in GENERIC_WORDS}
 
@@ -886,17 +893,14 @@ class ModelReader:
             if material["lambda"]:
                 continue
             own = words(material["name"])
-            best, best_score = None, 0
-            for other_words, name, value in known:
-                score = len(own & other_words)
-                if score > best_score or (score == best_score and best and score and len(name) < len(best[0])):
-                    best, best_score = (name, value), score
-            if best is not None and best_score > 0:
-                self.suggested_lambdas[guid] = (best[1], best[0])
+            scored = sorted(((len(own & other_words), name, value) for other_words, name, value in known
+                             if own & other_words), key=lambda c: (-c[0], len(c[1]), c[1]))
+            if scored:
+                self.lambda_candidates[guid] = [(name, value) for _score, name, value in scored[:LAMBDA_CANDIDATES]]
 
     def layer_lambda(self, material: str | None) -> tuple[float | None, str, str]:
-        """ The thermal conductivity of a building material: your entry, else the model's, else the suggestion
-        from a similar building material of the project. """
+        """ The thermal conductivity of a building material: your entry, else the model's. Without either it is
+        missing, and the reference names the building materials of the project you can pick its λ from. """
         if not material:
             return None, "missing", ""
         entry = self.lambda_entries.get(material)
@@ -905,9 +909,11 @@ class ModelReader:
         model = (self.materials.get(material) or {}).get("lambda")
         if model:
             return model, "model", ""
-        if material in self.suggested_lambdas:
-            value, name = self.suggested_lambdas[material]
-            return value, "suggested", _("as the project's building material {name}", name=name)
+        candidates = self.lambda_candidates.get(material)
+        if candidates:
+            return None, "missing", _("double-click λ to pick it from a similar building material ({candidates}) or "
+                                      "to enter it", candidates=", ".join(f"{name} {fmt(value, 3)}"
+                                                                          for name, value in candidates))
         return None, "missing", _("no similar building material in the project; enter λ from the manufacturer's "
                                   "data sheet (the tables of DIN 4108-4 and EN ISO 10456 are copyrighted and not "
                                   "built in)")
@@ -934,7 +940,7 @@ class ModelReader:
             info["r"] = total if info["layerList"] and not missing else None
             info["note"] = _("no thermal conductivity: {materials}", materials=", ".join(sorted(set(missing)))) \
                 if missing else ""
-            info["lambdaSource"] = "suggested" if "suggested" in sources else "entry" if "entry" in sources else "model"
+            info["lambdaSource"] = "entry" if "entry" in sources else "model"
         elif info["kind"] == "stack":
             infos = [self.bases.get(k) or {"name": _("Unknown construction"), "r": None, "thickness": None,
                                            "layers": "", "note": "", "lambdaSource": "model"} for k in info["keys"]]
@@ -947,7 +953,7 @@ class ModelReader:
             info["note"] = "; ".join(notes)
             info["layers"] = " | ".join(part["layers"] or part["name"] for part in infos)
             sources = {part.get("lambdaSource", "model") for part in infos if part["r"] is not None}
-            info["lambdaSource"] = "suggested" if "suggested" in sources else "entry" if "entry" in sources else "model"
+            info["lambdaSource"] = "entry" if "entry" in sources else "model"
 
     def recompute(self) -> None:
         """ R of every construction again, after a λ changed: the single ones first, then those they make up. """
@@ -1820,8 +1826,9 @@ class RoomHeatLoad:
                     "layer row names its building material.",
             "d": "The thickness of the layer.",
             "lambda": "The thermal conductivity λ of the layer's building material: from the building material in "
-                      "the project, your entry (double-click), or a suggestion from a similar building material of "
-                      "the project. Your entry applies to every layer of that building material.",
+                      "the project, or your entry (double-click: type it, or pick the λ of a building material of "
+                      "the project with a similar name). Your entry applies to every layer of that building "
+                      "material. Without either the layer has no λ.",
             "r": "The thermal resistance R = d / λ of a layer, and the sum of the layers of a construction.",
             "derived": "U = 1 / (Rsi + R + Rse), with the surface resistances of EN ISO 6946. Against the ground it "
                        "is worked out per room after EN ISO 13370.",
@@ -1829,7 +1836,8 @@ class RoomHeatLoad:
             "used": "The U-value the calculation uses.",
             "source": "Where the used U-value (or a layer's λ) comes from.",
             "area": "The area of the construction in the rooms this tab shows.",
-            "note": "Missing thermal conductivities, layers left out, where a suggestion comes from."})
+            "note": "Missing thermal conductivities and the building materials to pick one from, layers left out, "
+                    "where a suggestion comes from."})
 
     def _build_results_tab(self) -> None:
         tab = ttk.Frame(self.notebook, padding=10)
@@ -3053,8 +3061,6 @@ class RoomHeatLoad:
         info = self.model.bases.get(base) if self.model else None
         if info and info["r"] is not None and part in ("wall", "floor", "ceiling") and use != "ground":
             u = u_value(info["r"], part, use)
-            if info.get("lambdaSource") == "suggested":
-                return u, "suggested", _("R from the building materials, with a suggested λ for some layers")
             if info.get("lambdaSource") == "entry":
                 return u, "entry", _("R from the building materials, with your λ for some layers")
             return u, "model", _("R from the building materials, Rsi/Rse of EN ISO 6946")
@@ -3143,7 +3149,9 @@ class RoomHeatLoad:
         return "break"
 
     def _edit_lambda(self, item: str, material: str) -> None:
-        """ Your thermal conductivity of a building material: it applies to every layer of it. """
+        """ Your thermal conductivity of a building material: it applies to every layer of it. Where the project has
+        building materials with a similar name, a menu offers their λ to pick from (best first), besides typing a
+        value; none is taken without you picking it. """
         current = (self.data["materials"].get(material) or {}).get("lambda") or ""
 
         def commit(text: str) -> None:
@@ -3164,7 +3172,22 @@ class RoomHeatLoad:
             self._show_constructions()
             self._find_problems()
 
-        self._edit_cell(self.construction_tree, item, "lambda", current, None, commit)
+        candidates = self.model.lambda_candidates.get(material) or []
+        if not candidates:
+            self._edit_cell(self.construction_tree, item, "lambda", current, None, commit)
+            return
+        picks = {_("λ of {name}: {value}", name=name, value=fmt(value, 3)): str(value) for name, value in candidates}
+        enter, no_entry = _("Enter a value..."), _("No entry")
+
+        def pick(choice: str) -> None:
+            if choice == enter:
+                self._edit_cell(self.construction_tree, item, "lambda", current, None, commit)
+            elif choice == no_entry:
+                commit("")
+            elif choice in picks:
+                commit(picks[choice])
+
+        self._edit_cell(self.construction_tree, item, "lambda", "", list(picks) + [enter, no_entry], pick)
 
     def _select_construction(self, key: str) -> None:
         """ Selects the elements of a construction in Archicad (the walls, slabs, roofs, windows or doors). """
@@ -3686,12 +3709,6 @@ class RoomHeatLoad:
         for guid, value in sorted(self.model.lambda_entries.items()):
             inputs.append([_("λ of the building material {name}", name=(self.model.materials.get(guid) or {}).get(
                 "name", guid)), value, "W/(mK)", _(SOURCES["entry"]), ""])
-        used = {layer["material"] for row in self.construction_rows.values() for layer in self.model.layers_of(row["base"])}
-        for guid, (value, name) in sorted(self.model.suggested_lambdas.items()):
-            if guid in used and guid not in self.model.lambda_entries:
-                inputs.append([_("λ of the building material {name}", name=self.model.materials[guid]["name"]), value,
-                               "W/(mK)", _(SOURCES["suggested"]), _("as the project's building material {name}",
-                                                                     name=name)])
         for g, value in sorted(self.unheated_temperatures.items(), key=lambda item: zones[item[0]]["number"]):
             inputs.append([_("Temperature of the unheated room {room}",
                              room=f"{zones[g]['number']} {zones[g]['name']}".strip()), round(value, 1), "°C",
@@ -4582,12 +4599,12 @@ GERMAN = {
         "Projekt benannt; aneinanderliegende Bauteile (eine Vorsatzschale, ein Estrich) sind mit + verbunden. Eine "
         "Schichtzeile nennt ihren Baustoff.",
     "The thickness of the layer.": "Die Dicke der Schicht.",
-    "The thermal conductivity λ of the layer's building material: from the building material in the project, your "
-    "entry (double-click), or a suggestion from a similar building material of the project. Your entry applies to "
-    "every layer of that building material.":
-        "Die Wärmeleitfähigkeit λ des Baustoffs der Schicht: aus dem Baustoff im Projekt, Ihre Eingabe (Doppelklick) "
-        "oder ein Vorschlag aus einem ähnlichen Baustoff des Projekts. Ihre Eingabe gilt für jede Schicht dieses "
-        "Baustoffs.",
+    "The thermal conductivity λ of the layer's building material: from the building material in the project, or "
+    "your entry (double-click: type it, or pick the λ of a building material of the project with a similar name). "
+    "Your entry applies to every layer of that building material. Without either the layer has no λ.":
+        "Die Wärmeleitfähigkeit λ des Baustoffs der Schicht: aus dem Baustoff im Projekt, oder Ihre Eingabe "
+        "(Doppelklick: eingeben, oder das λ eines Baustoffs des Projekts mit ähnlichem Namen übernehmen). Ihre Eingabe "
+        "gilt für jede Schicht dieses Baustoffs. Ohne beides hat die Schicht kein λ.",
     "The thermal resistance R = d / λ of a layer, and the sum of the layers of a construction.":
         "Der Wärmedurchlasswiderstand R = d / λ einer Schicht, und die Summe der Schichten eines Aufbaus.",
     "U = 1 / (Rsi + R + Rse), with the surface resistances of EN ISO 6946. Against the ground it is worked out per "
@@ -4600,8 +4617,10 @@ GERMAN = {
     "Where the used U-value (or a layer's λ) comes from.": "Woher der verwendete U-Wert (oder das λ einer Schicht) kommt.",
     "The area of the construction in the rooms this tab shows.":
         "Die Fläche des Aufbaus in den Räumen, die diese Registerkarte zeigt.",
-    "Missing thermal conductivities, layers left out, where a suggestion comes from.":
-        "Fehlende Wärmeleitfähigkeiten, ausgelassene Schichten, woher ein Vorschlag kommt.",
+    "Missing thermal conductivities and the building materials to pick one from, layers left out, where a "
+    "suggestion comes from.":
+        "Fehlende Wärmeleitfähigkeiten und die Baustoffe, von denen eine übernommen werden kann, ausgelassene "
+        "Schichten, woher ein Vorschlag kommt.",
     "The zone number.": "Die Raumnummer.",
     "The zone name.": "Der Raumname.",
     "The storey.": "Das Geschoss.",
@@ -4652,13 +4671,15 @@ GERMAN = {
         "unplausible Norm-Heizlast von {value} W/m² (üblich: {low} bis {high}): Bauteilflächen (Blatt Bauteilflächen "
         "des Exports) und Eingaben prüfen",
     # layers
-    "as the project's building material {name}": "wie der Baustoff {name} des Projekts",
+    "double-click λ to pick it from a similar building material ({candidates}) or to enter it":
+        "Doppelklick auf λ, um es von einem ähnlichen Baustoff zu übernehmen ({candidates}) oder einzugeben",
+    "λ of {name}: {value}": "λ von {name}: {value}",
+    "Enter a value...": "Wert eingeben...",
+    "No entry": "Keine Eingabe",
     "no similar building material in the project; enter λ from the manufacturer's data sheet (the tables of DIN "
     "4108-4 and EN ISO 10456 are copyrighted and not built in)":
         "kein ähnlicher Baustoff im Projekt; λ aus dem Datenblatt des Herstellers eingeben (die Tabellen der DIN "
         "4108-4 und DIN EN ISO 10456 sind urheberrechtlich geschützt und nicht enthalten)",
-    "R from the building materials, with a suggested λ for some layers":
-        "R aus den Baustoffen, mit vorgeschlagenem λ für einige Schichten",
     "R from the building materials, with your λ for some layers": "R aus den Baustoffen, mit Ihrem λ für einige Schichten",
     "A thermal conductivity must be a positive number, or nothing.":
         "Eine Wärmeleitfähigkeit muss eine positive Zahl sein, oder leer.",
