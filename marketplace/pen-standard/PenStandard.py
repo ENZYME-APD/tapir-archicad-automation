@@ -35,6 +35,9 @@ lines, one for the fill backgrounds, and so on, by pen rules per element type.
 - The purposes are a tree, grouped as in Archicad (cut, surface and cover fill, view lines, outline,
   other pen fields per element type, library part parameters); *Pen table...* picks a pen from the
   pens of the active pen table, by colour, as Archicad's own pen palettes do.
+- A transparent (0) or window background (-1) fill background is kept unless a rule sets one of those
+  two on purpose (option *Keep transparent and window background fills*, on by default); a rule may set
+  them only for a fill background.
 - The rules and choices are saved per project in Documents/Tapir/PenStandard, and can be exported
   and imported.
 
@@ -252,6 +255,33 @@ def classify_gdl_parameter(name: str) -> str:
     return f"gdl:{name}"
 
 
+# A fill background takes two values that are no pen of the pen table: 0 draws it transparent, -1 in the window's
+# background colour. Only a background pen takes them.
+SPECIAL_PENS = {0: "Transparent", -1: "Window background"}
+
+
+def purpose_takes_special_pens(purpose: str | None) -> bool:
+    """ Whether a purpose is a fill background, which may be transparent (0) or the window background (-1): the
+    standard background purposes, and pen fields and library part parameters with back, bkg or bg in their name. """
+    if not purpose:
+        return False
+    if purpose in ("cutFillBackground", "coverFillBackground"):
+        return True
+    for prefix in ("field:", "gdl:"):
+        if purpose.startswith(prefix):
+            return bool(_GDL_BACKGROUND.search(purpose[len(prefix):].lower()))
+    return False
+
+
+def slot_takes_special_pens(slot: dict) -> bool:
+    """ Whether this pen of an element is a fill background (see purpose_takes_special_pens), by its purpose or by
+    its own field or parameter name. """
+    if purpose_takes_special_pens(slot["purpose"]):
+        return True
+    name = slot["key"] if slot["source"] == "gdl" else field_name(slot["key"])
+    return bool(_GDL_BACKGROUND.search(name.lower()))
+
+
 # The standard purposes, grouped as the rule editor shows them, in that order.
 PURPOSE_GROUPS = [
     ("Cut", ["cutLines", "cutFillForeground", "cutFillBackground"]),
@@ -376,11 +406,12 @@ def valid_rule(rule) -> bool:
 
 
 def plan_changes(slots: list[dict], rules: list[dict], blocked: dict[str, str], override_material: bool,
-                 pen_count: int | None) -> tuple[list[dict], list[dict], int]:
+                 pen_count: int | None, keep_special: bool = True) -> tuple[list[dict], list[dict], int]:
     """ What the rules change: the slots to change (each with "to"), the skipped ones (each with "reason")
     and the number of slots a rule covers that already have the right pen. A slot is one pen of one
     element: {"guid", "type", "source" ("field" or "gdl"), "key", "purpose", "pen" (None: from the
-    building material), "optional" (an OverriddenPen field)}. """
+    building material), "optional" (an OverriddenPen field)}. keep_special: a transparent (0) or window
+    background (-1) fill background is skipped, unless its rule sets one of those two on purpose. """
     changes, skipped, unchanged = [], [], 0
     for slot in slots:
         rule = pick_rule(rules, slot["type"], slot_purposes(slot))
@@ -388,8 +419,13 @@ def plan_changes(slots: list[dict], rules: list[dict], blocked: dict[str, str], 
             continue
         target = rule["pen"]
         reason = None
-        if target < 1 or target > (pen_count or 255):
+        if target in SPECIAL_PENS and not slot_takes_special_pens(slot):
+            reason = _("{pen} is only for fill backgrounds", pen=_(SPECIAL_PENS[target]))
+        elif target not in SPECIAL_PENS and (target < 1 or target > (pen_count or 255)):
             reason = _("pen {pen} is not in the active pen table", pen=target)
+        elif keep_special and slot["pen"] in SPECIAL_PENS and target not in SPECIAL_PENS:
+            reason = _("{pen} is kept (option Keep transparent and window background fills)",
+                       pen=_(SPECIAL_PENS[slot["pen"]]))
         elif slot["guid"] in blocked:
             reason = blocked[slot["guid"]]
         elif slot["pen"] is None and not override_material:
@@ -518,6 +554,7 @@ class PenStandard:
         self.visible_only = tk.BooleanVar(value=False)
         self.override_material = tk.BooleanVar(value=False)
         self.include_library_parts = tk.BooleanVar(value=True)
+        self.keep_special = tk.BooleanVar(value=True)
         self.language = tk.StringVar(value=_(LANGUAGES["auto"]))
 
         self._build()
@@ -550,6 +587,8 @@ class PenStandard:
                         variable=self.include_library_parts).grid(row=2, column=0, columnspan=6, sticky="w")
         ttk.Checkbutton(top, text=_("Override the pens that follow the building material (cut fills)"),
                         variable=self.override_material).grid(row=3, column=0, columnspan=6, sticky="w")
+        ttk.Checkbutton(top, text=_("Keep transparent and window background fills (unless a rule sets one of them)"),
+                        variable=self.keep_special).grid(row=4, column=0, columnspan=6, sticky="w")
         language_row = ttk.Frame(top)
         language_row.grid(row=1, column=6, columnspan=2, sticky="e")
         ttk.Label(language_row, text=_("Language (from the next start)")).pack(side="left", padx=(0, 6))
@@ -768,6 +807,8 @@ class PenStandard:
     def pen_label(self, pen: int | None) -> str:
         if pen is None:
             return _("building material")
+        if pen in SPECIAL_PENS:
+            return f"{pen} – {_(SPECIAL_PENS[pen])}"
         description = (self.pens.get(pen) or {}).get("description")
         return f"{pen} – {description}" if description else str(pen)
 
@@ -822,7 +863,21 @@ class PenStandard:
             self.pens[int(pen["index"])] = {"description": str(pen.get("description") or ""), "color": rgb,
                                             "width": pen.get("width")}
         self.pen_count = max(self.pens) if self.pens else None
-        self.pen_box.configure(values=[self.pen_label(i) for i in sorted(self.pens)])
+        self._fill_pen_values()
+
+    def _purpose_takes_special_pens(self, purpose: str | None) -> bool:
+        """ Whether a rule for this purpose may set transparent (0) or the window background (-1): a fill background,
+        or a library part pen whose GDL names include a background one. """
+        if purpose and purpose.startswith("gdlshown:"):
+            return any(_GDL_BACKGROUND.search(n.lower()) for n in self.gdl_names.get(purpose[9:], ()))
+        return purpose_takes_special_pens(purpose)
+
+    def _fill_pen_values(self) -> None:
+        """ The pens of the list: those of the pen table, after Transparent and Window background for a fill
+        background purpose. """
+        special = [self.pen_label(p) for p in SPECIAL_PENS] \
+            if self._purpose_takes_special_pens(self._chosen_purpose()) else []
+        self.pen_box.configure(values=special + [self.pen_label(i) for i in sorted(self.pens)])
 
     def _read_stories(self) -> None:
         try:
@@ -892,7 +947,7 @@ class PenStandard:
         if isinstance(options.get("story"), int) and options["story"] in self.stories:
             self.story.set(f"{options['story']}: {self.stories[options['story']]}")
         for key, var in (("visibleOnly", self.visible_only), ("overrideMaterial", self.override_material),
-                         ("libraryParts", self.include_library_parts)):
+                         ("libraryParts", self.include_library_parts), ("keepSpecialPens", self.keep_special)):
             if isinstance(options.get(key), bool):
                 var.set(options[key])
         language = read_global_settings().get("language")
@@ -902,7 +957,8 @@ class PenStandard:
     def save_data(self) -> None:
         data = {"rules": self.rules, "options": {
             "scope": self.scope.get(), "story": self._story_index(), "visibleOnly": bool(self.visible_only.get()),
-            "overrideMaterial": bool(self.override_material.get()), "libraryParts": bool(self.include_library_parts.get())}}
+            "overrideMaterial": bool(self.override_material.get()), "libraryParts": bool(self.include_library_parts.get()),
+            "keepSpecialPens": bool(self.keep_special.get())}}
         path = self._data_file()
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1186,9 +1242,13 @@ class PenStandard:
                 groups.items(), key=lambda g: (order.get(g[0][0], 99), purpose_order.get(g[0][1], 99),
                                                self.purpose_label(g[0][1], g[0][0]).lower())):
             pens = ", ".join(f"{self._short_pen(pen)}: {count}" for pen, count in counter.most_common())
-            most = counter.most_common(1)[0][0]
+            # the most frequent pen of the pen table: the building material, transparent and the window background
+            # are no pen a rule could set for every element of the row
+            ordinary = [pen for pen, _count in counter.most_common() if pen is not None and pen not in SPECIAL_PENS]
+            most = ordinary[0] if ordinary else None
             item = tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose, element_type),
-                                                  pens, len(guids), self._short_pen(most), ", ".join(sorted(keys))))
+                                                  pens, len(guids), self._short_pen(most) if ordinary else "–",
+                                                  ", ".join(sorted(keys))))
             self._in_use_rows[item] = (element_type, purpose, most, sorted(guids))
         notes = []
         if not self.fields_available:
@@ -1208,6 +1268,8 @@ class PenStandard:
         self.in_use_note.configure(text="\n".join(notes))
 
     def _short_pen(self, pen: int | None) -> str:
+        if pen in SPECIAL_PENS:
+            return f"{pen} ({_(SPECIAL_PENS[pen])})"
         return _("BM") if pen is None else str(pen)
 
     def rules_from_most_frequent(self) -> None:
@@ -1381,14 +1443,30 @@ class PenStandard:
                                  type=self.type_label(item[1])))
 
     def _purpose_picked(self) -> None:
+        self._fill_pen_values()
         self._suggest_pen()
 
-    def _chosen_pen(self) -> int:
+    def _typed_pen(self) -> int | None:
+        """ The pen number of the pen box, also for Transparent (0) and Window background (-1) typed as words. """
         text = self.pen.get().strip()
-        match = re.match(r"\d+", text)
-        if not match:
+        match = re.match(r"-?\d+", text)
+        if match:
+            return int(match.group(0))
+        lower = text.lower()
+        for pen, name in SPECIAL_PENS.items():
+            if lower and lower in (name.lower(), _(name).lower()):
+                return pen
+        return None
+
+    def _chosen_pen(self) -> int:
+        pen = self._typed_pen()
+        if pen is None:
             raise ArchicadError(_("Enter a pen number, or pick a pen of the list."))
-        pen = int(match.group(0))
+        if pen in SPECIAL_PENS:
+            if not self._purpose_takes_special_pens(self._chosen_purpose()):
+                raise ArchicadError(_("{pen} is only for fill backgrounds: pick a fill background purpose, or a pen "
+                                      "between 1 and 255.", pen=_(SPECIAL_PENS[pen])))
+            return pen
         if pen < 1 or pen > 255:
             raise ArchicadError(_("A pen number is between 1 and 255."))
         if self.pen_count and pen > self.pen_count:
@@ -1396,23 +1474,26 @@ class PenStandard:
         return pen
 
     def _show_pen(self) -> None:
-        match = re.match(r"\s*(\d+)", self.pen.get())
-        pen = self.pens.get(int(match.group(1))) if match else None
-        if pen:
+        number = self._typed_pen()
+        pen = self.pens.get(number) if number is not None else None
+        if number in SPECIAL_PENS:
+            self.pen_swatch.configure(background=self.root.cget("background"))
+            self.pen_info.configure(text=_(SPECIAL_PENS[number]))
+        elif pen:
             self.pen_swatch.configure(background=pen["color"])
             width = pen.get("width")
             self.pen_info.configure(text=f"{pen['description']}  {width:.2f} mm" if isinstance(width, (int, float))
                                     else pen["description"])
         else:
             self.pen_swatch.configure(background=self.root.cget("background"))
-            self.pen_info.configure(text=_("not in the active pen table") if match and self.pens else "")
+            self.pen_info.configure(text=_("not in the active pen table") if number is not None and self.pens else "")
 
     def _suggest_pen(self) -> None:
         """ The pen most elements of the chosen types use for the chosen purpose, as a start. """
         purpose = self._chosen_purpose()
         types = self._chosen_types()
         counter = Counter(s["pen"] for s in self.slots if purpose in slot_purposes(s) and s["pen"] is not None
-                          and (ALL_TYPES in types or s["type"] in types))
+                          and s["pen"] not in SPECIAL_PENS and (ALL_TYPES in types or s["type"] in types))
         if counter and not self.pen.get().strip():
             self.pen.set(self.pen_label(counter.most_common(1)[0][0]))
 
@@ -1423,8 +1504,7 @@ class PenStandard:
             self.window.set_status(_("The pen table cannot be read here (Archicad 27 and later): enter the pen number."),
                                    "warning")
             return
-        match = re.match(r"\s*(\d+)", self.pen.get())
-        current = int(match.group(1)) if match else None
+        current = self._typed_pen()
         count = max(self.pens)
         columns, size = 16, 30
         rows = (count + columns - 1) // columns
@@ -1437,6 +1517,18 @@ class PenStandard:
         canvas.pack(padx=8, pady=(8, 4))
         info = ttk.Label(top, text=_("Click a pen to pick it."), style="Muted.TLabel")
         info.pack(fill="x", padx=8, pady=(0, 8))
+        if self._purpose_takes_special_pens(self._chosen_purpose()):
+            # a fill background may also be transparent or take the window's background colour
+            special_row = ttk.Frame(top)
+            special_row.pack(fill="x", padx=8, pady=(0, 8))
+
+            def pick_special(pen: int) -> None:
+                self.pen.set(self.pen_label(pen))
+                top.destroy()
+
+            for pen, name in SPECIAL_PENS.items():
+                ttk.Button(special_row, text=f"{_(name)} ({pen})" + ("  ✓" if pen == current else ""),
+                           command=lambda p=pen: pick_special(p)).pack(side="left", padx=(0, 6))
         for index in range(1, count + 1):
             row, column = divmod(index - 1, columns)
             x, y = column * size + 1, row * size + 1
@@ -1591,7 +1683,8 @@ class PenStandard:
         blocked = dict(self.blocked)
         locked = [s for s in slots if s.get("locked")]
         self.changes, self.skipped, self.unchanged = plan_changes(slots, self.rules, blocked,
-                                                                  bool(self.override_material.get()), self.pen_count)
+                                                                  bool(self.override_material.get()), self.pen_count,
+                                                                  bool(self.keep_special.get()))
         locked_ids = {(s["guid"], s["key"]) for s in locked}
         for change in [c for c in self.changes if (c["guid"], c["key"]) in locked_ids]:
             self.changes.remove(change)
@@ -1628,7 +1721,7 @@ class PenStandard:
         for (element_type, purpose, old, new), guids in sorted(
                 groups.items(), key=lambda g: (order.get(g[0][0], 99), g[0][1], str(g[0][2]))):
             tree.insert("", "end", values=(self.type_label(element_type), self.purpose_label(purpose, element_type),
-                                           self._short_pen(old), new, len(guids)))
+                                           self._short_pen(old), self._short_pen(new), len(guids)))
         tree = self.skipped_tree
         tree.delete(*tree.get_children())
         self._skipped_rows = {}
@@ -1671,6 +1764,8 @@ class PenStandard:
             if len(olds) != 1 or None in olds:
                 continue
             old = olds.pop()
+            if old in SPECIAL_PENS or changes[0]["to"] in SPECIAL_PENS:
+                continue  # transparent and the window background are no pen of the pen set
             covered = {(c["type"], c["purpose"]) for c in changes}
             if used_by[old] <= covered:
                 hints.append(_("Pen {old} is used only where it changes to pen {new}: changing pen {old} in the pen set "
@@ -1950,6 +2045,15 @@ GERMAN = {
     "Reading the project...": "Projekt wird gelesen...",
     "pen {pen} is not in the active pen table": "Stift {pen} ist nicht in der aktiven Stifttabelle",
     "follows its building material": "folgt seinem Baustoff",
+    "Transparent": "Transparent",
+    "Window background": "Fensterhintergrund",
+    "{pen} is only for fill backgrounds": "{pen} gibt es nur für Füllungshintergründe",
+    "{pen} is kept (option Keep transparent and window background fills)":
+        "{pen} bleibt (Option Transparente Füllungen und Fensterhintergrund beibehalten)",
+    "Keep transparent and window background fills (unless a rule sets one of them)":
+        "Transparente Füllungen und Fensterhintergrund beibehalten (außer eine Regel setzt eines davon)",
+    "{pen} is only for fill backgrounds: pick a fill background purpose, or a pen between 1 and 255.":
+        "{pen} gibt es nur für Füllungshintergründe: einen Hintergrund-Zweck wählen oder einen Stift zwischen 1 und 255.",
     "Nothing is selected. Select the elements first, or pick another scope.":
         "Nichts ist ausgewählt. Zuerst Elemente auswählen oder einen anderen Bereich wählen.",
     "Pick the story first.": "Zuerst das Geschoss wählen.",
