@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.3.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Gives the template's indexes only to the types you decided something for: an Import a row has by default no longer moves its type. Compare and Apply show their progress, step by step, in the status line and the Tapir Palette. With Tapir 3.0.1 or later, a window or door that cannot be rewritten names its missing library part, and failures are listed by element type."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",
