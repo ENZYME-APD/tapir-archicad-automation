@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Shells are read as roofs, so a hall covered by a shell gets the shell's construction instead of the tiled roof above it; a terrain mesh whose level is more than 3 m below or 8 m above a room's floor is no longer taken as the ground there, and the project's ground level is used instead."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
