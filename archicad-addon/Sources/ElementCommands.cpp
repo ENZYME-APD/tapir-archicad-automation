@@ -5922,6 +5922,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("isHorizontalMarker", elem.detail.horizontalMarker);
                 typeSpecificDetails.Add ("isWindowOpened", elem.detail.windOpened);
                 typeSpecificDetails.Add ("constructionElementsOnly", elem.detail.constructionElementsOnly);
+                // The pen and line type ModifyDetailMarkers writes, under its names, so every Archicad
+                // version reads them back (GetElementFields has no field table before Archicad 29, #4237).
+                typeSpecificDetails.Add ("penIndex", static_cast<Int32> (elem.detail.pen));
+                typeSpecificDetails.Add ("lineTypeIndex", GetAttributeIndex (elem.detail.ltypeInd));
                 AddPolygonFromMemoCoords (elem.header.guid, typeSpecificDetails, "clipPolygon");
                 GS::ObjectState linkDataOS;
                 // Each guid Archicad gives: the referringLevel it answers does not tell which of them is

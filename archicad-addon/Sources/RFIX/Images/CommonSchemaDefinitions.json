@@ -19281,6 +19281,14 @@
                 "type": "boolean",
                 "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the detail/worksheet (API_DetailType::constructionElementsOnly)."
             },
+            "penIndex": {
+                "type": "integer",
+                "description": "The pen of the boundary as Archicad reads it (API_DetailType::pen): the pen of the marker symbol, as Archicad keeps no other (see penIndex of ModifyDetailMarkers)."
+            },
+            "lineTypeIndex": {
+                "type": "integer",
+                "description": "Attribute index of the line type of the boundary (API_DetailType::ltypeInd), the lineTypeIndex ModifyDetailMarkers writes."
+            },
             "clipPolygon": {
                 "type": "array",
                 "description": "The clip polygon of the detail/worksheet",
