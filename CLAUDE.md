@@ -155,7 +155,6 @@ tools/                   Version bump scripts (update_version.py), package_info.
     triage-command/      The Discord /triage slash command and the "File as issue" message command
                          (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
-sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
 ```
 
