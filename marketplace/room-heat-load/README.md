@@ -160,9 +160,17 @@ norm, which counts the ventilation of the whole building differently.
   area split at the ground level. A stretch with no wall but another zone behind it is an open
   connection and loses nothing. A stretch with neither counts as outside air, with an *unknown
   construction* to fill in.
-- **Windows and doors** in straight walls: width × height, taken off the wall they sit in. With a
-  room on both sides of the wall the opening is between those rooms, with a room on one side only it
-  is to outside air.
+- **Windows and doors**: width × height, taken off the wall they sit in. With a room on both sides
+  of the wall the opening is between those rooms, with a room on one side only it is to outside air.
+  The rooms on the two sides of an opening in a straight wall are found from the wall; in a curved or
+  polygonal wall they are the zones Archicad relates the opening to (Archicad 26 and later). Where
+  the wall the opening sits in is not the one found along the room's outline (a zone over two
+  storeys, a stretch with no wall found, a wall that another wall outvoted on that edge), its area is
+  taken off the room's other walls on the same side instead, and the notes say so; it never counts
+  both as wall and as window.
+- **Skylights and roof windows**: a boundary line of their own, width × height, taken off the roof
+  or ceiling of the room under them: the zone Archicad relates them to (Archicad 26 and later),
+  else the room under their anchor point whose floor is the highest below them.
 - **Floors and ceilings**: the rooms below and above are found by height, not by storey number: a
   room whose top (below) or bottom (above) is within 1.6 m of the room's bottom or top, the nearest
   first, each taking the part it covers. Floor or ceiling area within 60 cm of such a room (under
@@ -203,9 +211,11 @@ properties in one Undo step. It writes these files:
 
 ## Limits
 
-- Archicad 25 to 30. The model is read the same way in every version.
-- The walls must be straight for their windows and doors to be counted. Windows and doors in curved
-  or polygonal walls, skylights and roof windows are not counted, and the note says how many.
+- Archicad 25 to 30. The model is read the same way in every version, except the zones beside
+  windows, doors and skylights, which Archicad gives from version 26 (below).
+- In Archicad 25 the walls must be straight for their windows and doors to be counted: windows and
+  doors in curved or polygonal walls are not counted there, and the note says how many. From
+  Archicad 26 they are.
 - Curved zone edges are taken as straight lines between their points.
 - The layers of complex profile walls are not read: enter their U-value.
 - Air layers and building materials without a thermal conductivity give no U-value from the model:

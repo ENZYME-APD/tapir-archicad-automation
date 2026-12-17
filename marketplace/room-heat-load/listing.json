@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.1.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "A window or door is always taken out of the room's wall area, also where the wall it sits in is not the one found along the room's outline (a zone over two storeys, an edge with no wall found), so its area no longer counts at both the wall's and the window's U-value; windows and doors in curved or polygonal walls are counted (Archicad 26 and later); skylights and roof windows are boundary lines of their own, taken out of the roof."
+        },
+        {
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
