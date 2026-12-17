@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-17 13:44 UTC",
+ "generatedAt": "2026-12-17 22:27 UTC",
  "counts": {
   "done": 840,
-  "open": 2,
+  "open": 4,
   "not applicable": 4
  },
  "parameters": {
@@ -9448,6 +9448,36 @@
    "issues": []
   },
   {
+   "id": "GetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.0.1",
+   "brief": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included. The status is given by its language-independent name as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it. An element that is not found gets an error item.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 1,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "SetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.0.1",
+   "brief": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does. So it works for every element type, including those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success. An element that is not found gets a failed execution result too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue).",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 4,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
    "id": "CreateGroups",
    "group": "Element grouping Commands",
    "version": "1.4.0",
@@ -16636,7 +16666,7 @@
    "id": "GetCameras",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "brief": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+   "brief": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16646,8 +16676,11 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 0,
-   "coveredParameters": [],
+   "parameterCount": 2,
+   "coveredParameters": [
+    "cameraSets",
+    "cameraSets.cameraSetElementId"
+   ],
    "missingParameters": [],
    "pullRequests": [],
    "issues": []
