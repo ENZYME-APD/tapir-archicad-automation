@@ -4591,6 +4591,31 @@
             "unit"
         ]
     },
+    "ElementRenovationStatus": {
+        "type": "object",
+        "description": "The renovation status of an element.",
+        "properties": {
+            "renovationStatus": {
+                "$ref": "#/RenovationStatus"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "renovationStatus"
+        ]
+    },
+    "ElementRenovationStatusOrError": {
+        "type": "object",
+        "description": "The renovation status of an element, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/ElementRenovationStatus"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
     "RenovationStatusName": {
         "type": "object",
         "properties": {
