@@ -5782,15 +5782,18 @@ void MergeStoryVisibility (const GS::ObjectState& os, API_StoryVisibility& visib
 // (isWidthAndHeightLinked, round columns too) square from nominalHeight, so a width written alone
 // was undone and the segment kept its old size. Linked, the given width (else the given height) is
 // written to both. A width and a height given together with different values unlink the segment,
-// unless isWidthAndHeightLinked is given.
+// unless isWidthAndHeightLinked is given. A round segment (circleBased, set before this is called)
+// has one size whether it is linked or not: Archicad takes its diameter from nominalHeight, so a
+// width given to a round column of a template whose column is unlinked was dropped (#4327); the
+// given width (else the given height) is written to both there too, and the linked flag is kept.
 void ApplySectionSize (API_AssemblySegmentData& segment, const GS::Optional<double>& width, const GS::Optional<double>& height, bool hasIsWidthAndHeightLinked, bool isWidthAndHeightLinked)
 {
     if (hasIsWidthAndHeightLinked) {
         segment.isWidthAndHeightLinked = isWidthAndHeightLinked;
-    } else if (width.HasValue () && height.HasValue () && std::fabs (width.Get () - height.Get ()) > 1e-9) {
+    } else if (!segment.circleBased && width.HasValue () && height.HasValue () && std::fabs (width.Get () - height.Get ()) > 1e-9) {
         segment.isWidthAndHeightLinked = false;
     }
-    if (segment.isWidthAndHeightLinked) {
+    if (segment.isWidthAndHeightLinked || segment.circleBased) {
         const GS::Optional<double>& size = width.HasValue () ? width : height;
         if (size.HasValue ()) {
             segment.nominalWidth = size.Get ();
@@ -8466,11 +8469,11 @@ static void ApplyColumnSegmentCrossSection (const GS::ObjectState& details, API_
 {
     bool isWidthAndHeightLinked = false;
     const bool hasIsWidthAndHeightLinked = details.Get ("isWidthAndHeightLinked", isWidthAndHeightLinked);
-    ApplySectionSize (segment, GetOptionalDouble (details, "width"), GetOptionalDouble (details, "depth"), hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
     bool circleBased = false;
     if (details.Get ("circleBased", circleBased)) {
         segment.circleBased = circleBased;
     }
+    ApplySectionSize (segment, GetOptionalDouble (details, "width"), GetOptionalDouble (details, "depth"), hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
     const GS::ObjectState* buildingMaterialIdOs = details.Get ("buildingMaterialId");
     const GS::ObjectState* profileIdOs = details.Get ("profileId");
     if (profileIdOs != nullptr) {
@@ -9173,10 +9176,10 @@ static bool ApplyBeamSectionToMemo (API_Guid elemGuid, const GS::ObjectState& de
     const GSSize nSegments = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.beamSegments)) / sizeof (API_BeamSegmentType);
     for (GSSize i = 0; i < nSegments; ++i) {
         API_AssemblySegmentData& segment = memo.beamSegments[i].assemblySegmentData;
-        ApplySectionSize (segment, width, height, hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
         if (hasCircleBased) {
             segment.circleBased = circleBased;
         }
+        ApplySectionSize (segment, width, height, hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
         if (profileIdOs != nullptr) {
             segment.modelElemStructureType = API_ProfileStructure;
             segment.profileType = APISect_Poly;
@@ -12183,10 +12186,10 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
         GSSize nSegments = BMGetPtrSize (reinterpret_cast<GSPtr>(memo.beamSegments)) / sizeof (API_BeamSegmentType);
         for (GSSize i = 0; i < nSegments; ++i) {
             API_AssemblySegmentData& segment = memo.beamSegments[i].assemblySegmentData;
-            ApplySectionSize (segment, width, height, hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
             if (hasCircleBased) {
                 segment.circleBased = circleBased;
             }
+            ApplySectionSize (segment, width, height, hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
             if (profileIdOs != nullptr) {
                 // A profiled cross section, as ModifyBeams and segments[].geometry.profileId write it:
                 // without APISect_Poly the new segment kept the basic cross section (#3085).
