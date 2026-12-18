@@ -236,7 +236,10 @@
   "TriangulatePolygonsOfElements with convex: true no longer answers an empty list for a wall or slab: it returns their convex faces, or an error that says why Archicad gave none.",
   "GetMarkerParametersOfElements and SetMarkerParametersOfElements refuse a Change Marker that shows only its cloud in Archicad 28 and 30 too, instead of reading and writing its hidden marker head.",
   "GetElementTable's ElementType column and GetDetailsOfElements' type name MEP elements (routes, rigid segments, elbows, terminals, accessories) by their MEP type, as GetMEPElements does, instead of Unknown.",
-  "The OBJ and glTF export (export_obj.py) no longer writes wrong triangles for a face with many holes, such as a wall with many windows."
+  "The OBJ and glTF export (export_obj.py) no longer writes wrong triangles for a face with many holes, such as a wall with many windows.",
+  "ChangeTextContent accepts new content with accented letters and other non-ASCII characters instead of failing with \"Failed to change the content\".",
+  "ChangeTextContent appends content at the end of a text instead of failing when \"from\" is the text's length.",
+  "TriangulatePolygonsOfElements with convex: true returns the curved faces of shells, and lists in leftOutFaces any face it cannot decompose instead of leaving it out silently."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
