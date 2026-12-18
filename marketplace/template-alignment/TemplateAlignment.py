@@ -96,8 +96,9 @@ class ApplyRefused(Exception):
 # by calling it (#4259): a single command can take many minutes, in which the window would show as not responding.
 _blocking_run_tapir = run_tapir
 _ui_pump = None
-# Called after each command while set: reads a Stop pressed in the palette while the command ran at once, as the
-# palette ends a script that has not answered a Stop within a second between two commands.
+# Called before and after each command while set: reads a Stop pressed in the palette at once, as the palette ends a
+# script that has not answered a Stop within a second between two commands. Before the command too, so a Stop clicked
+# just before a long command (a reindex, a replace) ends the palette's progress before it starts, not after it.
 _after_call = None
 
 
@@ -114,6 +115,8 @@ def run_tapir(command: str, parameters: dict | None = None) -> dict:
         except BaseException as e:  # noqa: BLE001 - raised again in the window's thread below
             outcome["error"] = e
 
+    if _after_call is not None:
+        _after_call()
     worker = threading.Thread(target=call, daemon=True)
     worker.start()
     while worker.is_alive():
@@ -863,7 +866,9 @@ class TemplateAlignment:
         self.window.set_status(tr("Stopping after the current step..."), "warning")
 
     def _poll_stop(self) -> None:
-        """ After each command: asks the palette whether Stop was pressed meanwhile, with the step shown again. """
+        """ Before and after each command: asks the palette whether Stop was pressed meanwhile, with the step shown
+        again. A Stop read here ends the palette's progress at once, so the palette does not end the script while the
+        next command runs, and the run stops at the start of its next step, its safe point. """
         if self.stop_requested or self.progress_ended or not self.progress_text:
             return
         line = tr("{phase} - step {step} of {steps}: {text}", phase=self.progress_phase, step=self.progress_step,
