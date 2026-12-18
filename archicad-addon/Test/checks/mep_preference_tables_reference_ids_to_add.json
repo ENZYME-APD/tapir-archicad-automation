@@ -1,0 +1,134 @@
+{
+  "title": "MEP preference tables: referenceIdsToAdd adds reference ids to the pipe reference set, keeps the ones already there, and a new segment table sizes a row of an added id (#4325)",
+  "minTapir": "3.0.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "pipe reference set before",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping" },
+      "save": { "before": "referenceSet.referenceIds[*]" },
+      "expect": [
+        { "path": "referenceSet", "exists": true }
+      ]
+    },
+    {
+      "id": "add two reference ids",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 7037, 7043 ] },
+      "expect": [
+        { "path": "addedReferenceIds.success", "eq": true, "name": "added" }
+      ]
+    },
+    {
+      "id": "read the reference set after adding",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping" },
+      "expect": [
+        { "path": "referenceSet.referenceIds[*]", "contains": 7037, "name": "7037 is in the set" },
+        { "path": "referenceSet.referenceIds[*]", "contains": 7043, "name": "7043 is in the set" },
+        { "path": "referenceSet.referenceIds", "len": "count(${before}) + 2", "name": "two ids more than before" }
+      ]
+    },
+    {
+      "id": "add an id already in the set with a new one",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 7037, 7047 ] },
+      "expect": [
+        { "path": "addedReferenceIds.success", "eq": true, "name": "the id already there is kept, not an error" }
+      ]
+    },
+    {
+      "id": "read the reference set after adding again",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping" },
+      "expect": [
+        { "path": "referenceSet.referenceIds[*]", "contains": 7047, "name": "7047 is in the set" },
+        { "path": "referenceSet.referenceIds", "len": "count(${before}) + 3", "name": "7037 not added twice" }
+      ]
+    },
+    {
+      "id": "add a segment table",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": {
+        "domain": "Piping",
+        "tablesToAdd": [ { "type": "Segment", "name": "Tapir check reference ids table" } ]
+      },
+      "save": { "seg": "addedTables[0].guid" },
+      "expect": [
+        { "path": "addedTables[0].guid", "exists": true, "name": "table added" }
+      ]
+    },
+    {
+      "id": "size the row of an added reference id",
+      "command": "SetMEPPreferenceTableRows",
+      "creates": false,
+      "params": {
+        "tableId": { "guid": "${seg}" },
+        "rows": [
+          { "key": { "referenceId": 7043 }, "values": { "diameter": 0.11, "wallThickness": 0.004, "description": "Tapir check DN 7043" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read the row of the added reference id",
+      "command": "GetMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${seg}" }, "keys": [ { "referenceId": 7043 } ] },
+      "expect": [
+        { "path": "rows[0].valid", "eq": true, "name": "row valid" },
+        { "path": "rows[0].values.diameter", "approx": 0.11, "tol": 1e-6 },
+        { "path": "rows[0].values.wallThickness", "approx": 0.004, "tol": 1e-6 }
+      ]
+    },
+    {
+      "id": "delete the table",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "tablesToDelete": [ "${seg}" ] },
+      "expect": [
+        { "path": "deletedTables[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "delete the added reference ids",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToDelete": [ 7037, 7043, 7047 ] },
+      "expect": [
+        { "path": "referenceSet.success", "eq": true }
+      ]
+    },
+    {
+      "id": "the reference set is as before",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping" },
+      "expect": [
+        { "path": "referenceSet.referenceIds", "len": "count(${before})", "name": "the added ids are gone" }
+      ]
+    },
+    {
+      "id": "add reference ids to the cable carrier domain",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "CableCarrier", "referenceIdsToAdd": [ 7037 ] },
+      "expect": [
+        { "path": "error.message", "contains": "no reference set", "name": "refused, the cable carrier domain has no reference set" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "tablesToDelete": [ "${seg}" ] } },
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "referenceIdsToDelete": [ 7037, 7043, 7047 ] } }
+  ]
+}
