@@ -246,7 +246,8 @@
   "TriangulatePolygonsOfElements with convex: true returns the curved faces of shells, and lists in leftOutFaces any face it cannot decompose instead of leaving it out silently.",
   "ChangeWindow opens a View Map view saved with a rotation in a rotated window, as the Navigator does, instead of leaving the floor plan unrotated.",
   "ReindexLayers and ReindexAttributes also move the conditions of graphic override rules (such as Layer or Building Material) to the attribute's new index, so the rules keep working after a reindex.",
-  "Set3DCutPlanes sets new planes while a plane saved in the project is in force, instead of failing and leaving 3D Cutaway on."
+  "Set3DCutPlanes sets new planes while a plane saved in the project is in force, instead of failing and leaving 3D Cutaway on.",
+  "CreateColumns, ModifyColumns, CreateBeams and ModifyBeams give a round cross section the diameter you send as its width, also when the tool's width and depth are not linked."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
