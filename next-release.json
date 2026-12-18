@@ -239,7 +239,8 @@
   "The OBJ and glTF export (export_obj.py) no longer writes wrong triangles for a face with many holes, such as a wall with many windows.",
   "ChangeTextContent accepts new content with accented letters and other non-ASCII characters instead of failing with \"Failed to change the content\".",
   "ChangeTextContent appends content at the end of a text instead of failing when \"from\" is the text's length.",
-  "TriangulatePolygonsOfElements with convex: true returns the curved faces of shells, and lists in leftOutFaces any face it cannot decompose instead of leaving it out silently."
+  "TriangulatePolygonsOfElements with convex: true returns the curved faces of shells, and lists in leftOutFaces any face it cannot decompose instead of leaving it out silently.",
+  "ChangeWindow opens a View Map view saved with a rotation in a rotated window, as the Navigator does, instead of leaving the floor plan unrotated."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
