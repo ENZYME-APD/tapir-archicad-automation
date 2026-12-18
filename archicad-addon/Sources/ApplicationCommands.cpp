@@ -907,9 +907,42 @@ GS::ObjectState ChangeWindowCommand::Execute (const GS::ObjectState& parameters,
                 err = ACAPI_Window_ChangeWindow (&windowInfo);
             }
         }
-        return err == NoError
-            ? CreateSuccessfulExecutionResult ()
-            : CreateErrorResponse (err, "Failed to activate the view");
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to activate the view");
+        }
+
+        // The rotation a View Map view is saved with (SetViewRotation, SetViewSettings) is part
+        // of its saved zoom, but opening the view left the floor plan window unrotated (#4317).
+        // When the opened 2D window does not show the saved rotation, the view's zoom and
+        // rotation are applied to it, and read back.
+        API_NavigatorItem viewItem = navigatorItem;
+        viewItem.mapId = API_PublicViewMap;
+        API_NavigatorView navigatorView = {};
+        if (ACAPI_Navigator_GetNavigatorView (&viewItem, &navigatorView) == NoError) {
+            const GS::OnExit freeView ([&navigatorView] () { FreeNavigatorView (navigatorView); });
+            const auto sameRotation = [] (const API_Tranmat& a, const API_Tranmat& b) {
+                const double tolerance = 1e-6;
+                return std::fabs (a.tmx[0] - b.tmx[0]) < tolerance && std::fabs (a.tmx[1] - b.tmx[1]) < tolerance &&
+                       std::fabs (a.tmx[4] - b.tmx[4]) < tolerance && std::fabs (a.tmx[5] - b.tmx[5]) < tolerance;
+            };
+            API_Box     windowZoom = {};
+            API_Tranmat windowTranmat = {};
+            // ACAPI_View_GetZoom fails in the 3D window, which has no 2D rotation to apply.
+            if (navigatorView.saveZoom && ACAPI_View_GetZoom (&windowZoom, &windowTranmat) == NoError &&
+                !sameRotation (windowTranmat, navigatorView.tr)) {
+                API_Box     savedZoom = navigatorView.zoom;
+                API_Tranmat savedTranmat = navigatorView.tr;
+                err = ACAPI_View_SetZoom (&savedZoom, &savedTranmat);
+                if (err == NoError) {
+                    err = ACAPI_View_GetZoom (&windowZoom, &windowTranmat);
+                }
+                if (err != NoError || !sameRotation (windowTranmat, navigatorView.tr)) {
+                    return CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL,
+                        "The view was opened, but Archicad did not apply the rotation it is saved with to its window.");
+                }
+            }
+        }
+        return CreateSuccessfulExecutionResult ();
 #else
         return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "navigatorItemId requires Archicad 27 or later; use databaseId instead.");
 #endif
