@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 67 |  |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1448 | 1447 |  |  |  | 1 | 10 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-18 13:19 UTC.
+Archicad 25–30 DevKits; updated 2026-12-18 22:24 UTC.
 
 | | Status |
 |---|---|
@@ -669,7 +669,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 ## GraphicalOverride
 
 - ✅ `ACAPI_GraphicalOverride_ChangeOverrideCombination` – Changes an override combination identified by its guid. <sub>(was `ACAPI_Override_ChangeOverrideCombination`)</sub> — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
-- ✅ `ACAPI_GraphicalOverride_ChangeOverrideRule` – Changes an override rule identified by its guid. <sub>(was `ACAPI_Override_ChangeOverrideRule`)</sub> — [#4078](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4078 "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"), [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
+- ✅ `ACAPI_GraphicalOverride_ChangeOverrideRule` – Changes an override rule identified by its guid. <sub>(was `ACAPI_Override_ChangeOverrideRule`)</sub> — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
 - ✅ `ACAPI_GraphicalOverride_ChangeOverrideRuleGroup` <sub>AC27–30</sub> – Changes an override rule group identified by its guid.
 - ✅ `ACAPI_GraphicalOverride_CreateOverrideCombination` – Creates an override combination. <sub>(was `ACAPI_Override_CreateOverrideCombination`)</sub> — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
 - ✅ `ACAPI_GraphicalOverride_CreateOverrideRule` – Creates an override rule. <sub>(was `ACAPI_Override_CreateOverrideRule`)</sub> — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
@@ -682,11 +682,11 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_GraphicalOverride_GetActualOverrideCombination` <sub>AC30</sub> – Retrieves the override combination currently applied to the active window. — [#4039](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4039 "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back"), [#4038](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4038 "SetActiveGraphicalOverrideCombination on a Layout opens a modal warning and answers success even when it is cancelled (Archicad 30)")
 - ✅ `ACAPI_GraphicalOverride_GetOverrideCombination` – Retrieves an override combination identified by its guid or name. <sub>(was `ACAPI_Override_GetOverrideCombination`)</sub> — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
 - ✅ `ACAPI_GraphicalOverride_GetOverrideCombinationList` – Retrieves a list of all override combinations in the current plan. <sub>(was `ACAPI_Override_GetOverrideCombinationList`)</sub> — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
-- ✅ `ACAPI_GraphicalOverride_GetOverrideRuleById` <sub>AC27–30</sub> – Retrieves an override rule identified by its guid. — [#4078](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4078 "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"), [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
+- ✅ `ACAPI_GraphicalOverride_GetOverrideRuleById` <sub>AC27–30</sub> – Retrieves an override rule identified by its guid. — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
 - ✅ `ACAPI_GraphicalOverride_GetOverrideRuleByName` <sub>AC27–30</sub> – Retrieves an override rule identified by its name.
 - ✅ `ACAPI_GraphicalOverride_GetOverrideRuleGroup` <sub>AC27–30</sub> – Retrieves an override rule group identified by its guid or name.
 - ✅ `ACAPI_GraphicalOverride_GetOverrideRuleGroupList` <sub>AC27–30</sub> – Retrieves a list of all override rule groups in the current plan.
-- ✅ `ACAPI_GraphicalOverride_GetOverrideRuleList` – Retrieves a list of all override rules in the current plan. <sub>(was `ACAPI_Override_GetOverrideRuleList`)</sub> — [#4078](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4078 "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"), [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
+- ✅ `ACAPI_GraphicalOverride_GetOverrideRuleList` – Retrieves a list of all override rules in the current plan. <sub>(was `ACAPI_Override_GetOverrideRuleList`)</sub> — [#3943](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3943 "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26")
 - ✅ `ACAPI_GraphicalOverride_GetVisualOverriddenImage` – Returns visual overridden preview image for an element. <sub>(was `ACAPI_Element_GetVisualOverriddenImage`)</sub>
 - ✅ `ACAPI_GraphicalOverride_MoveOverrideRule` <sub>AC27–30</sub> – Moves an override rule between override rule groups.
 - ✅ `ACAPI_GraphicalOverride_SetActualOverrideCombination` <sub>AC30</sub> – Applies an override combination to the active window.
@@ -1027,7 +1027,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 ## Favorite
 
-- ✅ `ACAPI_Favorite_Change` – Changes an existing Favorite (identifed by name). — [#4078](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4078 "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria")
+- ✅ `ACAPI_Favorite_Change` – Changes an existing Favorite (identifed by name).
 - ✅ `ACAPI_Favorite_Create` – Creates a new Favorites entry based on the given element.
 - ✅ `ACAPI_Favorite_Delete` – Deletes a Favorites entry.
 - ✅ `ACAPI_Favorite_Export` – Exports the Favorites in the plan into a Favorites file or folder.
@@ -1165,7 +1165,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ✅ `ACAPI_CuttingPlane_GetCutPolygonInfo` – Cuts a body with a plane and returns the cutting surface and area. <sub>(was `ACAPI_3D_GetCutPolygonInfo`)</sub>
 - ✅ `ACAPI_CuttingPlane_GetCutPolygonInfo_New` <sub>AC28–30</sub> – Cuts a body with a plane and returns the cutting surface and area.
-- ✅ `ACAPI_CuttingPlane_Is3DCutawayEnabled` <sub>AC27</sub> – Returns whether the 3DCutaway is enabled. — [#4035](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4035 "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal")
+- ✅ `ACAPI_CuttingPlane_Is3DCutawayEnabled` <sub>AC27</sub> – Returns whether the 3DCutaway is enabled.
 - ✅ `ACAPI_CuttingPlane_IsCuttingPlanesVisible` <sub>AC27</sub> – Returns whether the Cutting Planes are visible.
 - ✅ `ACAPI_CuttingPlane_Set3DCutawayStatus` <sub>AC27</sub> – Turns the 3DCutaway on/off.
 - ✅ `ACAPI_CuttingPlane_SetCuttingPlanesVisibility` <sub>AC27</sub> – Shows or hides the Cutting Planes.
@@ -1392,7 +1392,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#4078](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4078 "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
@@ -2141,7 +2141,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#4078](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4078 "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#3859](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3859 "ModifyMEPPreferenceTables: add reference ids to the reference set (only deleting them is possible)")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#3859](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3859 "ModifyMEPPreferenceTables: add reference ids to the reference set (only deleting them is possible)")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
@@ -2310,7 +2310,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#4078](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4078 "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
@@ -2389,10 +2389,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI::CreateInputHandler` <sub>AC28–30</sub> *(interactive input from the user: the add-on waits in a window for the user's clicks and draws the feedback while they move the mouse; the parts a script can use are listed as applicable (#2237))*
 - ✅ `ACAPI::CreateZoneLabelingSettings` <sub>AC28–30</sub>
 - ✅ `ACAPI::Cutaway::CuttingPlane::AreCuttingPlanesVisible` <sub>AC28–30</sub>
-- ✅ `ACAPI::Cutaway::CuttingPlane::Is3DCutawayEnabled` <sub>AC28–30</sub> — [#4035](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4035 "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal")
+- ✅ `ACAPI::Cutaway::CuttingPlane::Is3DCutawayEnabled` <sub>AC28–30</sub>
 - ✅ `ACAPI::Cutaway::CuttingPlane::Set3DCutawayStatus` <sub>AC28–30</sub>
 - ✅ `ACAPI::Cutaway::CuttingPlane::SetCuttingPlanesVisibility` <sub>AC28–30</sub>
-- ✅ `ACAPI::Cutaway::GetCuttingPlane` <sub>AC28–30</sub> — [#4035](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4035 "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal")
+- ✅ `ACAPI::Cutaway::GetCuttingPlane` <sub>AC28–30</sub>
 - ➖ `ACAPI::EditNotificationInterface::ElementsEdited` <sub>AC29–30</sub> *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI::Element::CreateOpeningDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::ModifiableOpeningExtrusionParameters::SetAnchor` <sub>AC29–30</sub>

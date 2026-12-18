@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 753 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-18 13:19 UTC.
+Updated 2026-12-18 22:24 UTC.
 
 | | Status |
 |---|---|
@@ -861,7 +861,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ConnectMEPElements` 🟢 1/1 parameters – `ConnectMEPElementsComponent`
 - ✅ `CheckMEPPortConnectability` 🟢 1/1 parameters – `CheckMEPPortConnectabilityComponent`
 - ✅ `GetMEPPreferenceTables` 🟢 2/2 parameters – `GetMEPPreferenceTablesComponent`
-- ✅ `ModifyMEPPreferenceTables` 🟡 6/7 parameters – `ModifyMEPPreferenceTablesComponent`<br><sub>no input: `anglesToAdd`</sub>
+- ✅ `ModifyMEPPreferenceTables` 🟡 6/8 parameters – `ModifyMEPPreferenceTablesComponent`<br><sub>no input: `anglesToAdd`, `referenceIdsToAdd`</sub>
 - ✅ `GetMEPSystemGroups` 🟢 0/0 parameters – `GetMEPSystemGroupsComponent`
 - ✅ `CreateMEPSystemGroups` 🟢 1/1 parameters – `CreateMEPSystemGroupsComponent`
 - ✅ `CreateMEPPhysicalSystems` 🟢 1/1 parameters – `CreateMEPPhysicalSystemsComponent`

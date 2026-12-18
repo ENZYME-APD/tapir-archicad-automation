@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-18 13:19 UTC",
+ "generatedAt": "2026-12-18 22:24 UTC",
  "versions": [
   25,
   26,
@@ -9159,12 +9159,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4078,
-     "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9817,10 +9812,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4078,
-     "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
-    },
-    {
      "number": 3943,
      "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
     }
@@ -10147,10 +10138,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4078,
-     "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
-    },
-    {
      "number": 3943,
      "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
     }
@@ -10235,10 +10222,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4078,
-     "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
-    },
     {
      "number": 3943,
      "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
@@ -20545,12 +20528,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4035,
-     "title": "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23095,12 +23073,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4035,
-     "title": "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -23154,12 +23127,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4035,
-     "title": "Set3DCutPlanes: set planes while a saved plane is in force; put 3D Cutaway back on a refusal"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31008,10 +30976,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4078,
-     "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
-    },
     {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
@@ -44456,10 +44420,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4078,
-     "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
-    },
-    {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
     },
@@ -47645,10 +47605,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4078,
-     "title": "ReindexLayers and ReindexAttributes rewrite the attribute index in graphic override rule criteria"
-    },
     {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
