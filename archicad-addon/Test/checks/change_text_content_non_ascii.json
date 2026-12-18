@@ -55,6 +55,30 @@
       "expect": [
         { "path": "detailsOfElements[0].details.text", "eq": "EN Földszint – Lakás", "name": "the text holds the new content" }
       ]
+    },
+    {
+      "id": "append at the end of the text",
+      "command": "ChangeTextContent",
+      "creates": false,
+      "params": {
+        "contentChanges": [
+          { "elementId": { "guid": "${text}" }, "from": 20, "range": 0, "content": " 2. emelet" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "an append at the text's length is accepted" }
+      ]
+    },
+    {
+      "id": "read the appended text back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${text}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.text", "eq": "EN Földszint – Lakás 2. emelet", "name": "the content is appended after the last character" }
+      ]
     }
   ]
 }

@@ -44459,7 +44459,7 @@
             "from": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "The position in the content where the replaced range starts."
+                "description": "The position in the content where the replaced range starts, counted in characters; the content's length with range 0 appends to the end."
             },
             "range": {
                 "type": "integer",
