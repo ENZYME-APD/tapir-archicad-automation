@@ -4682,7 +4682,7 @@ GS::Optional<GS::UniString> ModifyMEPPreferenceTablesCommand::GetInputParameters
             },
             "tablesToAdd": {
                 "type": "array",
-                "description": "New tables to add to the domain, before the other changes.",
+                "description": "New tables to add to the domain, before the other changes. A Segment table of the Piping or Ventilation domain is a failed result while the domain's reference set is empty (Archicad would quit): add reference ids first with referenceIdsToAdd.",
                 "items": {
                     "$ref": "#/MEPPreferenceTableAddition"
                 }
@@ -5278,6 +5278,16 @@ static GS::ObjectState WithPreferenceTableContainer (Domain domain, const GS::Un
 
 static GS::ObjectState AddPreferenceTable (Domain domain, const GS::UniString& type, const GS::UniString& name)
 {
+    if (domain != Domain::CableCarrier && type == "Segment") {
+        // A circular segment table has a row per reference id: adding one to an empty reference set
+        // ends Archicad 29.3 with an assertion in ReferenceSet::GetTableEntry (#4325).
+        const auto isEmpty = [] (const auto& referenceSet) {
+            return referenceSet.IsOk () && referenceSet->GetSize () == 0;
+        };
+        if (domain == Domain::Piping ? isEmpty (GetPipeReferenceSet ()) : isEmpty (GetDuctReferenceSet ())) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "The reference set of the domain is empty, so the segment preference table '" + name + "' would have no rows (and adding it ends Archicad). Add reference ids first with referenceIdsToAdd.");
+        }
+    }
     return WithPreferenceTableContainer (domain, type, [&] (auto& container) -> GS::ObjectState {
         std::optional<ACAPI::Result<ACAPI::MEP::UniqueID>> addResult;
         ACAPI::Result<void> modifyResult = container.Modify ([&] (auto& modifier) {
