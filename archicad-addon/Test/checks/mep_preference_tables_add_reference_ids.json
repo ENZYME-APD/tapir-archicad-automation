@@ -1,0 +1,55 @@
+{
+  "title": "MEP preference tables: ModifyMEPPreferenceTables adds a reference id to the Piping reference set, it is read back, a duplicate and a domain without a reference set are refused, and the id is deleted again",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "add reference id 9859",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 9859 ] },
+      "expect": [
+        { "path": "addedReferenceIds.success", "eq": true, "name": "reference id added" }
+      ]
+    },
+    {
+      "id": "the reference set has the new id",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping" },
+      "expect": [
+        { "path": "referenceSet.referenceIds[*]", "contains": 9859, "name": "9859 in the reference set" }
+      ]
+    },
+    {
+      "id": "add the same id again",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 9859 ] },
+      "expect": [
+        { "path": "addedReferenceIds.success", "eq": false, "name": "duplicate refused" }
+      ]
+    },
+    {
+      "id": "add reference ids to the CableCarrier domain",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "CableCarrier", "referenceIdsToAdd": [ 9860 ] },
+      "expect": [
+        { "path": "error.message", "contains": "no reference set", "name": "refused, no reference set" }
+      ]
+    },
+    {
+      "id": "delete the new reference id",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToDelete": [ 9859 ] },
+      "expect": [
+        { "path": "referenceSet.success", "eq": true, "name": "reference id deleted" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "referenceIdsToDelete": [ 9859 ] } }
+  ]
+}
