@@ -37938,7 +37938,10 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
     }
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    if (change.height.HasValue ()) {
+    const API_Element emptyMask = mask;
+    // A height the segment already has (most often given to it by the railing's defSegment.height just before)
+    // is not written again: Archicad 26 answers that write with an error (#4314), and the read-back checks it.
+    if (change.height.HasValue () && std::abs (segment.railingSegment.height - change.height.Get ()) > 1e-9) {
         segment.railingSegment.height = change.height.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, height);
     }
@@ -37971,6 +37974,9 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, relativeSkewingAngle);
     }
     ApplyRailingSegmentModelsChange (segment.railingSegment, mask.railingSegment, change.models);
+    if (std::memcmp (&mask, &emptyMask, sizeof (API_Element)) == 0) {
+        return NoError;
+    }
     API_Element original = {};
     original.header = segment.header;
     ACAPI_Element_Get (&original);
