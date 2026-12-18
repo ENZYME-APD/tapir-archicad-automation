@@ -4591,6 +4591,31 @@
             "unit"
         ]
     },
+    "ElementRenovationStatus": {
+        "type": "object",
+        "description": "The renovation status of an element.",
+        "properties": {
+            "renovationStatus": {
+                "$ref": "#/RenovationStatus"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "renovationStatus"
+        ]
+    },
+    "ElementRenovationStatusOrError": {
+        "type": "object",
+        "description": "The renovation status of an element, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/ElementRenovationStatus"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
     "RenovationStatusName": {
         "type": "object",
         "properties": {
@@ -7893,6 +7918,17 @@
             "Unknown"
         ]
     },
+    "ElementOrMEPElementType": {
+        "description": "The type of an element, as ElementType names it; an MEP element (Archicad 28 or later) is named by its MEP type, as GetMEPElements names it, instead of Unknown.",
+        "oneOf": [
+            {
+                "$ref": "#/ElementType"
+            },
+            {
+                "$ref": "#/MEPElementType"
+            }
+        ]
+    },
     "ElementFilter": {
         "type": "string",
         "description": "A filter type for an element. Note: elements hidden by the design option combination of the current view (Archicad 29 or newer) fail IsVisibleByRenovation and pass IsOverriddenByRenovation even when the project has no renovation filter; use GetDesignOptionForElements and GetDesignOptionCombinationOfViews to tell them apart.",
@@ -9478,6 +9514,14 @@
                 "type": "integer",
                 "minimum": 0,
                 "description": "The contour vertexIndex counts in: 0 (the default) for the outline, 1 and up for the holes in the order of holes in GetDetailsOfElements, as the contours of GetPolygonVertexIdsOfElements. Only with vertexIndex."
+            },
+            "content": {
+                "$ref": "#/DimensionWitnessTextContent",
+                "description": "Optional: what the dimension text of this witness point shows, the measured value or its custom text, as GetDimensionData returns it. Without it the point shows the measured value, or its customText when one is given."
+            },
+            "customText": {
+                "type": "string",
+                "description": "Optional custom text of this witness point's dimension text (API note contentUStr), e.g. \"F.St. {MeasuredValue}\" for a level mark with a prefix, as GetDimensionData returns it. Write {MeasuredValue} where the measured value goes (Archicad 26 and later; Archicad 25 refuses it); other Autotext keys are written as GetDimensionData returns them. Without content the witness point shows the custom text. When Archicad does not keep the text, the command reports an error instead of creating the dimension (#4225): Archicad 28 keeps no custom text given with content MeasuredValue."
             }
         },
         "additionalProperties": false
@@ -19247,6 +19291,14 @@
             "constructionElementsOnly": {
                 "type": "boolean",
                 "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the detail/worksheet (API_DetailType::constructionElementsOnly)."
+            },
+            "penIndex": {
+                "type": "integer",
+                "description": "The pen of the boundary as Archicad reads it (API_DetailType::pen): the pen of the marker symbol, as Archicad keeps no other (see penIndex of ModifyDetailMarkers)."
+            },
+            "lineTypeIndex": {
+                "type": "integer",
+                "description": "Attribute index of the line type of the boundary (API_DetailType::ltypeInd), the lineTypeIndex ModifyDetailMarkers writes."
             },
             "clipPolygon": {
                 "type": "array",
@@ -31249,7 +31301,7 @@
             "offset": { "$ref": "#/Coordinate2D", "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has." },
             "useFixedAngle": { "type": "boolean", "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)." },
             "visibility": { "$ref": "#/StoryVisibility", "description": "The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values." },
-            "isAutoOnStoryVisibility": { "type": "boolean", "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was." },
+            "isAutoOnStoryVisibility": { "type": "boolean", "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was." },
             "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was." },
             "lightIsOn": { "type": "boolean", "description": "The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was." }
         },
@@ -40413,7 +40465,7 @@
                 "description": "The identifier of the element. Returned when elementId is listed in fields, and always when no elements are given."
             },
             "type": {
-                "$ref": "#/ElementType"
+                "$ref": "#/ElementOrMEPElementType"
             },
             "id": {
                 "type": "string"
@@ -44195,7 +44247,7 @@
                 "$ref": "#/ElementId"
             },
             "type": {
-                "$ref": "#/ElementType"
+                "$ref": "#/ElementOrMEPElementType"
             },
             "floorIndex": {
                 "type": "number"
@@ -44304,7 +44356,7 @@
         "properties": {
             "convexPolygons": {
                 "type": "array",
-                "description": "With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).",
+                "description": "With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Never empty: an element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item instead that says why. The bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead.",
                 "items": {
                     "$ref": "#/ConvexPolygon"
                 }
@@ -44407,7 +44459,7 @@
             "from": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "The position in the content where the replaced range starts."
+                "description": "The position in the content where the replaced range starts, counted in characters; the content's length with range 0 appends to the end."
             },
             "range": {
                 "type": "integer",

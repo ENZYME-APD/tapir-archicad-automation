@@ -1935,6 +1935,16 @@ static GS::ObjectState CreateMEPRoutingElementDetails (const API_Guid& elemGuid,
 
 #endif
 
+GS::UniString GetMEPElementTypeNameOfClassId (const API_Guid& classId)
+{
+#ifdef ServerMainVers_2800
+    return GetMEPElementTypeName (classId);
+#else
+    UNUSED_PARAMETER (classId);
+    return GS::UniString ();
+#endif
+}
+
 GetMEPElementsCommand::GetMEPElementsCommand () :
     CommandBase (CommonSchema::Used)
 {

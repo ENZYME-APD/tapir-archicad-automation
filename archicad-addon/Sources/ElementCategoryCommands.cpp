@@ -792,3 +792,269 @@ GS::ObjectState SetCategoryValuesOfElementsCommand::Execute (const GS::ObjectSta
 
     return response;
 }
+
+// The renovation status by its name in GetRenovationStatusNames and RenovationStatus (Existing,
+// New, Demolished), or false for any other name.
+static bool RenovationStatusFromString (const GS::UniString& name, API_RenovationStatusType& status)
+{
+    if (name == "Existing") {
+        status = API_ExistingStatus;
+    } else if (name == "New") {
+        status = API_NewStatus;
+    } else if (name == "Demolished") {
+        status = API_DemolishedStatus;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+// Sets the renovation status of one element through its header, the field the Renovation palette
+// writes, which every element type has. The built-in Renovation Status property refuses some types
+// (a morph answers read-only, a dimension is not supported), so SetPropertyValuesOfElements cannot
+// set them; SetCategoryValuesOfElements can, but only by the guid of a category value.
+static GSErrCode SetRenovationStatusOfElement (const API_Guid& elemGuid, API_RenovationStatusType status)
+{
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    const GSErrCode getErr = ACAPI_Element_Get (&element);
+    if (getErr != NoError) {
+        return getErr;
+    }
+    if (element.header.renovationStatus == status) {
+        return NoError;
+    }
+
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, renovationStatus);
+    element.header.renovationStatus = status;
+    const GSErrCode changeErr = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (changeErr != NoError) {
+        return changeErr;
+    }
+
+    // Archicad answers NoError and keeps the status it had for a door or window in a New or
+    // Demolished wall, which has the wall's status; only in an Existing wall can an opening have a
+    // status of its own. So the status is read back, and a kept one is reported.
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    if (ACAPI_Element_GetHeader (&header) == NoError && header.renovationStatus != status) {
+        return APIERR_NOACCESSRIGHT;
+    }
+    return NoError;
+}
+
+GetRenovationStatusOfElementsCommand::GetRenovationStatusOfElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetRenovationStatusOfElementsCommand::GetName () const
+{
+    return "GetRenovationStatusOfElements";
+}
+
+GS::Optional<GS::UniString> GetRenovationStatusOfElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetRenovationStatusOfElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "renovationStatuses": {
+                "type": "array",
+                "description": "The renovation status of each element, in the order of the input, or an error for an element that was not found.",
+                "items": {
+                    "$ref": "#/ElementRenovationStatusOrError"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "renovationStatuses"
+        ]
+    })";
+}
+
+GS::ObjectState GetRenovationStatusOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elements;
+    parameters.Get ("elements", elements);
+
+    GS::ObjectState response;
+    const auto& renovationStatuses = response.AddList<GS::ObjectState> ("renovationStatuses");
+
+    for (const GS::ObjectState& element : elements) {
+        const GS::ObjectState* elementId = element.Get ("elementId");
+        if (elementId == nullptr) {
+            renovationStatuses (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
+            continue;
+        }
+
+        API_Elem_Head header = {};
+        if (!LoadElementHeaderByGuid (GetGuidFromObjectState (*elementId), header)) {
+            renovationStatuses (CreateErrorResponse (APIERR_BADID, "Element not found."));
+            continue;
+        }
+
+        renovationStatuses (GS::ObjectState ("renovationStatus", GS::UniString (RenovationStatusToString (header.renovationStatus))));
+    }
+
+    return response;
+}
+
+SetRenovationStatusOfElementsCommand::SetRenovationStatusOfElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String SetRenovationStatusOfElementsCommand::GetName () const
+{
+    return "SetRenovationStatusOfElements";
+}
+
+GS::Optional<GS::UniString> SetRenovationStatusOfElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elementsWithRenovationStatus": {
+                "type": "array",
+                "description": "The elements and the renovation status each gets.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "elementId": {
+                            "$ref": "#/ElementId"
+                        },
+                        "renovationStatus": {
+                            "type": "string",
+                            "description": "The renovation status to set, as GetRenovationStatusNames names it.",
+                            "enum": [
+                                "Existing",
+                                "New",
+                                "Demolished"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "elementId",
+                        "renovationStatus"
+                    ]
+                }
+            },
+            "dryRun": {
+                "$ref": "#/DryRun"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementsWithRenovationStatus"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> SetRenovationStatusOfElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "executionResults": {
+                "$ref": "#/ExecutionResults"
+            },
+            "dryRun": {
+                "$ref": "#/DryRunFlag"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "executionResults"
+        ]
+    })";
+}
+
+GS::ObjectState SetRenovationStatusOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elementsWithRenovationStatus;
+    parameters.Get ("elementsWithRenovationStatus", elementsWithRenovationStatus);
+    const bool dryRun = IsDryRun (parameters);
+
+    GS::ObjectState response;
+    AddDryRunField (response, dryRun);
+    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+
+    // A header change may leave the element's modification stamp as it was, so the elements
+    // changed are marked for the notification clients.
+    ElementChangeReporter changeReporter;
+    for (const GS::ObjectState& item : elementsWithRenovationStatus) {
+        const GS::ObjectState* elementId = item.Get ("elementId");
+        if (elementId != nullptr) {
+            changeReporter.Add (GetGuidFromObjectState (*elementId));
+        }
+    }
+
+    // On a dry run the same checks are made, outside an undo scope, and each status that would be
+    // set is reported with the element's status now.
+    CallUndoableCommandOrDryRun (dryRun, "SetRenovationStatusOfElements", [&] () -> GSErrCode {
+        for (const GS::ObjectState& item : elementsWithRenovationStatus) {
+            const GS::ObjectState* elementId = item.Get ("elementId");
+            if (elementId == nullptr) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
+                continue;
+            }
+
+            GS::UniString statusName;
+            API_RenovationStatusType status = API_UndefinedStatus;
+            if (!item.Get ("renovationStatus", statusName) || !RenovationStatusFromString (statusName, status)) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Unknown renovation status '%T'. Use Existing, New or Demolished.", statusName.ToPrintf ())));
+                continue;
+            }
+
+            const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
+            API_Elem_Head header = {};
+            if (!LoadElementHeaderByGuid (elemGuid, header)) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element not found."));
+                continue;
+            }
+
+            if (dryRun) {
+                executionResults (CreateWouldChangeExecutionResult (GS::ObjectState (
+                    "oldValue", GS::UniString (RenovationStatusToString (header.renovationStatus)),
+                    "newValue", statusName)));
+                continue;
+            }
+
+            const GSErrCode setErr = SetRenovationStatusOfElement (elemGuid, status);
+            if (setErr == APIERR_NOACCESSRIGHT) {
+                executionResults (CreateFailedExecutionResult (setErr, GS::UniString::Printf ("Archicad kept the renovation status '%s' of the element: a door or window in a New or Demolished wall has the status of its wall.", RenovationStatusToString (header.renovationStatus))));
+                continue;
+            }
+            if (setErr != NoError) {
+                executionResults (CreateFailedExecutionResult (setErr, "Failed to set the renovation status of the element."));
+                continue;
+            }
+
+            changeReporter.MarkChanged (elemGuid);
+            executionResults (CreateSuccessfulExecutionResult ());
+        }
+        return NoError;
+    });
+
+    return response;
+}

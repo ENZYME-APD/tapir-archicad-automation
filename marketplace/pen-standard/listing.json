@@ -1,0 +1,24 @@
+{
+    "slug": "pen-standard",
+    "name": "Pen Standard",
+    "summary": "Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.",
+    "category": "element-data-properties",
+    "tags": ["pens", "graphics", "standard", "cut-fill", "drafting", "batch", "excel", "csv"],
+    "author": { "name": "willi weltmaister", "github": "weltmaister" },
+    "license": "MIT",
+    "entry": "PenStandard.py",
+    "versions": [
+        {
+            "version": "1.1.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Reads the model only when you press Read model, after choosing the scope, and says what it reads and why; the element types, purposes and pens in use list only what the elements of the scope have; every table's columns can be resized one by one and keep their widths; the purposes are a tree grouped into cut, surface and cover fill, view lines, outline, the other pen fields per element type and the library part parameters, named in the words of the element settings (English or German) with the API name next to them; library part pens with different GDL names but the same name in the object settings (Pen-Font, T-Pen, ...) are one entry, with the number of library parts behind it and each GDL name below; Pen table... picks a pen from the colours of the active pen table."
+        },
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version."
+        }
+    ]
+}

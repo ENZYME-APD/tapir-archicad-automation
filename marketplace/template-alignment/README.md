@@ -73,6 +73,10 @@ attributes the template's index* ticked, *Apply...* also:
 2. after the import, the replacements, deletions and renames, does the same for the attributes that
    were imported.
 
+It does so only for the attribute types that have a decision in this *Apply* (one that changes
+something, not *Keep* or *Leave out*), so a type you did not decide on keeps its indexes. With no
+decision at all, *Apply...* only gives every type the template's indexes.
+
 This works for Line Types, Fill Types, Surfaces, Building Materials, Zone Categories and Layers, the
 types Archicad can move to another index. The indexes of Surfaces, Building Materials and Layers are
 known only from a second Archicad with the template open (step 2). Index 1 (the Archicad Layer, the
@@ -158,7 +162,15 @@ attributes of the one you pick. It contacts nothing else.
   it, which takes time in a large project. Layers moved keep their Favorites on the old index (Archicad
   does not update them), and indexes typed into GDL scripts are not found.
 - An imported Composite, Profile or Layer Combination that refers to Building Materials, Surfaces or
-  Layers is not imported unless *Keep references by index* is on (see Settings); the report says so.
+  Layers is not imported unless *Keep references by index* is on (see Settings), nor when the project
+  has no attribute for one of its references; the report names those references, by the template's
+  index and, when the template is open in a second Archicad, by name, so you can import or map them
+  first.
+- The *Template file* must be the template, not the open project itself; *Compare* and *Apply...* say
+  so when it is.
+- Replacing or moving an attribute that windows and doors use (a line type or surface of their
+  parameters) needs Tapir 3.0.1 or later; an older Tapir reports those windows and doors as elements
+  that could not be changed and leaves the attribute as it was.
 - When Archicad cannot put the replacement in every place an attribute was used (a Favorite, a tool
   default, a rule), it keeps a copy of the old attribute under its name; the report names it as
   *partly*, with Archicad's warnings.
@@ -176,4 +188,4 @@ it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities
 ## Credits
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
-test on a real project in #4185.
+test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording.

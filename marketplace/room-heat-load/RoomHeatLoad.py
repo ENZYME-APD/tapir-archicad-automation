@@ -484,6 +484,11 @@ class ModelReader:
             self._add_slab(detail)
         for detail in self._of_type("Roof", ["floorIndex", "details"]):
             self._add_roof(detail)
+        # a shell covering a room is its roof as well
+        shells = self._of_type("Shell", ["floorIndex", "details", "floorPlanPolygons"])
+        footprints = self._footprints([s["elementId"] for s in shells])
+        for detail in shells:
+            self._add_shell(detail, footprints.get(detail["elementId"]["guid"]))
         self.progress(_("Reading the terrain..."), 6, steps)
         # the terrain is often on a hidden layer: every mesh is read
         for detail in self._of_type("Mesh", ["floorIndex", "details"], visible=False):
@@ -651,6 +656,42 @@ class ModelReader:
                            "pitch": math.degrees(float(angle))})
         self._base_of(guid, d, thickness)
 
+    def _footprints(self, ids: list[dict]) -> dict[str, Polygon]:
+        """ The plan view of the 3D bounding box of each element, by GUID. A shell over a hall lies above the floor
+        plan cut plane, so it has no cut fill to take its outline from. """
+        footprints = {}
+        for chunk in batched(ids, 200):
+            try:
+                boxes = run_tapir("Get3DBoundingBoxes", {"elements": [{"elementId": i} for i in chunk]}).get(
+                    "boundingBoxes3D", [])
+            except ArchicadError as e:
+                print(f"Cannot read the 3D bounding boxes: {e}")
+                continue
+            for element_id, item in zip(chunk, boxes):
+                box = item.get("boundingBox3D") if isinstance(item, dict) else None
+                if not box:
+                    continue
+                x0, y0, x1, y1 = (float(box[k]) for k in ("xMin", "yMin", "xMax", "yMax"))
+                if x1 - x0 > EPSILON and y1 - y0 > EPSILON:
+                    footprints[element_id["guid"]] = Polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+        return footprints
+
+    def _add_shell(self, detail: dict, footprint: Polygon | None = None) -> None:
+        """ A shell as a roof: the plan view of its 3D bounding box (its cut fill when that cannot be read), its
+        thickness and construction. Its pitch is not read. """
+        d = detail.get("details") or {}
+        polygon = footprint
+        if polygon is None:
+            body = element_body(detail)
+            polygon = largest_polygon(body) if body is not None else None
+        if polygon is None:
+            return
+        guid = detail["elementId"]["guid"]
+        thickness = float(d.get("thickness") or 0.0)
+        self.roofs.append({"guid": guid, "kind": "shell", "polygon": polygon, "slope": 1.0, "thickness": thickness,
+                           "pitch": 0.0})
+        self._base_of(guid, d, thickness)
+
     def _add_mesh(self, detail: dict) -> None:
         """ A mesh as terrain: its outline (holes filled, as a building often stands in one) and its points at
         their project elevation: story level + mesh level + the point's z. """
@@ -788,11 +829,16 @@ class ModelReader:
         point = zone["polygon"].representative_point()
         under = [m for m in self.meshes if m["polygon"].area >= 4.0 * zone["area"] and m["polygon"].covers(point)]
         level = None
-        if under:
-            mesh = max(under, key=lambda m: m["polygon"].area)
+        # the ground stands near the room: from 3 m below its floor to 8 m above it; a mesh that gives another
+        # level (a mesh at the wrong height) is not the terrain of this room
+        floor = zone.get("bottom")
+        for mesh in sorted(under, key=lambda m: -m["polygon"].area):
             nearest = sorted(mesh["points"], key=lambda p: (p[0] - point.x) ** 2 + (p[1] - point.y) ** 2)[:12]
             weights = [1.0 / max((p[0] - point.x) ** 2 + (p[1] - point.y) ** 2, 0.01) for p in nearest]
-            level = sum(w * p[2] for w, p in zip(weights, nearest)) / sum(weights)
+            candidate = sum(w * p[2] for w, p in zip(weights, nearest)) / sum(weights)
+            if floor is None or floor - 3.0 <= candidate <= floor + 8.0:
+                level = candidate
+                break
         zone["groundLevel"] = level
         return level
 
@@ -1150,8 +1196,10 @@ class ModelReader:
             for roof in self.roofs:
                 if roof["polygon"].intersects(polygon):
                     overlap = roof["polygon"].intersection(polygon).area
-                    if overlap > 0.1 * zone["area"] and (best is None or overlap > best[0]):
-                        best = (overlap, roof)
+                    # a shell wins a near tie: a tiled roof further up lies over it
+                    score = overlap * (1.15 if roof["kind"] == "shell" else 1.0)
+                    if overlap > 0.1 * zone["area"] and (best is None or score > best[0]):
+                        best = (score, roof)
             zone["roof"] = best[1] if best else None
         # the external height runs from the room's floor to the top of its ceiling (level to level)
         ceiling = sum(s["thickness"] for s in zone["ceilingStack"]) if zone["ceilingStack"] else \
@@ -2517,7 +2565,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.0 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.1 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
