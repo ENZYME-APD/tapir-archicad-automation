@@ -2406,7 +2406,7 @@ class RoomHeatLoad:
                                                                 "name": zone["name"]}
         for key in self.construction_rows:
             self.data["constructions"].setdefault(key, {})
-        self.statuses = {}
+        self.statuses = {g: s for g, s in self.statuses.items() if g not in acknowledged}
         self.save_data()
         self.conformity = self._conformity(p)
         self.parameters_used = p
