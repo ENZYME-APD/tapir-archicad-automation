@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17 22:27 UTC",
+ "generatedAt": "2026-12-18 05:52 UTC",
  "counts": {
   "done": 840,
   "open": 4,
@@ -3854,7 +3854,7 @@
    "id": "TriangulatePolygonsOfElements",
    "group": "Element Commands",
    "version": "1.7.3",
-   "brief": "Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons instead, given by the 3D coordinates of their vertices. The output is aligned with the input array of elements; an element of another type gets an error item.",
+   "brief": "Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons instead, given by the 3D coordinates of their vertices, curved faces included; a face that cannot be decomposed is listed in leftOutFaces with the reason. The output is aligned with the input array of elements; an element of another type gets an error item.",
    "status": "done",
    "reason": "",
    "components": [
