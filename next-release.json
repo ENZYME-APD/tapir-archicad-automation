@@ -185,6 +185,10 @@
     {
      "text": "The Pen Standard script reads the model only when you press Read model, groups the pen purposes as in Archicad with their names from the element settings, lists library part pens once by their shown name, and picks pens from a colour matrix of the pen table.",
      "highlight": false
+    },
+    {
+     "text": "ModifyMEPPreferenceTables adds reference ids (nominal sizes such as DN 25, 50, 100) to the Piping and Ventilation reference sets with referenceIdsToAdd, so a project with an empty set can get sized circular pipes and ducts.",
+     "highlight": false
     }
    ],
    "count": 2
@@ -240,7 +244,9 @@
   "ChangeTextContent accepts new content with accented letters and other non-ASCII characters instead of failing with \"Failed to change the content\".",
   "ChangeTextContent appends content at the end of a text instead of failing when \"from\" is the text's length.",
   "TriangulatePolygonsOfElements with convex: true returns the curved faces of shells, and lists in leftOutFaces any face it cannot decompose instead of leaving it out silently.",
-  "ChangeWindow opens a View Map view saved with a rotation in a rotated window, as the Navigator does, instead of leaving the floor plan unrotated."
+  "ChangeWindow opens a View Map view saved with a rotation in a rotated window, as the Navigator does, instead of leaving the floor plan unrotated.",
+  "ReindexLayers and ReindexAttributes also move the conditions of graphic override rules (such as Layer or Building Material) to the attribute's new index, so the rules keep working after a reindex.",
+  "Set3DCutPlanes sets new planes while a plane saved in the project is in force, instead of failing and leaving 3D Cutaway on."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
