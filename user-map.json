@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-17T09:45:08Z",
+ "generatedAt": "2026-12-18T09:31:16Z",
  "totals": {
   "people": 63,
   "places": 55,
@@ -986,6 +986,7 @@
    "lon": 43.93,
    "kind": "settlement"
   },
+  "salut, tu veux dire les scripts?": null,
   "santiago, chile": {
    "name": "Santiago",
    "country": "Chile",
@@ -1074,6 +1075,7 @@
    "lon": 8.23,
    "kind": "country"
   },
+  "switzerland, happy to join this community": null,
   "sydney, australia": {
    "name": "Sydney",
    "country": "Australia",
@@ -1082,6 +1084,7 @@
    "lon": 151.21,
    "kind": "settlement"
   },
+  "t'en connais ?": null,
   "the document i shared": null,
   "the netherlands": {
    "name": "Netherlands",
@@ -1100,6 +1103,7 @@
    "lon": -67.57,
    "kind": "settlement"
   },
+  "tout à fait": null,
   "turkey": {
    "name": "Turkey",
    "country": "Turkey",

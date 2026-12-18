@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-17T09:44:35Z",
+ "generatedAt": "2026-12-18T09:30:44Z",
  "months": [
   {
    "month": "2022-07",
@@ -423,19 +423,19 @@
    "commits": 352,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
-   "discordMembers": 710,
+   "discordMembers": 709,
    "discordMessages": 1385
   }
  ],
  "totals": {
-  "commits": 1906,
-  "discordMessages": 13352,
-  "discordMembers": 764,
+  "commits": 1907,
+  "discordMessages": 13447,
+  "discordMembers": 768,
   "discordMembersChange": {
-   "diff": 94,
+   "diff": 92,
    "days": 30
   },
-  "participants": 654
+  "participants": 657
  },
  "topContributors": [
   {
@@ -509,7 +509,7 @@
    ],
    "assisted": 72,
    "pulls": {
-    "count": 346,
+    "count": 348,
     "largest": [
      {
       "number": 4152,
@@ -531,7 +531,7 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 268,
+   "commits": 269,
    "reports": 308,
    "tests": 0,
    "since": "2026-11",
@@ -599,9 +599,9 @@
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 65,
-   "reports": 32,
-   "tests": 326,
+   "commits": 71,
+   "reports": 35,
+   "tests": 335,
    "since": "2026-05",
    "releases": 15,
    "commands": {
@@ -614,6 +614,7 @@
     }
    },
    "scripts": [
+    "Pen Standard",
     "Room Heat Load (EN 12831-1)",
     "Template Alignment"
    ],
@@ -644,8 +645,8 @@
   {
    "name": "Ben Tristem",
    "login": "BenTristem",
-   "commits": 136,
-   "reports": 31,
+   "commits": 137,
+   "reports": 32,
    "tests": 0,
    "since": "2026-10",
    "releases": 6,
@@ -738,14 +739,14 @@
   {
    "name": "Cri5chan",
    "login": "Cri5chan",
-   "commits": 140,
+   "commits": 141,
    "reports": 3,
    "tests": 0,
    "since": "2026-10",
    "releases": 7,
    "commands": {
     "built": {
-     "count": 19,
+     "count": 21,
      "areas": [
       "elements",
       "attributes",
@@ -764,7 +765,7 @@
    ],
    "assisted": 99,
    "pulls": {
-    "count": 76,
+    "count": 77,
     "largest": [
      {
       "number": 1712,
@@ -926,8 +927,8 @@
   {
    "name": "cmartif",
    "login": "cmartif",
-   "commits": 43,
-   "reports": 27,
+   "commits": 44,
+   "reports": 28,
    "tests": 0,
    "since": "2026-11",
    "releases": 5,
@@ -1387,6 +1388,16 @@
    "role": "contributor"
   },
   {
+   "name": "ferencz-tamas",
+   "login": "ferencz-tamas",
+   "commits": 2,
+   "reports": 12,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 1,
+   "role": "contributor"
+  },
+  {
    "name": "akunia",
    "commits": 13,
    "reports": 0,
@@ -1407,16 +1418,6 @@
     "addon"
    ],
    "assisted": 100,
-   "role": "contributor"
-  },
-  {
-   "name": "ferencz-tamas",
-   "login": "ferencz-tamas",
-   "commits": 1,
-   "reports": 11,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 1,
    "role": "contributor"
   },
   {
@@ -1938,6 +1939,10 @@
   {
    "date": "2026-12-17",
    "members": 764
+  },
+  {
+   "date": "2026-12-18",
+   "members": 768
   }
  ]
 }
