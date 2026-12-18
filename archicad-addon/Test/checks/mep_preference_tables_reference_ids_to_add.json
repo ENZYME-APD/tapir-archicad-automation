@@ -17,7 +17,7 @@
       "id": "add two reference ids",
       "command": "ModifyMEPPreferenceTables",
       "creates": false,
-      "params": { "domain": "Piping", "referenceIdsToAdd": [ 37, 43 ] },
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 7037, 7043 ] },
       "expect": [
         { "path": "addedReferenceIds.success", "eq": true, "name": "added" }
       ]
@@ -28,8 +28,8 @@
       "creates": false,
       "params": { "domain": "Piping" },
       "expect": [
-        { "path": "referenceSet.referenceIds[*]", "contains": 37, "name": "37 is in the set" },
-        { "path": "referenceSet.referenceIds[*]", "contains": 43, "name": "43 is in the set" },
+        { "path": "referenceSet.referenceIds[*]", "contains": 7037, "name": "7037 is in the set" },
+        { "path": "referenceSet.referenceIds[*]", "contains": 7043, "name": "7043 is in the set" },
         { "path": "referenceSet.referenceIds", "len": "count(${before}) + 2", "name": "two ids more than before" }
       ]
     },
@@ -37,7 +37,7 @@
       "id": "add an id already in the set with a new one",
       "command": "ModifyMEPPreferenceTables",
       "creates": false,
-      "params": { "domain": "Piping", "referenceIdsToAdd": [ 37, 47 ] },
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 7037, 7047 ] },
       "expect": [
         { "path": "addedReferenceIds.success", "eq": true, "name": "the id already there is kept, not an error" }
       ]
@@ -48,8 +48,8 @@
       "creates": false,
       "params": { "domain": "Piping" },
       "expect": [
-        { "path": "referenceSet.referenceIds[*]", "contains": 47, "name": "47 is in the set" },
-        { "path": "referenceSet.referenceIds", "len": "count(${before}) + 3", "name": "37 not added twice" }
+        { "path": "referenceSet.referenceIds[*]", "contains": 7047, "name": "7047 is in the set" },
+        { "path": "referenceSet.referenceIds", "len": "count(${before}) + 3", "name": "7037 not added twice" }
       ]
     },
     {
@@ -72,7 +72,7 @@
       "params": {
         "tableId": { "guid": "${seg}" },
         "rows": [
-          { "key": { "referenceId": 43 }, "values": { "diameter": 0.11, "wallThickness": 0.004, "description": "Tapir check DN 43" } }
+          { "key": { "referenceId": 7043 }, "values": { "diameter": 0.11, "wallThickness": 0.004, "description": "Tapir check DN 7043" } }
         ]
       },
       "expect": [
@@ -83,7 +83,7 @@
       "id": "read the row of the added reference id",
       "command": "GetMEPPreferenceTableRows",
       "creates": false,
-      "params": { "tableId": { "guid": "${seg}" }, "keys": [ { "referenceId": 43 } ] },
+      "params": { "tableId": { "guid": "${seg}" }, "keys": [ { "referenceId": 7043 } ] },
       "expect": [
         { "path": "rows[0].valid", "eq": true, "name": "row valid" },
         { "path": "rows[0].values.diameter", "approx": 0.11, "tol": 1e-6 },
@@ -103,7 +103,7 @@
       "id": "delete the added reference ids",
       "command": "ModifyMEPPreferenceTables",
       "creates": false,
-      "params": { "domain": "Piping", "referenceIdsToDelete": [ 37, 43, 47 ] },
+      "params": { "domain": "Piping", "referenceIdsToDelete": [ 7037, 7043, 7047 ] },
       "expect": [
         { "path": "referenceSet.success", "eq": true }
       ]
@@ -121,7 +121,7 @@
       "id": "add reference ids to the cable carrier domain",
       "command": "ModifyMEPPreferenceTables",
       "creates": false,
-      "params": { "domain": "CableCarrier", "referenceIdsToAdd": [ 37 ] },
+      "params": { "domain": "CableCarrier", "referenceIdsToAdd": [ 7037 ] },
       "expect": [
         { "path": "error.message", "contains": "no reference set", "name": "refused, the cable carrier domain has no reference set" }
       ]
@@ -129,6 +129,6 @@
   ],
   "teardown": [
     { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "tablesToDelete": [ "${seg}" ] } },
-    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "referenceIdsToDelete": [ 37, 43, 47 ] } }
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "referenceIdsToDelete": [ 7037, 7043, 7047 ] } }
   ]
 }
