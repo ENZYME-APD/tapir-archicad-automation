@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-18 05:52 UTC",
+ "generatedAt": "2026-12-18 13:19 UTC",
  "versions": [
   25,
   26,
@@ -25364,6 +25364,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4316,
+     "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
+    },
+    {
      "number": 4164,
      "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
     },
@@ -37638,6 +37642,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4316,
+     "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
+    },
     {
      "number": 4113,
      "title": "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"
