@@ -7691,9 +7691,11 @@ GS::Optional<GS::UniString> ChangeTextContentCommand::GetRawResponseSchema () co
     })";
 }
 
+namespace TextLabelDetails {
 static GSErrCode GetTextContentMemo (const API_Guid& elemGuid, API_ElementMemo& memo);
 static GS::UniString GetTextContentFromMemo (const API_ElementMemo& memo);
 static GS::Optional<GS::UniString> GetRawTextContent (const API_Guid& elemGuid, const GS::UniString& contentAsRead);
+} // namespace TextLabelDetails
 
 GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -7750,9 +7752,9 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             if (range == 0 && from > 0 && !content.IsEmpty ()) {
                 API_ElementMemo memo = {};
                 const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-                if (GetTextContentMemo (element.header.guid, memo) == NoError) {
-                    const GS::UniString contentAsRead = GetTextContentFromMemo (memo);
-                    const GS::Optional<GS::UniString> rawContent = GetRawTextContent (element.header.guid, contentAsRead);
+                if (TextLabelDetails::GetTextContentMemo (element.header.guid, memo) == NoError) {
+                    const GS::UniString contentAsRead = TextLabelDetails::GetTextContentFromMemo (memo);
+                    const GS::Optional<GS::UniString> rawContent = TextLabelDetails::GetRawTextContent (element.header.guid, contentAsRead);
                     const GS::UniString current = rawContent.HasValue () ? *rawContent : contentAsRead;
                     if (static_cast<UIndex> (from) == current.GetLength ()) {
                         // A character outside the BMP is two UTF-16 units (a low surrogate last), as Archicad counts the positions.
