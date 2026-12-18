@@ -44360,11 +44360,49 @@
                 "items": {
                     "$ref": "#/ConvexPolygon"
                 }
+            },
+            "leftOutFaces": {
+                "type": "array",
+                "description": "Only when some faces or bodies of the element's 3D model could not be decomposed: each of them, with why. Their faces are missing from convexPolygons, so a shape built from convexPolygons is incomplete.",
+                "items": {
+                    "$ref": "#/LeftOutFace"
+                }
             }
         },
         "additionalProperties": false,
         "required": [
             "convexPolygons"
+        ]
+    },
+    "LeftOutFace": {
+        "type": "object",
+        "description": "A face (or a whole body) of an element's 3D model that TriangulatePolygonsOfElements with convex: true could not decompose into convex polygons.",
+        "properties": {
+            "bodyIndex": {
+                "type": "integer",
+                "description": "The 0-based index of the body among all bodies of the element's own 3D model, in Archicad's order."
+            },
+            "faceIndex": {
+                "type": "integer",
+                "description": "The 0-based index of the face within its body, in Archicad's order. Missing when the whole body could not be read."
+            },
+            "curved": {
+                "type": "boolean",
+                "description": "Whether Archicad marks the face as part of a curved surface. Missing when the face could not be read."
+            },
+            "vertexCount": {
+                "type": "integer",
+                "description": "The number of vertices of the face's outer contour as Archicad lists them. Missing when the face could not be read."
+            },
+            "reason": {
+                "type": "string",
+                "description": "Why the face or body was left out."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "bodyIndex",
+            "reason"
         ]
     },
     "Model3DCount": {
