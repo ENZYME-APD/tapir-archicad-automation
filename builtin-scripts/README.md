@@ -169,7 +169,9 @@ these parts, in this order:
      message)` asks before a change, and `run(on_start=..., on_close=..., can_close=...)` shows the
      window.
    - `make_tree(parent, columns)`: a list with a scrollbar; `columns` holds
-     `(id, heading, width, anchor)` tuples. Place it with `tree.container.grid(...)`.
+     `(id, heading, width, anchor)` tuples. Place it with `tree.container.grid(...)`. With
+     `resizable=True` each column keeps the width it is dragged to, and a horizontal scrollbar shows
+     what no longer fits.
    - `require_archicad(SCRIPT_NAME)`: call it first; it stops with a clear message when no
      Archicad answers.
 6. **The Archicad calls**, through [utilities/archicad.py](utilities/archicad.py). These raise
@@ -187,6 +189,18 @@ these parts, in this order:
    To save a table, [utilities/export.py](utilities/export.py) has `write_table(path, headers,
    rows)`, which writes an Excel workbook for an `.xlsx` path and a CSV file otherwise, and
    `FILE_TYPES` for the save dialog.
+
+   To keep settings, [utilities/settings.py](utilities/settings.py) has `settings_folder()`
+   (`Documents/Tapir`, where Tapir keeps its `config.json`), `read_json(path)` (`{}` when the file is
+   missing or broken) and `write_json(path, data)`, which makes the folder.
+
+   To show the window in the language of Archicad, [utilities/i18n.py](utilities/i18n.py) has
+   `Translator`: write `_ = Translator()`, the texts in English as `_("Read {count} pen(s).",
+   count=n)`, add a table per language with `_.add("de", GERMAN)` (English text -> translation) and
+   set `_.language = pick_language(saved_choice)` before the window opens: the saved choice when it
+   is `en` or `de`, else German for a German, Austrian or Swiss Archicad. A text the table lacks is
+   shown in English and kept in `_.missing`. These two modules come with Tapir 3.0.1, so a script
+   that imports them says `min-tapir-version = "3.0.1"` or later.
 7. **`if __name__ == "__main__":`**, which calls `require_archicad(SCRIPT_NAME)` and opens the
    window.
 
