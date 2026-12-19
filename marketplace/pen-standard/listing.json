@@ -9,6 +9,12 @@
     "entry": "PenStandard.py",
     "versions": [
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Esc in Archicad or Stop in the palette while the model is read now stops the read with \"Cancelled\": the part read until then no longer reaches the preview, so elements are no longer called \"not editable\" or left out of the scope, and the preview no longer says \"Nothing to do\" for elements it never read."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
