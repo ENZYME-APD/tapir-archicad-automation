@@ -1,0 +1,205 @@
+{
+  "title": "ShowQuickPick refuses duplicate ids and unknown selectedIds, and with the dialog auto close on (OK pressed at once) answers the item its filter and selection leave selected: the first item, the one a typed text leaves (every word, any case, label or detail), the selectedIds one, the ids of a multiSelect including those the filter hides, and the typed text with allowCustomText when nothing matches",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "refuses two items with the same id",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "params": {
+        "items": [
+          { "id": "a", "label": "A101 Ground Floor Plan" },
+          { "id": "a", "label": "Section A-A" }
+        ]
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "must be unique", "name": "the error says the ids must be unique" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    },
+    {
+      "id": "refuses a selectedIds id that no item has",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "params": {
+        "items": [
+          { "id": "a", "label": "A101 Ground Floor Plan" }
+        ],
+        "selectedIds": ["nope"]
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "nope", "name": "the error names the id" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    },
+    {
+      "id": "dialogs close themselves with their default button",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "params": { "enabled": true },
+      "expect": [
+        { "path": "success", "eq": true, "name": "dialog auto close on" }
+      ]
+    },
+    {
+      "id": "no filter: the first item",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "title": "Tapir check",
+        "placeholder": "Go to view",
+        "items": [
+          { "id": "a", "label": "A101 Ground Floor Plan", "detail": "Layout" },
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "c", "label": "Section B-B", "detail": "Section" }
+        ]
+      },
+      "expect": [
+        { "path": "cancelled", "eq": false, "name": "chosen, not cancelled" },
+        { "path": "id", "eq": "a", "name": "the first item" },
+        { "path": "ids", "exists": false, "name": "no ids without multiSelect" },
+        { "path": "text", "exists": false, "name": "no text" }
+      ]
+    },
+    {
+      "id": "value SEC b: every word, any case, in the label or the detail",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "value": "SEC b",
+        "items": [
+          { "id": "a", "label": "A101 Ground Floor Plan", "detail": "Layout" },
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "c", "label": "Section B-B", "detail": "Section" }
+        ]
+      },
+      "expect": [
+        { "path": "cancelled", "eq": false, "name": "chosen, not cancelled" },
+        { "path": "id", "eq": "c", "name": "Section B-B, the only item with both words" }
+      ]
+    },
+    {
+      "id": "value layout: the detail is searched",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "value": "layout",
+        "items": [
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "a", "label": "A101 Ground Floor Plan", "detail": "Layout" }
+        ]
+      },
+      "expect": [
+        { "path": "id", "eq": "a", "name": "the item whose detail is Layout" }
+      ]
+    },
+    {
+      "id": "selectedIds b: the item selected when the dialog opens",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "selectedIds": ["b"],
+        "items": [
+          { "id": "a", "label": "A101 Ground Floor Plan", "detail": "Layout" },
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "c", "label": "Section B-B", "detail": "Section" }
+        ]
+      },
+      "expect": [
+        { "path": "id", "eq": "b", "name": "the selected item" }
+      ]
+    },
+    {
+      "id": "selectedIds a hidden by value section: the first item listed",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "selectedIds": ["a"],
+        "value": "section",
+        "items": [
+          { "id": "a", "label": "A101 Ground Floor Plan", "detail": "Layout" },
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "c", "label": "Section B-B", "detail": "Section" }
+        ]
+      },
+      "expect": [
+        { "path": "id", "eq": "b", "name": "the first section" }
+      ]
+    },
+    {
+      "id": "multiSelect with selectedIds c and a, value ground: the ids of both, also the one the filter hides",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "multiSelect": true,
+        "selectedIds": ["c", "a"],
+        "value": "ground",
+        "items": [
+          { "id": "a", "label": "A101 Ground Floor Plan", "detail": "Layout" },
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "c", "label": "Section B-B", "detail": "Section" }
+        ]
+      },
+      "expect": [
+        { "path": "cancelled", "eq": false, "name": "chosen, not cancelled" },
+        { "path": "ids", "len": 2, "name": "two ids" },
+        { "path": "ids[0]", "eq": "a", "name": "in the order of the items: a first" },
+        { "path": "ids[1]", "eq": "c", "name": "then c, which the filter hides" },
+        { "path": "id", "exists": false, "name": "no single id with multiSelect" }
+      ]
+    },
+    {
+      "id": "allowCustomText, value an item matches: the item, not the text",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "allowCustomText": true,
+        "value": "B-B",
+        "items": [
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "c", "label": "Section B-B", "detail": "Section" }
+        ]
+      },
+      "expect": [
+        { "path": "id", "eq": "c", "name": "the item" },
+        { "path": "text", "exists": false, "name": "no text" }
+      ]
+    },
+    {
+      "id": "allowCustomText, value no item matches: the text typed",
+      "command": "ShowQuickPick",
+      "creates": false,
+      "timeout": 30,
+      "params": {
+        "allowCustomText": true,
+        "value": " Section Z-Z ",
+        "items": [
+          { "id": "b", "label": "Section A-A", "detail": "Section" },
+          { "id": "c", "label": "Section B-B", "detail": "Section" }
+        ]
+      },
+      "expect": [
+        { "path": "cancelled", "eq": false, "name": "chosen, not cancelled" },
+        { "path": "text", "eq": "Section Z-Z", "name": "the text, trimmed" },
+        { "path": "id", "exists": false, "name": "no item" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "dialogs wait for the user again",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "params": { "enabled": false }
+    }
+  ]
+}

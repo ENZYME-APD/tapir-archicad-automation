@@ -22,6 +22,17 @@
 #define ID_ATTRIBUTE_PICKER_DIALOG_LABEL          3
 #define ID_ATTRIBUTE_PICKER_DIALOG_PICKER         4
 
+// The dialog of ShowQuickPick: a search field over the list of a script's items (#4240).
+// One of the two lists is shown: the single selection one, or the multiple selection one for multiSelect.
+#define ID_QUICK_PICK_DIALOG            32043
+#define ID_QUICK_PICK_DIALOG_OK_BUTTON            1
+#define ID_QUICK_PICK_DIALOG_CANCEL_BUTTON        2
+#define ID_QUICK_PICK_DIALOG_PROMPT               3
+#define ID_QUICK_PICK_DIALOG_SEARCH               4
+#define ID_QUICK_PICK_DIALOG_SINGLE_LIST          5
+#define ID_QUICK_PICK_DIALOG_MULTI_LIST           6
+#define ID_QUICK_PICK_DIALOG_COUNT                7
+
 #define ID_ADDON_MENU_FOR_SHORTCUTS     32026
 #define ID_ADDON_MENU_MANAGE_SHORTCUTS      1
 
