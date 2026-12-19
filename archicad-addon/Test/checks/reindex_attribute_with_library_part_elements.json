@@ -1,0 +1,308 @@
+{
+  "title": "ReindexAttributes moves a fill an object's GDL parameter uses, names the missing library part of a window it cannot rewrite, and still moves fills after that failure (#4250)",
+  "minTapir": "3.0.1",
+  "minArchicad": "27",
+  "requiresEmpty": [ "Wall", "Window", "Object" ],
+  "steps": [
+    {
+      "id": "fills A and C, and X1, X2, X3 that only free indexes",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "Tapir check 4250 fill A", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.1, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          },
+          {
+            "name": "Tapir check 4250 fill C", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.15, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          },
+          {
+            "name": "Tapir check 4250 fill X1", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.2, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          },
+          {
+            "name": "Tapir check 4250 fill X2", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.25, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          },
+          {
+            "name": "Tapir check 4250 fill X3", "subType": "Vector", "scaleWithPlan": true,
+            "useForWalls": true, "useForDraft": true, "useForCover": true,
+            "horizontalSpacing": 1.0, "verticalSpacing": 1.0, "angle": 0.0,
+            "lineItems": [ { "frequency": 0.3, "direction": 0.0, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } } ]
+          }
+        ]
+      },
+      "save": {
+        "fillA": "attributeIds[0].attributeId.guid", "fillC": "attributeIds[1].attributeId.guid",
+        "fillX1": "attributeIds[2].attributeId.guid", "fillX2": "attributeIds[3].attributeId.guid", "fillX3": "attributeIds[4].attributeId.guid"
+      },
+      "expect": [
+        { "path": "attributeIds", "len": 5, "name": "five fills created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "indexes of the fills",
+      "command": "GetFills",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          { "attributeId": { "guid": "${fillA}" } }, { "attributeId": { "guid": "${fillC}" } },
+          { "attributeId": { "guid": "${fillX1}" } }, { "attributeId": { "guid": "${fillX2}" } }, { "attributeId": { "guid": "${fillX3}" } }
+        ],
+        "fields": [ "subType" ]
+      },
+      "save": { "indexA": "fills[0].index", "indexC": "fills[1].index", "indexX1": "fills[2].index", "indexX2": "fills[3].index", "indexX3": "fills[4].index" },
+      "expect": [
+        { "expr": "${indexC} - ${indexA}", "gt": 0, "name": "A and C are different fills" }
+      ]
+    },
+    {
+      "id": "free the indexes of X1, X2 and X3",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fillX1}" } } },
+          { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fillX2}" } } },
+          { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fillX3}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "X1 deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "X2 deleted" },
+        { "path": "executionResults[2].success", "eq": true, "name": "X3 deleted" }
+      ]
+    },
+    {
+      "id": "wall for the windows",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1142.0, "y": 1142.0 }, "endCoordinate": { "x": 1152.0, "y": 1142.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "stopOnFail": true
+    },
+    {
+      "id": "a window of the tool defaults at the end of the wall, to find the window subtype",
+      "command": "CreateWindows",
+      "params": { "windowsData": [ { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 8.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9 } ] },
+      "save": { "defaultWindow": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "default window created" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "its library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${defaultWindow}" } } ] },
+      "save": { "defaultPart": "detailsOfElements[0].details.libPart.name" }
+    },
+    {
+      "id": "the subtype that part belongs to, as parent of the own window part",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "${defaultPart}" } ] },
+      "save": { "windowSubtype": "libraryParts[0].parentUnId" },
+      "expect": [ { "path": "libraryParts[0].typeId", "eq": "Window", "name": "the default part is a window" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "own window part and own object part, each with a fill parameter tapirFill, in folders of their own",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Fill Window 4250",
+            "parentId": "${windowSubtype}",
+            "type": "Window",
+            "path": "TapirCheckFillWindow4250/Tapir Check Fill Window 4250.gsm",
+            "a": 1.0,
+            "b": 1.2,
+            "script2D": "LINE2 -A / 2, 0, A / 2, 0",
+            "script3D": "ADDX -A / 2\nBLOCK A, B, 0.05\nDEL 1",
+            "parameters": [
+              { "name": "tapirFill", "type": "FillPattern", "value": 1, "description": "Tapir Fill" }
+            ]
+          },
+          {
+            "name": "Tapir Check Fill Object 4250",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckFillObject4250/Tapir Check Fill Object 4250.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5",
+            "parameters": [
+              { "name": "tapirFill", "type": "FillPattern", "value": 1, "description": "Tapir Fill" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].path", "exists": true, "name": "window part created" },
+        { "path": "libraryParts[1].path", "exists": true, "name": "object part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new parts can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "libraries reloaded" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the own window in the wall",
+      "command": "CreateWindows",
+      "params": { "windowsData": [ { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 2.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9, "libraryPartName": "Tapir Check Fill Window 4250" } ] },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "own window placed" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the own object",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Fill Object 4250",
+            "coordinates": { "x": 1145.0, "y": 1146.0, "z": 0.0 },
+            "dimensions": { "x": 1.0, "y": 0.5, "z": 0.5 },
+            "useFixSize": false,
+            "angle": 0.0,
+            "reflected": false
+          }
+        ]
+      },
+      "save": { "o": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "own object placed" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "tapirFill of the window set to A, of the object to C",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          { "elementId": { "guid": "${w}" }, "gdlParameters": [ { "name": "tapirFill", "value": "${indexA}" } ] },
+          { "elementId": { "guid": "${o}" }, "gdlParameters": [ { "name": "tapirFill", "value": "${indexC}" } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "window's tapirFill written" },
+        { "path": "executionResults[1].success", "eq": true, "name": "object's tapirFill written" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "case 1, should work: move C to X1's index, rewriting the object's parameter",
+      "command": "ReindexAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Fill",
+        "attributes": [ { "attributeId": { "guid": "${fillC}" }, "newIndex": "${indexX1}" } ]
+      },
+      "save": { "movedC": "attributes[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].elements[*].elementId.guid", "contains": "${o}", "name": "rewrote the object" }
+      ]
+    },
+    {
+      "id": "the object follows C",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${o}" } } ], "parameterNames": [ "tapirFill", "A", "B" ] },
+      "save": { "objectFill1": "gdlParametersOfElements[0].parameters[0].value", "objectA": "gdlParametersOfElements[0].parameters[1].value", "objectB": "gdlParametersOfElements[0].parameters[2].value" },
+      "expect": [
+        { "expr": "${objectFill1} - ${indexX1}", "approx": 0, "name": "tapirFill at C's new index" },
+        { "expr": "${objectA}", "approx": 1.0, "name": "the object's A is still 1.0" },
+        { "expr": "${objectB}", "approx": 0.5, "name": "the object's B is still 0.5" }
+      ]
+    },
+    {
+      "id": "the window's part taken out of the embedded library, as when its library is not loaded",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "params": { "embeddedLibraryItems": [ { "path": "TapirCheckFillWindow4250" } ] },
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the window's part is missing",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "libraries reloaded" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "case 2, the reported one: move A, which only the window with the missing part uses",
+      "command": "ReindexAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Fill",
+        "attributes": [ { "attributeId": { "guid": "${fillA}" }, "newIndex": "${indexX2}" } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error.message", "contains": "Window: ", "name": "the failure names the element type" },
+        { "path": "attributes[0].error.message", "contains": "missing from the loaded libraries", "name": "the failure says the window's library part is missing" }
+      ]
+    },
+    {
+      "id": "A was put back where it was",
+      "command": "GetFills",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${fillA}" } } ], "fields": [ "subType" ] },
+      "save": { "indexAAfter": "fills[0].index" },
+      "expect": [
+        { "path": "fills[0].name", "eq": "Tapir check 4250 fill A", "name": "A still there" },
+        { "expr": "${indexAAfter} - ${indexA}", "approx": 0, "name": "A at its old index" }
+      ]
+    },
+    {
+      "id": "case 3, the reported crash: after that failure, move C again, rewriting the object",
+      "command": "ReindexAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Fill",
+        "attributes": [ { "attributeId": { "guid": "${movedC}" }, "newIndex": "${indexX3}" } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error, and Archicad still answers" },
+        { "path": "attributes[0].elements[*].elementId.guid", "contains": "${o}", "name": "rewrote the object" }
+      ]
+    },
+    {
+      "id": "the object follows C again",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${o}" } } ], "parameterNames": [ "tapirFill" ] },
+      "save": { "objectFill2": "gdlParametersOfElements[0].parameters[0].value" },
+      "expect": [
+        { "expr": "${objectFill2} - ${indexX3}", "approx": 0, "name": "tapirFill at C's newest index" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${w}" } }, { "elementId": { "guid": "${o}" } }, { "elementId": { "guid": "${defaultWindow}" } } ] } },
+    { "command": "DeleteAttributes", "params": { "attributesToDelete": [ { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fillA}" } } } ] } },
+    { "command": "DeleteEmbeddedLibraryItems", "params": { "embeddedLibraryItems": [ { "path": "TapirCheckFillObject4250" } ] } }
+  ]
+}
