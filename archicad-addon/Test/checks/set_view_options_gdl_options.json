@@ -1,0 +1,281 @@
+{
+  "title": "SetViewOptions writes the library part settings (gdlOptions) of the window as GetViewOptions and GetModelViewOptionDetails return them, and names the option sets and parameters it can't write; every library part has the parameters A and B, so the check works with any library",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "the window's library part settings",
+      "command": "GetViewOptions",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "includeGDLOptions": true
+      },
+      "save": {
+        "gdl0": "viewOptions.gdlOptions",
+        "set": "viewOptions.gdlOptions[0].guid.guid",
+        "setName": "viewOptions.gdlOptions[0].name",
+        "parameters0": "viewOptions.gdlOptions[0].parameters",
+        "a0": "viewOptions.gdlOptions[0].parameters[0].value",
+        "b0": "viewOptions.gdlOptions[0].parameters[1].value"
+      },
+      "expect": [
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[0].name",
+          "eq": "A",
+          "name": "the first parameter is A"
+        },
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[1].name",
+          "eq": "B",
+          "name": "the second parameter is B"
+        }
+      ]
+    },
+    {
+      "id": "without includeGDLOptions",
+      "command": "GetViewOptions",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "viewOptions.gdlOptions",
+          "exists": false,
+          "name": "gdlOptions left out"
+        }
+      ]
+    },
+    {
+      "id": "A changed, the set given by guid",
+      "command": "SetViewOptions",
+      "creates": false,
+      "params": {
+        "viewOptions": {
+          "gdlOptions": [
+            {
+              "guid": {
+                "guid": "${set}"
+              },
+              "parameters": [
+                {
+                  "name": "A",
+                  "value": 1.25
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "error",
+          "exists": false,
+          "name": "accepted"
+        }
+      ]
+    },
+    {
+      "id": "A is kept",
+      "command": "GetViewOptions",
+      "creates": false,
+      "params": {
+        "includeGDLOptions": true
+      },
+      "expect": [
+        {
+          "path": "modelViewOptionIndex",
+          "eq": 0,
+          "name": "the window uses Custom options"
+        },
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[0].value",
+          "approx": 1.25,
+          "tol": 1e-06,
+          "name": "A changed"
+        },
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[1].value",
+          "approx": "${b0}",
+          "tol": 1e-06,
+          "name": "B unchanged"
+        }
+      ]
+    },
+    {
+      "id": "the whole parameter list given back as it was read, the set given by name",
+      "command": "SetViewOptions",
+      "creates": false,
+      "params": {
+        "viewOptions": {
+          "gdlOptions": [
+            {
+              "name": "${setName}",
+              "parameters": "${parameters0}"
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "error",
+          "exists": false,
+          "name": "accepted"
+        }
+      ]
+    },
+    {
+      "id": "A has its old value",
+      "command": "GetViewOptions",
+      "creates": false,
+      "params": {
+        "includeGDLOptions": true
+      },
+      "expect": [
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[0].value",
+          "approx": "${a0}",
+          "tol": 1e-06,
+          "name": "A written back"
+        }
+      ]
+    },
+    {
+      "id": "what can't be written is named, the rest is written",
+      "command": "SetViewOptions",
+      "creates": false,
+      "params": {
+        "viewOptions": {
+          "gdlOptions": [
+            {
+              "name": "TapirCheck no such set",
+              "parameters": []
+            },
+            {
+              "guid": {
+                "guid": "${set}"
+              },
+              "parameters": [
+                {
+                  "name": "tapirNoSuchParameter",
+                  "value": 1
+                },
+                {
+                  "name": "A",
+                  "value": 1.5
+                },
+                {
+                  "name": "B",
+                  "type": "Integer",
+                  "value": 3
+                },
+                {
+                  "name": "B",
+                  "value": "text"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "error.message",
+          "contains": "the project has no option set \"TapirCheck no such set\"",
+          "name": "unknown set named"
+        },
+        {
+          "path": "error.message",
+          "contains": "the project has no parameter tapirNoSuchParameter",
+          "name": "unknown parameter named"
+        },
+        {
+          "path": "error.message",
+          "contains": "is of type Length in the project, not Integer",
+          "name": "another type named"
+        },
+        {
+          "path": "error.message",
+          "contains": "the given value is not a real number",
+          "name": "value that does not fit named"
+        }
+      ]
+    },
+    {
+      "id": "A written, B unchanged",
+      "command": "GetViewOptions",
+      "creates": false,
+      "params": {
+        "includeGDLOptions": true
+      },
+      "expect": [
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[0].value",
+          "approx": 1.5,
+          "tol": 1e-06,
+          "name": "A written"
+        },
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[1].value",
+          "approx": "${b0}",
+          "tol": 1e-06,
+          "name": "B unchanged"
+        }
+      ]
+    },
+    {
+      "id": "with a combination index",
+      "command": "SetViewOptions",
+      "creates": false,
+      "params": {
+        "modelViewOptionIndex": 1,
+        "viewOptions": {
+          "gdlOptions": [
+            {
+              "guid": {
+                "guid": "${set}"
+              },
+              "parameters": [
+                {
+                  "name": "A",
+                  "value": 1.25
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "error.message",
+          "contains": "Nothing was changed.",
+          "name": "refused"
+        }
+      ]
+    },
+    {
+      "id": "nothing changed",
+      "command": "GetViewOptions",
+      "creates": false,
+      "params": {
+        "includeGDLOptions": true
+      },
+      "expect": [
+        {
+          "path": "viewOptions.gdlOptions[0].parameters[0].value",
+          "approx": 1.5,
+          "tol": 1e-06,
+          "name": "A as before"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetViewOptions",
+      "params": {
+        "viewOptions": {
+          "gdlOptions": "${gdl0}"
+        }
+      }
+    }
+  ]
+}

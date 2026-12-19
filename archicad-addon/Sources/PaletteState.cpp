@@ -33,6 +33,7 @@ void PaletteState::Clear ()
     followedCreators.Clear ();
     knownScripts.Clear ();
     selected.Clear ();
+    width = 0;
 }
 
 void PaletteState::Load ()
@@ -95,6 +96,10 @@ void PaletteState::Load ()
         followedCreators = WithoutEmptyAndDuplicates (readFollowed);
         knownScripts = WithoutEmptyAndDuplicates (readKnown);
         selected = readSelected;
+        Int32 readWidth = 0;
+        if (os.Contains ("width") && os.Get ("width", readWidth) && readWidth > 0 && readWidth < 10000) {
+            width = static_cast<short> (readWidth);
+        }
     } catch (...) {
         Clear ();
     }
@@ -114,6 +119,9 @@ void PaletteState::Save () const
             recentList (path);
         }
         os.Add ("selected", selected);
+        if (width > 0) {
+            os.Add ("width", static_cast<Int32> (width));
+        }
         const auto& hiddenList = os.AddList<GS::UniString> ("hidden");
         for (const GS::UniString& path : hidden) {
             hiddenList (path);

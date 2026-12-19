@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Change which railing components the floor plan shows (Model View Options &gt; Railing Options)",
+    "de": "Ändern, welche Geländerkomponenten der Grundriss zeigt (Model View Options &gt; Railing Options)",
+    "es": "Cambiar qué componentes de barandilla muestra la planta (Model View Options &gt; Railing Options)",
+    "fr": "Modifier les composants de garde-corps affichés en plan (Model View Options &gt; Railing Options)",
+    "hi": "Floor plan में railing के कौन-से components दिखें, यह बदलना (Model View Options &gt; Railing Options)",
+    "it": "Modificare quali componenti delle ringhiere mostra la pianta (Model View Options &gt; Railing Options)",
+    "ja": "平面図に表示する手摺りの構成要素を変更する（Model View Options &gt; Railing Options）",
+    "zh": "更改平面图中显示的栏杆组件（Model View Options &gt; Railing Options）"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Save a combination with the wanted components in Archicad and switch the window to it with <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> (modelViewOptionIndex). <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> reads them.",
+    "de": "Speichern Sie in Archicad eine Kombination mit den gewünschten Komponenten und stellen Sie das Fenster mit <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> (modelViewOptionIndex) darauf um. <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> liest sie.",
+    "es": "Guarde en Archicad una combinación con los componentes deseados y cambie la ventana a ella con <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> (modelViewOptionIndex). <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> los lee.",
+    "fr": "Enregistrez dans Archicad une combinaison avec les composants voulus et passez la fenêtre à celle-ci avec <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> (modelViewOptionIndex). <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> les lit.",
+    "hi": "Archicad में मनचाहे components वाला combination सेव करें और <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> (modelViewOptionIndex) से window को उस पर ले जाएँ। <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> उन्हें पढ़ता है।",
+    "it": "Salvate in Archicad una combinazione con i componenti voluti e passate la finestra a essa con <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> (modelViewOptionIndex). <a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> li legge.",
+    "ja": "Archicad で必要な構成要素の組み合わせを保存し、<a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a>（modelViewOptionIndex）でウィンドウをその組み合わせに切り替えます。<a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> で読み取れます。",
+    "zh": "在 Archicad 中保存包含所需组件的组合，然后用 <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a>（modelViewOptionIndex）将窗口切换到该组合。<a href=\"../archicad-addon/#GetModelViewOptionDetails\">GetModelViewOptionDetails</a> 可读取它们。"
+  },
+  "evidence": "<code>API_RailingModelViewOptions</code> has the seven <code>railing2DDisplayComp*</code> fields (<code>APIdefs_ViewSettings.hpp</code>). Tried on Archicad 30 (build 3001): <code>ACAPI_Navigator_ChangeViewOptions</code> answers <code>NoError</code> to each of them changed alone, to all seven together and without <code>gdlOptions</code>, and keeps none. After a switch to a combination that hides them, any change without the index of a combination turns all seven on again.",
+  "issues": []
+}

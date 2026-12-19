@@ -651,15 +651,18 @@ TapirPalette::TapirPalette ()
     , editButton (GetReference (), ID_PALETTE_EDIT_BUTTON)
     , progressTextItem (GetReference (), ID_PALETTE_PROGRESS_TEXT)
     , progressStopItem (GetReference (), ID_PALETTE_PROGRESS_RING)
+    , resizeHandleItem (GetReference (), ID_PALETTE_RESIZE_HANDLE)
 {
     Attach (*this);
     AttachToAllItems (*this);
     AttachProgressDrawer ();
+    AttachResizeHandle ();
     // Like the pop-ups of Archicad's Info Box: the name from the left, with no icon.
     scriptSelectionPopUp.SetButtonType (UC::Popup::TextOnly);
     scriptSelectionPopUp.SetTextAlignment (UC::Popup::LeftAligned);
 
     paletteState.Load ();
+    paletteState.SetSelected (GS::EmptyUniString);   // Archicad starts with no script chosen: the list says Tapir
     LoadScriptsToPopUp ();
     StartRepositoryDownload (true);
 
@@ -671,6 +674,7 @@ TapirPalette::TapirPalette ()
 TapirPalette::~TapirPalette ()
 {
     DetachProgressDrawer ();
+    DetachResizeHandle ();
     DetachFromAllItems (*this);
     EndEventProcessing ();
 }
@@ -795,6 +799,11 @@ void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool*
 
 void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
 {
+    // Only now: a palette that opens docked gets the width it is made with.
+    if (paletteState.Width () > 0) {
+        SetPaletteWidth (paletteState.Width ());
+    }
+
     // A repository that could not be listed while Archicad started (no network yet, a timeout, GitHub's limit of
     // requests) is listed again the first time the palette is opened, instead of only by "Reload scripts..." (#2731).
     // The download runs in the background: the list is updated when it is done.
@@ -803,14 +812,8 @@ void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
         StartRepositoryDownload (true);
     }
 
-    // The saved selection, else the one before (SelectScript finds it by its file), else the first script
-    const GS::Ref<PopUpItemData> selectedBefore = GetSelectedScript ();
-    const short savedItem = AddScriptsFromPreferences ();
-    GS::Ref<PopUpItemData> scriptToSelect = GetSavedSelection (savedItem);
-    if (scriptToSelect == nullptr) {
-        scriptToSelect = selectedBefore;
-    }
-    RebuildScriptPopUp (scriptToSelect);
+    AddScriptsFromPreferences ();
+    RebuildScriptPopUp (GetSavedSelection ());
     RefreshScriptListShortcutLabels ();
     SetRunButtonIcon ();
 }
@@ -1089,6 +1092,9 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     };
 
     VisibleItemList items;
+    if (forDropdown) {
+        items.Push (VisibleItem (VisibleItem::Kind::NoScript));
+    }
     // A section and its separator, in the layout older Tapir versions numbered the items by: a separator follows a
     // section when it exists. A script of a subfolder of the custom-scripts folder follows a heading with the
     // folder's name (#2963).
@@ -1272,6 +1278,10 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
     scriptSelectionPopUp.DeleteAllItems ();
     for (const VisibleItem& visibleItem : visibleItems) {
         switch (visibleItem.kind) {
+            case VisibleItem::Kind::NoScript:
+                scriptSelectionPopUp.AppendItem ();
+                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), GS::UniString ("Tapir"));
+                break;
             case VisibleItem::Kind::Script:
                 scriptSelectionPopUp.AppendItem ();
                 scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), GetDropdownLabel (*visibleItem.script));
@@ -1309,27 +1319,19 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
 
 void TapirPalette::SelectScript (const GS::Ref<PopUpItemData>& script)
 {
-    short itemToSelect = 0;
-    short firstScriptItem = 0;
+    // Without a script, or when it is not listed any more, the first item: "Tapir", no script chosen.
+    short itemToSelect = DG::PopUp::TopItem;
     for (UIndex i = 0; i < visibleItems.GetSize (); ++i) {
         const VisibleItem& visibleItem = visibleItems[i];
         if (visibleItem.kind != VisibleItem::Kind::Script) {
             continue;
         }
-        const short item = static_cast<short> (DG::PopUp::TopItem + i);
-        if (firstScriptItem == 0) {
-            firstScriptItem = item;
-        }
         if (script != nullptr && visibleItem.script->fileLocation == script->fileLocation) {
-            itemToSelect = item;
+            itemToSelect = static_cast<short> (DG::PopUp::TopItem + i);
             break;
         }
     }
-    if (itemToSelect == 0) {
-        itemToSelect = firstScriptItem;
-    }
-    // Without a script the first item, as before: "Reload scripts..." is never selected, so choosing it is a change
-    scriptPopUpSelection = itemToSelect != 0 ? itemToSelect : static_cast<short> (DG::PopUp::TopItem);
+    scriptPopUpSelection = itemToSelect;   // "Reload scripts..." is never selected, so choosing it is a change
     scriptSelectionPopUp.SelectItem (scriptPopUpSelection);
 }
 
@@ -1638,7 +1640,7 @@ void TapirPalette::SetScriptHidden (const LocalScript& script, bool isHidden)
     }
     paletteState.Save ();
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    RebuildScriptPopUp (selectedScript);   // a hidden selected script gives way to the first
+    RebuildScriptPopUp (selectedScript);   // a hidden selected script gives way to "Tapir"
     SelectedScriptChanged ();
 }
 
@@ -1760,6 +1762,10 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
     }
 
     GS::Ref<PopUpItemData> popUpItemData = GetSelectedScript ();
+    if (isRunButton && popUpItemData == nullptr) {
+        *toolTipText = PaletteText (ID_PALETTE_STRINGS_CHOOSE_SCRIPT);
+        return;
+    }
     if (isRunButton && popUpItemData != nullptr && IsScriptRunning (popUpItemData->fileLocation)) {
         return;
     }
@@ -2521,8 +2527,9 @@ void TapirPalette::RunOrStopScript (const PopUpItemData& popUpItemData)
 void TapirPalette::RemoveEndedScript (const GS::UniString& scriptId)
 {
     // A script that showed its progress and ended without taking it away leaves no ring behind; another script that
-    // still runs shows its own again with its next ShowScriptProgress.
+    // still runs shows its own again with its next ShowScriptProgress. Nor does the spinner wait for its next command.
     EndScriptProgress ();
+    EndSpinnerWait ();
     // The output reader posted this as its last step, so it returns at once. A reader that still does not
     // return in time is kept, and removed with the next ended script; an ended script no longer counts as running.
     for (auto it = runningScripts.begin (); it != runningScripts.end ();) {
@@ -4150,7 +4157,7 @@ void TapirPalette::ReloadMarketplaceScripts ()
     AddScriptsFromMarketplace ();
 
     // The selected script stays selected, wherever its item is now (SelectScript finds it by its file); a removed or
-    // disabled one gives way to the first.
+    // disabled one gives way to "Tapir".
     RebuildScriptPopUp (selectedScript);
     SelectedScriptChanged ();
 }
@@ -4165,21 +4172,22 @@ void TapirPalette::LoadScriptsToPopUp ()
     hasAddedScript = false;
 
     AddScriptsFromCustomScriptsFolder ();
-    const short savedItem = AddScriptsFromPreferences ();
+    AddScriptsFromPreferences ();
     AddScriptsFromLocalFolders ();
     AddScriptsFromRepositories ();
     AddScriptsFromMarketplace ();
 
-    RebuildScriptPopUp (GetSavedSelection (savedItem));
+    RebuildScriptPopUp (GetSavedSelection ());
 }
 
 void TapirPalette::SetRunButtonIcon ()
 {
     // Stop while the selected script runs; other scripts may run meanwhile.
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
+    const bool isStop = selectedScript != nullptr && IsScriptRunning (selectedScript->fileLocation);
     short resId = ID_RUN_BUTTON_ICON;
     GS::UniString pendingVersion;
-    if (selectedScript != nullptr && IsScriptRunning (selectedScript->fileLocation)) {
+    if (isStop) {
         resId = ID_KILL_BUTTON_ICON;
     } else if (VersionChecker::IsUsingLatestVersion () || GetPendingAddOnUpdate (pendingVersion)) {
         // An update that waits for Archicad to close is not offered again; the tooltip tells about it
@@ -4187,10 +4195,18 @@ void TapirPalette::SetRunButtonIcon ()
     } else {
         resId = ID_RUNWITHUPDATE_BUTTON_ICON;
     }
-    if (progress.displayed && !progress.stopDisplayed) {
-        resId = ID_RUN_DISABLED_BUTTON_ICON;   // disabled while the spinner shows
+    // Grey and disabled while the spinner shows, and while no script is chosen; but a running script can always be
+    // stopped, also while its commands show the spinner.
+    const bool disabled = !isStop && (selectedScript == nullptr || (progress.displayed && !progress.stopDisplayed));
+    if (disabled) {
+        resId = ID_RUN_DISABLED_BUTTON_ICON;
     }
     runScriptButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), resId));
+    if (disabled) {
+        runScriptButton.Disable ();
+    } else {
+        runScriptButton.Enable ();
+    }
 }
 
 void TapirPalette::ApplyUpdateMenuItemState ()
@@ -5294,7 +5310,7 @@ GS::UniString TapirPalette::GetScriptPath (const PopUpItemData& popUpData)
     return path;
 }
 
-GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetSavedSelection (short savedItem) const
+GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetSavedSelection () const
 {
     const GS::UniString& selectedPath = paletteState.Selected ();
     if (!selectedPath.IsEmpty ()) {
@@ -5305,13 +5321,6 @@ GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetSavedSelection (short save
         }
     }
 
-    const VisibleItemList items = BuildVisibleItems (false);
-    if (savedItem >= DG::PopUp::TopItem && static_cast<UIndex> (savedItem - DG::PopUp::TopItem) < items.GetSize ()) {
-        const VisibleItem& item = items[static_cast<UIndex> (savedItem - DG::PopUp::TopItem)];
-        if (item.kind == VisibleItem::Kind::Script) {
-            return item.script;
-        }
-    }
     return GS::Ref<PopUpItemData> ();
 }
 
@@ -5476,7 +5485,7 @@ void TapirPalette::RemoveAddedScript (const IO::Location& fileLocation)
         hasAddedScript = false;
     }
 
-    // The dropdown keeps its script; when that is the removed one, it goes to the first item.
+    // The dropdown keeps its script; when that is the removed one, it goes back to "Tapir".
     RebuildScriptPopUp (selectedScript != nullptr && selectedLocation == fileLocation ? GS::Ref<PopUpItemData> () : selectedScript);
     SetRunButtonIcon ();
 

@@ -839,7 +839,7 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                         },
                         "circleBased": {
                             "type": "boolean",
-                            "description": "True for a round column cross section, false for rectangular. Ignored if profileId is also given. Applied to all segments."
+                            "description": "True for a round column cross section, false for rectangular. A round cross section has one size, its diameter: the width, or else the depth, sets both. Ignored if profileId is also given. Applied to all segments."
                         },
                         "isWidthAndHeightLinked": {
                             "type": "boolean",
@@ -983,10 +983,10 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
                 }
             }
             API_AssemblySegmentData& segment = memo.columnSegments[i].assemblySegmentData;
-            ApplySectionSize (segment, hasWidth ? GS::Optional<double> (width) : GS::Optional<double> (), hasDepth ? GS::Optional<double> (depth) : GS::Optional<double> (), hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
             if (hasCircleBased) {
                 segment.circleBased = circleBased;
             }
+            ApplySectionSize (segment, hasWidth ? GS::Optional<double> (width) : GS::Optional<double> (), hasDepth ? GS::Optional<double> (depth) : GS::Optional<double> (), hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
             if (profileIdOs != nullptr) {
                 segment.modelElemStructureType = API_ProfileStructure;
                 segment.profileAttr = GetAttributeIndexFromGuid (API_ProfileID, GetGuidFromObjectState (*profileIdOs));
@@ -7691,6 +7691,12 @@ GS::Optional<GS::UniString> ChangeTextContentCommand::GetRawResponseSchema () co
     })";
 }
 
+namespace TextLabelDetails {
+static GSErrCode GetTextContentMemo (const API_Guid& elemGuid, API_ElementMemo& memo);
+static GS::UniString GetTextContentFromMemo (const API_ElementMemo& memo);
+static GS::Optional<GS::UniString> GetRawTextContent (const API_Guid& elemGuid, const GS::UniString& contentAsRead);
+} // namespace TextLabelDetails
+
 GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> contentChanges;
@@ -7739,13 +7745,39 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
                 continue;
             }
 
+            // Archicad refuses an insertion at the end of the content (from = its length, range 0: -50 on AC26,
+            // AC29, #3108), so an append replaces the last character with that character and the content. A
+            // last character that is a line end is left as it is: it cannot go into the content, and Archicad
+            // answers that call as it does.
+            if (range == 0 && from > 0 && !content.IsEmpty ()) {
+                API_ElementMemo memo = {};
+                const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+                if (TextLabelDetails::GetTextContentMemo (element.header.guid, memo) == NoError) {
+                    const GS::UniString contentAsRead = TextLabelDetails::GetTextContentFromMemo (memo);
+                    const GS::Optional<GS::UniString> rawContent = TextLabelDetails::GetRawTextContent (element.header.guid, contentAsRead);
+                    const GS::UniString current = rawContent.HasValue () ? *rawContent : contentAsRead;
+                    if (static_cast<UIndex> (from) == current.GetLength ()) {
+                        // A character outside the BMP is two UTF-16 units (a low surrogate last), as Archicad counts the positions.
+                        const GS::uchar_t lastUnit = static_cast<GS::uchar_t> (current[static_cast<UIndex> (from - 1)]);
+                        const UIndex lastLength = (from > 1 && lastUnit >= 0xDC00 && lastUnit <= 0xDFFF) ? 2 : 1;
+                        const GS::UniString last = current.GetSubstring (static_cast<UIndex> (from) - lastLength, lastLength);
+                        if (last.FindFirst (GS::UniChar (char ('\n'))) == MaxUIndex && last.FindFirst (GS::UniChar (char ('\r'))) == MaxUIndex) {
+                            from -= static_cast<Int32> (lastLength);
+                            range = static_cast<Int32> (lastLength);
+                            content = last + content;
+                        }
+                    }
+                }
+            }
+
             // API_ContentPars has no count member: Archicad takes the number of pieces to change from the sizes
             // of the from, range, content and separator blocks, which the DevKit marks as GSPtr (the struct's
             // comments in the AC25 header), so they must be memory manager blocks from BMpAll. Stack and
-            // std::vector memory made Archicad refuse every change, even an insertion at 0 (#1860). separator
-            // holds the end (byte) position of each piece in the concatenated content; with one piece it is
-            // the content's length. The content is passed as UTF-8, terminated; that Archicad reads it as UTF-8
-            // and not in the system code page is unverified, so non-ASCII content must be checked in Archicad.
+            // std::vector memory made Archicad refuse every change, even an insertion at 0 (#1860). The content
+            // is passed as UTF-8, terminated, but Archicad counts the positions, separator too, in characters
+            // (UTF-16 units, as GetLength counts them): separator holds the end position of each piece in the
+            // concatenated content, with one piece the content's length. A UTF-8 byte length there made every
+            // accented or other non-ASCII content fail with APIERR_BADPARS (#3108).
             const auto contentCStr = content.ToCStr (CC_UTF8);
             const Int32 contentLength = Strlen32 (contentCStr.Get ());
             Int32* fromBlock = reinterpret_cast<Int32*> (BMpAll (sizeof (Int32)));
@@ -7765,7 +7797,7 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             }
             *fromBlock = from;
             *rangeBlock = range;
-            *separatorBlock = contentLength;
+            *separatorBlock = static_cast<Int32> (content.GetLength ());
             std::copy (contentCStr.Get (), contentCStr.Get () + contentLength + 1, contentBlock);
 
             API_ContentPars contentPars = {};

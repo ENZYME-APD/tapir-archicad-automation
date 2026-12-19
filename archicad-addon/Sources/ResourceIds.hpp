@@ -170,6 +170,7 @@
 #define ID_PALETTE_STRINGS_RUNNING_SUFFIX        40
 #define ID_PALETTE_STRINGS_FAVOURITES            41
 #define ID_PALETTE_STRINGS_MY_SCRIPTS            42
+#define ID_PALETTE_STRINGS_CHOOSE_SCRIPT         43
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
@@ -557,6 +558,7 @@
 #define ID_PALETTE_SCRIPTMANAGER_BUTTON 5   // opens the Script Manager (#2408)
 #define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
 #define ID_PALETTE_PROGRESS_TEXT        7   // CommandProgress: what runs, over the script pop-up (#2193)
+#define ID_PALETTE_RESIZE_HANDLE        9   // the grip at the right end of the bar
 #define ID_PALETTE_PROGRESS_RING        8   // CommandProgress: the ring over Run and the Stop button over the star
 
 #define ID_ABOUT_DIALOG                 32003

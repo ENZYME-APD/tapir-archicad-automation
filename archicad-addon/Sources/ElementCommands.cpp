@@ -17542,16 +17542,22 @@ static bool HasTriangulablePolygon (API_ElemTypeID typeId)
 // face ACAPI_ModelAccess_DecomposePgon gives nothing for. A face without holes that is convex
 // already is added as it is; any other face is laid onto its plane, triangulated like the plan
 // polygons of TriangulatePolygonsOfElements (TAPIR_Polygon_TriangulatePoly), and its triangles
-// are lifted back onto the plane. False when the face gives no convex polygon.
-static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& contours, const GS::Array<API_Coord3D>& vertices, GS::Array<GS::ObjectState>& convexPolygons)
+// are lifted back onto the plane; a face without holes that Archicad does not triangulate is cut
+// into triangles here (ear clipping), so a face of a curved surface is not left out (#4254).
+// False when the face gives no convex polygon, with `failure` saying why.
+static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& contours, const GS::Array<API_Coord3D>& vertices, GS::Array<GS::ObjectState>& convexPolygons, GS::UniString& failure)
 {
     const auto samePoint = [] (const API_Coord3D& a, const API_Coord3D& b) {
         return std::fabs (a.x - b.x) < 1e-9 && std::fabs (a.y - b.y) < 1e-9 && std::fabs (a.z - b.z) < 1e-9;
     };
 
-    // The loops without unknown or repeated vertices; a hole of fewer than 3 vertices is left out.
+    // The loops without unknown or repeated vertices; a hole of fewer than 3 vertices is left out,
+    // and so are empty loops before the outer one (an edge list that starts with a separator).
     GS::Array<GS::Array<API_Coord3D>> loops;
     for (UIndex c = 0; c < contours.GetSize (); ++c) {
+        if (loops.IsEmpty () && contours[c].IsEmpty ()) {
+            continue;
+        }
         GS::Array<API_Coord3D> loop;
         for (Int32 vertexIndex : contours[c]) {
             if (vertexIndex < 0 || vertexIndex >= static_cast<Int32> (vertices.GetSize ())) {
@@ -17565,7 +17571,8 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
             loop.Pop ();
         }
         if (loop.GetSize () < 3) {
-            if (c == 0) {
+            if (loops.IsEmpty ()) {
+                failure = GS::UniString::Printf ("Its outer contour has %d distinct vertices, fewer than 3.", static_cast<Int32> (loop.GetSize ()));
                 return false;
             }
             continue;
@@ -17573,6 +17580,7 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
         loops.Push (loop);
     }
     if (loops.IsEmpty ()) {
+        failure = "It has no edges in the 3D model.";
         return false;
     }
     const GS::Array<API_Coord3D>& outer = loops[0];
@@ -17589,6 +17597,7 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
     }
     const double nLength = std::sqrt (nx * nx + ny * ny + nz * nz);
     if (nLength < 1e-12) {
+        failure = "Its outer contour encloses no area.";
         return false;
     }
     nx /= nLength; ny /= nLength; nz /= nLength;
@@ -17650,6 +17659,7 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
         memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
         memo.pends = reinterpret_cast<Int32**> (BMAllocateHandle ((static_cast<Int32> (loops.GetSize ()) + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
         if (memo.coords == nullptr || memo.pends == nullptr) {
+            failure = "Out of memory.";
             return false;
         }
         Int32 k = 0;
@@ -17689,7 +17699,84 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
             return true;
         }
     }
-    return false;
+
+    if (loops.GetSize () > 1) {
+        failure = GS::UniString::Printf ("Archicad did not triangulate it (an outer contour of %d vertices with %d holes).", static_cast<Int32> (outer.GetSize ()), static_cast<Int32> (loops.GetSize ()) - 1);
+        return false;
+    }
+
+    // Archicad did not triangulate this face without holes (a non-convex face of a curved surface,
+    // whose vertices are not quite on one plane, #4254): cut ears off its outline in the plane.
+    // The outer loop turns counterclockwise in (u, v), so an ear turns left; when no proper ear is
+    // left, a vertex where the outline goes straight on (or doubles back) is dropped instead.
+    GS::Array<API_Coord> plane;
+    for (const API_Coord3D& p : outer) {
+        plane.Push (toPlane (p, 1.0));
+    }
+    const auto turn = [] (const API_Coord& a, const API_Coord& b, const API_Coord& c) {
+        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    };
+    GS::Array<UIndex> remaining;
+    for (UIndex i = 0; i < outer.GetSize (); ++i) {
+        remaining.Push (i);
+    }
+    GS::Array<GS::ObjectState> triangles;
+    const auto addTriangle = [&] (UIndex a, UIndex b, UIndex c) {
+        GS::ObjectState polygonOS;
+        const auto& polygonVertices = polygonOS.AddList<GS::ObjectState> ("vertices");
+        polygonVertices (Create3DCoordinateObjectState (outer[a]));
+        polygonVertices (Create3DCoordinateObjectState (outer[b]));
+        polygonVertices (Create3DCoordinateObjectState (outer[c]));
+        triangles.Push (polygonOS);
+    };
+    while (remaining.GetSize () > 3) {
+        const UIndex n = remaining.GetSize ();
+        bool clipped = false;
+        for (UIndex i = 0; i < n && !clipped; ++i) {
+            const UIndex ia = remaining[(i + n - 1) % n], ib = remaining[i], ic = remaining[(i + 1) % n];
+            if (turn (plane[ia], plane[ib], plane[ic]) <= 1e-12) {
+                continue;
+            }
+            bool isEar = true;
+            for (UIndex j = 0; j < n && isEar; ++j) {
+                const UIndex ip = remaining[j];
+                if (ip == ia || ip == ib || ip == ic) {
+                    continue;
+                }
+                const API_Coord& p = plane[ip];
+                if (turn (plane[ia], plane[ib], p) >= -1e-12 && turn (plane[ib], plane[ic], p) >= -1e-12 && turn (plane[ic], plane[ia], p) >= -1e-12) {
+                    isEar = false;
+                }
+            }
+            if (isEar) {
+                addTriangle (ia, ib, ic);
+                remaining.Delete (i);
+                clipped = true;
+            }
+        }
+        for (UIndex i = 0; i < n && !clipped; ++i) {
+            const UIndex ia = remaining[(i + n - 1) % n], ib = remaining[i], ic = remaining[(i + 1) % n];
+            if (std::fabs (turn (plane[ia], plane[ib], plane[ic])) <= 1e-12) {
+                remaining.Delete (i);
+                clipped = true;
+            }
+        }
+        if (!clipped) {
+            failure = GS::UniString::Printf ("Archicad did not triangulate it, and its outline of %d vertices crosses itself on its plane.", static_cast<Int32> (outer.GetSize ()));
+            return false;
+        }
+    }
+    if (remaining.GetSize () == 3 && turn (plane[remaining[0]], plane[remaining[1]], plane[remaining[2]]) > 1e-12) {
+        addTriangle (remaining[0], remaining[1], remaining[2]);
+    }
+    if (triangles.IsEmpty ()) {
+        failure = GS::UniString::Printf ("Archicad did not triangulate it, and its outline of %d vertices encloses no area on its plane.", static_cast<Int32> (outer.GetSize ()));
+        return false;
+    }
+    for (const GS::ObjectState& triangle : triangles) {
+        convexPolygons.Push (triangle);
+    }
+    return true;
 }
 
 // The convex polygons of the faces of the element's own 3D model. The bodies are walked like
@@ -17702,9 +17789,23 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
 // own vertex loops by DecomposeFaceIntoConvexPolygons.
 // When no convex polygon comes out, errorMessage says why (no 3D model, or which call failed for
 // every face) and the returned code is not NoError, so the command never answers an empty list as
-// a success (#3921).
-static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array<GS::ObjectState>& convexPolygons, GS::UniString& errorMessage)
+// a success (#3921). When some came out, every face and body left out is added to `leftOutFaces`
+// (the "LeftOutFace" schema definition), so a partial answer never passes for a whole one (#4254).
+static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array<GS::ObjectState>& convexPolygons, GS::Array<GS::ObjectState>& leftOutFaces, GS::UniString& errorMessage)
 {
+    const auto leaveOut = [&leftOutFaces] (Int32 bodyIndex, Int32 faceIndex, const API_PgonType* pgon, Int32 nVertices, const GS::UniString& reason) {
+        GS::ObjectState faceOS ("bodyIndex", bodyIndex);
+        if (faceIndex >= 0) {
+            faceOS.Add ("faceIndex", faceIndex);
+        }
+        if (pgon != nullptr) {
+            faceOS.Add ("curved", (pgon->status & APIPgon_Curved) != 0);
+            faceOS.Add ("vertexCount", nVertices);
+        }
+        faceOS.Add ("reason", reason);
+        leftOutFaces.Push (faceOS);
+    };
+
     API_ElemInfo3D info3D = {};
     GSErrCode err = ACAPI_ModelAccess_Get3DInfo (elemHead, &info3D);
     if (err != NoError) {
@@ -17725,6 +17826,7 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
         err = ACAPI_ModelAccess_GetComponent (&component);
         if (err != NoError) {
             bodyErr = err;
+            leaveOut (iBody - info3D.fbody, -1, nullptr, 0, "Archicad could not read the body.");
             continue;
         }
         if (component.body.nPgon == 0) { // Skip non-solid bodies
@@ -17751,6 +17853,7 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
         err = ACAPI_ModelAccess_GetComponent (&component);
         if (err != NoError) {
             bodyErr = err;
+            leaveOut (iBody - info3D.fbody, -1, nullptr, 0, "Archicad could not read the body again after its vertices.");
             continue;
         }
 
@@ -17803,8 +17906,15 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
             // face, #3921): decompose it from its own vertex loops instead.
             API_PgonType pgon = {};
             GS::Array<GS::Array<Int32>> contours;
-            if (!ReadBodyPolygonContours (iPgon, pgon, contours) || !DecomposeFaceIntoConvexPolygons (contours, vertices, convexPolygons)) {
+            if (!ReadBodyPolygonContours (iPgon, pgon, contours)) {
                 ++nUndecomposedFaces;
+                leaveOut (iBody - info3D.fbody, iPgon - 1, nullptr, 0, "Archicad could not read the face.");
+                continue;
+            }
+            GS::UniString failure;
+            if (!DecomposeFaceIntoConvexPolygons (contours, vertices, convexPolygons, failure)) {
+                ++nUndecomposedFaces;
+                leaveOut (iBody - info3D.fbody, iPgon - 1, &pgon, contours.IsEmpty () ? 0 : static_cast<Int32> (contours[0].GetSize ()), failure);
             }
         }
     }
@@ -17842,7 +17952,7 @@ GS::Optional<GS::UniString> TriangulatePolygonsOfElementsCommand::GetInputParame
             },
             "convex": {
                 "type": "boolean",
-                "description": "Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. An element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item that says why. Default value is false."
+                "description": "Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. An element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item that says why; when only some faces could not be decomposed, the answer lists them in leftOutFaces. Default value is false."
             }
         },
         "additionalProperties": false,
@@ -17917,8 +18027,9 @@ GS::ObjectState TriangulatePolygonsOfElementsCommand::Execute (const GS::ObjectS
 
         if (convex) {
             GS::Array<GS::ObjectState> convexPolygons;
+            GS::Array<GS::ObjectState> leftOutFaces;
             GS::UniString errorMessage;
-            err = CollectConvexPolygons (elemHead, convexPolygons, errorMessage);
+            err = CollectConvexPolygons (elemHead, convexPolygons, leftOutFaces, errorMessage);
             if (err != NoError) {
                 triangulations (CreateErrorResponse (err, errorMessage));
                 continue;
@@ -17927,6 +18038,12 @@ GS::ObjectState TriangulatePolygonsOfElementsCommand::Execute (const GS::ObjectS
             const auto& convexPolygonsList = decomposition.AddList<GS::ObjectState> ("convexPolygons");
             for (const GS::ObjectState& convexPolygon : convexPolygons) {
                 convexPolygonsList (convexPolygon);
+            }
+            if (!leftOutFaces.IsEmpty ()) {
+                const auto& leftOutFacesList = decomposition.AddList<GS::ObjectState> ("leftOutFaces");
+                for (const GS::ObjectState& leftOutFace : leftOutFaces) {
+                    leftOutFacesList (leftOutFace);
+                }
             }
             triangulations (decomposition);
             continue;

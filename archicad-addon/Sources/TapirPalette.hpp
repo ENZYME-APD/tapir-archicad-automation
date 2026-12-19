@@ -6,6 +6,7 @@
 #include "UCPopup.hpp"
 #include "ThreadedExecutor.hpp"
 #include "Process.hpp"
+#include "CommandPhrase.hpp"
 #include "Config.hpp"
 #include "UvManager.hpp"
 #include "ScriptInfo.hpp"
@@ -63,13 +64,16 @@ public:
 
     // The spinner (#2193): shows in the palette whenever Archicad works through Tapir, on the main thread. The text
     // over the script pop-up says what runs, with a spinning ring at its right end; the Stop button takes the Run
-    // button's place while what runs can be stopped (a command that calls CommandProgress::Step, or a script that
-    // shows its progress), else Run stays, disabled. Nothing moves, and the star is disabled meanwhile.
+    // button's place while what runs can be stopped (a command that calls CommandProgress::Step and has run for a
+    // second, or a script that shows its progress), else Run stays, disabled. Nothing moves, and the star is disabled meanwhile.
     // BeginCommandSpinner and EndCommandSpinner: ArchicadSchemaCommand::Execute, around every outermost command.
     // After the last command the spinner keeps turning for a moment (a timer animates it), so the many short
-    // commands of an MCP client or a script show one spinner, not a flicker.
+    // commands of an MCP client or a script show one spinner, not a flicker. Which command the text names, and for
+    // how long, is the CommandTextPacer's (CommandPhrase.hpp).
     static void BeginCommandSpinner (const GS::UniString& commandName);
     static void EndCommandSpinner ();
+    // ExecuteCommands, before each command of its batch: the text names that command.
+    static void NameBatchCommand (const GS::UniString& commandName);
     // CommandProgress: the running command can be stopped (Esc, or the Stop button); stopped: it was. Repaints at
     // once, as the command keeps the main thread. what: the text when no command began the spinner. Returns false
     // and shows nothing when the palette is not open. EndCommandProgress: the command can no longer be stopped.
@@ -214,12 +218,17 @@ private:
     // draws the ring at its right end; the Stop item covers the Run button.
     DG::UserItem   progressTextItem;
     DG::UserItem   progressStopItem;
+    DG::UserItem   resizeHandleItem;    // the grip at the right end, dragged to make the palette wider or narrower
+    class ResizeHandle;
+    ResizeHandle*  resizeHandle = nullptr;   // owned; deleted by DetachResizeHandle, where its type is complete
     class ProgressDrawer;
     ProgressDrawer* progressDrawer = nullptr;   // owned; deleted by DetachProgressDrawer, where its type is complete
     struct ProgressState {
         bool          commandRunning = false;    // between BeginCommandSpinner and EndCommandSpinner
-        GS::UniString commandText;               // in plain words (CommandPhrase)
-        GS::UniString commandName;               // the command's own name, in the text's tooltip
+        std::chrono::steady_clock::time_point commandBegan;
+        CommandTextPacer pacer;                  // which command the text names
+        GS::UniString commandText;               // that command in plain words (CommandPhrase)
+        GS::UniString commandName;               // and its own name, in the text's tooltip
         bool          commandStoppable = false;  // a CommandProgress shows
         bool          commandStopped = false;
         bool          scriptShown = false;       // between ShowScriptProgress and EndScriptProgress
@@ -241,6 +250,8 @@ private:
     // Swaps the items to what progress asks for: covering items are shown before the ones under them are hidden,
     // so no gap flashes. paintNow: repaints at once (a command keeps the main thread).
     void UpdateProgressDisplay (bool paintNow);
+    void EndSpinnerWait ();      // no next command is expected: the spinner ends now, unless something runs
+    void TakeCommandText ();     // commandText and commandName from the pacer
     void RequestScriptStop ();   // Stop or Esc for a script: asks it, and ends it a second later (ForceScriptStop)
     void ForceScriptStop ();
     void StartProgressTimer ();
@@ -292,7 +303,8 @@ private:
     {
         // Heading: a disabled heading, the "Marketplace" one (#2408) or the name of a subfolder of the
         // custom-scripts folder (#2963)
-        enum class Kind { Script, Separator, Reload, Heading };
+        // NoScript: the dropdown's first item, "Tapir", shown until the user chooses a script
+        enum class Kind { Script, Separator, Reload, Heading, NoScript };
         Kind kind = Kind::Separator;
         GS::Ref<PopUpItemData> script;   // set for Kind::Script only
         GS::UniString headingText;       // Kind::Heading only; empty: the "Marketplace" heading
@@ -374,9 +386,9 @@ private:
     void SaveScriptsToPreferences ();   // also writes the selection to palette.json
     bool IsValidLocation (const IO::Location& location);
     short AddScriptsFromPreferences ();
-    // The script to select once the list is loaded: the script saved in palette.json while it is still listed,
-    // otherwise the script at savedItem, the item index saved in the preferences; nullptr when neither is.
-    GS::Ref<PopUpItemData> GetSavedSelection (short savedItem) const;
+    // The script to select once the list is loaded: the one chosen since Archicad started, while it is still
+    // listed; else nullptr, "Tapir".
+    GS::Ref<PopUpItemData> GetSavedSelection () const;
     // The item index of the script in the dropdown as every Tapir version builds it (BuildVisibleItems), which the
     // preferences keep so that an older Tapir reads them unchanged; the first item when the script is not there.
     short GetPreferencesItemIndex (const GS::Ref<PopUpItemData>& script) const;
@@ -424,6 +436,14 @@ private:
 
     void AttachProgressDrawer ();   // in TapirPaletteProgress.cpp, with the rest of CommandProgress's display
     void DetachProgressDrawer ();
+
+    // The palette's width, in TapirPaletteResize.cpp: the script list takes what is gained, the buttons move. Not the
+    // palette's own grow flag: with it Archicad blanks the script list and undocks the palette.
+    void AttachResizeHandle ();
+    void DetachResizeHandle ();
+    void SetPaletteWidth (short width);
+    short GetPaletteWidth () const;
+    short GetWidestPalette () const;
 
     TapirPalette ();
 };

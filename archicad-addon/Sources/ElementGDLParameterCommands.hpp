@@ -39,6 +39,12 @@ public:
         GS::Array<GS::UniString> stringValues;
     };
 
+    // Reads the given list of a parameter of this type; false when it is not one.
+    static bool ParseArrayParameterValue (
+        const GS::ObjectState& parameter,
+        API_AddParID typeID,
+        ArrayParameterChange& change);
+
 private:
     static GSErrCode SetOneGDLParameter (
         const GS::ObjectState& parameter,
@@ -52,11 +58,6 @@ private:
         GS::Array<ArrayParameterChange>& pendingArrayChanges,
         GS::Array<ArrayParameterChange>& givenValues,
         GS::UniString& errMessage);
-
-    static bool ParseArrayParameterValue (
-        const GS::ObjectState& parameter,
-        API_AddParID typeID,
-        ArrayParameterChange& change);
 
     static GSErrCode ApplyArrayParameterChanges (
         API_GetParamsType& getParams,
@@ -84,6 +85,18 @@ public:
 // parameter list held in a memo, without a parameter interface: how
 // GetMarkerParametersOfElements reports a marker and GetFavoriteSettings a Favorite.
 void AddLibPartAndGDLParameters (GS::ObjectState& os, Int32 libInd, API_AddParType** params);
+
+// The type name these commands report for a parameter ("Integer", "Length", ...).
+GS::UniString GetParameterTypeName (const API_AddParType& param);
+
+// Writes the "value" given in `parameter`, in the format AddLibPartAndGDLParameters reports it, into a
+// parameter of a list held without a parameter interface: a simple value or a whole array of the
+// same size. Returns false, with the reason in `problem` and the parameter unchanged, when it does not fit.
+bool SetStoredParameterValue (API_AddParType& param, const GS::ObjectState& parameter, GS::UniString& problem);
+
+// Whether two parameters have the same type, shape and value. Separators, titles and dictionaries,
+// which have no value to write, count as the same.
+bool IsSameParameterValue (const API_AddParType& param1, const API_AddParType& param2);
 
 class SetMarkerParametersOfElementsCommand : public CommandBase
 {

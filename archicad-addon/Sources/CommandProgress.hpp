@@ -5,8 +5,8 @@
 #include <chrono>
 
 // The user's way to stop a running command (#2193). Every command shows the palette's spinner (BeginCommandSpinner
-// in ArchicadSchemaCommand::Execute); while a CommandProgress lives, a red Stop button takes the Run button's place
-// too, and Step keeps the spinner turning.
+// in ArchicadSchemaCommand::Execute); while a CommandProgress lives, Step keeps it turning, and once the command
+// has run for a second a red Stop button takes the Run button's place. Esc stops it from the start.
 //
 // A command keeps Archicad's main thread until it returns, so nothing reaches the palette by itself meanwhile:
 // Step repaints it at once (DG::UserItem::Redraw with displayImmediately) and asks the operating system whether Esc

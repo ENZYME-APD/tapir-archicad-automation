@@ -3813,6 +3813,88 @@ static const BuiltInPropertyField kBuiltInPropertyFields[] = {
     { "meshSkirtSurface",       BuiltInFieldKind::AttributeIs,  kMeshSkirtSurfacePropertyGuid,       kSurfaceMaterialPropertyGroupGuid, API_MaterialID, nullptr,         0, true  },
 };
 
+// The attribute type whose index a condition on this built-in property holds (the AttributeIs and AttributeHas
+// fields of the table above), or API_ZombieAttrID.
+static API_AttrTypeID AttributeTypeOfBuiltInProperty (const std::string& propertyGuid)
+{
+    for (const BuiltInPropertyField& field : kBuiltInPropertyFields) {
+        if ((field.kind == BuiltInFieldKind::AttributeIs || field.kind == BuiltInFieldKind::AttributeHas) &&
+            GS::UniString (propertyGuid.c_str ()).IsEqual (field.propertyGuid, CaseInsensitive)) {
+            return field.attributeType;
+        }
+    }
+    return API_ZombieAttrID;
+}
+
+// The text between open and close after from, before limit: its start and length. False when not found.
+static bool FindTagText (const std::string& xml, const char* open, const char* close, size_t from, size_t limit, size_t& outStart, size_t& outLength)
+{
+    const size_t openPos = xml.find (open, from);
+    if (openPos == std::string::npos || openPos >= limit)
+        return false;
+    outStart = openPos + std::strlen (open);
+    const size_t closePos = xml.find (close, outStart);
+    if (closePos == std::string::npos || closePos > limit)
+        return false;
+    outLength = closePos - outStart;
+    return true;
+}
+
+Int32 RewriteCriterionAttributeIndex (GS::UniString& criterionXML, API_AttrTypeID attributeType, Int32 fromIndex, Int32 toIndex)
+{
+    const std::string xml = ToUtf8 (criterionXML);
+    const std::string toText = std::to_string (toIndex);
+    std::vector<std::pair<size_t, size_t>> values;   // start and length of each index to rewrite
+    size_t pos = 0;
+    while (true) {
+        const size_t start = xml.find ("<PropertyCriterion", pos);
+        if (start == std::string::npos)
+            break;
+        const size_t end = xml.find ("</PropertyCriterion>", start);
+        if (end == std::string::npos)
+            break;
+        pos = end;
+        // The property's own guid is the first <Guid> of its PropertyDefinitionUserId (the group's follows it).
+        const size_t header = xml.find ("<PropertyDefinitionUserId", start);
+        size_t guidStart = 0;
+        size_t guidLength = 0;
+        if (header == std::string::npos || header >= end || !FindTagText (xml, "<Guid>", "</Guid>", header, end, guidStart, guidLength) ||
+            AttributeTypeOfBuiltInProperty (xml.substr (guidStart, guidLength)) != attributeType)
+            continue;
+        // "is" holds one index (Property::AttributeIndexValue: <Status>...</Status><Value>n</Value>), "contains"
+        // a list of them (AttributeIndexIndexValueListValueVariant: <ValueArray><ValueItem>n</ValueItem>...).
+        const size_t variant = xml.find ("<Variant", start);
+        if (variant == std::string::npos || variant >= end)
+            continue;
+        std::vector<std::pair<size_t, size_t>> candidates;
+        size_t valueStart = 0;
+        size_t valueLength = 0;
+        if (xml.find ("<ValueArray>", variant) < end) {
+            size_t itemPos = variant;
+            while (FindTagText (xml, "<ValueItem>", "</ValueItem>", itemPos, end, valueStart, valueLength)) {
+                candidates.push_back ({ valueStart, valueLength });
+                itemPos = valueStart + valueLength;
+            }
+        } else {
+            const size_t status = xml.find ("</Status>", variant);
+            if (status != std::string::npos && status < end && FindTagText (xml, "<Value>", "</Value>", status, end, valueStart, valueLength))
+                candidates.push_back ({ valueStart, valueLength });
+        }
+        for (const auto& candidate : candidates) {
+            int index = 0;
+            if (ParseInt (xml.substr (candidate.first, candidate.second), index) && index == fromIndex)
+                values.push_back (candidate);
+        }
+    }
+    if (values.empty ())
+        return 0;
+    std::string rewritten = xml;
+    for (auto it = values.rbegin (); it != values.rend (); ++it)
+        rewritten.replace (it->first, it->second, toText);
+    criterionXML = FromUtf8 (rewritten);
+    return static_cast<Int32> (values.size ());
+}
+
 static bool ReadBuiltInPropertyField (const BuiltInPropertyField& field, const CriterionXmlNode& classGuid, const CriterionXmlNode& leaf, int op, const std::string& valueText, GS::ObjectState& outLeaf)
 {
     const GS::String key (field.key);
