@@ -33,8 +33,8 @@ struct Rgb {
 
 // Colours of Archicad's dark mode table (the DevKit's SVG_ColorChange_Darkmode.json), light and dark, as for the
 // palette's icons. The ring is the arc alone, the accent green #06A647 / #0CCA59: a grey track was too faint to see
-// (1.8:1), and the arc has 3.2:1 / 4.6:1 to the frame's fill. The Stop button is #FF4114 on the light bar (3.1:1) and
-// the orange #FD8014 on the dark one, where the red had 2.9:1.
+// (1.8:1), and the arc has 3.2:1 / 4.6:1 to the frame's fill. Once stopped it is the Stop icon's red, #FF4114, on
+// the light bar (3.1:1) and the orange #FD8014 on the dark one, where the red had 2.9:1.
 struct ThemeColors {
     Rgb arc, stop;
 };
@@ -152,23 +152,19 @@ protected:
         NewDisplay::UserItemUpdateNativeContext context (ev);
         const ProgressState& progress = palette.progress;
         if (ev.GetSource () == &palette.progressStopItem) {
-            if (!progress.stopDisplayed) {
-                // On the Mac it stands in for Run while nothing can be stopped (UpdateProgressDisplay): grey Run.
-                const DG::Rect rect (0, 0, palette.progressStopItem.GetClientWidth (), palette.progressStopItem.GetClientHeight ());
-                const DG::Icon icon (ACAPI_GetOwnResModule (), ID_RUN_DISABLED_BUTTON_ICON);
+            // The same Stop icon as the Run button's while a script runs, in the same place, so that Stop looks the
+            // same whatever runs. On the Mac the item also stands in for Run while nothing can be stopped
+            // (UpdateProgressDisplay): grey Run.
+            constexpr short IconSize = 24;
+            const short left = static_cast<short> ((palette.progressStopItem.GetClientWidth () - IconSize) / 2);
+            const short top = static_cast<short> ((palette.progressStopItem.GetClientHeight () - IconSize) / 2);
+            const DG::Rect rect (left, top, left + IconSize, top + IconSize);
+            const DG::Icon icon (ACAPI_GetOwnResModule (), progress.stopDisplayed ? ID_KILL_BUTTON_ICON : ID_RUN_DISABLED_BUTTON_ICON);
 #ifdef ServerMainVers_3000
-                DG::DrawIcon (context, rect, icon);
+            DG::DrawIcon (context, rect, icon);
 #else
-                DG::Utils::DrawIcon (context, rect, icon);
+            DG::Utils::DrawIcon (context, rect, icon);
 #endif
-                return;
-            }
-            // The Stop button, a square where the Run button's triangle is.
-            const float cx = palette.progressStopItem.GetClientWidth () / 2.0f;
-            const float cy = palette.progressStopItem.GetClientHeight () / 2.0f;
-            // Always red: it shows only while a click stops something; once stopped, the ring turns red instead.
-            const Rgb color = Colors ().stop;
-            context.FillRect (cx - 5.0f, cy - 5.0f, cx + 5.0f, cy + 5.0f, color.r, color.g, color.b);
             return;
         }
         if (ev.GetSource () != &palette.progressTextItem) {
@@ -301,10 +297,11 @@ bool TapirPalette::ProgressStopped () const
 void TapirPalette::UpdateProgressDisplay (bool paintNow)
 {
     const auto now = std::chrono::steady_clock::now ();
+    const bool wasDisplayed = progress.displayed;
+    const bool wasStopDisplayed = progress.stopDisplayed;
     const bool wantDisplay = progress.commandRunning || progress.scriptShown || now < progress.graceUntil;
     const bool wantStop = wantDisplay &&
         (progress.scriptShown || (progress.commandStoppable && now - progress.commandBegan >= StopDelay));
-    const bool runWasDisabled = progress.displayed && !progress.stopDisplayed;
 
     if (wantDisplay && !progress.displayed) {
         progress.displayed = true;
@@ -325,7 +322,10 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
     // On the Mac an item shown at a command's first Step never appeared, while the text shown as the command began
     // did (#4101), so the Stop item takes Run's place with the text and draws Run's grey triangle until what runs
     // can be stopped.
-    const bool wantStopItem = wantDisplay;
+    // While the chosen script runs, Run is its Stop button already.
+    const GS::Ref<PopUpItemData> chosenScript = GetSelectedScript ();
+    const bool isRunStop = chosenScript != nullptr && IsScriptRunning (chosenScript->fileLocation);
+    const bool wantStopItem = wantStop || (wantDisplay && !isRunStop);
 #endif
     if (wantStopItem && !progress.stopItemShown) {
         progress.stopItemShown = true;
@@ -343,15 +343,9 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
         scriptSelectionPopUp.Show ();
         progressTextItem.Hide ();
     }
-    // Run, when it shows while nothing can be stopped, is a grey triangle and disabled.
-    const bool runDisabled = progress.displayed && !progress.stopDisplayed;
-    if (runDisabled != runWasDisabled) {
+    // Run, when it shows while nothing can be stopped, is a grey triangle and disabled (SetRunButtonIcon).
+    if (progress.displayed != wasDisplayed || progress.stopDisplayed != wasStopDisplayed) {
         SetRunButtonIcon ();
-        if (runDisabled) {
-            runScriptButton.Disable ();
-        } else {
-            runScriptButton.Enable ();
-        }
     }
     if (!progress.displayed) {
         SetFavouriteButtonIcon ();
@@ -361,6 +355,14 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
     progressTextItem.Redraw (true, paintNow);
     if (progress.stopItemShown && paintNow) {
         progressStopItem.Redraw (true, true);
+    }
+}
+
+void TapirPalette::EndSpinnerWait ()
+{
+    progress.graceUntil = std::chrono::steady_clock::now ();
+    if (progress.displayed) {
+        UpdateProgressDisplay (false);
     }
 }
 
