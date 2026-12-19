@@ -37374,6 +37374,9 @@ GS::Optional<GS::UniString> ReadRailingSymbolOfSubtype (const GS::ObjectState& o
 struct RailingWrite {
     API_Element original = {};
     API_Element mask = {};
+    // Archicad answered the write with an error (Archicad 26 does for a value it does not keep, #4314): the
+    // put-back reads the element and writes it back only when it differs from the original.
+    bool        refused = false;
 };
 
 // A change to a handrail model (API_RailingHandrailType) or a rail model (API_RailingRailType) of a railing
@@ -37938,7 +37941,10 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
     }
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    if (change.height.HasValue ()) {
+    const API_Element emptyMask = mask;
+    // A height the segment already has (most often given to it by the railing's defSegment.height just before)
+    // is not written again: Archicad 26 answers that write with an error (#4314), and the read-back checks it.
+    if (change.height.HasValue () && std::abs (segment.railingSegment.height - change.height.Get ()) > 1e-9) {
         segment.railingSegment.height = change.height.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, height);
     }
@@ -37971,13 +37977,14 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, relativeSkewingAngle);
     }
     ApplyRailingSegmentModelsChange (segment.railingSegment, mask.railingSegment, change.models);
+    if (std::memcmp (&mask, &emptyMask, sizeof (API_Element)) == 0) {
+        return NoError;
+    }
     API_Element original = {};
     original.header = segment.header;
     ACAPI_Element_Get (&original);
     err = ACAPI_Element_Change (&segment, &mask, nullptr, 0, true);
-    if (err == NoError) {
-        writes.Push ({ original, mask });
-    }
+    writes.Push ({ original, mask, err != NoError });
     return err;
 }
 
@@ -38045,9 +38052,7 @@ GSErrCode ChangeRailingNode (const API_Guid& railingGuid, const RailingNodeChang
     original.header = node.header;
     ACAPI_Element_Get (&original);
     err = ACAPI_Element_Change (&node, &mask, nullptr, 0, true);
-    if (err == NoError) {
-        writes.Push ({ original, mask });
-    }
+    writes.Push ({ original, mask, err != NoError });
     return err;
 }
 
@@ -40178,6 +40183,9 @@ struct RailingCheck {
     GS::Array<RailingSegmentChange> segmentChanges;
     GS::Array<RailingNodeChange>    nodeChanges;
     GS::Array<RailingWrite>         writes;
+    // The write of a segment, node or one of their parts that Archicad answered with an error, if any: the
+    // changes after it were not made, and the read-back names what was not kept.
+    GS::UniString                   refusal;
 };
 
 }
@@ -40757,12 +40765,18 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     }
                 }
             }
-            if (!subelementError.IsEmpty ()) {
+            // A refused write still goes to the read-back below: it names the values Archicad did not keep and puts
+            // back what this item wrote before it. Archicad 26 answers a node or segment model value it does not keep
+            // with an error where later versions ignore it (#4314).
+            if (!subelementError.IsEmpty () && writes.IsEmpty ()) {
                 results.Push (CreateFailedExecutionResult (err, subelementError));
                 continue;
             }
 
             RailingCheck check;
+            if (!subelementError.IsEmpty ()) {
+                check.refusal = subelementError + GS::UniString::Printf (" Archicad refused it (error %d).", static_cast<int> (err));
+            }
             check.resultIndex = results.GetSize ();
             check.wanted = element;
             check.hasFloorIndex = hasFloorIndex;
@@ -41144,6 +41158,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     AppendRailingNodeModelsNotApplied (notApplied, GS::UniString::Printf ("node %u", static_cast<unsigned> (change.index)), change.models, node.railingNode, tolerance);
                 }
             }
+            if (!check.refusal.IsEmpty ()) {
+                notApplied = " " + check.refusal + notApplied;
+            }
             if (!notApplied.IsEmpty ()) {
                 // A railing placed on the edge of a slab, roof, wall or stair follows that edge: its
                 // nodes are associated with it (isStatic false), and Archicad puts the railing back on
@@ -41180,7 +41197,12 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         API_Element mask = write.mask;
                         API_Element current = {};
                         current.header.guid = write.original.header.guid;
-                        if (ACAPI_Element_Get (&current) == NoError) {
+                        const bool hasCurrent = ACAPI_Element_Get (&current) == NoError;
+                        if (write.refused && hasCurrent && CompareRailingSettings (write.original, current).IsEmpty ()) {
+                            // Archicad refused this write, and the element read back now is as it was: nothing to put back.
+                            continue;
+                        }
+                        if (hasCurrent) {
                             AddChangedRailingSettingsToMask (write.original, current, mask);
                         }
                         // The lateral offset of a Right default segment is written with its sign turned, so it reads
@@ -41191,10 +41213,26 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                             toWrite.railing.defSegment.yOffset = ToWrittenRailingDefaultSegmentOffset (toWrite.railing.defSegment, write.original.railing.defSegment.yOffset);
                         }
                         GS::UniString fieldsDiffer;
-                        const GS::UniString why = PutElementBack (toWrite, mask, nullptr, 0, [&] (const API_Element&, const API_Element& readBack) {
+                        API_Element lastReadBack = {};
+                        const auto compareWithOriginal = [&] (const API_Element&, const API_Element& readBack) {
+                            lastReadBack = readBack;
                             fieldsDiffer = CompareRailingSettings (write.original, readBack);
                             return fieldsDiffer;
-                        });
+                        };
+                        GS::UniString why = PutElementBack (toWrite, mask, nullptr, 0, compareWithOriginal);
+                        // A segment put back with its whole mask (before Archicad 29, AddChangedRailingSettingsToMask) can
+                        // read back with its yOffset's sign turned, as a Right default segment does: in Archicad 28 GER a
+                        // segment read back different only in byte 167 of the segment, the sign byte of yOffset (#4314).
+                        // It is then written once more with the sign turned, and read back again.
+                        if (!why.IsEmpty () && typeId == API_RailingSegmentID && lastReadBack.header.guid == write.original.header.guid) {
+                            const double was = write.original.railingSegment.yOffset;
+                            const double got = lastReadBack.railingSegment.yOffset;
+                            if (std::memcmp (&was, &got, sizeof (double)) != 0 && std::abs (got + was) <= tolerance) {
+                                toWrite.railingSegment.yOffset = -was;
+                                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, yOffset);
+                                why = PutElementBack (toWrite, mask, nullptr, 0, compareWithOriginal);
+                            }
+                        }
                         if (!why.IsEmpty ()) {
                             const GS::UniString what = typeId == API_RailingSegmentID ? GS::UniString ("segment") : (typeId == API_RailingNodeID ? GS::UniString ("node") : (typeId == API_RailingID ? GS::UniString ("railing") : GS::UniString ("component ") + APIGuidToString (write.original.header.guid)));
                             notPutBack += " The " + what + " was not put back: " + why + ".";
