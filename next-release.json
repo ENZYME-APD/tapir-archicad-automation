@@ -87,9 +87,13 @@
     {
      "text": "The marketplace script Door and Window Numbering by Zone and Position numbers doors only, windows only or both from the zone they open into, only those with a chosen Position and on visible layers, and adds a letter to repeated IDs.",
      "highlight": false
+    },
+    {
+     "text": "The Place Header Over Doors and Windows script in the Scripts page places a header beam over each selected door and window with the Beam tool settings, a gap above, end extensions and a set distance from the wall's outside face.",
+     "highlight": false
     }
    ],
-   "count": 16
+   "count": 17
   },
   {
    "key": "commands",
@@ -272,6 +276,7 @@
   "Escape Travel Distances",
   "Evacuation Simulation (JuPedSim)",
   "Flattened PDF Publisher",
+  "Place Header Over Doors and Windows",
   "Pen Standard",
   "Room Acoustics (RT60, C50, D50)",
   "Room Heat Load (EN 12831-1)",

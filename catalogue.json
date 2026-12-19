@@ -910,6 +910,44 @@
       "downloads": 77
     },
     {
+      "slug": "header-placement",
+      "name": "Place Header Over Doors and Windows",
+      "summary": "Places a header beam over each selected door and window, with the Beam tool settings, a gap above, end extensions and a set distance from the wall face.",
+      "category": "modeling-geometry",
+      "tags": [
+        "beams",
+        "headers",
+        "lintels",
+        "doors",
+        "windows",
+        "walls"
+      ],
+      "author": {
+        "name": "Shoegnome",
+        "discord": "_shoegnome_"
+      },
+      "license": "MIT",
+      "entry": "header_placement.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.1",
+          "changelog": "First version.",
+          "commit": "8a9293c185a44c6951b6d1a868697bd468ea55ba",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@8a9293c185a44c6951b6d1a868697bd468ea55ba/marketplace/header-placement/header_placement.py",
+          "sha256": "fb9b393c167706b961b362bdd0c3227291de812656c7e41300371a5b4ea32ffb",
+          "date": "2026-12-18",
+          "time": "2026-12-18T21:14:17Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "label-finder",
       "name": "Label Finder",
       "summary": "Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.",
