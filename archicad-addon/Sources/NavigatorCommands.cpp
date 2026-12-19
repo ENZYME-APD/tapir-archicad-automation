@@ -2846,7 +2846,7 @@ GS::ObjectState SetGhostStorySettingsCommand::Execute (const GS::ObjectState& pa
     }
 
     Int32 storyIndex = current.storyInd;
-    if (parameters.Get ("storyIndex", storyIndex)) {
+    if (GetIndexValue (parameters, "storyIndex", storyIndex)) {
         const Stories stories = GetStories ();
         if (stories.find (static_cast<short> (storyIndex)) == stories.end ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "storyIndex is not the index of a story of the project.");

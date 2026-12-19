@@ -396,7 +396,7 @@ GS::ObjectState CreateGridElementsCommand::Execute (const GS::ObjectState& param
             }
 
             Int32 floorIndex = 0;
-            if (item.Get ("floorIndex", floorIndex)) {
+            if (GetIndexValue (item, "floorIndex", floorIndex)) {
                 element.header.floorInd = (short) floorIndex;
             }
             Int32 layerIndex = 0;

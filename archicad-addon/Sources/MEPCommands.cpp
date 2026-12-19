@@ -669,7 +669,7 @@ static GS::Optional<GS::ObjectState> GetFloorIndexParameter (const GS::ObjectSta
 {
     floorIndex.reset ();
     Int32 floorIndexValue = 0;
-    if (!itemData.Get ("floorIndex", floorIndexValue)) {
+    if (!GetIndexValue (itemData, "floorIndex", floorIndexValue)) {
         return GS::NoValue;
     }
     if (floorIndexValue < std::numeric_limits<short>::min () || floorIndexValue > std::numeric_limits<short>::max () ||
@@ -3342,7 +3342,7 @@ GS::ObjectState ModifyMEPRoutingElementsCommand::Execute (const GS::ObjectState&
         // The home story is checked before anything is changed. It is set after the other changes, so
         // the node positions given in the same item are the ones it keeps.
         Int32 floorIndex = 0;
-        const bool hasFloorIndex = routingElementData.Get ("floorIndex", floorIndex);
+        const bool hasFloorIndex = GetIndexValue (routingElementData, "floorIndex", floorIndex);
         if (hasFloorIndex && (floorIndex < std::numeric_limits<short>::min () || floorIndex > std::numeric_limits<short>::max () ||
                               stories.find (static_cast<short> (floorIndex)) == stories.end ())) {
             executionResults (CreateFailedExecutionResult (APIERR_BADINDEX, "The 'floorIndex' parameter does not refer to an existing story; nothing was changed."));
