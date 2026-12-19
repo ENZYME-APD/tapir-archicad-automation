@@ -2878,13 +2878,13 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetViewOptionsCommand> (
             navigatorCommands, "1.8.0",
-            "Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies."
+            "Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies. With includeGDLOptions also the library part settings (viewOptions.gdlOptions)."
         );
         err |= RegisterCommand<SetViewOptionsCommand> (
             navigatorCommands, "1.8.0",
-            "Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options. With an index, the model view options stored in the combination apply. "
-            "The options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the fields Archicad kept stay changed. "
-            "Archicad 29 does not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way, so such a change is reported as not kept; GetViewOptions reads them."
+            "Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options. With an index, the model view options stored in the combination apply. "
+            "The options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the fields Archicad kept stay changed. A GDL option set or parameter the project does not have is reported by name the same way. "
+            "Archicad does not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way (seen in Archicad 29 and 30), so such a change is reported as not kept. The window only takes them from a stored combination, when it is switched to it by its index, and any change without an index turns them all on again (seen in Archicad 30)."
         );
         err |= RegisterCommand<GetViewSettingsCommand> (
             navigatorCommands, "1.1.4",

@@ -292,6 +292,10 @@
         'Eine gespeicherte Kombination der Model View Options ändern, umbenennen oder anlegen',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Lesen Sie die Kombinationen mit <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; ändern Sie die Optionen des aktuellen Fensters mit <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
+    'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
+        'Ändern, welche Geländerkomponenten der Grundriss zeigt (Model View Options &gt; Railing Options)',
+    'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
+        'Speichern Sie in Archicad eine Kombination mit den gewünschten Komponenten und stellen Sie das Fenster mit <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex) darauf um. <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> liest sie.',
     'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
         'Einen Bemaßungsstandard anlegen, ändern oder importieren (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
@@ -308,6 +312,10 @@
         'Die Grundriss-Schnittebene oder die Einstellungen des statischen Analysemodells lesen oder einstellen, die in einem Ausschnitt gespeichert sind',
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'Stellen Sie sie in Archicad in den View Settings des Ausschnitts ein. Die Grundriss-Schnittebene des Projekts lässt sich mit <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> einstellen.',
+    'Change a view’s own (custom) Model View Options, or switch a view from a combination to custom ones':
+        'Die eigenen (benutzerdefinierten) Model View Options eines Ausschnitts ändern oder einen Ausschnitt von einer Kombination auf eigene umstellen',
+    'Give the view a stored combination with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> and create the view with <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: it stores the options of the window.':
+        'Geben Sie dem Ausschnitt mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> eine gespeicherte Kombination. Für einen neuen Ausschnitt mit eigenen Optionen stellen Sie diese mit <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> im Fenster ein und legen den Ausschnitt mit <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> an: Er speichert die Optionen des Fensters.',
     'Tell a clone folder of the View Map from a normal folder':
         'Einen Klonordner der View Map von einem normalen Ordner unterscheiden',
     'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
