@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.1.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "The heat loss to the ground follows EN ISO 13370 more closely: B' counts the perimeter around a courtyard and only the heated rooms (an unheated garage or cellar beside them is no longer part of the heated floor), w in d_t is the thickness of the external walls instead of every wall of the storey, a room with no building outline takes B' of its own outline (the fallback was four times too large), the band of the floor slab below the terrain counts against the ground instead of outside air with external dimensions, and a suggested U to the ground is labelled as a construction U used as the equivalent U."
+        },
+        {
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
