@@ -34,11 +34,11 @@ certified calculation.
    In the *Radiator types* table below it, confirm the output of each type once (per metre at a
    height, or per section with the section width); every radiator of the type then gets its output
    from its length and height. Double-click a cell to change it for every selected row: a type, an
-   output, a valve series, a riser, the room, the pump, or the kind (radiator, underfloor loop,
-   single-pipe system, ignored).
+   output, a design output, a design room temperature (*Design θi*), a valve series, a riser, the
+   room, the pump, or the kind (radiator, underfloor loop, single-pipe system, ignored).
 7. **Network and pumps** tab: pick each pump's location (select the pump or the heat generator in
    Archicad and press **Location from the selection**; a pump object, or a pump drawn inline in an MEP
-   route as an MEP accessory whose ID says *pump* or *Pumpe*, is found by itself), add pumps for more circuits and assign their
+   route as an MEP accessory whose library part name or ID says *pump* or *Pumpe*, is found by itself), add pumps for more circuits and assign their
    radiators, set the balancing of each riser, and enter your valve series (kv per setting from
    the data sheet, or an automatic flow limitation with its minimum pressure drop).
 8. Press **Calculate**. The **Results** tab shows the flow temperature, the critical radiator, every
@@ -50,10 +50,13 @@ certified calculation.
    with one line per element, its findings joined, and the modelling step that fixes it
    (double-click to select it in Archicad), and the verdict, full or simplified, with its reasons. It
    lists radiators, heat generators and storage tanks that are library part objects rather than MEP
-   terminals or equipment, the open connections of the MEP piping (one line per network part, with
-   their places), network parts that reach no pump or heat generator (MEP equipment, or a pump drawn
-   inline as an MEP accessory), pumps, heat generators and valves without data (not the start of a
-   circuit, no valve series), and MEP elements in no heating flow or return MEP system (by the
+   terminals or equipment, the network parts (the elements joined by their connected MEP
+   connections, followed at both ends of every segment, fitting and accessory) and how many are in a
+   flow and in a return system, the open connections of the MEP piping (one line per network part,
+   with their places), network parts that reach no pump or heat generator (MEP equipment, or a pump
+   drawn inline as an MEP accessory), pumps and heat generators without data (not the start of a
+   circuit), valves without a valve series or without kv data for it (one line for all of them, the
+   valves listed underneath), and MEP elements in no heating flow or return MEP system (by the
    system's name: Vorlauf, Rücklauf, flow, return, supply, Heizung, heating). This version calculates
    the simplified variant either way.
 10. **Export...** writes the workbook for the confirmation of the hydraulic balancing;
@@ -137,7 +140,8 @@ Nothing in the model, until you press **Write to model...**. It then checks firs
 anything, which values would change, shows how many per property, and writes them in one call, which
 is one step that Undo takes back:
 
-- your entries per radiator (type, standard output, design output, valve series, riser) and per room (heat load,
+- your entries per radiator (type, standard output, design output, design room temperature, valve series, riser)
+  and per room (heat load,
   temperature) into the properties picked on the Project tab, so they are read back on the next run;
 - the results you pick properties for on the Results tab: the radiator's heat load, flow,
   temperature drop, flow and return temperature, valve pressure drop, kv and presetting, and the
