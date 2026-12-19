@@ -23,6 +23,8 @@
         '<b>项目</b><strong>文件的其余部分</strong><span>楼层、属性、导航器视图、布图、问题、收藏夹和库。</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         '哪些 Tapir 命令有对应的组件、每个组件覆盖哪些设置，请见 <a href="../gh-coverage/">Grasshopper 覆盖率</a>页面。',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        '修改元素的组件（例如 MoveElements 或 SetClassifications）会在最后一个输出中传出收到的元素。把它连到下一个修改这些元素的组件：Grasshopper 就会按这个顺序运行两者。',
 
     // Tool components
     'Tool components': '工具组件',
