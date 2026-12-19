@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.3.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Preview lists every change Apply would make in the Report tab, with Archicad's dry runs, and what would fail, before anything changes; Apply shows the same list instead of the first 40 lines. Flags an import whose Building Material, Surface or Layer taken by index has another name in the project than in the template."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",
