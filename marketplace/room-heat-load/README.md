@@ -54,10 +54,13 @@ in a German, Austrian or Swiss Archicad, English otherwise. You can also pick th
    already exist: create them in the Property Manager as number or text properties available for
    zones. They then appear in schedules and in IFC.
 
-Your entries are saved per project. When you run the script again after a plan change, the rooms
-that are new or have a changed area, volume or name are marked *new* or *changed*. So are new
-constructions and suggested room types. *Only rooms to check* lists just those. Everything else
-keeps your earlier answers.
+Your entries are saved per project, by its name and where it is saved, so two projects of the same
+name in different folders keep their own. A project that is not saved yet keeps them only while
+the window is open: save it first to keep them. When you run the script again after a plan change,
+the rooms that are new or have a changed area, volume or name are marked *new* or *changed*. So are
+new constructions and suggested room types. *Only rooms to check* lists just those. *Calculate*
+clears the marks of the rooms it worked out; with only the picked zones calculated, the other rooms
+keep theirs. Everything else keeps your earlier answers.
 
 To calculate one building or part of a larger model, select its zones in Archicad and press **Use
 selected zones**, then pick *Only the picked zones*. The rooms around them still count as neighbours,
@@ -195,9 +198,11 @@ norm, which counts the ventilation of the whole building differently.
 ## What it changes
 
 Nothing, unless you press **Write to model...**, which asks first and writes the chosen zone
-properties in one Undo step. It writes these files:
+properties of every room in one Undo step, however many rooms there are. It writes these files:
 
-- `Documents/Tapir/RoomHeatLoad/<project name>.json`: your entries for the project;
+- `Documents/Tapir/RoomHeatLoad/<project name> <code>.json`: your entries for the project, where the
+  code is worked out from where the project is saved (a file of 1.1.1 or earlier, named after the
+  project alone, is read once when the project has none yet);
 - `Documents/Tapir/RoomHeatLoad.json`: the language you picked;
 - the workbook or CSV file you export, where you save it.
 
