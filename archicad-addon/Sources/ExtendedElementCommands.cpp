@@ -37303,18 +37303,8 @@ GS::Optional<GS::UniString> ReadRailingPatternChange (const GS::ObjectState& ent
 // Empty when ancestorName is none of these subtypes or Archicad gives no id for it.
 static GS::UniString GetRailingSubtypeUnID (const char* ancestorName)
 {
-    static const std::pair<const char*, BL::BuiltInLibPartID> subtypes[] = {
-        { "Railing Rail Component", BL::BuiltInLibPartID::RailingRailComponentLibPartID },
-        { "Railing Post Component", BL::BuiltInLibPartID::RailingPostComponentLibPartID },
-        { "Railing End Component", BL::BuiltInLibPartID::RailingEndComponentLibPartID }
-    };
-    for (const auto& subtype : subtypes) {
-        if (GS::UniString (subtype.first) == GS::UniString (ancestorName)) {
-            const GS::UnID unID = BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (subtype.second);
-            return unID.GetMainGuid ().IsNull () ? GS::UniString () : unID.ToUniString ();
-        }
-    }
-    return {};
+    const GS::Guid mainGuid = GetBuiltInRailingSubtypeMainGuid (GS::UniString (ancestorName));
+    return mainGuid.IsNull () ? GS::UniString () : GS::UnID (mainGuid, GS::Guid ()).ToUniString ();
 }
 
 // Reads a key holding the library part GUID of a railing model (symbolId, finishSymbolId): the main GUID of a
