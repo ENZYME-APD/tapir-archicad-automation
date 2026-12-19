@@ -126,6 +126,30 @@ GS::Optional<API_NavigatorItem> FindMasterLayoutNavigatorItem (const API_Databas
     return {};
 }
 
+bool IsMasterLayoutDatabase (const API_DatabaseUnId& targetUnId)
+{
+    GS::Array<API_DatabaseUnId> masterLayoutUnIds;
+    if (ACAPI_Database_GetMasterLayoutDatabases (nullptr, &masterLayoutUnIds) == NoError && masterLayoutUnIds.Contains (targetUnId)) {
+        return true;
+    }
+    return FindMasterLayoutNavigatorItem (targetUnId).HasValue ();
+}
+
+// The database name of a layout or master layout (the name CreateLayout and SetLayoutSettings take),
+// or NoValue when it cannot be read. API_LayoutInfo::layoutName is not used for it: Archicad 28 and
+// later put the layout's number in front of it there ("A.18.1 Name", #4206). A database id carries
+// no database type, but ACAPI_Window_GetDatabaseInfo needs it (#2524), so it is set here.
+GS::Optional<GS::UniString> GetLayoutDatabaseName (API_DatabaseInfo dbInfo)
+{
+    if (dbInfo.typeID != APIWind_LayoutID && dbInfo.typeID != APIWind_MasterLayoutID) {
+        dbInfo.typeID = IsMasterLayoutDatabase (dbInfo.databaseUnId) ? APIWind_MasterLayoutID : APIWind_LayoutID;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&dbInfo) != NoError) {
+        return {};
+    }
+    return GS::UniString (dbInfo.name);
+}
+
 // Adds the master layout of a layout database (masterLayoutDatabaseId, masterNavigatorItemId,
 // masterLayoutName) to a GetLayoutSettings result. Master layouts have no master of their own,
 // so nothing is added for them.
@@ -2281,7 +2305,10 @@ GS::Optional<GS::UniString> GetLayoutSettingsCommand::GetRawResponseSchema () co
                 "items": {
                     "type": "object",
                     "properties": {
-                        "layoutName":               { "type": "string" },
+                        "layoutName": {
+                            "type": "string",
+                            "description": "The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it."
+                        },
                         "horizontalSize":           { "type": "number" },
                         "verticalSize":             { "type": "number" },
                         "leftMargin":               { "type": "number" },
@@ -2362,8 +2389,9 @@ GS::ObjectState GetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
             continue;
         }
 
+        const GS::Optional<GS::UniString> databaseName = GetLayoutDatabaseName (dbInfo);
         GS::ObjectState layoutResult (
-            "layoutName",               GS::UniString (layoutInfo.layoutName),
+            "layoutName",               databaseName.HasValue () ? databaseName.Get () : GS::UniString (layoutInfo.layoutName),
             "horizontalSize",           layoutInfo.sizeX,
             "verticalSize",             layoutInfo.sizeY,
             "leftMargin",               layoutInfo.leftMargin,
@@ -2480,15 +2508,6 @@ GS::Optional<GS::UniString> SetLayoutSettingsCommand::GetRawResponseSchema () co
     return R"({"type":"object","properties":{"executionResults":{"$ref":"#/ExecutionResults"}},"additionalProperties":false,"required":["executionResults"]})";
 }
 
-bool IsMasterLayoutDatabase (const API_DatabaseUnId& targetUnId)
-{
-    GS::Array<API_DatabaseUnId> masterLayoutUnIds;
-    if (ACAPI_Database_GetMasterLayoutDatabases (nullptr, &masterLayoutUnIds) == NoError && masterLayoutUnIds.Contains (targetUnId)) {
-        return true;
-    }
-    return FindMasterLayoutNavigatorItem (targetUnId).HasValue ();
-}
-
 GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> items;
@@ -2578,12 +2597,14 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
 
         // ACAPI_Navigator_ChangeLayoutSets does not modify the name of the layout (see its DevKit
         // documentation), so the name is changed through the layout's database, and checked afterwards.
+        const char* layoutKind = isMasterLayout ? "master layout" : "layout";
         GS::UniString requestedLayoutName;
-        if (item.Get ("layoutName", requestedLayoutName)) {
+        const bool nameRequested = item.Get ("layoutName", requestedLayoutName);
+        if (nameRequested) {
             API_DatabaseInfo layoutDbInfo = dbInfo;
             err = ACAPI_Window_GetDatabaseInfo (&layoutDbInfo);
             if (err != NoError) {
-                executionResults.Push (CreateFailedExecutionResult (err, "Failed to get the database of the layout."));
+                executionResults.Push (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to get the database of the %s.", layoutKind)));
                 continue;
             }
             if (GS::UniString (layoutDbInfo.name) != requestedLayoutName) {
@@ -2592,21 +2613,71 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
                 if (dbInfo.typeID == APIWind_LayoutID || dbInfo.typeID == APIWind_MasterLayoutID) {
                     layoutDbInfo.typeID = dbInfo.typeID;
                 }
-                const char* layoutKind = isMasterLayout ? "master layout" : "layout";
                 SetUCharProperty (&item, "layoutName", layoutDbInfo.name);
-                err = ACAPI_Database_ModifyDatabase (&layoutDbInfo);
-                if (err != NoError) {
-                    executionResults.Push (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the name of the %s.", layoutKind)));
-                    continue;
+                // A master layout has no master of its own: whatever the read above left in
+                // masterLayoutUnId would ask ACAPI_Database_ModifyDatabase to change its master.
+                if (isMasterLayout) {
+                    layoutDbInfo.masterLayoutUnId.elemSetId = APINULLGuid;
                 }
-                API_DatabaseInfo verifyDbInfo = dbInfo;
-                err = ACAPI_Window_GetDatabaseInfo (&verifyDbInfo);
-                if (err != NoError || GS::UniString (verifyDbInfo.name) != requestedLayoutName) {
-                    executionResults.Push (CreateFailedExecutionResult (APIERR_GENERAL,
-                        GS::UniString::Printf ("The name of the %s was not changed to the requested layoutName.", layoutKind)));
+                const GSErrCode modifyErr = ACAPI_Database_ModifyDatabase (&layoutDbInfo);
+                GS::Optional<GS::UniString> nameAfterRename = GetLayoutDatabaseName (dbInfo);
+                bool renamed = modifyErr == NoError && nameAfterRename.HasValue () && nameAfterRename.Get () == requestedLayoutName;
+
+                // Archicad 30 refuses to rename a master layout through its database with APIERR_GENERAL
+                // (#4206), so it is renamed through its Layout Book item instead, as the Navigator does.
+                // When its database still has the old name afterwards, the item is put back.
+                GSErrCode navErr = NoError;
+                if (!renamed && isMasterLayout) {
+                    const GS::Optional<API_NavigatorItem> masterNavItem = FindMasterLayoutNavigatorItem (dbInfo.databaseUnId);
+                    if (masterNavItem.HasValue ()) {
+                        API_NavigatorItem renamedNavItem = masterNavItem.Get ();
+                        GS::ucsncpy (renamedNavItem.uName, requestedLayoutName.ToUStr (), GS::ArraySize (renamedNavItem.uName));
+                        renamedNavItem.uName[GS::ArraySize (renamedNavItem.uName) - 1] = 0;
+                        navErr = ACAPI_Navigator_ChangeNavigatorItem (&renamedNavItem);
+                        nameAfterRename = GetLayoutDatabaseName (dbInfo);
+                        renamed = navErr == NoError && nameAfterRename.HasValue () && nameAfterRename.Get () == requestedLayoutName;
+                        if (!renamed && navErr == NoError) {
+                            API_NavigatorItem originalNavItem = masterNavItem.Get ();
+                            ACAPI_Navigator_ChangeNavigatorItem (&originalNavItem);
+                            nameAfterRename = GetLayoutDatabaseName (dbInfo);
+                        }
+                    } else {
+                        navErr = APIERR_BADID;
+                    }
+                }
+
+                if (!renamed) {
+                    const GS::UniString keptName = nameAfterRename.HasValue () ? nameAfterRename.Get () : GS::UniString ();
+                    GS::UniString message = modifyErr != NoError
+                        ? GS::UniString::Printf ("Failed to change the name of the %s: ACAPI_Database_ModifyDatabase refused it (error %d)", layoutKind, static_cast<int> (modifyErr))
+                        : GS::UniString::Printf ("The name of the %s was not changed to the requested layoutName: ACAPI_Database_ModifyDatabase answered NoError", layoutKind);
+                    if (isMasterLayout) {
+                        message += navErr != NoError
+                            ? GS::UniString::Printf (", and renaming its Layout Book item failed (error %d)", static_cast<int> (navErr))
+                            : GS::UniString (", and renaming its Layout Book item did not rename its database either");
+                    }
+                    message += GS::UniString::Printf (". The %s kept the name \"%T\".", layoutKind, keptName.ToPrintf ());
+                    executionResults.Push (CreateFailedExecutionResult (modifyErr != NoError ? modifyErr : APIERR_GENERAL, message));
                     continue;
                 }
             }
+        }
+
+        // An item that only renames (or only changes the master layout) has nothing for
+        // ACAPI_Navigator_ChangeLayoutSets, so it is not called: it answers APIERR_GENERAL when the
+        // database has no master layout (a master layout itself), and writing back the settings it
+        // read is no change (#4206).
+        static const char* const layoutSettingKeys[] = {
+            "horizontalSize", "verticalSize", "leftMargin", "topMargin", "rightMargin", "bottomMargin",
+            "customLayoutNumber", "customLayoutNumbering", "doNotIncludeInNumbering", "showMasterBelow", "customData"
+        };
+        bool layoutSettingsGiven = false;
+        for (const char* key : layoutSettingKeys) {
+            layoutSettingsGiven |= item.Contains (key);
+        }
+        if (!layoutSettingsGiven) {
+            executionResults.Push (CreateSuccessfulExecutionResult ());
+            continue;
         }
 
         API_LayoutInfo layoutInfo = {};
@@ -2663,8 +2734,15 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
         delete layoutInfo.customData;
         layoutInfo.customData = nullptr;
 
+        // The settings were read after the rename; make sure writing them back did not put another name on it.
+        const GS::Optional<GS::UniString> nameAfterSettings = nameRequested ? GetLayoutDatabaseName (dbInfo) : GS::Optional<GS::UniString> ();
+
         if (err != NoError) {
-            executionResults.Push (CreateFailedExecutionResult (err, "Failed to change layout settings."));
+            executionResults.Push (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the settings of the %s.", layoutKind)));
+        } else if (nameRequested && (!nameAfterSettings.HasValue () || nameAfterSettings.Get () != requestedLayoutName)) {
+            executionResults.Push (CreateFailedExecutionResult (APIERR_GENERAL,
+                GS::UniString::Printf ("The %s was renamed, but changing its settings gave it the name \"%T\" instead of the requested layoutName.",
+                                       layoutKind, (nameAfterSettings.HasValue () ? nameAfterSettings.Get () : GS::UniString ()).ToPrintf ())));
         } else if (showMasterBelowProvided) {
             API_LayoutInfo verifyInfo = {};
             const GSErrCode verifyErr = ACAPI_Navigator_GetLayoutSets (&verifyInfo, &dbInfo.databaseUnId);
