@@ -524,6 +524,47 @@
       "downloads": 89
     },
     {
+      "slug": "door-window-numbering-by-zone-and-position",
+      "name": "Door and Window Numbering by Zone and Position",
+      "summary": "Numbers doors and windows from the zone they open into, separately or together, filtered by Position and layers; repeats get a letter.",
+      "category": "element-data-properties",
+      "tags": [
+        "doors",
+        "windows",
+        "zones",
+        "numbering",
+        "element-id",
+        "position"
+      ],
+      "author": {
+        "name": "Shoegnome",
+        "discord": "_shoegnome_"
+      },
+      "license": "MIT",
+      "entry": "DoorandWindowNumberingByZone.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "First version, based on Door and Window Numbering by Zone: numbers doors only, windows only or both, only those with a chosen Position and on visible or all layers, and adds a letter or number to repeated IDs.",
+          "commit": "1fad6a7397a8fd24da71805abb397d5ee0d973f8",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@1fad6a7397a8fd24da71805abb397d5ee0d973f8/marketplace/door-window-numbering-by-zone-and-position/DoorandWindowNumberingByZone.py",
+          "sha256": "df3a1072f30dcd32ac2a6ceb504e8d43ba0ea63665c4926b57a93f57b06053ca",
+          "date": "2026-12-18",
+          "time": "2026-12-18T21:13:53Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "drawing-status-report",
       "name": "Drawing Status Report",
       "summary": "Lists every drawing on the layouts and master layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.",

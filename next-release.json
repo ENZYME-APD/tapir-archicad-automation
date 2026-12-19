@@ -29,6 +29,14 @@
     {
      "text": "The new Room Acoustics script in the Script Manager works out the reverberation time (Sabine, Eyring and a pyroomacoustics simulation) and the speech clarity C50 and D50 of each room from the materials around its zone, and highlights the rooms off their target.",
      "highlight": false
+    },
+    {
+     "text": "The Tapir palette can be made wider or narrower by dragging the grip at its right end, and it keeps that width.",
+     "highlight": false
+    },
+    {
+     "text": "The Tapir palette says \"Tapir\" when Archicad starts, until you choose a script.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -75,9 +83,13 @@
     {
      "text": "The new marketplace script Pen Standard sets the pens of the whole model (cut lines, cut and cover fills, view lines, outlines) to one standard by rules per element type, with the pens in use and a preview before anything changes.",
      "highlight": false
+    },
+    {
+     "text": "The marketplace script Door and Window Numbering by Zone and Position numbers doors only, windows only or both from the zone they open into, only those with a chosen Position and on visible layers, and adds a letter to repeated IDs.",
+     "highlight": false
     }
    ],
-   "count": 15
+   "count": 16
   },
   {
    "key": "commands",
@@ -247,12 +259,15 @@
   "ChangeWindow opens a View Map view saved with a rotation in a rotated window, as the Navigator does, instead of leaving the floor plan unrotated.",
   "ReindexLayers and ReindexAttributes also move the conditions of graphic override rules (such as Layer or Building Material) to the attribute's new index, so the rules keep working after a reindex.",
   "Set3DCutPlanes sets new planes while a plane saved in the project is in force, instead of failing and leaving 3D Cutaway on.",
-  "CreateColumns, ModifyColumns, CreateBeams and ModifyBeams give a round cross section the diameter you send as its width, also when the tool's width and depth are not linked."
+  "CreateColumns, ModifyColumns, CreateBeams and ModifyBeams give a round cross section the diameter you send as its width, also when the tool's width and depth are not linked.",
+  "The Tapir palette says what is running in plain words, long enough to read, instead of flickering between \"Working...\" and other texts while an AI assistant works.",
+  "The Tapir palette's Stop button keeps its size, and stops a script also while its commands run."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
   "Cut and Fill",
   "Department Adjacency and Travel Check",
+  "Door and Window Numbering by Zone and Position",
   "Drawing Title Unifier",
   "Escape Travel Distances",
   "Evacuation Simulation (JuPedSim)",
