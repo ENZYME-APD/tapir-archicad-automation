@@ -23,6 +23,8 @@
         '<b>प्रोजेक्ट</b><strong>फ़ाइल का बाक़ी हिस्सा</strong><span>Stories, attributes, navigator views, layouts, issues, favorites और libraries।</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'किन Tapir कमांड का component है, और हर एक कौन-सी settings cover करता है, यह <a href="../gh-coverage/">Grasshopper कवरेज</a> पेज पर है।',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        'जो input कोई story, layer, attribute, favorite या कुछ तय शब्दों में से एक लेता है, उसे चुनने के लिए एक drop-down मिल सकता है: component पर right-click करें और <strong>Add options lists</strong> चुनें। Project की lists Archicad से पढ़ी जाती हैं; किसी list पर right-click करके उसे फिर से पढ़ें।',
 
     // Tool components
     'Tool components': 'Tool के components',
