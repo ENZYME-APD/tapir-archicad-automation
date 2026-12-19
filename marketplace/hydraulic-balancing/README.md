@@ -19,7 +19,10 @@ certified calculation.
    with **Use the selection**: one building, one pump's circuit), then press **Read model**.
 3. **Project** tab, *Where the model keeps the values*: pick the zone property that holds the heat
    load (Room Heat Load's *Design heat load* property), and if you have them, the properties of the
-   radiators with their type, their standard output, their valve series and their riser.
+   radiators with their type, their standard output, their design output (an engineer's value per
+   radiator), their valve series and their riser. Each property says whether it is *built-in*
+   (Archicad's own) or *project-specific*, so a project's own group cannot be mixed up with a built-in
+   group of the same name (*Heizung* in a German Archicad); your choice is kept by the property's GUID.
 4. **Project** tab, *Library parts*: check which library parts are radiators and which are pumps.
    They are suggested from their names (Heizkörper, radiator, PHK, pump, ...); double-click *Is a*
    to change it.
@@ -38,8 +41,18 @@ certified calculation.
    the data sheet, or an automatic flow limitation with its minimum pressure drop).
 8. Press **Calculate**. The **Results** tab shows the flow temperature, the critical radiator, every
    valve and every pump and riser; the **Problems** tab lists everything left out or implausible.
+   A heated room without a radiator names the three radiators nearest to it on its storey, with their
+   distance and room, so you can tell whether the zone or the radiator is wrong.
    Double-click a row, or select it and press Return, to select its element in Archicad.
-9. **Export...** writes the workbook for the confirmation of the hydraulic balancing;
+9. **Model check** tab, filled on *Read model*: whether the model holds what the full variant needs,
+   with a hint per element (double-click to select it in Archicad) and the verdict, full or
+   simplified, with its reasons. It lists radiators that are library part objects rather than MEP
+   terminals, open connections of the MEP piping, network parts that reach no pump or heat generator
+   (MEP equipment), pumps, heat generators and valves without data (not the start of a circuit, no
+   valve series), and MEP elements in no heating flow or return MEP system (by the system's name:
+   Vorlauf, Rücklauf, flow, return, supply, Heizung, heating). This version calculates the simplified
+   variant either way.
+10. **Export...** writes the workbook for the confirmation of the hydraulic balancing;
    **Write to model...** writes the results into the properties you pick.
 
 Every table sorts by any column (click its heading) and keeps the column widths you set. The
@@ -47,8 +60,10 @@ tooltips of the inputs and column headings say where a value or default comes fr
 
 ## The calculation
 
-1. **Heat load per radiator.** The room's heat load, split over its radiators in proportion to
-   their standard outputs. When some radiators of a room have no standard output, the others are
+1. **Heat load per radiator.** A radiator with a design output carries that; the rest of the room's
+   heat load is split over its other radiators in proportion to their standard outputs. When every
+   radiator of a room has one, the room's heat load only serves as a check: a difference of more than
+   10 % is listed. When some radiators of a room have no standard output, the others are
    still calculated with their part of the load (by length); the part of those without one is
    reported as uncovered.
 2. **Standard output.** Your entry, else the radiator's property, else from its type: the type's
@@ -115,7 +130,7 @@ Nothing in the model, until you press **Write to model...**. It then checks firs
 anything, which values would change, shows how many per property, and writes them in one call, which
 is one step that Undo takes back:
 
-- your entries per radiator (type, standard output, valve series, riser) and per room (heat load,
+- your entries per radiator (type, standard output, design output, valve series, riser) and per room (heat load,
   temperature) into the properties picked on the Project tab, so they are read back on the next run;
 - the results you pick properties for on the Results tab: the radiator's heat load, flow,
   temperature drop, flow and return temperature, valve pressure drop, kv and presetting, and the
@@ -130,7 +145,7 @@ Files:
 - `Documents/Tapir/HydraulicBalancing/<project name>.json`: your entries for the project, which also
   mark new and changed rooms and radiators on the next run;
 - `Documents/Tapir/HydraulicBalancing.json`: the language you picked;
-- the workbook (Valves, Risers, Pumps, Rooms, Inputs, Problems, Report) or the CSV file of the
+- the workbook (Valves, Risers, Pumps, Rooms, Inputs, Problems, Model check, Report) or the CSV file of the
   valves that you export, where you save it.
 
 ## Limits
@@ -138,9 +153,10 @@ Files:
 - **Simplified variant only.** The pipes in the model are counted (pipe and fitting objects by their
   names, and MEP piping elements from Archicad 28), but their lengths, diameters and connections are
   not used yet: neither the separate pipe objects of MEP Modeler projects nor the native MEP routes
-  of Archicad 27 and later. The full variant, from the network found in the model, is still to come.
+  of Archicad 27 and later. The full variant, from the network found in the model, is still to come;
+  the *Model check* tab already says whether the model would allow it (MEP elements from Archicad 28).
 - Radiators are library part objects (MEP Modeler parts or any other). Radiators placed as native MEP
-  terminals are counted in the problem list but not read yet.
+  terminals are counted in the problem list and the model check but not read yet.
 - A radiator belongs to the smallest zone with a heat load that holds the middle of its plan box,
   else to the nearest outline of a zone with a heat load within 0.6 m (niches, radiators in front of
   the outline), and only without one to a zone without a load. So overlapping zone sets of other

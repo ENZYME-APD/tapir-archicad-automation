@@ -18,7 +18,8 @@ in the model, after the method B of hydraulic balancing (the room-by-room method
 for existing heating systems), in its simplified variant:
 
 1. The heat load of a room (for example what Room Heat Load wrote into a zone property) is split over the
-   room's radiators in proportion to their standard outputs at 75/65/20 °C.
+   room's radiators in proportion to their standard outputs at 75/65/20 °C; a radiator with a design output (an
+   engineer's value) carries that instead.
 2. For every radiator the lowest flow temperature that covers its share at the design temperature drop.
    The highest of them that the heat generator can give is the flow temperature of the system; its radiator
    is the critical one. A radiator that needs more is undersized: an error that does not drive the rest.
@@ -102,6 +103,11 @@ PANEL_PATTERN = re.compile(r"(?:^|[^0-9])(10|11|20|21|22|33)(?:[^0-9]|$)")
 RADIATOR_PATTERN = re.compile(r"heizk|radiat|heizfl|konvekt|convector|\bhk\b|\bphk\b|\brhk\b|heater", re.IGNORECASE)
 PUMP_PATTERN = re.compile(r"pump|pumpe", re.IGNORECASE)
 PIPE_PATTERN = re.compile(r"rohr|pipe|bogen|elbow|t-st|\btee\b|reduz|transition|muffe|fitting", re.IGNORECASE)
+# the names of the MEP systems of a heating's flow and return (Archicad's German and English templates and usual names)
+FLOW_SYSTEM_PATTERN = re.compile(r"vorlauf|\bvl\b|\bhvl\b|heizungsvorlauf|flow|supply", re.IGNORECASE)
+RETURN_SYSTEM_PATTERN = re.compile(r"r(?:ü|ue)cklauf|\brl\b|\bhrl\b|return", re.IGNORECASE)
+HEATING_SYSTEM_PATTERN = re.compile(r"heiz|heating|hzg|warmwasserheizung", re.IGNORECASE)
+BUILT_IN = ("StaticBuiltIn", "DynamicBuiltIn")
 
 
 def needed_lmtd(load: float, standard: float, exponent: float) -> float:
@@ -195,7 +201,8 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             series: dict[str, dict], p: dict) -> dict:
     """ Hydraulic balancing, simplified variant, without Archicad.
 
-    radiators: {"key", "room", "standard" W, "exponent", "pump", "riser" ("" for none), "x", "y", "z", "series"}
+    radiators: {"key", "room", "standard" W, "exponent", "pump", "riser" ("" for none), "x", "y", "z", "series",
+                "design" W or None (its design output, which replaces its share of the room load)}
     rooms: room key -> {"load" W, "theta" °C}
     pumps: name -> {"x", "y", "z"}
     risers: (pump, riser) as "pump/riser" -> {"balancing": "none" | "valve" | "controller"}
@@ -209,10 +216,19 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
         by_room.setdefault(r["room"], []).append(r)
     for room_key, members in by_room.items():
         room = rooms[room_key]
-        total = sum(r["standard"] for r in members)
+        # a radiator with a design output (an engineer's value) carries exactly that; the rest of the room's load
+        # is split over the others by their standard outputs
+        designed = [r for r in members if r.get("design") is not None]
+        others = [r for r in members if r.get("design") is None]
+        rest = max(0.0, room["load"] - sum(r["design"] for r in designed))
+        total = sum(r["standard"] for r in others)
         for r in members:
+            if r.get("design") is not None:
+                share = r["design"]
+            else:
+                share = rest * r["standard"] / total if total > EPSILON else 0.0
             rows[r["key"]] = {"key": r["key"], "room": room_key, "theta": room["theta"], "standard": r["standard"],
-                              "share": room["load"] * r["standard"] / total, "exponent": r["exponent"],
+                              "share": share, "exponent": r["exponent"], "design": r.get("design") is not None,
                               "flags": []}
     # 2. the flow temperature each radiator needs at the design drop, and the system's: the highest of those
     # the heat generator can give (maxFlow); a radiator that needs more is undersized and does not drive the rest
@@ -502,6 +518,10 @@ HEATING = {"radiators": "Radiators", "other": "Underfloor or other heating (list
            "none": "Unheated"}
 KINDS = {"radiator": "Radiator", "underfloor": "Underfloor heating loop (listed, not calculated)",
          "singlePipe": "Single-pipe system (listed, not calculated)", "ignore": "Ignored (defective, removed)"}
+MEP_TYPES = {"RoutingElement": "Pipe route", "RigidSegment": "Pipe segment", "Elbow": "Elbow", "Transition": "Transition",
+             "Branch": "Branch", "Terminal": "MEP terminal", "Accessory": "Valve or accessory",
+             "Equipment": "Pump or heat generator (MEP equipment)", "Fitting": "Fitting",
+             "FlexibleSegment": "Flexible segment"}
 BALANCING = {"none": "None", "valve": "Riser balancing valve", "controller": "Differential pressure controller"}
 VALVE_KINDS = {"presettable": "Presettable thermostatic valve", "flowLimiting": "Automatic flow limitation"}
 BASES = {"metre": "per metre at a height", "section": "per section"}
@@ -510,6 +530,7 @@ PROPERTY_ROLES = [
     ("theta", "Room temperature (°C)", "zones"),
     ("type", "Radiator type", "radiators"),
     ("standard", "Radiator standard output at 75/65/20 °C (W)", "radiators"),
+    ("design", "Radiator design output (W): replaces its share of the room load", "radiators"),
     ("series", "Valve series", "radiators"),
     ("riser", "Riser", "radiators"),
 ]
@@ -554,6 +575,11 @@ class ModelReader:
         self.objects: dict[str, dict] = {}
         self.mep: dict[str, int] = {}
         self.mep_note = ""
+        self.mep_elements: dict[str, dict] = {}   # guid -> {"elementId", "type", "domain"} of the piping network
+        self.ports: dict[str, list[dict]] = {}    # guid -> its ports (GetMEPPorts)
+        self.systems: dict[str, str] = {}         # MEP system attribute guid -> name
+        self.distribution: list[dict] = []        # the piping distribution systems (GetMEPDistributionSystems)
+        self.network_note = ""
         self.pipe_objects = 0
         self.hidden = 0
 
@@ -606,12 +632,57 @@ class ModelReader:
             self._add_object(detail)
         self.pipe_objects = sum(1 for o in self.objects.values() if PIPE_PATTERN.search(o["libpart"]))
         self.progress(_("Reading the MEP elements..."))
+        chosen = None if self.selection is None else \
+            {str(e["elementId"]["guid"]) for e in self.selection if isinstance(e, dict) and "elementId" in e}
         try:
-            for element in run_tapir("GetMEPElements", {"domains": ["Piping"]}).get("elements", []):
+            # every MEP element: the piping ones, and the equipment (pumps, heat generators), which has no domain
+            for element in run_tapir("GetMEPElements").get("elements", []):
                 kind = str(element.get("type") or "")
-                self.mep[kind] = self.mep.get(kind, 0) + 1
+                domain = str(element.get("domain") or "")
+                guid = str((element.get("elementId") or {}).get("guid") or "")
+                if not guid or not (domain == "Piping" or kind == "Equipment"):
+                    continue
+                if chosen is not None and guid not in chosen:
+                    continue
+                self.mep_elements[guid] = {"guid": guid, "elementId": {"guid": guid}, "type": kind, "domain": domain}
+                if domain == "Piping":
+                    self.mep[kind] = self.mep.get(kind, 0) + 1
         except ArchicadError as e:
             self.mep_note = str(e)
+        if self.mep_elements:
+            self._read_network()
+
+    def _read_network(self) -> None:
+        """ The ports of the MEP elements (open connections, MEP systems), the MEP system names and the piping
+        distribution systems, for the model check. """
+        try:
+            for a in run_tapir("GetAttributesByType", {"attributeType": "MEPSystem"}).get("attributes", []):
+                guid = str((a.get("attributeId") or {}).get("guid") or "").lower()
+                if guid:
+                    self.systems[guid] = str(a.get("name") or "")
+        except ArchicadError as e:
+            print(f"Cannot read the MEP systems: {e}")
+        guids = list(self.mep_elements)
+        try:
+            for start in range(0, len(guids), 300):
+                self.progress(_("Reading the MEP connections..."), start, len(guids))
+                chunk = guids[start:start + 300]
+                answer = run_tapir("GetMEPPorts", {"elements": [{"elementId": {"guid": g}} for g in chunk]})
+                for guid, item in zip(chunk, answer.get("elementPorts", [])):
+                    if isinstance(item, dict) and "error" not in item:
+                        # only the piping ports: equipment may have ventilation or electrical ones as well
+                        ports = [p for p in item.get("ports") or []
+                                 if isinstance(p, dict) and p.get("domain", "Piping") == "Piping"]
+                        if ports:
+                            self.ports[guid] = ports
+        except ArchicadError as e:
+            self.network_note = str(e)
+        try:
+            answer = run_tapir("GetMEPDistributionSystems")
+            self.distribution = [s for s in answer.get("distributionSystems", [])
+                                 if isinstance(s, dict) and s.get("domain") == "Piping"]
+        except ArchicadError as e:
+            self.network_note = self.network_note or str(e)
 
     def _add_zone(self, detail: dict) -> None:
         d = detail.get("details") or {}
@@ -744,7 +815,11 @@ class HydraulicBalancing:
                            "rooms": {}, "radiators": {}, "types": {}, "series": {}, "pumps": {}, "risers": {},
                            "scope": {}, "widths": {}, "write": {}}
         self.properties: dict[str, dict] = {}
+        self.property_labels: dict[str, str] = {}  # property GUID -> its label in the lists
         self.values: dict[str, dict[str, str]] = {}
+        self.checks: list[dict] = []               # the model check's hints
+        self.check_guids: dict[str, list[str]] = {}
+        self.verdict: dict = {"full": False, "reasons": []}
         self.rads: dict[str, dict] = {}
         self.rooms: dict[str, dict] = {}
         self.problems: list[dict] = []
@@ -805,6 +880,7 @@ class HydraulicBalancing:
         self._build_network_tab()
         self._build_results_tab()
         self._build_problems_tab()
+        self._build_check_tab()
 
     def _label(self, parent, text: str, **grid) -> ttk.Label:
         label = ttk.Label(parent, text=text, style="Muted.TLabel", justify="left", wraplength=520)
@@ -851,7 +927,7 @@ class HydraulicBalancing:
         for row, (key, label, of) in enumerate(PROPERTY_ROLES):
             ttk.Label(sources, text=_(label)).grid(row=row, column=0, sticky="w", pady=1)
             var = tk.StringVar(value="")
-            box = ttk.Combobox(sources, textvariable=var, state="readonly", width=40)
+            box = ttk.Combobox(sources, textvariable=var, state="readonly", width=52)
             box.grid(row=row, column=1, sticky="w", padx=(8, 0), pady=1)
             box.bind("<<ComboboxSelected>>", lambda _e: self.window.guarded(self._sources_changed)())
             Tip(box, _("A property of the {of}. Read with Read model; your entries are written into it with Write "
@@ -949,8 +1025,8 @@ class HydraulicBalancing:
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(1, weight=3)
         tab.rowconfigure(3, weight=1)
-        self._label(tab, _("Double-click Type, Standard output, Kind, Room, Pump, Riser or Valve series to change it "
-                           "for every selected row (assign a valve series to many radiators at once); empty it to go "
+        self._label(tab, _("Double-click Type, Standard output, Design output, Kind, Room, Pump, Riser or Valve series "
+                           "to change it for every selected row (assign a valve series to many radiators at once); empty it to go "
                            "back to the model's value. Select the row and press Return to select the radiator in "
                            "Archicad."), row=0, column=0, sticky="w", pady=(0, 6))
         self.radiator_tree = self._tree("radiators", tab, [
@@ -962,7 +1038,12 @@ class HydraulicBalancing:
                                                                      _("Height ZZYZX of the object")),
             ("standard", _("Standard output W"), 100, "e", _("Output at 75/65/20 °C: your entry, the property, or from "
                                                              "the type and the size")),
-            ("standardSource", _("Source"), 120, "w"), ("exponent", "n", 40, "e"),
+            ("standardSource", _("Source"), 120, "w"),
+            ("design", _("Design output W"), 90, "e", _("Optional: the radiator's design output, e.g. from an "
+                                                        "engineer's calculation. Where set, it replaces the radiator's "
+                                                        "share of the room load, and the room load only serves as a "
+                                                        "check")),
+            ("designSource", _("Source"), 90, "w"), ("exponent", "n", 40, "e"),
             ("kind", _("Kind"), 100, "w"), ("pump", _("Pump"), 70, "w"), ("riser", _("Riser"), 70, "w"),
             ("series", _("Valve series"), 120, "w", _("Enter the series on the Network tab"))], height=14)
         self.radiator_tree.container.grid(row=1, column=0, sticky="nsew")
@@ -1112,6 +1193,25 @@ class HydraulicBalancing:
         link.grid(row=2, column=0, sticky="w", pady=(6, 0))
         link.bind("<Button-1>", lambda _e: webbrowser.open(_("https://help.graphisoft.com/")))
 
+    def _build_check_tab(self) -> None:
+        tab = ttk.Frame(self.notebook, padding=10)
+        self.notebook.add(tab, text=_("Model check"))
+        tab.columnconfigure(0, weight=1)
+        tab.rowconfigure(2, weight=1)
+        self.verdict_note = ttk.Label(tab, text=_("Press Read model."), font=self.bold_font, justify="left",
+                                      wraplength=1100)
+        self.verdict_note.grid(row=0, column=0, sticky="w")
+        tab.bind("<Configure>", lambda e: self.verdict_note.configure(wraplength=max(300, e.width - 30)), add="+")
+        self._label(tab, _("What the full variant needs from the model: radiators as MEP terminals, a connected piping "
+                           "network without open connections that reaches a pump or heat generator, every part in a "
+                           "heating flow or return MEP system, and pumps and valves with their data. Double-click a "
+                           "row to select its elements in Archicad."), row=1, column=0, sticky="w", pady=(4, 6))
+        self.check_tree = self._tree("check", tab, [
+            ("severity", _("Severity"), 90, "w"), ("what", _("Element"), 260, "w"),
+            ("story", _("Storey"), 100, "w"), ("text", _("Hint"), 640, "w")], height=20)
+        self.check_tree.container.grid(row=2, column=0, sticky="nsew")
+        self.check_tree.bind("<Double-1>", lambda _e: self.window.guarded(self._select_check)())
+
     # -- cell editing --
 
     def _edit_cell(self, tree, item: str, column: str, value: str, choices: list[str] | None, commit) -> None:
@@ -1231,7 +1331,7 @@ class HydraulicBalancing:
 
     def _edit_radiator(self, event) -> None:
         hit = self._clicked(self.radiator_tree, event)
-        editable = ("type", "standard", "kind", "room", "pump", "riser", "series")
+        editable = ("type", "standard", "design", "kind", "room", "pump", "riser", "series")
         if not hit:
             return
         if hit[1] not in editable:
@@ -1255,7 +1355,7 @@ class HydraulicBalancing:
         choices = list(names) if names or column in ("pump",) else None
 
         def commit(text):
-            if column == "standard" and text.strip() and (parse_number(text) or 0) <= 0:
+            if column in ("standard", "design") and text.strip() and (parse_number(text) or 0) <= 0:
                 self.window.set_status(_("Enter a positive number, or nothing to use the model's value."), "warning")
                 return
             value = names.get(text, text).strip() if names else text.strip()
@@ -1514,8 +1614,9 @@ class HydraulicBalancing:
         self.data["scope"]["mode"] = self.scope.get()
         self.data["visibleOnly"] = bool(self.visible_only.get())
         if self.properties:
-            self.data["sources"] = {key: var.get() for key, var in self.source_vars.items()}
-            self.data["write"] = {key: var.get() for key, var in self.write_targets.items()}
+            # by the property's GUID, so a same-named property of another group is never taken instead
+            self.data["sources"] = {key: self._property_guid(var.get()) for key, var in self.source_vars.items()}
+            self.data["write"] = {key: self._property_guid(var.get()) for key, var in self.write_targets.items()}
         self.data["widths"] = {name: {c: int(tree.column(c, "width")) for c in tree["columns"]}
                                for name, tree in self.trees.items()}
         for guid, rad in self.rads.items():
@@ -1602,14 +1703,24 @@ class HydraulicBalancing:
             print(f"No properties: {e}")
             properties = []
         self.properties = {}
+        self.property_labels = {}
         for p in properties:
             # single values and single-choice enumerations (read as their display text, e.g. a radiator type)
             collection = p.get("propertyCollectionType", "Single")
-            if "propertyId" not in p or collection not in ("Single", "SingleChoiceEnumeration"):
+            guid = str((p.get("propertyId") or {}).get("guid") or "").lower()
+            if not guid or collection not in ("Single", "SingleChoiceEnumeration"):
                 continue
-            label = f"{p.get('propertyGroupName', '')} / {p.get('propertyName', '')}"
-            self.properties[label] = {"id": p["propertyId"], "type": p.get("propertyValueType"),
+            # a built-in group and a project's own group may have the same name (Heizung in a German Archicad):
+            # the label says which, and the choice is kept by the property's GUID
+            built_in = p.get("propertyType") in BUILT_IN
+            label = f"{p.get('propertyGroupName', '')} / {p.get('propertyName', '')} " + \
+                    (_("(built-in)") if built_in else _("(project-specific)"))
+            if label in self.properties:
+                label += f" {{{guid[:8]}}}"
+            self.properties[label] = {"id": p["propertyId"], "guid": guid, "type": p.get("propertyValueType"),
+                                      "builtIn": built_in,
                                       "editable": bool(p.get("propertyIsEditable")) and collection == "Single"}
+            self.property_labels[guid] = label
         readable = [""] + sorted(self.properties, key=str.lower)
         editable = [""] + sorted((label for label, p in self.properties.items()
                                   if p["editable"] and p["type"] in ("Real", "Integer", "String")), key=str.lower)
@@ -1618,12 +1729,25 @@ class HydraulicBalancing:
         for box in self.write_boxes:
             box.configure(values=editable)
         for key, var in self.source_vars.items():
-            saved = self.data["sources"].get(key)
-            var.set(saved if isinstance(saved, str) and saved in self.properties else var.get()
-                    if var.get() in self.properties else "")
+            var.set(self._saved_property(self.data["sources"].get(key), var.get(), readable))
         for key, var in self.write_targets.items():
-            saved = self.data["write"].get(key)
-            var.set(saved if isinstance(saved, str) and saved in editable else var.get() if var.get() in editable else "")
+            var.set(self._saved_property(self.data["write"].get(key), var.get(), editable))
+
+    def _saved_property(self, saved, current: str, offered: list[str]) -> str:
+        """ The label of a saved property choice: by its GUID; a choice saved by an older version as
+        "group / name" is matched by its name, the project's own property first. """
+        if isinstance(saved, str) and saved:
+            label = self.property_labels.get(saved.lower())
+            if label in offered:
+                return label
+            matches = [label for label in offered if label and label.rsplit(" (", 1)[0] == saved]
+            matches.sort(key=lambda label: self.properties[label]["builtIn"])
+            if matches:
+                return matches[0]
+        return current if current in offered else ""
+
+    def _property_guid(self, label: str) -> str:
+        return self.properties[label]["guid"] if label in self.properties else ""
 
     def read_model(self) -> None:
         selection = None
@@ -1667,7 +1791,9 @@ class HydraulicBalancing:
         self.values = {}
         if self.model is None:
             return
-        groups = {"zones": list(self.model.zones), "radiators": self._radiator_guids()}
+        # the valves of the MEP network (accessories) are read like the radiators, for their valve series
+        valves = [g for g, e in self.model.mep_elements.items() if e["type"] == "Accessory"]
+        groups = {"zones": list(self.model.zones), "radiators": self._radiator_guids() + valves}
         for of, guids in groups.items():
             roles = [(key, self.properties[self.source_vars[key].get()]["id"]) for key, _label, o in PROPERTY_ROLES
                      if o == of and self.source_vars[key].get() in self.properties]
@@ -1775,6 +1901,20 @@ class HydraulicBalancing:
             return min(nearest.values(), key=lambda item: item[0])[1]["guid"], "near"
         return None, "missing"
 
+    def _nearest_radiators(self, guid: str, count: int = 3) -> list[tuple[float, str]]:
+        """ The radiators on the storey of a zone nearest to its outline (0 inside it), with their distance, so you
+        can tell whether the zone or the radiator is wrong. """
+        zone = self.model.zones[guid]
+        found = []
+        for g, r in self.rads.items():
+            if r["kind"] != "radiator" or not (r["floor"] == zone["floor"] or zone["bottom"] - 0.3 <= r["z"] <= zone["top"]):
+                continue
+            point = (r["x"], r["y"])
+            d = 0.0 if in_zone(point, zone) else ring_distance(point, zone["outline"])
+            found.append((d, g))
+        found.sort(key=lambda item: item[0])
+        return found[:count]
+
     def _type_info(self, name: str) -> dict:
         """ The standard output data of a radiator type: your entries, else the suggestion for a panel type. """
         entry = self.data["types"].get(name) or {}
@@ -1841,6 +1981,11 @@ class HydraulicBalancing:
                                            info["height"] or 0.6, info["section"])
                 standard_source = info["source"] if standard is not None else "missing"
                 standard_ref = _("type {type} and the size", type=type_name)
+            design, design_source = None, ""
+            if (parse_number(entry.get("design")) or 0) > 0:
+                design, design_source = parse_number(entry["design"]), "entry"
+            elif (parse_number(values.get("design")) or 0) > 0:
+                design, design_source = parse_number(values["design"]), "model"
             if entry.get("pump") in pumps:
                 pump = entry["pump"]
             elif located:
@@ -1863,6 +2008,7 @@ class HydraulicBalancing:
                 "x": o["x"], "y": o["y"], "z": o["z"], "length": o["length"], "height": o["height"],
                 "room": room, "roomSource": room_source, "type": type_name, "typeSource": type_source,
                 "standard": standard, "standardSource": standard_source, "standardRef": standard_ref,
+                "design": design, "designSource": design_source,
                 "exponent": info["exponent"] or exponent_default,
                 "kind": entry.get("kind") if entry.get("kind") in KINDS else "radiator", "pump": pump,
                 "riser": riser, "riserSource": riser_source, "series": series,
@@ -1911,6 +2057,7 @@ class HydraulicBalancing:
         self._show_radiators()
         self._show_types()
         self._show_network()
+        self._model_check()
         if self.result is not None:
             self.result_note.configure(text=_("The inputs changed: press Calculate again."), foreground="#a15c00")
 
@@ -1998,7 +2145,8 @@ class HydraulicBalancing:
                 self._zone_label(r["room"]) or _("no room"),
                 _("nearest room") if r["roomSource"] == "near" else _(SOURCES[r["roomSource"]]),
                 r["part"], r["type"], _(SOURCES[r["typeSource"]]), fmt(r["length"], 2), fmt(r["height"], 2),
-                fmt(r["standard"]), self._source_text(r["standardSource"], r["standardRef"]), fmt(r["exponent"], 2),
+                fmt(r["standard"]), self._source_text(r["standardSource"], r["standardRef"]),
+                fmt(r["design"]), _(SOURCES[r["designSource"]]) if r["designSource"] else "", fmt(r["exponent"], 2),
                 _(KINDS[r["kind"]]), r["pump"], r["riser"], r["series"]))
 
     def _show_types(self) -> None:
@@ -2083,11 +2231,32 @@ class HydraulicBalancing:
             if room["heating"] == "none":
                 continue
             if room["load"] and "radiator" not in kinds and not any(k in ("underfloor", "singlePipe") for k in kinds):
-                self._problem("error", guid, _("heated room ({load} W) without a radiator", load=fmt(room["load"])))
+                nearest = self._nearest_radiators(guid)
+                text = _("heated room ({load} W) without a radiator", load=fmt(room["load"]))
+                if nearest:
+                    text += "; " + _("nearest radiators: {list}", list=", ".join(
+                        _("{type} in {room}, {distance} m", type=self.rads[g]["type"],
+                          room=self._zone_label(self.rads[g]["room"]) or _("no room"), distance=fmt(d, 2))
+                        for d, g in nearest))
+                else:
+                    text += "; " + _("no radiator on its storey")
+                self._problem("error", guid, text)
             if "radiator" in kinds and room["load"] is None:
                 self._problem("warning", guid, _("no heat load: its radiators are left out (pick the zone property or "
                                                  "enter it on the Rooms tab)"))
             heaters = [g for g in room["radiators"] if self.rads[g]["kind"] == "radiator"]
+            designed = [g for g in heaters if self.rads[g]["design"] is not None]
+            if designed and room["load"]:
+                total = sum(self.rads[g]["design"] for g in designed)
+                if len(designed) == len(heaters) and abs(total - room["load"]) > 0.1 * room["load"]:
+                    self._problem("warning", guid, _(
+                        "the design outputs of its radiators ({total} W) differ from the room's heat load ({load} W) "
+                        "by {percent} %; the design outputs are used", total=fmt(total), load=fmt(room["load"]),
+                        percent=fmt(100.0 * (total - room["load"]) / room["load"])))
+                elif len(designed) < len(heaters) and total > room["load"] + EPSILON:
+                    self._problem("warning", guid, _(
+                        "the design outputs of some of its radiators ({total} W) exceed the room's heat load ({load} W): "
+                        "its other radiators get no load", total=fmt(total), load=fmt(room["load"])))
             missing = [g for g in heaters if self.rads[g]["standard"] is None]
             if missing and room["load"]:
                 # the radiators with an output carry their part of the load, by length (by count where a length is
@@ -2123,7 +2292,7 @@ class HydraulicBalancing:
                 continue
             if r["roomSource"] == "near":
                 self._problem("note", guid, _("outside the room's outline; taken as the nearest room's"))
-            if room["heating"] != "radiators" or not room["load"]:
+            if room["heating"] != "radiators" or (not room["load"] and r["design"] is None):
                 continue
             out.append(guid)
         terminals = self.model.mep.get("Terminal", 0)
@@ -2169,7 +2338,7 @@ class HydraulicBalancing:
         radiators = [{"key": g, "room": self.rads[g]["room"], "standard": self.rads[g]["standard"],
                       "exponent": self.rads[g]["exponent"], "pump": self.rads[g]["pump"], "riser": self.rads[g]["riser"],
                       "x": self.rads[g]["x"], "y": self.rads[g]["y"], "z": self.rads[g]["z"],
-                      "series": self.rads[g]["series"]} for g in guids]
+                      "series": self.rads[g]["series"], "design": self.rads[g]["design"]} for g in guids]
         rooms = {g: {"load": (room["load"] or 0.0) * self.covered.get(g, 1.0), "theta": room["theta"]}
                  for g, room in self.rooms.items()}
         series = self._series()
@@ -2222,6 +2391,8 @@ class HydraulicBalancing:
 
     def _flag_text(self, row: dict) -> str:
         notes = [_(FLAGS[f]) for f in row["flags"]]
+        if row.get("design"):
+            notes.insert(0, _("load from its design output"))
         if row.get("range") == "below":
             notes.append(_("below the valve's smallest setting"))
         elif row.get("range") == "above":
@@ -2315,6 +2486,158 @@ class HydraulicBalancing:
             select_elements([{"elementId": {"guid": g}} for g in guids])
             self.window.set_status(_("Selected {count} element(s) in Archicad.", count=len(guids)), "ok")
 
+    # -- model check --
+
+    def _radiator_what(self, guid: str) -> str:
+        r = self.rads[guid]
+        return f"{r['type']} ({self._zone_label(r['room']) or _('no room')})"
+
+    def _mep_what(self, guid: str) -> str:
+        kind = self.model.mep_elements.get(guid, {}).get("type", "")
+        return _(MEP_TYPES.get(kind, kind or "MEP element"))
+
+    def _model_check(self) -> None:
+        """ Whether the model holds what the full variant needs, with a hint per element. Reads nothing: it uses
+        what Read model read. """
+        m = self.model
+        self.checks = []
+        reasons = []
+
+        def add(severity: str, guids: list[str], what: str, text: str, story: str = "") -> None:
+            self.checks.append({"severity": severity, "guids": guids, "what": what, "story": story, "text": text})
+
+        piping = {g: e for g, e in m.mep_elements.items() if e["domain"] == "Piping"}
+        equipment = {g.lower() for g, e in m.mep_elements.items() if e["type"] == "Equipment"}
+        if m.mep_note:
+            add("note", [], _("MEP network"), _("the MEP elements could not be read (Archicad 27 and earlier do not "
+                                                "list them): {error}", error=m.mep_note))
+            reasons.append(_("the MEP network could not be read"))
+        elif not piping:
+            reasons.append(_("the model has no MEP piping network"))
+        # radiators placed as library part objects: no pipe of the model reaches them
+        radiators = [g for g, r in self.rads.items() if r["kind"] == "radiator"]
+        for g in radiators:
+            add("warning", [g], self._radiator_what(g), _("a library part object, not an MEP terminal: no pipe of "
+                                                          "the model can reach it"), self._story_name(self.rads[g]["floor"]))
+        if radiators:
+            reasons.append(_("{count} radiator(s) are library part objects, not MEP terminals", count=len(radiators)))
+        terminals = [g for g, e in piping.items() if e["type"] == "Terminal"]
+        if terminals:
+            add("note", terminals, _(MEP_TYPES["Terminal"]), _("{count} MEP terminal(s): not read as radiators by this "
+                                                               "version yet", count=len(terminals)))
+        elif piping:
+            reasons.append(_("no MEP terminal (radiator) in the piping network"))
+        # open connections
+        open_ports = 0
+        for g, ports in m.ports.items():
+            for port in ports:
+                connected = port.get("isPhysicallyConnected", port.get("isConnected"))
+                if connected is False:
+                    open_ports += 1
+                    pos = port.get("position") or {}
+                    add("error", [g], self._mep_what(g), _("open connection: port {port} at x {x}, y {y}, z {z}",
+                                                           port=port.get("name") or "?", x=fmt(pos.get("x"), 2),
+                                                           y=fmt(pos.get("y"), 2), z=fmt(pos.get("z"), 2)))
+        if open_ports:
+            reasons.append(_("{count} open connection(s)", count=open_ports))
+        if piping and not m.ports:
+            add("warning", [], _("MEP network"), _("the connections could not be read: {error}",
+                                                   error=m.network_note or "–"))
+            reasons.append(_("the connections could not be read"))
+        # network parts that reach no pump or heat generator
+        apart = 0
+        for system in m.distribution:
+            members = [str((e.get("elementId") or {}).get("guid") or "") for e in system.get("elements") or []
+                       if isinstance(e, dict)]
+            members = [g for g in members if g]
+            if not members or any(g.lower() in equipment for g in members):
+                continue
+            apart += 1
+            name = m.systems.get(str((system.get("mepSystemId") or {}).get("guid") or "").lower(), "")
+            add("error", members, _("Network part ({system})", system=name or "–"),
+                _("{count} connected element(s) reach no pump or heat generator (MEP equipment)", count=len(members)))
+        if apart:
+            reasons.append(_("{count} network part(s) reach no pump or heat generator", count=apart))
+        # pumps and valves without data
+        linked = {str(p.get("element") or "").lower() for p in self.data["pumps"].values()}
+        lacking = 0
+        for g in [g for g, e in m.mep_elements.items() if e["type"] == "Equipment"] + self._pump_guids():
+            if g.lower() not in linked:
+                lacking += 1
+                what = self._mep_what(g) if g in m.mep_elements else m.objects[g]["libpart"]
+                story = self._story_name(m.objects[g]["floor"]) if g in m.objects else ""
+                add("warning", [g], what, _("pump or heat generator without data: it starts no circuit (select it, "
+                                            "then Location from the selection on the Network tab)"), story)
+        for name, pump in self.data["pumps"].items():
+            if "x" not in pump:
+                lacking += 1
+                add("warning", [], _("Pump {pump}", pump=name), _("no location in the model: pick it with Location "
+                                                                  "from the selection on the Network tab"))
+        for g, e in piping.items():
+            if e["type"] != "Accessory":
+                continue
+            series = str(self.values.get(g, {}).get("series") or "").strip()
+            if not series:
+                lacking += 1
+                add("warning", [g], self._mep_what(g), _("valve without data: no valve series (pick the Valve series "
+                                                         "property on the Project tab and fill it in)"))
+            elif series not in self.data["series"]:
+                lacking += 1
+                add("warning", [g], self._mep_what(g), _("valve series {series} has no kv data: add it on the "
+                                                         "Network tab", series=series))
+        if lacking:
+            reasons.append(_("{count} pump(s), heat generator(s) or valve(s) without data", count=lacking))
+        # the MEP systems: every part in a heating flow or return system, and both of them in the model
+        flow = back = False
+        outside = 0
+        for g, ports in m.ports.items():
+            names = {m.systems.get(str((p.get("mepSystemId") or {}).get("guid") or "").lower(), "") for p in ports}
+            names.discard("")
+            is_flow = any(FLOW_SYSTEM_PATTERN.search(n) for n in names)
+            is_return = any(RETURN_SYSTEM_PATTERN.search(n) for n in names)
+            flow, back = flow or is_flow, back or is_return
+            if not (is_flow or is_return or any(HEATING_SYSTEM_PATTERN.search(n) for n in names)):
+                outside += 1
+                add("warning", [g], self._mep_what(g), _("not in a heating flow or return MEP system ({systems})",
+                                                         systems=", ".join(sorted(names)) or "–"))
+        if outside:
+            reasons.append(_("{count} element(s) without a heating flow or return MEP system", count=outside))
+        if m.ports and not flow:
+            reasons.append(_("no element in a heating flow MEP system"))
+        if m.ports and not back:
+            reasons.append(_("no element in a heating return MEP system"))
+        self.verdict = {"full": bool(piping) and not reasons, "reasons": reasons}
+        self._show_checks()
+
+    def _verdict_text(self) -> str:
+        if self.verdict["full"]:
+            return _("Full variant possible: the model holds a complete heating network. This version still "
+                     "calculates the simplified variant.")
+        return _("Simplified variant only: {reasons}.", reasons="; ".join(self.verdict["reasons"]) or "–")
+
+    def _show_checks(self) -> None:
+        tree = self.check_tree
+        tree.delete(*tree.get_children())
+        self.check_guids = {}
+        order = {"error": 0, "warning": 1, "note": 2}
+        labels = {"error": _("Problem"), "warning": _("Check"), "note": _("Note")}
+        for index, check in enumerate(sorted(self.checks, key=lambda c: order[c["severity"]])):
+            iid = f"c{index}"
+            self.check_guids[iid] = check["guids"]
+            tree.insert("", "end", iid=iid, tags=("error",) if check["severity"] == "error" else
+                        ("check",) if check["severity"] == "warning" else (),
+                        values=(labels[check["severity"]], check["what"], check["story"], check["text"]))
+        self.verdict_note.configure(text=self._verdict_text(),
+                                    foreground="#2e7d32" if self.verdict["full"] else "#a15c00")
+
+    def _select_check(self) -> None:
+        guids = []
+        for iid in self.check_tree.selection():
+            guids += [g for g in self.check_guids.get(iid, []) if g not in guids]
+        if guids:
+            select_elements([{"elementId": {"guid": g}} for g in guids])
+            self.window.set_status(_("Selected {count} element(s) in Archicad.", count=len(guids)), "ok")
+
     # -- export --
 
     def export(self) -> None:
@@ -2387,7 +2710,8 @@ class HydraulicBalancing:
             inputs.append([_(item["label"]), value, item["unit"], _(SOURCES["entry"]) if value else _(SOURCES["missing"]),
                            ""])
         for key, label, _of in PROPERTY_ROLES:
-            inputs.append([_("Property: {label}", label=_(label)), self.source_vars[key].get() or "–", "", "", ""])
+            inputs.append([_("Property: {label}", label=_(label)), self.source_vars[key].get() or "–", "", "",
+                           self._property_guid(self.source_vars[key].get())])
         for name in sorted({r["type"] for r in self.rads.values()}):
             info = self._type_info(name)
             if info["value"] is not None:
@@ -2402,6 +2726,8 @@ class HydraulicBalancing:
         input_headers = [_("Input"), _("Value"), _("Unit"), _("Source"), _("Reference")]
         severities = {"error": _("Problem"), "warning": _("Check"), "note": _("Note")}
         problems = [[severities[p_["severity"]], p_["what"], p_["story"], p_["text"], p_["guid"] or ""] for p_ in self.problems]
+        checks = [[severities[c["severity"]], c["what"], c["story"], c["text"], " ".join(c["guids"][:20])]
+                  for c in self.checks]
         heated = sum(room["load"] or 0.0 for room in self.rooms.values() if room["heating"] != "none")
         calculated = sum(row["share"] for row in result["rows"].values())
         critical = self.rads.get(result["critical"]) if result["critical"] else None
@@ -2411,6 +2737,7 @@ class HydraulicBalancing:
                   [_("Method"), _("Hydraulic balancing, method B (room by room), after the heat load of the rooms")],
                   [_("Variant"), _("simplified")],
                   [_("Why"), _(SIMPLIFIED)],
+                  [_("Model check"), self._verdict_text()],
                   [_("What the model holds of the network"), self.network_note.cget("text")],
                   [_("Read"), _("the selection only") if self.model.selection is not None else _("the whole model")],
                   [_("Flow temperature of the system °C"), round(result["flowTemperature"], 1)],
@@ -2437,6 +2764,8 @@ class HydraulicBalancing:
                                   (_("Inputs"), input_headers, inputs),
                                   (_("Problems"), [_("Severity"), _("Element"), _("Storey"), _("Problem"), "GUID"],
                                    problems),
+                                  (_("Model check"), [_("Severity"), _("Element"), _("Storey"), _("Hint"), "GUID"],
+                                   checks),
                                   (_("Report"), [_("Item"), _("Value")], report)])
         except OSError as e:
             self.window.set_status(_("Cannot write {path}: {error}", path=path, error=e), "error")
@@ -2477,7 +2806,7 @@ class HydraulicBalancing:
         # your entries, into the properties they are read from
         for guid in self.rads:
             entry = self.data["radiators"].get(guid) or {}
-            for key in ("type", "standard", "series", "riser"):
+            for key in ("type", "standard", "design", "series", "riser"):
                 if entry.get(key):
                     add(guid, self.source_vars[key].get(), entry[key])
         for guid in self.rooms:
@@ -2763,10 +3092,11 @@ GERMAN = {
     "Σ standard output W": "Σ Normwärmeleistung W",
     "The sum of the radiators' outputs at 75/65/20 °C": "Die Summe der Leistungen der Heizkörper bei 75/65/20 °C",
     "Notes": "Hinweise",
-    "Double-click Type, Standard output, Kind, Room, Pump, Riser or Valve series to change it for every selected row "
-    "(assign a valve series to many radiators at once); empty it to go back to the model's value. Select the row and "
-    "press Return to select the radiator in Archicad.":
-        "Doppelklick auf Typ, Normwärmeleistung, Art, Raum, Pumpe, Strang oder Ventilbaureihe ändert den Wert für jede "
+    "Double-click Type, Standard output, Design output, Kind, Room, Pump, Riser or Valve series to change it for every "
+    "selected row (assign a valve series to many radiators at once); empty it to go back to the model's value. Select "
+    "the row and press Return to select the radiator in Archicad.":
+        "Doppelklick auf Typ, Normwärmeleistung, Auslegungsleistung, Art, Raum, Pumpe, Strang oder Ventilbaureihe ändert "
+        "den Wert für jede "
         "ausgewählte Zeile (so erhalten viele Heizkörper auf einmal eine Ventilbaureihe); leer lassen für den Wert des "
         "Modells. Zeile wählen und Eingabe drücken wählt den Heizkörper in Archicad aus.",
     "Type": "Typ",
@@ -2996,6 +3326,96 @@ GERMAN = {
         "{count} Heizkörper berechnet, {errors} Problem(e) zu lösen: siehe Registerkarte Probleme. ",
     "Calculated: {theta} °C flow temperature.": "Berechnet: {theta} °C Vorlauftemperatur.",
     "Selected {count} element(s) in Archicad.": "{count} Element(e) in Archicad ausgewählt.",
+    # properties and design outputs
+    "Reading the MEP connections...": "HKLSE-Verbindungen werden gelesen...",
+    "(built-in)": "(integriert)",
+    "(project-specific)": "(projektspezifisch)",
+    "Radiator design output (W): replaces its share of the room load":
+        "Auslegungsleistung des Heizkörpers (W): ersetzt seinen Anteil an der Raumheizlast",
+    "Design output W": "Auslegungsleistung W",
+    "Optional: the radiator's design output, e.g. from an engineer's calculation. Where set, it replaces the "
+    "radiator's share of the room load, and the room load only serves as a check":
+        "Optional: die Auslegungsleistung des Heizkörpers, z. B. aus der Berechnung eines Fachplaners. Wo sie gesetzt "
+        "ist, ersetzt sie den Anteil des Heizkörpers an der Raumheizlast; die Raumheizlast dient dann nur der Kontrolle",
+    "nearest radiators: {list}": "nächste Heizkörper: {list}",
+    "{type} in {room}, {distance} m": "{type} in {room}, {distance} m",
+    "no radiator on its storey": "kein Heizkörper in seinem Geschoss",
+    "the design outputs of its radiators ({total} W) differ from the room's heat load ({load} W) by {percent} %; the "
+    "design outputs are used":
+        "die Auslegungsleistungen seiner Heizkörper ({total} W) weichen um {percent} % von der Raumheizlast ({load} W) "
+        "ab; die Auslegungsleistungen werden verwendet",
+    "the design outputs of some of its radiators ({total} W) exceed the room's heat load ({load} W): its other "
+    "radiators get no load":
+        "die Auslegungsleistungen einiger seiner Heizkörper ({total} W) übersteigen die Raumheizlast ({load} W): seine "
+        "übrigen Heizkörper erhalten keine Last",
+    "load from its design output": "Last aus seiner Auslegungsleistung",
+    # model check
+    "Model check": "Modellprüfung",
+    "Press Read model.": "Modell lesen drücken.",
+    "What the full variant needs from the model: radiators as MEP terminals, a connected piping network without open "
+    "connections that reaches a pump or heat generator, every part in a heating flow or return MEP system, and pumps "
+    "and valves with their data. Double-click a row to select its elements in Archicad.":
+        "Was das ausführliche Verfahren vom Modell braucht: Heizkörper als HKLSE-Endgeräte, ein verbundenes "
+        "Rohrnetz ohne offene Anschlüsse, das eine Pumpe oder einen Wärmeerzeuger erreicht, jedes Teil in einem "
+        "HKLSE-System für Heizungsvorlauf oder -rücklauf, und Pumpen und Ventile mit ihren Daten. Doppelklick auf eine "
+        "Zeile wählt ihre Elemente in Archicad aus.",
+    "Hint": "Hinweis",
+    "MEP element": "HKLSE-Element",
+    "Pipe route": "Rohrleitungsführung",
+    "Pipe segment": "Rohrsegment",
+    "Elbow": "Bogen",
+    "Transition": "Übergang",
+    "Branch": "Abzweig",
+    "MEP terminal": "HKLSE-Endgerät",
+    "Valve or accessory": "Ventil oder Armatur",
+    "Pump or heat generator (MEP equipment)": "Pumpe oder Wärmeerzeuger (HKLSE-Gerät)",
+    "Fitting": "Formteil",
+    "Flexible segment": "Flexibles Segment",
+    "MEP network": "HKLSE-Netz",
+    "the MEP elements could not be read (Archicad 27 and earlier do not list them): {error}":
+        "die HKLSE-Elemente ließen sich nicht lesen (Archicad 27 und älter listen sie nicht auf): {error}",
+    "the MEP network could not be read": "das HKLSE-Netz ließ sich nicht lesen",
+    "the model has no MEP piping network": "das Modell hat kein HKLSE-Rohrnetz",
+    "a library part object, not an MEP terminal: no pipe of the model can reach it":
+        "ein Bibliothekselement-Objekt, kein HKLSE-Endgerät: kein Rohr des Modells kann es erreichen",
+    "{count} radiator(s) are library part objects, not MEP terminals":
+        "{count} Heizkörper sind Bibliothekselement-Objekte, keine HKLSE-Endgeräte",
+    "{count} MEP terminal(s): not read as radiators by this version yet":
+        "{count} HKLSE-Endgerät(e): von dieser Version noch nicht als Heizkörper gelesen",
+    "no MEP terminal (radiator) in the piping network": "kein HKLSE-Endgerät (Heizkörper) im Rohrnetz",
+    "open connection: port {port} at x {x}, y {y}, z {z}": "offener Anschluss: {port} bei x {x}, y {y}, z {z}",
+    "{count} open connection(s)": "{count} offene(r) Anschluss/Anschlüsse",
+    "the connections could not be read: {error}": "die Verbindungen ließen sich nicht lesen: {error}",
+    "the connections could not be read": "die Verbindungen ließen sich nicht lesen",
+    "Network part ({system})": "Netzteil ({system})",
+    "{count} connected element(s) reach no pump or heat generator (MEP equipment)":
+        "{count} verbundene(s) Element(e) erreichen keine Pumpe und keinen Wärmeerzeuger (HKLSE-Gerät)",
+    "{count} network part(s) reach no pump or heat generator":
+        "{count} Netzteil(e) erreichen keine Pumpe und keinen Wärmeerzeuger",
+    "pump or heat generator without data: it starts no circuit (select it, then Location from the selection on the "
+    "Network tab)":
+        "Pumpe oder Wärmeerzeuger ohne Daten: beginnt keinen Kreis (auswählen, dann Lage aus der Auswahl auf der "
+        "Registerkarte Netz)",
+    "no location in the model: pick it with Location from the selection on the Network tab":
+        "keine Lage im Modell: mit Lage aus der Auswahl auf der Registerkarte Netz wählen",
+    "valve without data: no valve series (pick the Valve series property on the Project tab and fill it in)":
+        "Ventil ohne Daten: keine Ventilbaureihe (die Eigenschaft Ventilbaureihe auf der Registerkarte Projekt wählen "
+        "und ausfüllen)",
+    "valve series {series} has no kv data: add it on the Network tab":
+        "Ventilbaureihe {series} hat keine kv-Daten: auf der Registerkarte Netz hinzufügen",
+    "{count} pump(s), heat generator(s) or valve(s) without data":
+        "{count} Pumpe(n), Wärmeerzeuger oder Ventil(e) ohne Daten",
+    "not in a heating flow or return MEP system ({systems})":
+        "in keinem HKLSE-System für Heizungsvorlauf oder -rücklauf ({systems})",
+    "{count} element(s) without a heating flow or return MEP system":
+        "{count} Element(e) ohne HKLSE-System für Heizungsvorlauf oder -rücklauf",
+    "no element in a heating flow MEP system": "kein Element in einem HKLSE-System für den Heizungsvorlauf",
+    "no element in a heating return MEP system": "kein Element in einem HKLSE-System für den Heizungsrücklauf",
+    "Full variant possible: the model holds a complete heating network. This version still calculates the simplified "
+    "variant.":
+        "Ausführliches Verfahren möglich: das Modell enthält ein vollständiges Heizungsnetz. Diese Version berechnet "
+        "noch das vereinfachte Verfahren.",
+    "Simplified variant only: {reasons}.": "Nur vereinfachtes Verfahren: {reasons}.",
     # export
     "Press Calculate first; there is nothing to export yet.": "Zuerst Berechnen drücken; es gibt noch nichts zu exportieren.",
     "Export the hydraulic balancing": "Hydraulischen Abgleich exportieren",
