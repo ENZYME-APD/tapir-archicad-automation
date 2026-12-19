@@ -9,6 +9,12 @@
     "entry": "PenStandard.py",
     "versions": [
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "While the model is read or the pens are changed, only Cancel works: the scope, the options and the rules can no longer be changed halfway, so Preview and Apply only use the pens of the scope chosen when Read model was pressed; Esc or closing the window then cancels instead of closing it mid-run."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
