@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 67 |  |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1448 | 1447 |  |  |  | 1 | 10 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-19 12:44 UTC.
+Archicad 25–30 DevKits; updated 2026-12-19 21:39 UTC.
 
 | | Status |
 |---|---|
@@ -129,7 +129,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_CatchNewElement` – Register or unregister your add-on to be notified if the given type of element is created. <sub>(was `ACAPI_Notify_CatchNewElement`)</sub>
 - ✅ `ACAPI_Element_Change` — [#4292](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4292 "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"), [#4252](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4252 "Template Alignment 1.3.0 and ReindexAttributes: retry refused library part elements, name a missing library part, failures by kind (#4250)"), [#4250](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4250 "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"), [#3567](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3567 "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID")
 - ✅ `ACAPI_Element_ChangeContent` – Change the content of a text or a textual label element. <sub>(was `APIAny_ChangeContentID`)</sub>
-- ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element.
+- ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element. — [#4349](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4349 "CreateWindows/CreateDoors: read the restored size back after favoriteName (AC28 GER)")
 - ✅ `ACAPI_Element_ChangeDefaultsExt` – Changes the default parameters of the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair default element and its marker(s). This function also allows you to change the default settings of the Curtain Wall and its subelem.
 - ✅ `ACAPI_Element_ChangeElementInfoString` – Changes the compound info string of the given element. <sub>(was `APIDb_ChangeElementInfoStringID`)</sub>
 - ✅ `ACAPI_Element_ChangeExt` – Modifies a Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, Stair or External element in the current database. — [#4230](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4230 "Interior Elevation Numbering segments"), [#3567](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3567 "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID")
@@ -159,7 +159,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetComponents` – Retrieves the components of an element.
 - ⛔ `ACAPI_Element_GetComponents_Obsolete` – Returns the components of the element. *(obsolete; replaced by ACAPI_Element_GetComponents (#1019))*
 - ✅ `ACAPI_Element_GetCompoundInfoString` – Returns the compound info string of the given element. <sub>(was `APIDb_GetCompoundInfoStringID`)</sub>
-- ✅ `ACAPI_Element_GetDefaults` – Retrieves the actual default settings for the element of type. — [#3847](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3847 "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails")
+- ✅ `ACAPI_Element_GetDefaults` – Retrieves the actual default settings for the element of type. — [#4349](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4349 "CreateWindows/CreateDoors: read the restored size back after favoriteName (AC28 GER)"), [#3847](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3847 "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails")
 - ✅ `ACAPI_Element_GetDefaultsExt` – Retrieves the actual default settings for the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair element with its marker(s). You are also able to obtain the Curtain Wall and its sub-element default settings via this function. — [#4013](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4013 "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)")
 - ✅ `ACAPI_Element_GetDescriptors` – Returns the descriptors of an element.
 - ✅ `ACAPI_Element_GetElemCreatorToolUnId` – Returns the unique ID of the creator tool of the specified object. <sub>(was `APIAny_GetElemCreatorToolUnIdID`)</sub>

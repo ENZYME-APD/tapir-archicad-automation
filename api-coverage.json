@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-19 12:44 UTC",
+ "generatedAt": "2026-12-19 21:39 UTC",
  "versions": [
   25,
   26,
@@ -6781,7 +6781,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4349,
+     "title": "CreateWindows/CreateDoors: read the restored size back after favoriteName (AC28 GER)"
+    }
+   ],
    "issues": []
   },
   {
@@ -7469,6 +7474,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4349,
+     "title": "CreateWindows/CreateDoors: read the restored size back after favoriteName (AC28 GER)"
+    },
     {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
