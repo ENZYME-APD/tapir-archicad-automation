@@ -114,6 +114,19 @@ skipped, unless you tick *Override the pens that follow the building material*: 
 gets its own pen, and no longer follows its building material. To change those pens for every
 element of a building material, change the building material instead.
 
+**Transparent and window background fills.** A fill background pen may be `0`, which draws the
+background transparent, or `-1`, which draws it in the window's background colour. The lists show
+them as *0 (Transparent)* and *-1 (Window background)*. With *Keep transparent and window background
+fills* ticked (the default), a rule leaves such a background alone and the preview lists it as
+skipped, so a rule like *All types, Cover fill background → 12* does not make transparent fills
+opaque. A rule can also set a background to transparent or to the window background on purpose: pick
+*0 – Transparent* or *-1 – Window background* in the pen list or under the pen matrix of *Pen
+table...*; then they are changed whatever the option says. They are offered, and accepted, only for a
+fill background: the cut and cover fill background purposes, and pen fields and library part
+parameters with *back*, *bkg* or *bg* in their name; a rule that would set them on another pen lists
+that pen as skipped. *Rule from the most frequent pen* and the pen set hint leave them out, as they
+are no pen of the pen table.
+
 **Undo:** the changes of each command are one Undo step in Archicad, and the script sends up to
 5000 elements per command: the pen fields of up to 5000 elements are one step, the library part pens
 another. The report says how many steps it made; *Edit > Undo* takes back one at a time.
@@ -127,6 +140,10 @@ the language to `Documents/Tapir/PenStandard.json`, and the exports where you sa
 - *not editable*: the element is locked, on a locked or hidden layer, or in Teamwork not reserved by
   you. Unlock it, show and unlock its layer, or reserve it, then run the script again.
 - *follows its building material*: see above.
+- *Transparent is kept*, *Window background is kept*: see above; untick *Keep transparent and window
+  background fills* to change them too.
+- *Transparent is only for fill backgrounds*: a rule sets 0 or -1 on a pen that is no fill
+  background.
 - *the library part locks this parameter*: the library part does not let the parameter be changed.
 - Elements whose pens Archicad does not keep are reported after Apply.
 
