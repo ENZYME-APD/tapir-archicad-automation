@@ -1,0 +1,18 @@
+{
+    "slug": "hydraulic-balancing",
+    "name": "Hydraulic Balancing",
+    "summary": "Flow temperature, radiator flows, valve presettings and pump head of an existing heating system, from the room heat loads and the radiators in the model.",
+    "category": "element-data-properties",
+    "tags": ["heating", "hydraulic-balancing", "radiators", "valves", "pumps", "mep", "heat-load", "excel"],
+    "author": { "name": "willi weltmaister", "github": "weltmaister" },
+    "license": "MIT",
+    "entry": "HydraulicBalancing.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version: the simplified variant, with the pipe lengths assumed from the positions."
+        }
+    ]
+}
