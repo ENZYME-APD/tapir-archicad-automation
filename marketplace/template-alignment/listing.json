@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.3.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Moves the attributes in the way of the template's indexes just above the highest index in use by default ('auto' instead of 1000), so Archicad fills no hundreds of temporary attributes and the project keeps fewer gaps. They never land on an index of the template, and a typed start among the template's indexes or far above the highest one in use is warned about before Apply."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",
