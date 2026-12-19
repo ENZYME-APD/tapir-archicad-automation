@@ -15101,6 +15101,13 @@
                 },
                 "minItems": 3
             },
+            "polygonArcs": {
+                "type": "array",
+                "description": "The curved edges of the new polygon, for an arched or round opening: begIndex and endIndex are 0-based indices into polygon of the two ends of one edge (consecutive vertices, the closing edge from the last vertex to 0) and arcAngle the arc's angle, as GetOpeningDetails and GetDetailsOfElements return them. Only taken with polygon; the edges not listed are straight. An opening that Archicad keeps without the arcs is reported as an error.",
+                "items": {
+                    "$ref": "#/PolyArc"
+                }
+            },
             "transformation": {
                 "type": "array",
                 "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.'",
@@ -15286,6 +15293,13 @@
                 "description": "The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint (the origin of the opening's own coordinate system). Left out when the opening has no polygon.",
                 "items": {
                     "$ref": "#/Coordinate2D"
+                }
+            },
+            "polygonArcs": {
+                "type": "array",
+                "description": "The arcs of the opening's polygon, one per curved edge, with begIndex and endIndex 0-based into polygon (the closing edge is from the last vertex to 0); an edge not listed is straight. Given with polygon, empty when every edge is straight.",
+                "items": {
+                    "$ref": "#/PolyArc"
                 }
             }
         },
