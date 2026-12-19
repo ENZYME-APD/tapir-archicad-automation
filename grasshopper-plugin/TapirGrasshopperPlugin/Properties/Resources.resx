@@ -2547,4 +2547,13 @@
   <data name="ModifyCurtainWallClasses" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\ModifyCurtainWallClasses.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="ArchicadOptionsValueList" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ArchicadOptionsValueList.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ToolSettings" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ToolSettings.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="ReadToolSettings" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\ReadToolSettings.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

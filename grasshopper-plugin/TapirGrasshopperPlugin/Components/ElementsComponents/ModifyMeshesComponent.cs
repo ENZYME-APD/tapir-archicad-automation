@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Meshes tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class ModifyMeshesComponent : ModifyElementsComponentBase
     {
         public override string CommandName => "ModifyMeshes";
@@ -10,12 +14,15 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public ModifyMeshesComponent()
             : base(
                 "ModifyMeshes",
+                "Replaced by the Meshes component. " +
                 "Modify Mesh elements. Only the connected optional inputs are changed on the elements. " +
                 "The boundary polygon, holes and sublines can be modified through the AdditionalSettings " +
                 "input (polygonCoordinates, polygonArcs, holes, sublines).",
                 GroupNames.ElementModification)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "meshesData";
 

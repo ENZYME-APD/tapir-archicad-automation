@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Beams tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class ModifyBeamsComponent : ModifyElementsComponentBase
     {
         public override string CommandName => "ModifyBeams";
@@ -10,10 +14,13 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public ModifyBeamsComponent()
             : base(
                 "ModifyBeams",
+                "Replaced by the Beams component. " +
                 "Modify Beam elements. Only the connected optional inputs are changed on the elements.",
                 GroupNames.ElementModification)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "beamsWithDetails";
 

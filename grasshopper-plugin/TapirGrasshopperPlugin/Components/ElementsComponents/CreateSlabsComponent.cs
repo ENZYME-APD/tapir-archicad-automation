@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Slabs tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateSlabsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateSlabs";
@@ -10,11 +14,14 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateSlabsComponent()
             : base(
                 "CreateSlabs",
+                "Replaced by the Slabs component. " +
                 "Create Slab elements based on the given parameters. " +
                 "The outline of each slab is a closed curve; its arc segments are kept as arcs.",
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "slabsData";
 
