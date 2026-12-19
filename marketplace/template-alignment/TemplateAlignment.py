@@ -106,6 +106,8 @@ KEEP, TAKE, REPLACE, DELETE, RENAME, IMPORT, SKIP = (
 PROJECT_ACTIONS = [KEEP, TAKE, REPLACE, DELETE, RENAME]
 TEMPLATE_ACTIONS = [SKIP, IMPORT]
 FROM_TEMPLATE = " (from the template)"
+# Shown after Import on a template-only row the comparison set to Import, until you set it yourself.
+SUGGESTED = " (suggested)"
 
 # The results of the report.
 DONE, PARTLY, FAILED, SKIPPED = "done", "partly", "failed", "skipped"
@@ -339,6 +341,8 @@ class TemplateAlignment:
         self.properties: list[dict] = []
         self.systems: list[dict] = []
         self.other_ports: list[tuple[int, str]] = []
+        self.sort_column: str | None = None
+        self.sort_reverse = False
         self._build_body()
         self._translate_helper_widgets()
         self.window.add_button(tr("Export..."), self.export)
@@ -423,13 +427,18 @@ class TemplateAlignment:
                                  values=[tr("Anything")] + [tr(m) for m in MATCHES])
         match_box.pack(side="left", padx=(4, 12))
         match_box.bind("<<ComboboxSelected>>", lambda _e: self._fill_tree())
+        ttk.Label(filters, text=tr("Name:")).pack(side="left")
+        self.name_filter = tk.StringVar()
+        name_entry = ttk.Entry(filters, textvariable=self.name_filter, width=20)
+        name_entry.pack(side="left", padx=(4, 12))
+        self.name_filter.trace_add("write", lambda *_a: self._fill_tree())
         self.only_undecided = tk.BooleanVar(value=False)
         ttk.Checkbutton(filters, text=tr("Only rows to decide"), variable=self.only_undecided,
                         command=self._fill_tree).pack(side="left")
         self.count_label = ttk.Label(filters, text="", style="Muted.TLabel")
         self.count_label.pack(side="right")
 
-        self.tree = make_tree(tab, [
+        columns = [
             ("name", tr("Project attribute"), 200, "w"),
             ("type", tr("Type"), 120, "w"),
             ("index", tr("Index"), 50, "e"),
@@ -439,7 +448,11 @@ class TemplateAlignment:
             ("templateIndex", tr("Template index"), 70, "e"),
             ("decision", tr("Decision"), 130, "w"),
             ("target", tr("Replacement / new name"), 190, "w"),
-        ], height=14)
+        ]
+        self.tree = make_tree(tab, columns, height=14)
+        self.headings = {column_id: heading for column_id, heading, _width, _anchor in columns}
+        for column_id in self.headings:
+            self.tree.heading(column_id, command=lambda c=column_id: self.sort_by(c))
         self.tree.container.grid(row=1, column=0, sticky="nsew", pady=(6, 0))
         self.tree.tag_configure("same", foreground="#2e7d32")
         self.tree.tag_configure("similar", foreground="#ef6c00")
@@ -455,12 +468,12 @@ class TemplateAlignment:
                                          values=[tr(d) for d in PROJECT_ACTIONS + TEMPLATE_ACTIONS])
         self.decision_box.grid(row=0, column=0, sticky="w")
         self.decision_box.bind("<<ComboboxSelected>>", lambda _e: self._update_targets())
-        ttk.Label(decide, text=tr("Replacement:")).grid(row=0, column=1, sticky="w", padx=(12, 4))
+        ttk.Label(decide, text=tr("Replacement / new name:")).grid(row=0, column=1, sticky="w", padx=(12, 4))
         self.target = tk.StringVar()
         self.target_box = ttk.Combobox(decide, textvariable=self.target, width=40)
         self.target_box.grid(row=0, column=2, columnspan=2, sticky="ew")
         ttk.Button(decide, text=tr("Set"), command=self.window.guarded(self.set_decision)).grid(row=0, column=4, padx=(8, 0))
-        ttk.Label(decide, text=tr("Prefix for Rename:")).grid(row=1, column=0, sticky="w", pady=(6, 0))
+        ttk.Label(decide, text=tr("Prefix for Rename of several rows:")).grid(row=1, column=0, sticky="w", pady=(6, 0))
         self.prefix = tk.StringVar(value=tr("Own - "))
         ttk.Entry(decide, textvariable=self.prefix, width=16).grid(row=1, column=1, sticky="w", padx=(12, 4), pady=(6, 0))
         ttk.Button(decide, text=tr("Suggest decisions"), command=self.window.guarded(self.suggest)).grid(
@@ -541,6 +554,7 @@ class TemplateAlignment:
         tab.columnconfigure(0, weight=1)
         tab.rowconfigure(0, weight=1)
         self.tabs.add(tab, text=tr("Report"))
+        self.report_tab = tab
         self.report_tree = make_tree(tab, [
             ("what", tr("What"), 300, "w"),
             ("action", tr("Action"), 170, "w"),
@@ -572,7 +586,7 @@ class TemplateAlignment:
         return {
             "data": {name: getattr(self, name) for name in (
                 "project_name", "rows", "rows_by_key", "project_attributes", "template_names", "template_indexes",
-                "report", "properties", "systems", "other_ports")},
+                "report", "properties", "systems", "other_ports", "sort_column", "sort_reverse")},
             "vars": {name: getattr(self, name).get() for name in self._kept_variables()},
             "boxes": {name: getattr(self, name).current() for name in (
                 "other_box", "source_property_box", "target_property_box", "source_system_box", "target_system_box")},
@@ -582,7 +596,7 @@ class TemplateAlignment:
     def _kept_variables() -> list[str]:
         return ["template_path", "prefix", "by_index", "keep_indexes", "index_start", "ignore_prefixes",
                 "office_prefixes", "overwrite_values", "delete_property", "match_by_name", "delete_system",
-                "only_undecided"]
+                "only_undecided", "name_filter"]
 
     def _restore(self, state: dict) -> None:
         for name, value in state.get("data", {}).items():
@@ -839,6 +853,8 @@ class TemplateAlignment:
         for number, row in enumerate(self.rows):
             row["iid"] = str(number)
             row["default"] = row["decision"]
+            # An Import the comparison chose stays a suggestion, not counted as decided, until you set the row.
+            row["suggested"] = row["decision"] == IMPORT
         self.rows_by_key = {r["key"]: r for r in self.rows}
 
     # ---- the list ----
@@ -865,12 +881,52 @@ class TemplateAlignment:
             rows = [r for r in rows if tr(TYPE_LABELS[r["type"]]) == type_label]
         if match != tr("Anything"):
             rows = [r for r in rows if tr(r["match"]) == match]
+        text = self.name_filter.get().strip().casefold()
+        if text:
+            rows = [r for r in rows if text in r["name"].casefold() or text in r["template"].casefold()]
         if self.only_undecided.get():
-            rows = [r for r in rows if r["match"] in (SIMILAR, NONE) and r["decision"] == KEEP]
+            rows = [r for r in rows if (r["match"] in (SIMILAR, NONE) and r["decision"] == KEEP) or r.get("suggested")]
+        if self.sort_column:
+            rows = sorted(rows, key=lambda r: self._sort_key(r, self.sort_column), reverse=self.sort_reverse)
         return rows
+
+    @staticmethod
+    def _decision_text(row: dict) -> str:
+        return tr(row["decision"]) + (tr(SUGGESTED) if row.get("suggested") else "")
+
+    def _sort_key(self, row: dict, column: str) -> tuple:
+        """ The row's place when the list is sorted by the column: numbers as numbers, the types and matches in
+        the order of the filters, names without case; empty cells last. """
+        if column == "type":
+            return (list(TYPE_LABELS).index(row["type"]),)
+        if column == "match":
+            return (MATCHES.index(row["match"]) if row["match"] in MATCHES else len(MATCHES), bool(row.get("prefix")))
+        if column in ("index", "templateIndex"):
+            value = row.get(column)
+            return (not isinstance(value, int), value if isinstance(value, int) else 0)
+        text = {"used": self._used_text(row), "decision": self._decision_text(row)}.get(column, row.get(column) or "")
+        return (not text, str(text).casefold())
+
+    def sort_by(self, column: str) -> None:
+        """ Sorts the list by the column whose heading was clicked; a second click sorts it the other way. """
+        if self.sort_column == column:
+            self.sort_reverse = not self.sort_reverse
+        else:
+            self.sort_column, self.sort_reverse = column, False
+        selection = self.tree.selection()
+        self._fill_tree()
+        kept = [i for i in selection if self.tree.exists(i)]
+        if kept:
+            self.tree.selection_set(kept)
+
+    def _show_sort_headings(self) -> None:
+        for column_id, heading in self.headings.items():
+            mark = (" ▼" if self.sort_reverse else " ▲") if column_id == self.sort_column else ""
+            self.tree.heading(column_id, text=heading + mark)
 
     def _fill_tree(self) -> None:
         self.tree.delete(*self.tree.get_children())
+        self._show_sort_headings()
         rows = self._visible_rows()
         for row in rows:
             tag = {SAME: "same", SIMILAR: "similar", TEMPLATE_ONLY: "template", NOT_READ: "unread"}.get(row["match"], "")
@@ -878,10 +934,14 @@ class TemplateAlignment:
             self.tree.insert("", "end", iid=row["iid"], tags=(tag,), values=(
                 row["name"] or "–", tr(TYPE_LABELS[row["type"]]), self._number_text(row.get("index")),
                 self._used_text(row), self._match_text(row), row["template"],
-                self._number_text(row.get("templateIndex")), tr(row["decision"]), row["target"]))
-        decided = sum(1 for r in self.rows if r["decision"] not in (KEEP, SKIP))
-        self.count_label.configure(text=tr("{shown} of {total} rows shown, {decided} change(s) decided",
-                                           shown=len(rows), total=len(self.rows), decided=decided))
+                self._number_text(row.get("templateIndex")), self._decision_text(row), row["target"]))
+        decided = sum(1 for r in self.rows if r["decision"] not in (KEEP, SKIP) and not r.get("suggested"))
+        text = tr("{shown} of {total} rows shown, {decided} change(s) decided",
+                  shown=len(rows), total=len(self.rows), decided=decided)
+        suggested = sum(1 for r in self.rows if r.get("suggested"))
+        if suggested:
+            text += tr(", {count} import(s) suggested", count=suggested)
+        self.count_label.configure(text=text)
 
     def _selected_rows(self) -> list[dict]:
         return [self.rows[int(i)] for i in self.tree.selection() if i.isdigit() and int(i) < len(self.rows)]
@@ -894,18 +954,58 @@ class TemplateAlignment:
                 return decision
         return label
 
+    def _possible_decisions(self, row: dict) -> list[str]:
+        """ The decisions that can apply to the row, whatever replacement or new name is picked. """
+        attribute_type = row["type"]
+        if row["attributeId"] is None:
+            return [SKIP] + ([IMPORT] if attribute_type in FROM_FILE else [])
+        possible = [KEEP]
+        if not self._check_decision(row, TAKE, ""):
+            possible.append(TAKE)
+        if attribute_type in REPLACEABLE:
+            possible.append(REPLACE)
+        if attribute_type in REPLACEABLE or not self._needs_replacement(row):
+            possible.append(DELETE)
+        possible.append(RENAME)
+        return possible
+
+    def _offer_decisions(self, rows: list[dict]) -> list[str]:
+        """ Offers in the decision box only the decisions that can apply to every selected row. """
+        offered = PROJECT_ACTIONS + TEMPLATE_ACTIONS
+        for row in rows:
+            possible = self._possible_decisions(row)
+            offered = [d for d in offered if d in possible]
+        self.decision_box.configure(values=[tr(d) for d in offered])
+        if rows and not offered:
+            self.window.set_status(tr("The selection holds rows of the project and rows only the template has: "
+                                      "select only one kind to set a decision."), "warning")
+        return offered
+
     def _show_selection(self) -> None:
         rows = self._selected_rows()
         if not rows:
             return
         first = rows[0]
-        self.decision.set(tr(first["decision"]))
+        offered = self._offer_decisions(rows)
+        self.decision.set(tr(first["decision"]) if first["decision"] in offered
+                          else tr(offered[0]) if offered else "")
         self.target.set(first["target"])
         self._update_targets()
 
     def _update_targets(self) -> None:
-        """ Offers the attributes of the selected rows' type as replacements: the project's and the template's. """
+        """ Offers the attributes of the selected rows' type as replacements: the project's and the template's. For
+        Rename of one row, puts its new name in the box to be changed. """
         rows = self._selected_rows()
+        decision = self._chosen_decision()
+        if decision == RENAME:
+            self.target_box.configure(values=[])
+            if len(rows) == 1:
+                row = rows[0]
+                self.target.set(row["target"] if row["decision"] == RENAME and row["target"]
+                                else self.prefix.get() + row["name"])
+            else:
+                self.target.set("")
+            return
         types = {r["type"] for r in rows}
         if len(types) != 1:
             self.target_box.configure(values=[])
@@ -915,7 +1015,11 @@ class TemplateAlignment:
         template = [n for n in self.template_names.get(attribute_type, []) if n not in project]
         values = sorted(project, key=str.casefold) + [n + tr(FROM_TEMPLATE) for n in sorted(template, key=str.casefold)]
         self.target_box.configure(values=values)
-        if self._chosen_decision() in (REPLACE, DELETE) and not self.target.get() and len(rows) == 1 and rows[0]["template"]:
+        if decision in (REPLACE, DELETE) and self.target.get() and not self._target_available(
+                attribute_type, self._without_template_note(self.target.get().strip())):
+            # a new name typed for Rename is no replacement
+            self.target.set("")
+        if decision in (REPLACE, DELETE) and not self.target.get() and len(rows) == 1 and rows[0]["template"]:
             self.target.set(rows[0]["template"] if rows[0]["template"] in project
                             else rows[0]["template"] + tr(FROM_TEMPLATE))
 
@@ -935,13 +1039,19 @@ class TemplateAlignment:
         target = self._without_template_note(self.target.get().strip())
         skipped = []
         for row in rows:
-            row_target = (target if decision in (REPLACE, DELETE)
-                          else self.prefix.get() + row["name"] if decision == RENAME and self.prefix.get() else "")
+            if decision in (REPLACE, DELETE):
+                row_target = target
+            elif decision == RENAME:
+                # one row: the new name typed in the box; several: each gets the prefix
+                row_target = (target if len(rows) == 1 and target
+                              else self.prefix.get() + row["name"] if self.prefix.get() else "")
+            else:
+                row_target = ""
             problem = self._check_decision(row, decision, row_target)
             if problem:
                 skipped.append(f"{row['name'] or row['template']}: {problem}")
                 continue
-            row["decision"], row["target"] = decision, row_target
+            row["decision"], row["target"], row["suggested"] = decision, row_target, False
         self._fill_tree()
         for line in skipped:
             print(tr("Not set: {line}", line=line))
@@ -990,8 +1100,11 @@ class TemplateAlignment:
                     return tr("it is used (or its use is not known): pick a replacement")
                 if not self._target_available(attribute_type, target):
                     return tr("'{target}' is neither in the project nor importable from the template", target=target)
-        if decision == RENAME and (not target.strip() or target == row["name"]):
-            return tr("type a prefix or a new name")
+        if decision == RENAME:
+            if not target.strip() or target == row["name"]:
+                return tr("type a prefix or a new name")
+            if any(a.get("name") == target for a in self.project_attributes.get(attribute_type, [])):
+                return tr("the project already has {type} named '{target}'", type=label, target=target)
         return ""
 
     @staticmethod
@@ -1049,10 +1162,17 @@ class TemplateAlignment:
                 "ignorePrefixes": self.ignore_prefixes.get(), "officePrefixes": self.office_prefixes.get(),
                 "saved": datetime.datetime.now().isoformat(timespec="seconds"),
                 "decisions": {r["key"]: {"decision": r["decision"], "target": r["target"]}
-                              for r in self.rows if r["decision"] != r["default"] or r["target"]}}
+                              for r in self.rows if self._set_by_you(r)}}
         path = self._decisions_file()
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         self.window.set_status(tr("Saved {count} decision(s) to {path}.", count=len(data["decisions"]), path=path), "ok")
+
+    @staticmethod
+    def _set_by_you(row: dict) -> bool:
+        """ Whether the row holds a decision of yours to save: another than the comparison's, or its suggested
+        Import confirmed. """
+        return (row["decision"] != row["default"] or bool(row["target"])
+                or (row["default"] == IMPORT and not row.get("suggested")))
 
     def _saved(self) -> dict:
         path = self._decisions_file()
@@ -1087,7 +1207,7 @@ class TemplateAlignment:
         for key, saved in data.get("decisions", {}).items():
             row = self.rows_by_key.get(key)
             if row and not self._check_decision(row, saved.get("decision", ""), saved.get("target", "")):
-                row["decision"], row["target"] = saved["decision"], saved.get("target", "")
+                row["decision"], row["target"], row["suggested"] = saved["decision"], saved.get("target", ""), False
                 loaded += 1
         return loaded
 
@@ -1103,7 +1223,7 @@ class TemplateAlignment:
         sheets = [(tr("Attributes"), [tr(heading) for _key, heading in EXPORT_COLUMNS],
                    [[tr(TYPE_LABELS[r["type"]]), r["name"], self._number_text(r.get("index")), r["folder"],
                      self._used_text(r), self._match_text(r), r["template"], self._number_text(r.get("templateIndex")),
-                     tr(r["decision"]), r["target"], (r["attributeId"] or {}).get("guid", "")] for r in self.rows])]
+                     self._decision_text(r), r["target"], (r["attributeId"] or {}).get("guid", "")] for r in self.rows])]
         if self.report:
             sheets.append((tr("Report"), [tr("What"), tr("Action"), tr("Result"), tr("Details")],
                            [[what, action, tr(result), details] for what, action, result, details in self.report]))
@@ -1158,7 +1278,8 @@ class TemplateAlignment:
         applied, problems = 0, []
         for line, cells in enumerate(table[1:], start=2):
             text = cell(cells, "decision")
-            if not text:
+            if not text or any(text.casefold().endswith(s.casefold()) for s in both_languages(SUGGESTED)):
+                # still the comparison's suggestion: the row keeps it, not confirmed
                 continue
             decision = decisions.get(text.casefold())
             if decision is None:
@@ -1186,7 +1307,7 @@ class TemplateAlignment:
                 problems.append(tr("row {line} ({name}): {problem}", line=line, name=row["name"] or row["template"],
                                    problem=problem))
                 continue
-            row["decision"], row["target"] = decision, target
+            row["decision"], row["target"], row["suggested"] = decision, target, False
             applied += 1
         self._fill_tree()
         for problem in problems:
@@ -1342,7 +1463,7 @@ class TemplateAlignment:
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message):
             return
         self.save_decisions()
-        self.tabs.select(3)
+        self.tabs.select(self.report_tab)
         self.report_tree.delete(*self.report_tree.get_children())
         self.report = []
         for row, problem in plan["problems"]:
@@ -1743,7 +1864,7 @@ class TemplateAlignment:
                                  tr("'{name}' is kept, as not every value is moved.", name=source_name))
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message + "\n\n" + tr("Apply?")):
             return
-        self.tabs.select(3)
+        self.tabs.select(self.report_tab)
         if unmovable:
             self._report(tr("Property {what}", what=what), tr("Move values"), SKIPPED,
                          tr("{count} element(s) keep their value in the old property, as the new property is not "
@@ -1853,7 +1974,7 @@ class TemplateAlignment:
                                  tr("{system} is kept, as not every element can be moved.", system=source_name))
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message + "\n\n" + tr("Apply?")):
             return
-        self.tabs.select(3)
+        self.tabs.select(self.report_tab)
         for item, count in unmatched:
             self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
                          tr("Move elements"), SKIPPED,
@@ -1933,6 +2054,7 @@ GERMAN = {
     "Import": "Importieren",
     "Leave out": "Nicht übernehmen",
     " (from the template)": " (aus der Vorlage)",
+    " (suggested)": " (vorgeschlagen)",
     # results
     "done": "erledigt",
     "partly": "teilweise",
@@ -1978,6 +2100,7 @@ GERMAN = {
     "All types": "Alle Typen",
     "Template has:": "Vorlage hat:",
     "Anything": "Alles",
+    "Name:": "Name:",
     "Only rows to decide": "Nur Zeilen ohne Entscheidung",
     "Project attribute": "Projektattribut",
     "Type": "Typ",
@@ -1991,9 +2114,9 @@ GERMAN = {
     "Folder": "Ordner",
     "GUID": "GUID",
     "Decision for the selected rows": "Entscheidung für die ausgewählten Zeilen",
-    "Replacement:": "Ersatz:",
+    "Replacement / new name:": "Ersatz / neuer Name:",
     "Set": "Festlegen",
-    "Prefix for Rename:": "Präfix beim Umbenennen:",
+    "Prefix for Rename of several rows:": "Präfix beim Umbenennen mehrerer Zeilen:",
     "Own - ": "Eigen - ",
     "Suggest decisions": "Entscheidungen vorschlagen",
     "Keep references by index: imported Composites, Profiles and Layer Combinations refer to the Building Material, "
@@ -2081,6 +2204,10 @@ GERMAN = {
     # the list
     "{shown} of {total} rows shown, {decided} change(s) decided":
         "{shown} von {total} Zeilen angezeigt, {decided} Änderung(en) festgelegt",
+    ", {count} import(s) suggested": ", {count} Import(e) vorgeschlagen",
+    "The selection holds rows of the project and rows only the template has: select only one kind to set a decision.":
+        "Die Auswahl enthält Zeilen des Projekts und Zeilen, die es nur in der Vorlage gibt: für eine Entscheidung "
+        "nur eine der beiden Arten auswählen.",
     "Select the rows first.": "Wählen Sie zuerst die Zeilen aus.",
     "Not set: {line}": "Nicht festgelegt: {line}",
     "{set} row(s) set, {not_set} not: {first}": "{set} Zeile(n) festgelegt, {not_set} nicht: {first}",
@@ -2109,6 +2236,7 @@ GERMAN = {
     "it is used (or its use is not known): pick a replacement":
         "Wird verwendet (oder Verwendung unbekannt): Ersatz wählen",
     "type a prefix or a new name": "geben Sie ein Präfix oder einen neuen Namen ein",
+    "the project already has {type} named '{target}'": "im Projekt gibt es schon {type} mit dem Namen „{target}“",
     "Suggested {count} decision(s). Check them before you apply them.":
         "{count} Entscheidung(en) vorgeschlagen. Prüfen Sie sie, bevor Sie sie anwenden.",
     # saving, exporting, reading back
@@ -2294,7 +2422,8 @@ def main() -> None:
         app = TemplateAlignment(choice, state)
 
         def can_close(app: TemplateAlignment = app) -> bool:
-            if any(r["decision"] != r["default"] for r in app.rows):
+            if any(r["decision"] != r["default"] or (r["default"] == IMPORT and not r.get("suggested"))
+                   for r in app.rows):
                 answer = messagebox.askyesnocancel(SCRIPT_NAME, tr("Save the decisions before closing?"),
                                                    parent=app.window.root)
                 if answer is None:

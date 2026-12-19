@@ -31,8 +31,13 @@ Save the project first, or work on a copy.
    - *template not read*: the template's attributes of this type could not be read (see step 2).
    *Used* is `?` where Archicad cannot tell: Operation Profiles and MEP Systems. A Layer Combination
    counts as used when a view of the View Map uses it.
-   The filters above the list show one type, one kind of match, or only the rows still to decide.
-4. Select one or more rows, pick a decision below the list and press *Set*:
+   The filters above the list show one type, one kind of match, the rows whose project or template
+   attribute has the text typed under *Name* in its name, or only the rows still to decide: the
+   *similar* and *none* rows on *Keep*, and the suggested imports. A click on a column heading sorts
+   the list by it, a second click the other way.
+4. Select one or more rows, pick a decision below the list and press *Set*. The list of decisions
+   offers only those that fit every selected row (for example no *Import* for a row of the project, no
+   *Replace with* for a type Archicad cannot replace):
    - *Keep*: nothing changes (the default).
    - *Take template*: an attribute of the same name is overwritten with the template's version. A
      *similar* one (`Beton, rauh` for the template's `Beton rauh`) is not overwritten but replaced: the
@@ -42,9 +47,13 @@ Save the project first, or work on a copy.
      or of the template, which is imported first) takes its place on every element, in the tool
      settings, Favorites, other attributes and graphic override rules.
    - *Delete*: an unused attribute is deleted. A used one needs a replacement, as with *Replace with*.
-   - *Rename (prefix)*: the attribute keeps its settings and gets the prefix (default `Own - `), so
-     your own attributes do not clash with the template's.
-   - *Import* / *Leave out*: for rows only the template has.
+   - *Rename (prefix)*: the attribute keeps its settings and gets a new name, so your own attributes
+     do not clash with the template's. For one selected row, type the new name under *Replacement / new
+     name* (it starts as the prefix and the name); several selected rows each get the prefix (default
+     `Own - `).
+   - *Import* / *Leave out*: for rows only the template has. A template-only attribute that a *similar*
+     row of the project points to is set to *Import* by *Compare*, shown as *Import (suggested)*; it is
+     imported unless you change it, but counts as decided only once you set it yourself.
    *Suggest decisions* fills in the usual ones for the rows still on *Keep*: the template's version for
    the same name, the similar attribute as replacement, and deleting unused attributes the template
    does not have. Check them before you apply them.
@@ -54,7 +63,8 @@ Save the project first, or work on a copy.
    column (the decisions as the list names them, in English or German) and *Replacement / new name*
    (the replacement, or for *Rename (prefix)* the new name; empty takes the prefix), save, and
    *Read from Excel...*. Rows are found by their *GUID*, else by *Type* and name; rows that do not fit
-   are listed in the *Report* tab.
+   are listed in the *Report* tab. A row left on *Import (suggested)* stays a suggestion; *Import*
+   confirms it.
 7. *Apply...* lists every change it will make and asks first. Then it imports, replaces, deletes and
    renames, and the *Report* tab lists each change with what was done and what failed. After each step
    it reads the project again: an attribute that Archicad did not delete, or kept a copy of, is reported
@@ -111,7 +121,7 @@ only when every element was moved.
   word in capitals (`MW Kalksandstein` → `Kalksandstein`, `Decke | Holzrahmen` → `Holzrahmen`,
   `Boden, Kies` → `Kies`), and the prefixes you type, separated by `;` (empty by default). Such a
   match is always *similar*, never *same*, and only counts when the rest is the template's name.
-- *Prefix for Rename*: `Own - ` (`Eigen - ` in German).
+- *Prefix for Rename of several rows*: `Own - ` (`Eigen - ` in German).
 - *Keep references by index*: off. With it, an imported Composite, Profile or Layer Combination refers
   to the Building Material, Surface or Layer of the same index in the project; use it only when the
   project and the template come from the same template, or with the template's indexes kept.
