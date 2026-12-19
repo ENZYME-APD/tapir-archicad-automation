@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 67 |  |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1448 | 1447 |  |  |  | 1 | 10 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-18 22:24 UTC.
+Archicad 25–30 DevKits; updated 2026-12-19 05:42 UTC.
 
 | | Status |
 |---|---|
@@ -395,7 +395,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_View_GetGhostStorySettings` – Retrieves the current ghost story settings. <sub>(was `APIEnv_GetGhostStorySettingsID`)</sub>
 - ✅ `ACAPI_View_GetShowHideState` – Returns the visibility of application. <sub>(was `APIEnv_GetShowHideStateID`)</sub>
 - ✅ `ACAPI_View_GetZoom` – Returns the actual zoom parameters of the current database. <sub>(was `APIDb_GetZoomID`)</sub>
-- ✅ `ACAPI_View_GoToView` – Switches to the given navigator view. <sub>(was `APIDo_GoToViewID`)</sub>
+- ✅ `ACAPI_View_GoToView` – Switches to the given navigator view. <sub>(was `APIDo_GoToViewID`)</sub> — [#4341](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4341 "Open a never-opened worksheet or detail by its window in Archicad 25/26 (databaseId refused)"), [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too")
 - ✅ `ACAPI_View_IsAutoGroupOn` – Returns the current state of the autogroup mode. <sub>(was `APIEnv_IsAutoGroupOnID`)</sub>
 - ✅ `ACAPI_View_IsAutoIntersectOn` – Returns the state of the automatic wall intersection flag. <sub>(was `APIEnv_IsAutoIntersectOnID`)</sub>
 - ✅ `ACAPI_View_IsSuspendGroupOn` – Returns the current state of the Suspend Groups mode. <sub>(was `APIEnv_IsSuspendGroupOnID`)</sub>
@@ -535,7 +535,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_UnregisterModelessWindow` – Ends the registration of an add-on's modeless palette with the API. *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window.
-- ✅ `ACAPI_Automate` <sub>AC25–26</sub>
+- ✅ `ACAPI_Automate` <sub>AC25–26</sub> — [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too")
 - ✅ `ACAPI_Database` <sub>AC25–26</sub>
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>
 - ✅ `ACAPI_Goodies` <sub>AC25–26</sub>
@@ -866,7 +866,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ➖ `ACAPI_Window_AddTextWindowContent` – Adds new lines to the content of a text window. <sub>(was `APIDb_AddTextWindowContentID`)</sub> *(the add-on's own windows (user interface))*
 - ✅ `ACAPI_Window_ChangeGridSettings` – Changes the grid setting parameters of the current database. <sub>(was `APIDb_ChangeGridSettingsID`)</sub>
-- ✅ `ACAPI_Window_ChangeWindow` – Changes the current (active) window. <sub>(was `APIDo_ChangeWindowID`)</sub>
+- ✅ `ACAPI_Window_ChangeWindow` – Changes the current (active) window. <sub>(was `APIDo_ChangeWindowID`)</sub> — [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too")
 - ✅ `ACAPI_Window_Check` – Runs the selected checks of the Action Center. <sub>(was `ACAPI_ActionCenter_Check`)</sub>
 - ✅ `ACAPI_Window_CloseWindow` – Closes a window. <sub>(was `APIDb_CloseWindowID`)</sub>
 - ➖ `ACAPI_Window_DestroyWindowValidator` – Destroys an already registered validator for the given guid. <sub>(was `APIDb_DestroyWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
@@ -2446,7 +2446,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::SetPolygon` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::Transform` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4316](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4316 "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"), [#4164](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4164 "Model View Options: find the modelViewOptionId in Archicad 28 and 30"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
+- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"), [#4316](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4316 "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"), [#4164](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4164 "Model View Options: find the modelViewOptionId in Archicad 28 and 30"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI::Element::Opening::GetConnectedOpenings` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetCutElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetExtrusionParameters` <sub>AC29–30</sub>

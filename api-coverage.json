@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-18 22:24 UTC",
+ "generatedAt": "2026-12-19 05:42 UTC",
  "versions": [
   25,
   26,
@@ -19534,7 +19534,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4341,
+     "title": "Open a never-opened worksheet or detail by its window in Archicad 25/26 (databaseId refused)"
+    },
+    {
+     "number": 4339,
+     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
+    }
+   ],
    "issues": []
   },
   {
@@ -19968,7 +19977,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4339,
+     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
+    }
+   ],
    "issues": []
   },
   {
@@ -20512,7 +20526,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4339,
+     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
+    }
+   ],
    "issues": []
   },
   {
@@ -25331,6 +25350,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4339,
+     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
+    },
     {
      "number": 4316,
      "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
