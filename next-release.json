@@ -205,6 +205,10 @@
     {
      "text": "ModifyMEPPreferenceTables adds reference ids (nominal sizes such as DN 25, 50, 100) to the Piping and Ventilation reference sets with referenceIdsToAdd, so a project with an empty set can get sized circular pipes and ducts.",
      "highlight": false
+    },
+    {
+     "text": "SetViewOptions can change the library part settings of the Model View Options (gdlOptions), so a whole combination can be copied into a window, also from another project; GetViewOptions reads them with includeGDLOptions.",
+     "highlight": false
     }
    ],
    "count": 2
