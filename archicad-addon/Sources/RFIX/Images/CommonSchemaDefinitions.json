@@ -2802,6 +2802,55 @@
         ],
         "description": "A GDL option set in a model view option combination."
     },
+    "ModelViewOptionGDLOptionUpdate": {
+        "type": "object",
+        "description": "The parameters to change of a GDL option set (a library page of the Model View Options dialog). An item of gdlOptions of GetModelViewOptionDetails can be given as it is, also one read in another project.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the option set. It finds the set when no guid is given or the project has no set with that guid, as with another version of the library."
+            },
+            "guid": {
+                "$ref": "#/ModelViewOptionGDLOptionId"
+            },
+            "supersetGuid": {
+                "type": "object",
+                "description": "Accepted as GetModelViewOptionDetails returns it, and not used.",
+                "properties": {
+                    "guid": {
+                        "$ref": "#/Guid"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "guid"
+                ]
+            },
+            "parameters": {
+                "type": "array",
+                "description": "The parameters to change. The ones left out keep their value.",
+                "items": {
+                    "$ref": "#/StoredGDLParameterUpdate"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "parameters"
+        ],
+        "anyOf": [
+            {
+                "required": [
+                    "name"
+                ]
+            },
+            {
+                "required": [
+                    "guid"
+                ]
+            }
+        ]
+    },
     "ModelViewOptionGDLOptionId": {
         "type": "object",
         "description": "The unique id of the option set.",
@@ -2893,6 +2942,13 @@
                 "type": "object",
                 "description": "Fields of API_OnScreenViewOptions.",
                 "additionalProperties": true
+            },
+            "gdlOptions": {
+                "type": "array",
+                "description": "The library part settings the window uses, as gdlOptions of GetModelViewOptionDetails gives the ones of a combination. Only with includeGDLOptions.",
+                "items": {
+                    "$ref": "#/ModelViewOptionGDLOption"
+                }
             }
         },
         "additionalProperties": false,
@@ -2907,18 +2963,25 @@
         "properties": {
             "modelViewOptions": {
                 "$ref": "#/ModelViewOptions",
-                "description": "The model view options to change. In railing, the ones left out keep their value; Archicad 29 does not keep the railing2DDisplayComp* fields, which SetViewOptions then reports."
+                "description": "The model view options to change. In railing, the ones left out keep their value; Archicad does not keep a change of the seven railing2DDisplayComp* fields (seen in Archicad 29 and 30), which SetViewOptions then reports."
             },
             "onScreenViewOptions": {
                 "type": "object",
                 "additionalProperties": true
+            },
+            "gdlOptions": {
+                "type": "array",
+                "description": "The library part settings to change, in the format of gdlOptions of GetModelViewOptionDetails. Option sets are found by guid, else by name, and parameters by name. A set or a parameter the project does not have, a value that does not fit and a value Archicad did not keep fail the call, each by name; the others are applied.",
+                "items": {
+                    "$ref": "#/ModelViewOptionGDLOptionUpdate"
+                }
             }
         },
         "additionalProperties": false
     },
     "RailingModelViewOptions": {
         "type": "object",
-        "description": "The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad 29 does not keep the railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions, so SetViewOptions reports such a change as not kept.",
+        "description": "The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad does not keep the seven railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions (seen in Archicad 29 and 30), so SetViewOptions reports such a change as not kept. The window takes them from a stored combination when it is switched to it by its index (modelViewOptionIndex). Any change without an index, of on-screen view options too, turns all seven on again (seen in Archicad 30).",
         "properties": {
             "railing3DDetailLevel": { "type": "integer", "description": "The detail level of railings in the 3D display, the numeric API constant." },
             "railing2DDisplayCompPosts": { "type": "boolean", "description": "Whether the posts are shown in the floor plan." },
@@ -14627,6 +14690,61 @@
             "index",
             "type",
             "flags"
+        ]
+    },
+    "StoredGDLParameterUpdate": {
+        "type": "object",
+        "description": "A GDL parameter to change. A StoredGDLParameter can be given as it is: the fields other than name, type and value are accepted and not used. Attribute indices (types LineType, Material, FillPattern, BuildingMaterial, Profile) and pens are the ones of the open project; the same index can be another attribute in another project.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "value": {
+                "description": "The new value, in the format the parameter is read in: a number, a string, true/false for Boolean, 'On'/'Off' for LightSwitch. For an array parameter a list of all of its items, flat (the first index outer) or as a list of rows; an array can't be resized. Left out for a parameter without a value (Title, Dictionary), which is then skipped."
+            },
+            "type": {
+                "type": "string",
+                "description": "The type the value was read with. When it is given and the parameter has another type in the project, the value is not written."
+            },
+            "displayName": {
+                "type": "string",
+                "description": "Not used."
+            },
+            "index": {
+                "type": "integer",
+                "description": "Not used: the index differs between library versions."
+            },
+            "dimension1": {
+                "type": "integer",
+                "description": "Not used."
+            },
+            "dimension2": {
+                "type": "integer",
+                "description": "Not used."
+            },
+            "valueDescription": {
+                "type": "string",
+                "description": "Not used."
+            },
+            "itemDescriptions": {
+                "type": "array",
+                "description": "Not used.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "flags": {
+                "type": "array",
+                "description": "Not used.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
         ]
     },
     "MEPPreferenceRow": {
