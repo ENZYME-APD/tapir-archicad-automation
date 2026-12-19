@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.2.1",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Suggest decisions replaces an attribute only by one whose name differs in case, spaces or separators; names found without a prefix or by a few letters stay on Keep, with the close names first under Replacement. Names with other numbers (Beton 1, Beton 2) are never similar, and WU-Beton, KS-Mauerwerk or Beton, rauh no longer lose a part of their name."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",

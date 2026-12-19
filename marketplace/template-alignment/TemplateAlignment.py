@@ -93,11 +93,19 @@ LOWEST_INDEX_TO_MOVE = 2
 # What the template has for a row of the project.
 SAME, SIMILAR, NONE, TEMPLATE_ONLY, NOT_READ = "same", "similar", "none", "template only", "template not read"
 MATCHES = [SAME, SIMILAR, NONE, TEMPLATE_ONLY, NOT_READ]
+# How a similar name was found. Only a normalized one (case, spaces and separators differ) is suggested as a
+# replacement; one found without a prefix or by a few letters is a candidate the user picks or not.
+NORMALIZED, BY_PREFIX, FUZZY = "normalized", "prefix", "fuzzy"
 SIMILARITY_CUTOFF = 0.82
+# How many close names are offered first in the Replacement box.
+MAX_CANDIDATES = 5
 # Separators that do not tell two names apart: "Punktlinie, eng" is similar to "Punktlinie eng".
 SEPARATORS = re.compile(r"[\s_\-.,;:/|]+")
-# A short first word in capitals, as offices put in front of names: "MW Kalksandstein".
-ACRONYM_PREFIX = re.compile(r"^[A-ZÄÖÜ0-9]{1,4}[\s_\-.:]+")
+# A short first word in capitals, as offices put in front of names: "MW Kalksandstein". Letters only, and only a
+# space, ":" or "|" after it, so "WU-Beton", "KS-Mauerwerk" and "0.25 Linie" stay whole.
+ACRONYM_PREFIX = re.compile(r"^[A-ZÄÖÜ]{1,4}[\s:|]+")
+# The numbers of a name: two names with different numbers ("Beton 1", "Beton 2") are never similar.
+NUMBERS = re.compile(r"\d+(?:[.,]\d+)?")
 
 # The decisions. A row's decision is one of these; "Replace" and "Delete" of a used attribute name a replacement,
 # "Rename" names the new name.
@@ -149,9 +157,30 @@ def _normalized(name: str) -> str:
     return SEPARATORS.sub(" ", name.casefold()).strip()
 
 
+def _numbers(name: str) -> list[str]:
+    """ The numbers in the name, "0,25" written as "0.25". """
+    return [n.replace(",", ".") for n in NUMBERS.findall(name)]
+
+
+def _without_office_prefix(name: str, prefixes: list[str]) -> str:
+    """ The name without the longest of the given prefixes it starts with, or the name itself. """
+    for prefix in sorted(prefixes, key=len, reverse=True):
+        if prefix and name.casefold().startswith(prefix.casefold()):
+            return name[len(prefix):]
+    return name
+
+
+def _same_numbers(name: str, other: str, prefixes: list[str] | None = None) -> bool:
+    """ Whether the two names hold the same numbers, apart from one of the given prefixes in front of the first:
+    "Beton 1" and "Beton 2", or "24 Wand" and "Wand", do not. """
+    return _numbers(_without_office_prefix(name, prefixes or [])) == _numbers(other)
+
+
 def _without_prefix(name: str, prefixes: list[str]) -> list[str]:
-    """ The name without an office prefix: one of the given prefixes, the text before "|" or ",", or a short
+    """ The name without an office prefix: one of the given prefixes, the text before "|", the text before ","
+    when it is one of the given prefixes or shorter than the rest ("AB, Beton", not "Beton, rauh"), or a short
     first word in capitals ("MW Kalksandstein"), taken off once or twice. Longest first. """
+    known = {p.strip(" \t|,;:-_.").casefold() for p in prefixes}
     found: set[str] = set()
     todo = [name.strip()]
     for _round in range(2):
@@ -160,9 +189,12 @@ def _without_prefix(name: str, prefixes: list[str]) -> list[str]:
             for prefix in prefixes:
                 if text.casefold().startswith(prefix.casefold()):
                     shorter.append(text[len(prefix):])
-            for separator in ("|", ","):
-                if separator in text:
-                    shorter.append(text.split(separator, 1)[1])
+            if "|" in text:
+                shorter.append(text.split("|", 1)[1])
+            if "," in text:
+                before, after = (part.strip() for part in text.split(",", 1))
+                if before.casefold() in known or len(before) < len(after):
+                    shorter.append(after)
             acronym = ACRONYM_PREFIX.match(text)
             if acronym:
                 shorter.append(text[acronym.end():])
@@ -171,6 +203,27 @@ def _without_prefix(name: str, prefixes: list[str]) -> list[str]:
         found.update(shorter)
         todo = shorter
     return sorted(found, key=lambda t: (-len(t), t))
+
+
+def _match_name(name: str, template: list[str], normalized: dict[str, str],
+                prefixes: list[str] | None) -> tuple[str, str, str, list[str]]:
+    """ What the template has for the name: (match, template name, how a similar one was found, the close names
+    to offer, best first). normalized maps the _normalized() template names to the names; prefixes is None when
+    names are not matched without an office prefix. A name with other numbers than the project's is never
+    similar. Only a NORMALIZED match is ever suggested as a replacement. """
+    if name in template:
+        return SAME, name, "", []
+    key = _normalized(name)
+    if key in normalized and _same_numbers(name, normalized[key]):
+        return SIMILAR, normalized[key], NORMALIZED, [normalized[key]]
+    if prefixes is not None:
+        for candidate in _without_prefix(name, prefixes):
+            hit = normalized.get(_normalized(candidate))
+            if hit and hit != name and _same_numbers(name, hit, prefixes):
+                return SIMILAR, hit, BY_PREFIX, [hit]
+    close = [t for t in difflib.get_close_matches(name, template, n=4 * MAX_CANDIDATES, cutoff=SIMILARITY_CUTOFF)
+             if _same_numbers(name, t)][:MAX_CANDIDATES]
+    return (SIMILAR, close[0], FUZZY, close) if close else (NONE, "", "", [])
 
 
 def _errors_of(results: list) -> list[str]:
@@ -377,15 +430,18 @@ class TemplateAlignment:
         prefixes.columnconfigure(2, weight=1)
         self.ignore_prefixes = tk.BooleanVar(value=True)
         ttk.Checkbutton(prefixes, variable=self.ignore_prefixes, text=tr(
-            "Match names without an office prefix (the text before \" | \" or \", \", a short first word in "
-            "capitals, or these, separated by ;):")).grid(row=0, column=0, sticky="w")
+            "Match names without an office prefix (the text before \" | \", before \", \" when it is shorter than "
+            "the rest, a short first word in capitals, or these, separated by ;):")).grid(row=0, column=0, sticky="w")
         self.office_prefixes = tk.StringVar()
         ttk.Entry(prefixes, textvariable=self.office_prefixes, width=24).grid(row=0, column=2, sticky="ew", padx=(6, 0))
         ttk.Label(source, style="Muted.TLabel", wraplength=960, justify="left", text=tr(
             "Archicad reads Layers, Surfaces, Building Materials and MEP Systems only from an open project. To compare "
             "them too, and to know their indexes in the template, open the template in a second Archicad with Tapir "
             "and pick it here; the file above is still used to import the other attribute types. A match without "
-            "a prefix is only ever similar.")).grid(row=3, column=0, columnspan=5, sticky="w", pady=(6, 0))
+            "a prefix is only ever similar. Suggest decisions replaces an attribute only by one whose name differs "
+            "in case, spaces or separators; for one found without a prefix or by a close name you pick the "
+            "replacement yourself. Names with other numbers are never similar.")).grid(
+            row=3, column=0, columnspan=5, sticky="w", pady=(6, 0))
 
         self.tabs = ttk.Notebook(body)
         self.tabs.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
@@ -781,22 +837,6 @@ class TemplateAlignment:
     def _office_prefixes(self) -> list[str]:
         return [p.strip() for p in self.office_prefixes.get().split(";") if p.strip()]
 
-    def _match(self, name: str, template: list[str], normalized: dict[str, str],
-               prefixes: list[str] | None) -> tuple[str, str, bool]:
-        """ What the template has for the name: (match, template name, found without a prefix). """
-        if name in template:
-            return SAME, name, False
-        key = _normalized(name)
-        if key in normalized:
-            return SIMILAR, normalized[key], False
-        if prefixes is not None:
-            for candidate in _without_prefix(name, prefixes):
-                hit = normalized.get(_normalized(candidate))
-                if hit:
-                    return SIMILAR, hit, True
-        close = difflib.get_close_matches(name, template, n=1, cutoff=SIMILARITY_CUTOFF)
-        return (SIMILAR, close[0], False) if close else (NONE, "", False)
-
     def _build_rows(self, unused: dict[str, set[str] | None], layer_combinations: set[str] | None) -> None:
         self.rows = []
         prefixes = self._office_prefixes() if self.ignore_prefixes.get() else None
@@ -818,23 +858,28 @@ class TemplateAlignment:
                 row = {"key": f"{attribute_type}\t{name}", "type": attribute_type, "name": name,
                        "attributeId": attribute["attributeId"], "index": attribute.get("index"),
                        "folder": " / ".join(attribute.get("folderPath", [])), "used": used,
-                       "match": NOT_READ, "template": "", "templateIndex": None, "prefix": False,
-                       "decision": KEEP, "target": ""}
+                       "match": NOT_READ, "template": "", "templateIndex": None, "prefix": False, "kind": "",
+                       "candidates": [], "decision": KEEP, "target": ""}
                 if template is not None:
-                    row["match"], row["template"], row["prefix"] = self._match(name, template, normalized, prefixes)
+                    row["match"], row["template"], row["kind"], row["candidates"] = _match_name(
+                        name, template, normalized, prefixes)
+                    row["prefix"] = row["kind"] == BY_PREFIX
                     row["templateIndex"] = indexes.get(row["template"]) if row["template"] else None
                     if row["match"] == SAME and row["template"] in template_left:
                         template_left.remove(row["template"])
                 self.rows.append(row)
             project_names = {a.get("name", "") for a in self.project_attributes.get(attribute_type, [])}
-            similar_targets = {r["template"] for r in self.rows if r["type"] == attribute_type and r["match"] == SIMILAR}
+            # imported by default only for a name that differs in case, spaces or separators, not a close one
+            similar_targets = {r["template"] for r in self.rows if r["type"] == attribute_type
+                               and r["match"] == SIMILAR and r["kind"] == NORMALIZED}
             for name in template_left:
                 if name in project_names:
                     continue
                 self.rows.append({"key": f"{attribute_type}\t{name}\ttemplate", "type": attribute_type, "name": "",
                                   "attributeId": None, "index": None, "folder": "", "used": None,
                                   "match": TEMPLATE_ONLY, "template": name, "templateIndex": indexes.get(name),
-                                  "prefix": False, "decision": IMPORT if name in similar_targets else SKIP,
+                                  "prefix": False, "kind": "", "candidates": [],
+                                  "decision": IMPORT if name in similar_targets else SKIP,
                                   "target": ""})
         for number, row in enumerate(self.rows):
             row["iid"] = str(number)
@@ -851,7 +896,8 @@ class TemplateAlignment:
 
     @staticmethod
     def _match_text(row: dict) -> str:
-        return tr(row["match"]) + (" " + tr("(without prefix)") if row.get("prefix") else "")
+        note = {BY_PREFIX: "(without prefix)", FUZZY: "(close name)"}.get(row.get("kind") or "")
+        return tr(row["match"]) + (" " + tr(note) if note and row["match"] == SIMILAR else "")
 
     @staticmethod
     def _number_text(value) -> str:
@@ -914,6 +960,10 @@ class TemplateAlignment:
         project = [a.get("name", "") for a in self.project_attributes.get(attribute_type, [])]
         template = [n for n in self.template_names.get(attribute_type, []) if n not in project]
         values = sorted(project, key=str.casefold) + [n + tr(FROM_TEMPLATE) for n in sorted(template, key=str.casefold)]
+        if len(rows) == 1:
+            # the template's close names first, best first
+            close = [n if n in project else n + tr(FROM_TEMPLATE) for n in rows[0].get("candidates") or []]
+            values = close + [v for v in values if v not in close]
         self.target_box.configure(values=values)
         if self._chosen_decision() in (REPLACE, DELETE) and not self.target.get() and len(rows) == 1 and rows[0]["template"]:
             self.target.set(rows[0]["template"] if rows[0]["template"] in project
@@ -1011,14 +1061,17 @@ class TemplateAlignment:
 
     def suggest(self) -> None:
         """ Fills in the usual decisions for the rows still on Keep: the template's version of an attribute of
-        the same name, its similar attribute as replacement, and unused attributes the template lacks deleted. """
+        the same name, the template's attribute as replacement when the names differ only in case, spaces or
+        separators, and unused attributes the template lacks deleted. A name found without a prefix or by a few
+        letters stays on Keep: the user picks its replacement among the close names (#4256). """
         count = 0
         for row in self.rows:
             if row["attributeId"] is None or row["decision"] != KEEP:
                 continue
             if row["match"] == SAME and not self._check_decision(row, TAKE, ""):
                 row["decision"] = TAKE
-            elif row["match"] == SIMILAR and not self._check_decision(row, REPLACE, row["template"]):
+            elif (row["match"] == SIMILAR and row.get("kind") == NORMALIZED
+                  and not self._check_decision(row, REPLACE, row["template"])):
                 row["decision"], row["target"] = REPLACE, row["template"]
             elif row["match"] == NONE and row["used"] is False and not self._check_decision(row, DELETE, ""):
                 row["decision"] = DELETE
@@ -1924,6 +1977,7 @@ GERMAN = {
     "template only": "nur Vorlage",
     "template not read": "Vorlage nicht gelesen",
     "(without prefix)": "(ohne Präfix)",
+    "(close name)": "(ähnlicher Name)",
     # decisions
     "Keep": "Behalten",
     "Take template": "Aus Vorlage übernehmen",
@@ -1961,18 +2015,23 @@ GERMAN = {
     "Like Archicad": "Wie Archicad",
     "Template open in:": "Vorlage geöffnet im Archicad:",
     "Find": "Suchen",
-    "Match names without an office prefix (the text before \" | \" or \", \", a short first word in capitals, or "
-    "these, separated by ;):":
-        "Büro-Präfixe beim Vergleich ignorieren (Text vor „ | “ oder „, “, ein kurzes erstes Wort in Großbuchstaben "
-        "wie „MW“, oder diese Präfixe, getrennt durch ;):",
+    "Match names without an office prefix (the text before \" | \", before \", \" when it is shorter than the "
+    "rest, a short first word in capitals, or these, separated by ;):":
+        "Büro-Präfixe beim Vergleich ignorieren (Text vor „ | “, vor „, “ wenn er kürzer als der Rest ist, ein "
+        "kurzes erstes Wort in Großbuchstaben wie „MW“, oder diese Präfixe, getrennt durch ;):",
     "Archicad reads Layers, Surfaces, Building Materials and MEP Systems only from an open project. To compare them "
     "too, and to know their indexes in the template, open the template in a second Archicad with Tapir and pick it "
     "here; the file above is still used to import the other attribute types. A match without a prefix is only ever "
-    "similar.":
+    "similar. Suggest decisions replaces an attribute only by one whose name differs in case, spaces or separators; "
+    "for one found without a prefix or by a close name you pick the replacement yourself. Names with other numbers "
+    "are never similar.":
         "Ebenen, Oberflächen, Baustoffe und MEP-Systeme liest Archicad nur aus einem geöffneten Projekt. Damit auch "
         "diese Typen verglichen werden und ihr Index aus der Vorlage bekannt ist, die Vorlage in einem zweiten "
         "Archicad mit Tapir öffnen und hier auswählen. Die anderen Attributtypen werden weiter aus der Vorlagendatei "
-        "oben importiert. Ein Treffer nach Weglassen des Präfixes gilt immer nur als ähnlich.",
+        "oben importiert. Ein Treffer nach Weglassen des Präfixes gilt immer nur als ähnlich. Entscheidungen "
+        "vorschlagen ersetzt ein Attribut nur durch eines, dessen Name sich in Groß-/Kleinschreibung, Leerzeichen "
+        "oder Trennzeichen unterscheidet; für einen Treffer ohne Präfix oder einen ähnlichen Namen wählen Sie den "
+        "Ersatz selbst. Namen mit anderen Zahlen sind nie ähnlich.",
     "Attributes": "Attribute",
     "Type:": "Typ:",
     "All types": "Alle Typen",
