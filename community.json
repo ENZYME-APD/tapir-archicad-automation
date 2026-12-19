@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-18T09:30:44Z",
+ "generatedAt": "2026-12-19T09:09:03Z",
  "months": [
   {
    "month": "2022-07",
@@ -239,7 +239,7 @@
    "commits": 2,
    "issuesOpened": 1,
    "pullRequestsMerged": 2,
-   "discordMembers": 248,
+   "discordMembers": 247,
    "discordMessages": 119
   },
   {
@@ -247,7 +247,7 @@
    "commits": 12,
    "issuesOpened": 4,
    "pullRequestsMerged": 5,
-   "discordMembers": 256,
+   "discordMembers": 255,
    "discordMessages": 374
   },
   {
@@ -255,7 +255,7 @@
    "commits": 3,
    "issuesOpened": 0,
    "pullRequestsMerged": 4,
-   "discordMembers": 263,
+   "discordMembers": 262,
    "discordMessages": 33
   },
   {
@@ -263,7 +263,7 @@
    "commits": 3,
    "issuesOpened": 0,
    "pullRequestsMerged": 1,
-   "discordMembers": 272,
+   "discordMembers": 271,
    "discordMessages": 149
   },
   {
@@ -271,7 +271,7 @@
    "commits": 27,
    "issuesOpened": 1,
    "pullRequestsMerged": 8,
-   "discordMembers": 313,
+   "discordMembers": 312,
    "discordMessages": 338
   },
   {
@@ -279,7 +279,7 @@
    "commits": 39,
    "issuesOpened": 1,
    "pullRequestsMerged": 13,
-   "discordMembers": 328,
+   "discordMembers": 327,
    "discordMessages": 597
   },
   {
@@ -287,7 +287,7 @@
    "commits": 32,
    "issuesOpened": 0,
    "pullRequestsMerged": 10,
-   "discordMembers": 337,
+   "discordMembers": 336,
    "discordMessages": 291
   },
   {
@@ -295,7 +295,7 @@
    "commits": 38,
    "issuesOpened": 12,
    "pullRequestsMerged": 13,
-   "discordMembers": 344,
+   "discordMembers": 343,
    "discordMessages": 255
   },
   {
@@ -303,7 +303,7 @@
    "commits": 32,
    "issuesOpened": 9,
    "pullRequestsMerged": 8,
-   "discordMembers": 354,
+   "discordMembers": 353,
    "discordMessages": 91
   },
   {
@@ -311,7 +311,7 @@
    "commits": 9,
    "issuesOpened": 1,
    "pullRequestsMerged": 4,
-   "discordMembers": 367,
+   "discordMembers": 366,
    "discordMessages": 48
   },
   {
@@ -319,7 +319,7 @@
    "commits": 7,
    "issuesOpened": 7,
    "pullRequestsMerged": 2,
-   "discordMembers": 383,
+   "discordMembers": 382,
    "discordMessages": 200
   },
   {
@@ -327,7 +327,7 @@
    "commits": 54,
    "issuesOpened": 4,
    "pullRequestsMerged": 5,
-   "discordMembers": 393,
+   "discordMembers": 392,
    "discordMessages": 179
   },
   {
@@ -335,7 +335,7 @@
    "commits": 34,
    "issuesOpened": 4,
    "pullRequestsMerged": 6,
-   "discordMembers": 400,
+   "discordMembers": 399,
    "discordMessages": 250
   },
   {
@@ -343,7 +343,7 @@
    "commits": 10,
    "issuesOpened": 1,
    "pullRequestsMerged": 3,
-   "discordMembers": 406,
+   "discordMembers": 405,
    "discordMessages": 57
   },
   {
@@ -351,7 +351,7 @@
    "commits": 28,
    "issuesOpened": 5,
    "pullRequestsMerged": 10,
-   "discordMembers": 420,
+   "discordMembers": 419,
    "discordMessages": 209
   },
   {
@@ -359,7 +359,7 @@
    "commits": 8,
    "issuesOpened": 1,
    "pullRequestsMerged": 2,
-   "discordMembers": 422,
+   "discordMembers": 421,
    "discordMessages": 110
   },
   {
@@ -367,7 +367,7 @@
    "commits": 6,
    "issuesOpened": 3,
    "pullRequestsMerged": 0,
-   "discordMembers": 437,
+   "discordMembers": 436,
    "discordMessages": 102
   },
   {
@@ -375,7 +375,7 @@
    "commits": 48,
    "issuesOpened": 10,
    "pullRequestsMerged": 16,
-   "discordMembers": 455,
+   "discordMembers": 454,
    "discordMessages": 346
   },
   {
@@ -383,7 +383,7 @@
    "commits": 67,
    "issuesOpened": 15,
    "pullRequestsMerged": 22,
-   "discordMembers": 468,
+   "discordMembers": 467,
    "discordMessages": 217
   },
   {
@@ -391,7 +391,7 @@
    "commits": 93,
    "issuesOpened": 19,
    "pullRequestsMerged": 42,
-   "discordMembers": 483,
+   "discordMembers": 482,
    "discordMessages": 389
   },
   {
@@ -399,7 +399,7 @@
    "commits": 70,
    "issuesOpened": 45,
    "pullRequestsMerged": 50,
-   "discordMembers": 503,
+   "discordMembers": 502,
    "discordMessages": 417
   },
   {
@@ -407,7 +407,7 @@
    "commits": 65,
    "issuesOpened": 55,
    "pullRequestsMerged": 54,
-   "discordMembers": 529,
+   "discordMembers": 528,
    "discordMessages": 276
   },
   {
@@ -415,7 +415,7 @@
    "commits": 253,
    "issuesOpened": 406,
    "pullRequestsMerged": 380,
-   "discordMembers": 607,
+   "discordMembers": 606,
    "discordMessages": 834
   },
   {
@@ -423,25 +423,25 @@
    "commits": 352,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
-   "discordMembers": 709,
+   "discordMembers": 708,
    "discordMessages": 1385
   }
  ],
  "totals": {
-  "commits": 1907,
-  "discordMessages": 13447,
-  "discordMembers": 768,
+  "commits": 1913,
+  "discordMessages": 13472,
+  "discordMembers": 771,
   "discordMembersChange": {
-   "diff": 92,
+   "diff": 88,
    "days": 30
   },
-  "participants": 657
+  "participants": 660
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 408,
+   "commits": 411,
    "reports": 217,
    "tests": 33,
    "since": "2026-10",
@@ -509,7 +509,7 @@
    ],
    "assisted": 72,
    "pulls": {
-    "count": 348,
+    "count": 351,
     "largest": [
      {
       "number": 4152,
@@ -601,7 +601,7 @@
    "login": "weltmaister",
    "commits": 71,
    "reports": 35,
-   "tests": 335,
+   "tests": 343,
    "since": "2026-05",
    "releases": 15,
    "commands": {
@@ -645,7 +645,7 @@
   {
    "name": "Ben Tristem",
    "login": "BenTristem",
-   "commits": 137,
+   "commits": 139,
    "reports": 32,
    "tests": 0,
    "since": "2026-10",
@@ -665,7 +665,7 @@
     "scripts"
    ],
    "pulls": {
-    "count": 40,
+    "count": 41,
     "largest": [
      {
       "number": 2710,
@@ -739,7 +739,7 @@
   {
    "name": "Cri5chan",
    "login": "Cri5chan",
-   "commits": 141,
+   "commits": 142,
    "reports": 3,
    "tests": 0,
    "since": "2026-10",
@@ -765,7 +765,7 @@
    ],
    "assisted": 99,
    "pulls": {
-    "count": 77,
+    "count": 78,
     "largest": [
      {
       "number": 1712,
@@ -1572,6 +1572,16 @@
    "role": "contributor"
   },
   {
+   "name": "guimoretao",
+   "login": "guimoretao",
+   "commits": 5,
+   "reports": 4,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 1,
+   "role": "contributor"
+  },
+  {
    "name": "cichym",
    "login": "cichym",
    "commits": 1,
@@ -1730,45 +1740,6 @@
      {
       "number": 4165,
       "title": "Marketplace: Wall Cladding Auto-Place 1.0.1 (Help window, README examples)"
-     }
-    ]
-   },
-   "role": "contributor"
-  },
-  {
-   "name": "Scott Yost",
-   "login": "Yostage",
-   "commits": 6,
-   "reports": 0,
-   "tests": 0,
-   "since": "2026-05",
-   "releases": 1,
-   "commands": {
-    "built": {
-     "count": 1,
-     "areas": [
-      "elements"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "scripts"
-   ],
-   "pulls": {
-    "count": 3,
-    "largest": [
-     {
-      "number": 391,
-      "title": "feat(texts): add CreateTexts command for standalone Text elements"
-     },
-     {
-      "number": 398,
-      "title": "feat(application): ChangeWindow can target a Navigator view item"
-     },
-     {
-      "number": 395,
-      "title": "feat(meshes): add line-display fields to CreateMeshes"
      }
     ]
    },
@@ -1943,6 +1914,10 @@
   {
    "date": "2026-12-18",
    "members": 768
+  },
+  {
+   "date": "2026-12-19",
+   "members": 771
   }
  ]
 }

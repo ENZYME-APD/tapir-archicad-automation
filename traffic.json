@@ -1310,7 +1310,124 @@
      "visitors": 63
     }
    ]
+  },
+  {
+   "date": "2026-12-19",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 1156,
+     "visitors": 798
+    },
+    {
+     "site": "github.com",
+     "views": 838,
+     "visitors": 581
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 542,
+     "visitors": 386
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 172,
+     "visitors": 128
+    },
+    {
+     "site": "youtube.com",
+     "views": 172,
+     "visitors": 114
+    },
+    {
+     "site": "Bing",
+     "views": 103,
+     "visitors": 79
+    },
+    {
+     "site": "pypi.org",
+     "views": 69,
+     "visitors": 54
+    },
+    {
+     "site": "DuckDuckGo",
+     "views": 24,
+     "visitors": 16
+    },
+    {
+     "site": "glama.ai",
+     "views": 24,
+     "visitors": 14
+    },
+    {
+     "site": "reddit.com",
+     "views": 21,
+     "visitors": 16
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3860,
+     "visitors": 2462
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2090,
+     "visitors": 1343
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 763,
+     "visitors": 557
+    },
+    {
+     "path": "/releases/tag/3.0.0",
+     "title": "/releases/tag/3.0.0",
+     "views": 465,
+     "visitors": 374
+    },
+    {
+     "path": "/releases/tag/2.1.0",
+     "title": "/releases/tag/2.1.0",
+     "views": 245,
+     "visitors": 180
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 180,
+     "visitors": 143
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 159,
+     "visitors": 98
+    },
+    {
+     "path": "/actions/metrics/performance",
+     "title": "/actions/metrics/performance",
+     "views": 124,
+     "visitors": 1
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 105,
+     "visitors": 47
+    },
+    {
+     "path": "/tree/main",
+     "title": "/tree/main",
+     "views": 102,
+     "visitors": 63
+    }
+   ]
   }
  ],
- "generatedAt": "2026-12-18T09:31:34Z"
+ "generatedAt": "2026-12-19T09:09:52Z"
 }
