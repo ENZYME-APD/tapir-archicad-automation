@@ -209,6 +209,10 @@
     {
      "text": "SetViewOptions can change the library part settings of the Model View Options (gdlOptions), so a whole combination can be copied into a window, also from another project; GetViewOptions reads them with includeGDLOptions.",
      "highlight": false
+    },
+    {
+     "text": "The Room Heat Load script's description now names the Tapir version it needs, the Python packages its first run downloads and the Archicad versions it has been tried in.",
+     "highlight": false
     }
    ],
    "count": 2
