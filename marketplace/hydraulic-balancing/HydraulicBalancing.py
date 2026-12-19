@@ -20,7 +20,8 @@ for existing heating systems), in its simplified variant:
 1. The heat load of a room (for example what Room Heat Load wrote into a zone property) is split over the
    room's radiators in proportion to their standard outputs at 75/65/20 °C.
 2. For every radiator the lowest flow temperature that covers its share at the design temperature drop.
-   The highest of them is the flow temperature of the system; its radiator is the critical one.
+   The highest of them that the heat generator can give is the flow temperature of the system; its radiator
+   is the critical one. A radiator that needs more is undersized: an error that does not drive the rest.
 3. At that flow temperature every other radiator gets its own (larger) temperature drop, and from it its
    flow: load / (c · Δθ).
 4. The pipe lengths are assumed from the positions (a rectilinear path from the pump, along each riser),
@@ -199,7 +200,7 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
     pumps: name -> {"x", "y", "z"}
     risers: (pump, riser) as "pump/riser" -> {"balancing": "none" | "valve" | "controller"}
     series: name -> {"kind": "presettable" | "flowLimiting", "settings": [(setting, kv)], "minDp" kPa}
-    p: spread K, pipeR Pa/m, fittings share, valveMin kPa, radiatorLoss kPa, riserValveMin kPa, controllerSet kPa,
+    p: spread K, maxFlow °C (None: no limit), pipeR Pa/m, fittings share, valveMin kPa, radiatorLoss kPa, riserValveMin kPa, controllerSet kPa,
        controllerMin kPa, generatorLoss kPa
     """
     rows = {}
@@ -213,8 +214,10 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             rows[r["key"]] = {"key": r["key"], "room": room_key, "theta": room["theta"], "standard": r["standard"],
                               "share": room["load"] * r["standard"] / total, "exponent": r["exponent"],
                               "flags": []}
-    # 2. the flow temperature each radiator needs at the design drop, and the system's
+    # 2. the flow temperature each radiator needs at the design drop, and the system's: the highest of those
+    # the heat generator can give (maxFlow); a radiator that needs more is undersized and does not drive the rest
     spread = p["spread"]
+    limit = p.get("maxFlow")
     critical = None
     for row in rows.values():
         if row["share"] <= EPSILON:
@@ -223,13 +226,35 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             continue
         row["lmtd"] = needed_lmtd(row["share"], row["standard"], row["exponent"])
         row["needed"] = flow_temperature(row["lmtd"], spread, row["theta"])
+        if limit is not None and row["needed"] > limit + EPSILON:
+            row["flags"].append("undersized")
+            continue
         if critical is None or row["needed"] > rows[critical]["needed"]:
             critical = row["key"]
-    system = rows[critical]["needed"] if critical else None
+    if critical:
+        system = rows[critical]["needed"]
+    elif any("undersized" in row["flags"] for row in rows.values()):
+        system = limit  # every radiator needs more than the heat generator gives
+    else:
+        system = None
     # 3. the drop and flow of every radiator at the system's flow temperature
     for row in rows.values():
+        row["uncovered"] = 0.0
         if system is None or row["share"] <= EPSILON:
             row.update(spread=None, flowTemp=system, returnTemp=None, flow=0.0)
+            continue
+        if "undersized" in row["flags"]:
+            # fully open at the design drop, it gives what it can at the system's flow temperature
+            excess = system - row["theta"]
+            given = 0.0
+            if excess > spread + EPSILON:
+                lmtd = spread / math.log(excess / (excess - spread))
+                given = min(row["share"], row["standard"] * (lmtd / DT_LN_REFERENCE) ** row["exponent"])
+            row["uncovered"] = row["share"] - given
+            if given <= EPSILON:
+                row.update(spread=None, flowTemp=system, returnTemp=None, flow=0.0)
+            else:
+                row.update(spread=spread, flowTemp=system, returnTemp=system - spread, flow=given / (WATER * spread))
             continue
         drop = spread if row["key"] == critical else spread_at(row["lmtd"], system - row["theta"])
         if drop is None:
@@ -237,10 +262,10 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             row.update(spread=None, flowTemp=system, returnTemp=None, flow=0.0)
             continue
         row.update(spread=drop, flowTemp=system, returnTemp=system - drop, flow=row["share"] / (WATER * drop))
-    drops = sorted(r["spread"] for r in rows.values() if r.get("spread"))
+    drops = sorted(r["spread"] for r in rows.values() if r.get("spread") and "undersized" not in r["flags"])
     median = drops[len(drops) // 2] if drops else None
     for row in rows.values():
-        if row.get("spread") is None or median is None:
+        if row.get("spread") is None or median is None or "undersized" in row["flags"]:
             continue
         if row["spread"] < 0.6 * median:
             row["flags"].append("small")
@@ -504,6 +529,8 @@ FLAGS = {
     "small": "much smaller temperature drop than the rest: undersized, a candidate for replacement",
     "large": "return close to the room temperature: very oversized",
     "cannot": "cannot give its share at the system's flow temperature",
+    "undersized": "undersized: cannot give its share below the heat generator's highest flow temperature; "
+                  "calculated fully open, it does not set the flow temperature",
     "noise": "valve pressure drop above 20 kPa: noise risk; a riser differential pressure controller helps",
 }
 DISCLAIMER = ("A planning aid, not a certified calculation. Check every input; settings that look plausible but "
@@ -721,6 +748,7 @@ class HydraulicBalancing:
         self.rads: dict[str, dict] = {}
         self.rooms: dict[str, dict] = {}
         self.problems: list[dict] = []
+        self.covered: dict[str, float] = {}  # room -> share of its load its radiators with an output carry
         self.result: dict | None = None
         self.used: dict = {}
         self.trees: dict[str, ttk.Treeview] = {}
@@ -1575,11 +1603,13 @@ class HydraulicBalancing:
             properties = []
         self.properties = {}
         for p in properties:
-            if "propertyId" not in p or p.get("propertyCollectionType", "Single") != "Single":
+            # single values and single-choice enumerations (read as their display text, e.g. a radiator type)
+            collection = p.get("propertyCollectionType", "Single")
+            if "propertyId" not in p or collection not in ("Single", "SingleChoiceEnumeration"):
                 continue
             label = f"{p.get('propertyGroupName', '')} / {p.get('propertyName', '')}"
             self.properties[label] = {"id": p["propertyId"], "type": p.get("propertyValueType"),
-                                      "editable": bool(p.get("propertyIsEditable"))}
+                                      "editable": bool(p.get("propertyIsEditable")) and collection == "Single"}
         readable = [""] + sorted(self.properties, key=str.lower)
         editable = [""] + sorted((label for label, p in self.properties.items()
                                   if p["editable"] and p["type"] in ("Real", "Integer", "String")), key=str.lower)
@@ -1707,22 +1737,43 @@ class HydraulicBalancing:
 
     # -- what the model and the entries give --
 
+    def _has_load(self, guid: str) -> bool:
+        """ Whether the zone carries a heat load (your entry or the picked property) and is heated by radiators. """
+        entry = self.data["rooms"].get(guid) or {}
+        if entry.get("heating") in ("other", "none"):
+            return False
+        load = parse_number(entry.get("load"))
+        if load is None:
+            load = parse_number(self.values.get(guid, {}).get("load"))
+        return bool(load)
+
     def _find_room(self, o: dict, zones: list[dict]) -> tuple[str | None, str]:
-        """ The room a radiator stands in: the smallest room holding its middle, else the nearest room outline
-        within NICHE (niches, radiators in front of the outline). """
+        """ The room a radiator stands in: of the zones holding its middle, the smallest that carries a heat load,
+        else the nearest outline of a zone with a heat load within NICHE (niches, radiators in front of the
+        outline), else the smallest zone holding it or the nearest within NICHE. Overlapping zone sets of other
+        categories (areas, fire compartments) carry no heat load, so the room that does wins. """
         point = (o["x"], o["y"])
         near = [z for z in zones if z["floor"] == o["floor"] or z["bottom"] - 0.3 <= o["z"] <= z["top"]]
         inside = [z for z in near if in_zone(point, z)]
-        if inside:
-            return min(inside, key=lambda z: z["area"])["guid"], "model"
-        best, distance = None, NICHE
+        loaded_inside = [z for z in inside if self._has_load(z["guid"])]
+        if loaded_inside:
+            return min(loaded_inside, key=lambda z: z["area"])["guid"], "model"
+        nearest = {}
+        holding = {z["guid"] for z in inside}
         for z in near:
-            if not near_box(point, z, NICHE):
+            if z["guid"] in holding or not near_box(point, z, NICHE):
                 continue
             d = min([ring_distance(point, z["outline"])] + [ring_distance(point, h) for h in z["holes"]])
-            if d < distance:
-                best, distance = z, d
-        return (best["guid"], "near") if best else (None, "missing")
+            if d < NICHE:
+                nearest[z["guid"]] = (d, z)
+        loaded_near = [(d, z) for d, z in nearest.values() if self._has_load(z["guid"])]
+        if loaded_near:
+            return min(loaded_near, key=lambda item: item[0])[1]["guid"], "near"
+        if inside:
+            return min(inside, key=lambda z: z["area"])["guid"], "model"
+        if nearest:
+            return min(nearest.values(), key=lambda item: item[0])[1]["guid"], "near"
+        return None, "missing"
 
     def _type_info(self, name: str) -> dict:
         """ The standard output data of a radiator type: your entries, else the suggestion for a panel type. """
@@ -2021,6 +2072,7 @@ class HydraulicBalancing:
     def _calculable(self) -> list[str]:
         """ The radiators that can be calculated; everything else goes into the problem list. """
         self.problems = []
+        self.covered = {}
         out = []
         for guid, room in self.rooms.items():
             kinds = [self.rads[g]["kind"] for g in room["radiators"]]
@@ -2035,10 +2087,21 @@ class HydraulicBalancing:
             if "radiator" in kinds and room["load"] is None:
                 self._problem("warning", guid, _("no heat load: its radiators are left out (pick the zone property or "
                                                  "enter it on the Rooms tab)"))
-            missing = [g for g in room["radiators"] if self.rads[g]["kind"] == "radiator" and self.rads[g]["standard"] is None]
-            if missing and "radiator" in kinds:
-                self._problem("error", guid, _("the load cannot be split: {count} of its radiators have no standard "
-                                               "output", count=len(missing)))
+            heaters = [g for g in room["radiators"] if self.rads[g]["kind"] == "radiator"]
+            missing = [g for g in heaters if self.rads[g]["standard"] is None]
+            if missing and room["load"]:
+                # the radiators with an output carry their part of the load, by length (by count where a length is
+                # missing); the part of those without one stays uncovered
+                lengths = [self.rads[g]["length"] for g in heaters]
+                if all(length > EPSILON for length in lengths):
+                    fraction = 1.0 - sum(self.rads[g]["length"] for g in missing) / sum(lengths)
+                else:
+                    fraction = 1.0 - len(missing) / len(heaters)
+                self.covered[guid] = fraction
+                self._problem("error", guid, _(
+                    "{count} of its {total} radiators have no standard output: {uncovered} W of the room's load (their "
+                    "share by length) stay uncovered; the others are calculated with the rest", count=len(missing),
+                    total=len(heaters), uncovered=fmt(room["load"] * (1.0 - fraction))))
         for guid, r in self.rads.items():
             room = self.rooms.get(r["room"]) if r["room"] else None
             if r["kind"] == "ignore":
@@ -2061,8 +2124,6 @@ class HydraulicBalancing:
             if r["roomSource"] == "near":
                 self._problem("note", guid, _("outside the room's outline; taken as the nearest room's"))
             if room["heating"] != "radiators" or not room["load"]:
-                continue
-            if any(self.rads[g]["standard"] is None for g in room["radiators"] if self.rads[g]["kind"] == "radiator"):
                 continue
             out.append(guid)
         terminals = self.model.mep.get("Terminal", 0)
@@ -2109,7 +2170,8 @@ class HydraulicBalancing:
                       "exponent": self.rads[g]["exponent"], "pump": self.rads[g]["pump"], "riser": self.rads[g]["riser"],
                       "x": self.rads[g]["x"], "y": self.rads[g]["y"], "z": self.rads[g]["z"],
                       "series": self.rads[g]["series"]} for g in guids]
-        rooms = {g: {"load": room["load"], "theta": room["theta"]} for g, room in self.rooms.items()}
+        rooms = {g: {"load": (room["load"] or 0.0) * self.covered.get(g, 1.0), "theta": room["theta"]}
+                 for g, room in self.rooms.items()}
         series = self._series()
         risers = {key: {"balancing": entry.get("balancing", "none")} for key, entry in self.data["risers"].items()
                   if isinstance(entry, dict)}
@@ -2118,7 +2180,14 @@ class HydraulicBalancing:
         self.result, self.used = result, {"parameters": p, "pumps": pumps}
         for key, row in result["rows"].items():
             for flag in row["flags"]:
-                self._problem("error" if flag == "cannot" else "warning", key, _(FLAGS[flag]))
+                if flag == "undersized":
+                    self._problem("error", key, _(
+                        "undersized: needs a flow temperature of {needed} °C, above the {limit} °C the heat generator "
+                        "gives; {uncovered} W of its {share} W stay uncovered. It does not set the flow temperature",
+                        needed=fmt(row["needed"], 1), limit=fmt(p["maxFlow"], 0), uncovered=fmt(row["uncovered"]),
+                        share=fmt(row["share"])))
+                else:
+                    self._problem("error" if flag == "cannot" else "warning", key, _(FLAGS[flag]))
             if row.get("range") == "below":
                 self._problem("warning", key, _("kv {kv} below the smallest setting of {series}: the valve cannot "
                                                 "throttle that much", kv=fmt(row["kv"], 3), series=row["series"]))
@@ -2134,11 +2203,9 @@ class HydraulicBalancing:
             if entry["kind"] == "flowLimiting" and entry["minDp"] is None:
                 self._problem("warning", None, _("{series}: enter the minimum pressure drop of the automatic flow "
                                                  "limitation; the thermostatic valve's value is used", series=name))
-        system = result["flowTemperature"]
-        if system is not None and system > p["maxFlow"] + EPSILON:
-            self._problem("error", result["critical"], _(
-                "needs a flow temperature of {needed} °C, above the {limit} °C the heat generator gives: the critical "
-                "radiator", needed=fmt(system, 1), limit=fmt(p["maxFlow"], 0)))
+        if result["critical"]:
+            self._problem("note", result["critical"], _(
+                "the critical radiator: sets the flow temperature of {theta} °C", theta=fmt(result["flowTemperature"], 1)))
         for g in result["risers"].values():
             if g["raised"]:
                 self._problem("warning", None, _("{pump} / {riser}: the set point is raised to {dp} kPa, as its "
@@ -2197,9 +2264,18 @@ class HydraulicBalancing:
                     _(BALANCING[g["balancing"]]), setting))
         system = result["flowTemperature"]
         critical = self.rads.get(result["critical"]) if result["critical"] else None
-        text = _("Flow temperature of the system: {theta} °C at a {spread} K drop across the critical radiator ({type} "
-                 "in {room}). ", theta=fmt(system, 1), spread=fmt(self.used["parameters"]["spread"], 0),
-                 type=critical["type"] if critical else "", room=self._zone_label(critical["room"]) if critical else "")
+        if critical:
+            text = _("Flow temperature of the system: {theta} °C at a {spread} K drop across the critical radiator "
+                     "({type} in {room}). ", theta=fmt(system, 1), spread=fmt(self.used["parameters"]["spread"], 0),
+                     type=critical["type"], room=self._zone_label(critical["room"]))
+        else:
+            text = _("Flow temperature of the system: {theta} °C, the heat generator's highest: every radiator is "
+                     "undersized. ", theta=fmt(system, 1))
+        undersized = [row for row in result["rows"].values() if "undersized" in row["flags"]]
+        if undersized:
+            text += _("{count} radiator(s) undersized (above {limit} °C), {uncovered} W uncovered: see the Problems "
+                      "tab. ", count=len(undersized), limit=fmt(self.used["parameters"]["maxFlow"], 0),
+                      uncovered=fmt(sum(row["uncovered"] for row in undersized)))
         text += " ".join(_("{pump}: {flow} m³/h, head {head} kPa ({metres} m).", pump=name, flow=fmt(pump["flow"], 2),
                            head=fmt(pump["head"], 1), metres=fmt(pump["headM"], 2))
                          for name, pump in result["pumps"].items())
@@ -2601,6 +2677,10 @@ GERMAN = {
     "return close to the room temperature: very oversized": "Rücklauf nahe der Raumtemperatur: stark überdimensioniert",
     "cannot give its share at the system's flow temperature":
         "kann seinen Anteil bei der Vorlauftemperatur der Anlage nicht abgeben",
+    "undersized: cannot give its share below the heat generator's highest flow temperature; calculated fully open, it "
+    "does not set the flow temperature":
+        "unterdimensioniert: kann seinen Anteil unter der höchsten Vorlauftemperatur des Wärmeerzeugers nicht abgeben; "
+        "voll geöffnet berechnet, bestimmt er die Vorlauftemperatur nicht",
     "valve pressure drop above 20 kPa: noise risk; a riser differential pressure controller helps":
         "Druckverlust am Ventil über 20 kPa: Geräuschgefahr; ein Strang-Differenzdruckregler hilft",
     "A planning aid, not a certified calculation. Check every input; settings that look plausible but are wrong leave "
@@ -2848,8 +2928,10 @@ GERMAN = {
     "no heat load: its radiators are left out (pick the zone property or enter it on the Rooms tab)":
         "keine Heizlast: seine Heizkörper bleiben unberücksichtigt (Zoneneigenschaft wählen oder auf der Registerkarte "
         "Räume eingeben)",
-    "the load cannot be split: {count} of its radiators have no standard output":
-        "die Last lässt sich nicht aufteilen: {count} seiner Heizkörper haben keine Normwärmeleistung",
+    "{count} of its {total} radiators have no standard output: {uncovered} W of the room's load (their share by "
+    "length) stay uncovered; the others are calculated with the rest":
+        "{count} seiner {total} Heizkörper haben keine Normwärmeleistung: {uncovered} W der Raumheizlast (ihr Anteil "
+        "nach Länge) bleiben ungedeckt; die anderen werden mit dem Rest berechnet",
     "ignored by your entry": "durch Ihre Eingabe ignoriert",
     "{kind}: balanced per loop or riser, not per radiator; listed, not calculated":
         "{kind}: Abgleich je Kreis oder Strang, nicht je Heizkörper; aufgeführt, nicht berechnet",
@@ -2883,9 +2965,18 @@ GERMAN = {
     "used":
         "{series}: Mindestdifferenzdruck der Volumenstrombegrenzung eingeben; der Wert des Thermostatventils wird "
         "verwendet",
-    "needs a flow temperature of {needed} °C, above the {limit} °C the heat generator gives: the critical radiator":
-        "braucht eine Vorlauftemperatur von {needed} °C, über den {limit} °C des Wärmeerzeugers: der ungünstigste "
-        "Heizkörper",
+    "undersized: needs a flow temperature of {needed} °C, above the {limit} °C the heat generator gives; {uncovered} W "
+    "of its {share} W stay uncovered. It does not set the flow temperature":
+        "unterdimensioniert: braucht eine Vorlauftemperatur von {needed} °C, über den {limit} °C des Wärmeerzeugers; "
+        "{uncovered} W seiner {share} W bleiben ungedeckt. Er bestimmt die Vorlauftemperatur nicht",
+    "the critical radiator: sets the flow temperature of {theta} °C":
+        "der ungünstigste Heizkörper: bestimmt die Vorlauftemperatur von {theta} °C",
+    "Flow temperature of the system: {theta} °C, the heat generator's highest: every radiator is undersized. ":
+        "Vorlauftemperatur der Anlage: {theta} °C, die höchste des Wärmeerzeugers: jeder Heizkörper ist "
+        "unterdimensioniert. ",
+    "{count} radiator(s) undersized (above {limit} °C), {uncovered} W uncovered: see the Problems tab. ":
+        "{count} Heizkörper unterdimensioniert (über {limit} °C), {uncovered} W ungedeckt: siehe Registerkarte "
+        "Probleme. ",
     "{pump} / {riser}: the set point is raised to {dp} kPa, as its farthest radiator needs it":
         "{pump} / {riser}: der Sollwert ist auf {dp} kPa angehoben, da ihn sein fernster Heizkörper braucht",
     "the total flow {flow} m³/h is below the heat generator's minimum flow {minimum} m³/h":

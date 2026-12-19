@@ -48,7 +48,9 @@ tooltips of the inputs and column headings say where a value or default comes fr
 ## The calculation
 
 1. **Heat load per radiator.** The room's heat load, split over its radiators in proportion to
-   their standard outputs.
+   their standard outputs. When some radiators of a room have no standard output, the others are
+   still calculated with their part of the load (by length); the part of those without one is
+   reported as uncovered.
 2. **Standard output.** Your entry, else the radiator's property, else from its type: the type's
    output per metre at its height, scaled to the radiator's height with h^0.8, times its length A;
    or the type's output per section times the number of sections (length / section width).
@@ -57,7 +59,10 @@ tooltips of the inputs and column headings say where a value or default comes fr
 3. **Flow temperature.** For each radiator the logarithmic mean temperature difference it needs,
    ΔT_ln = ΔT_ln,N · (Q / Q_N)^(1/n) with ΔT_ln,N = 10 / ln(55/45) = 49.83 K, and the flow
    temperature that gives it at the design temperature drop σ: θF = θi + σ · e / (e − 1),
-   e = exp(σ / ΔT_ln). The highest is the system's flow temperature; its radiator is the critical one.
+   e = exp(σ / ΔT_ln). The highest of those at or below the heat generator's highest flow
+   temperature is the system's flow temperature; its radiator is the critical one, named in the
+   result. A radiator that would need more is an error, *undersized*: it does not drive the others,
+   is calculated fully open at the design drop, and the load it leaves uncovered is reported.
 4. **Flow per radiator.** At that flow temperature each radiator's own drop σ solves
    σ / ln((θF − θi) / (θF − θi − σ)) = ΔT_ln, and its flow is Q / (1.163 Wh/(l K) · σ).
    A radiator with a drop well below the others' (below 0.6 of the median) is undersized; one whose
@@ -136,9 +141,13 @@ Files:
   of Archicad 27 and later. The full variant, from the network found in the model, is still to come.
 - Radiators are library part objects (MEP Modeler parts or any other). Radiators placed as native MEP
   terminals are counted in the problem list but not read yet.
-- A radiator belongs to the room whose zone holds the middle of its plan box, else to the nearest
-  room outline within 0.6 m (niches, radiators in front of the outline). Zones that hold other zones
-  (a plot, the gross area of a building) and zone categories you mark are never rooms.
+- A radiator belongs to the smallest zone with a heat load that holds the middle of its plan box,
+  else to the nearest outline of a zone with a heat load within 0.6 m (niches, radiators in front of
+  the outline), and only without one to a zone without a load. So overlapping zone sets of other
+  categories (areas, fire compartments) do not take the radiators from their rooms. Zones that hold
+  other zones (a plot, the gross area of a building) and zone categories you mark are never rooms.
+- The properties picked as sources can be single values or single-choice enumerations (read as
+  their text, e.g. a radiator type); results are written only into single-value properties.
 - The output per metre of a type is scaled to other heights with h^0.8, an approximation; enter the
   manufacturer's value per height, or the radiator's own output, where it matters.
 - Pumps and heat generators are found by their library part names; elsewhere pick their location.
