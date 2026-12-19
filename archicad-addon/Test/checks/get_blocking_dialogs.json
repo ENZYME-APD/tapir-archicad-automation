@@ -1,0 +1,24 @@
+{
+  "title": "GetBlockingDialogs answers while no dialog is open: Archicad is not in a modal state and no modal dialog or alert is listed (#4083)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "no dialog open",
+      "command": "GetBlockingDialogs",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "inModalState",
+          "eq": false,
+          "name": "Archicad is not waiting in a modal dialog"
+        },
+        {
+          "path": "dialogs",
+          "len": 0,
+          "name": "no modal dialog or alert listed"
+        }
+      ]
+    }
+  ]
+}
