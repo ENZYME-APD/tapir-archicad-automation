@@ -159,7 +159,8 @@ norm, which counts the ventilation of the whole building differently.
   With no room there, it is outside air above the ground level and the ground below it, the wall's
   area split at the ground level. A stretch with no wall but another zone behind it is an open
   connection and loses nothing. A stretch with neither counts as outside air, with an *unknown
-  construction* to fill in.
+  construction* to fill in. A curtain wall's height is that of its 3D model, so a curtain wall
+  drawn once over several storeys bounds the rooms of each of them.
 - **Windows and doors** in straight walls: width × height, taken off the wall they sit in. With a
   room on both sides of the wall the opening is between those rooms, with a room on one side only it
   is to outside air.
@@ -173,8 +174,12 @@ norm, which counts the ventilation of the whole building differently.
   floor is on the ground or over outside air, the rest of the ceiling to outside air. The
   construction is the slab whose top (floor) or bottom (ceiling) is within 60 cm of the zone's
   bottom or top, with every slab lying against it (a screed, an insulation, a plaster slab, the
-  layers of a roof drawn as slabs). A ceiling with no slab takes the roof above the zone, with its
-  area multiplied by 1 / cos(pitch).
+  layers of a roof drawn as slabs). A ceiling with no slab takes the roof or shell above the zone,
+  with its area multiplied by 1 / cos(pitch). A shell is taken where its 3D model lies in plan, and
+  it is preferred to a roof further up only where it covers at least half of the room. When its 3D
+  model cannot be read, only a room lying wholly inside the shell's bounding box takes it. After
+  the calculation, the status line says how many rooms curtain walls bound and how many have a
+  shell as their roof.
 - **Ground level**: the terrain at each room, from the largest mesh under it (at least four times
   the room's area): its points nearest the room, at story level + mesh level + the point's height.
   Where no mesh is under the room, the *Ground level* input.
