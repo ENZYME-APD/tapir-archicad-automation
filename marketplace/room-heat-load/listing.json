@@ -9,6 +9,12 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.2.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "The infiltration is shared out by each room's area to outside air and the ground instead of its volume: per building, n50 × share × the volume of its rooms, so a corridor or inner bathroom gets none and a corner room more; the export shows each room's A_env and q_inf. Unheated rooms have their own air change (Air change of unheated rooms n_u, 0.5 1/h after EN ISO 13789) instead of the living rooms' n_min."
+        },
+        {
             "version": "1.1.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
