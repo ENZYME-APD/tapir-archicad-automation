@@ -43,8 +43,8 @@ in a German, Austrian or Swiss Archicad, English otherwise. You can also pick th
 4. Check the zone categories on the Project tab: set the type once for a category (*Not a room* for
    the site plan's and the gross area's categories, *Unheated* for cellars or attics), and every zone
    of it follows, unless you gave a room its own type.
-5. Press **Calculate**. The note above the results says the measurement basis and whether the
-   result follows the norm, and if not, why.
+5. Press **Calculate**. The note above the results says the measurement basis, which inputs keep
+   the result from following the norm, and the simplifications of the method that apply.
 6. **Export...** saves an Excel workbook with six sheets: *Rooms*, *Boundaries* (every boundary
    with its area, U-value, the source of the U-value and its heat loss), *Storeys*, *Inputs* (every
    input with its value, unit, source and reference), *Constructions* and *Report*. A CSV file holds
@@ -104,8 +104,10 @@ Every value in the window and the export is marked as one of:
   structures. Each layer gives R = thickness / thermal conductivity of its building material, and
   U = 1 / (Rsi + ΣR + Rse) with the surface resistances of EN ISO 6946: Rsi 0.13 for walls, 0.10
   upwards, 0.17 downwards, Rse 0.04 to outside air, 0 to the ground, Rsi on both sides between rooms.
-- **your entry**: what you typed. To follow the norm, replace the derived and suggested values
-  with the ones from your licensed copy of the norm.
+- **your entry**: what you typed. A project input counts as your entry once you edit its field,
+  also when you type the suggested value itself; empty the field to go back to the suggestion and
+  its source. To follow the norm, replace the derived and suggested values with the ones from your
+  licensed copy of the norm.
 - **norm-based**: a single, commonly published value of the norm (f_g1).
 - **physically derived**: values the norm takes from its own tables, worked out here from
   building physics:
@@ -121,9 +123,20 @@ Every value in the window and the export is marked as one of:
     factors instead.
 - **suggested default**: everything else that has a default (see *Settings*), always with its source.
 
-The result is said to follow the norm only when no physically derived value or suggested default
-is used and the measurement basis is the one the data set requires. Even then the script is not a
-certified program.
+The result note and the report list the inputs that keep the result from following the norm (a
+physically derived value or suggested default, a measurement basis other than the data set's) and
+the simplifications of the method that apply:
+
+- the infiltration is n50 × a share, the same in every room, not the procedure of the norm or its
+  national annex; this applies to every calculation;
+- the heat loss to the ground follows the EN ISO 13370 equations instead of the annex's tables;
+- the temperatures of unheated rooms come from their heat balance instead of the annex's
+  temperature factors;
+- the national data set (DIN/TS 12831-1) sets only the measurement basis the result must use; none
+  of its tabulated values is applied, so enter them yourself.
+
+So the report never says the result follows the norm; with every input your own it says *method of
+EN 12831-1 with simplifications* and lists them. The script is not a certified program.
 
 ## The calculation
 
