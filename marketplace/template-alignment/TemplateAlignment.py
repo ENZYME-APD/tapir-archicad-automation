@@ -345,7 +345,10 @@ class TemplateAlignment:
         self.window.add_button(tr("Read from Excel..."), self.import_decisions)
         self.window.add_button(tr("Save decisions"), self.save_decisions)
         self.window.add_button(tr("Apply..."), self.apply)
-        self.window.add_button(tr("Compare"), self.compare, primary=True)
+        compare = self.window.add_button(tr("Compare"), self.compare, primary=True)
+        # Enter runs Compare only in the template's path, not in every field of the window (#4257).
+        self.window.root.unbind("<Return>")
+        self.template_entry.bind("<Return>", lambda _e: compare.invoke())
 
     # ---- the window ----
 
@@ -358,7 +361,8 @@ class TemplateAlignment:
         source.columnconfigure(1, weight=1)
         ttk.Label(source, text=tr("Template file:")).grid(row=0, column=0, sticky="w")
         self.template_path = tk.StringVar()
-        ttk.Entry(source, textvariable=self.template_path).grid(row=0, column=1, sticky="ew", padx=6)
+        self.template_entry = ttk.Entry(source, textvariable=self.template_path)
+        self.template_entry.grid(row=0, column=1, sticky="ew", padx=6)
         ttk.Button(source, text=tr("Browse..."), command=self.window.guarded(self.browse_template)).grid(row=0, column=2)
         ttk.Label(source, text=tr("Language:")).grid(row=0, column=3, sticky="e", padx=(16, 4))
         self.language_box = ttk.Combobox(source, state="readonly", width=16,
@@ -687,6 +691,7 @@ class TemplateAlignment:
             return
         if self._template_is_project(path):
             return
+        compared_project = self.project_name if self.rows else None
         with self.window.busy(tr("Reading the project's attributes...")):
             info = run_tapir("GetProjectInfo")
             self.project_name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "Untitled"
@@ -704,21 +709,33 @@ class TemplateAlignment:
                 if isinstance(attribute.get("index"), int):
                     indexes.setdefault(attribute["name"], attribute["index"])
             self.template_indexes[attribute_type] = indexes
+        # Comparing the same project again keeps the decisions of this session, saved or not (#4257); they
+        # already hold what was restored from the saved file at the first Compare.
+        session = {r["key"]: (r["decision"], r["target"]) for r in self.rows
+                   if r["decision"] != r["default"] or r["target"]} if self.project_name == compared_project else None
         self._build_rows(unused, layer_combinations)
-        loaded = self._load_decisions()
+        dropped: list[str] = []
+        if session is None:
+            loaded = self._load_decisions()
+        else:
+            loaded, dropped = self._reapply_decisions(session)
         self._fill_tree()
         message = tr("Compared {count} rows.", count=len(self.rows))
         by_prefix = sum(1 for r in self.rows if r.get("prefix"))
         if by_prefix:
             message += " " + tr("{count} of them are similar without an office prefix.", count=by_prefix)
         if loaded:
-            message += " " + tr("{count} saved decision(s) restored.", count=loaded)
+            message += " " + (tr("{count} saved decision(s) restored.", count=loaded) if session is None
+                              else tr("{count} decision(s) of this session kept.", count=loaded))
+        if dropped:
+            message += " " + tr("{count} decision(s) no longer fit the comparison and are back to the default "
+                                "(the palette's output lists them).", count=len(dropped))
+            for line in dropped:
+                print(tr("Decision back to the default: {line}", line=line))
         if unread:
             message += " " + tr("Not read from the template: {types}.",
                                 types=", ".join(tr(TYPE_LABELS[t]) for t in unread))
-            self.window.set_status(message, "warning")
-        else:
-            self.window.set_status(message, "ok")
+        self.window.set_status(message, "warning" if unread or dropped else "ok")
 
     def _read_project_attributes(self) -> None:
         self.project_attributes = {}
@@ -1090,6 +1107,22 @@ class TemplateAlignment:
                 row["decision"], row["target"] = saved["decision"], saved.get("target", "")
                 loaded += 1
         return loaded
+
+    def _reapply_decisions(self, session: dict[str, tuple[str, str]]) -> tuple[int, list[str]]:
+        """ Puts the decisions of this session back on the rows of a new comparison, checked as the saved ones are.
+        Returns how many were kept and the rows whose decision no longer fits (the row is gone, or the template or
+        the project changed so that the decision cannot be carried out). """
+        kept, dropped = 0, []
+        for key, (decision, target) in session.items():
+            row = self.rows_by_key.get(key)
+            problem = self._check_decision(row, decision, target) if row else tr("not in the comparison")
+            if problem:
+                attribute_type, name = key.split("\t")[:2]
+                dropped.append(f"{tr(TYPE_LABELS.get(attribute_type, attribute_type))} '{name}' ({tr(decision)}): {problem}")
+                continue
+            row["decision"], row["target"] = decision, target
+            kept += 1
+        return kept, dropped
 
     def export(self) -> None:
         if not self.rows and not self.report:
@@ -2067,6 +2100,12 @@ GERMAN = {
     "{count} of them are similar without an office prefix.":
         "{count} davon sind nach Weglassen des Büro-Präfixes ähnlich.",
     "{count} saved decision(s) restored.": "{count} gespeicherte Entscheidung(en) wiederhergestellt.",
+    "{count} decision(s) of this session kept.": "{count} Entscheidung(en) dieser Sitzung beibehalten.",
+    "{count} decision(s) no longer fit the comparison and are back to the default (the palette's output lists them).":
+        "{count} Entscheidung(en) passen nicht mehr zum Vergleich und sind wieder auf dem Standard (vollständige "
+        "Liste in der Ausgabe der Tapir-Palette).",
+    "Decision back to the default: {line}": "Entscheidung wieder auf dem Standard: {line}",
+    "not in the comparison": "nicht im Vergleich",
     "Not read from the template: {types}.": "Nicht aus der Vorlage gelesen: {types}.",
     "Skipping {type}: {error}": "{type} übersprungen: {error}",
     "Which attributes are used could not be read: {error}":
