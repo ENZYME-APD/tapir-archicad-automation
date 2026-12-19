@@ -96,6 +96,11 @@ HEIGHT_EXPONENT = 0.8       # the output of a panel radiator grows with its heig
 NICHE = 0.6                 # m: a radiator this close to a room's outline belongs to it (niches, in front of it)
 RISER_TOLERANCE = 0.8       # m: radiators on different storeys this close in plan are suggested as one riser
 NOISE_LIMIT = 20.0          # kPa: above this across a thermostatic valve it may whistle
+# an undersized radiator that leaves at most this share of its load uncovered, or needs at most this much more than
+# the heat generator gives, is a note (marginal), not an error
+MARGINAL_SHARE = 0.02
+MARGINAL_KELVIN = 0.5
+UNDER = ("undersized", "marginal")
 
 # the panel radiator types and a typical output per metre, 600 mm high, at 75/65/20 °C
 PANEL_OUTPUT = {"10": 620.0, "11": 1000.0, "20": 1080.0, "21": 1320.0, "22": 1650.0, "33": 2350.0}
@@ -106,7 +111,9 @@ PIPE_PATTERN = re.compile(r"rohr|pipe|bogen|elbow|t-st|\btee\b|reduz|transition|
 # the names of the MEP systems of a heating's flow and return (Archicad's German and English templates and usual names)
 FLOW_SYSTEM_PATTERN = re.compile(r"vorlauf|\bvl\b|\bhvl\b|heizungsvorlauf|flow|supply", re.IGNORECASE)
 RETURN_SYSTEM_PATTERN = re.compile(r"r(?:ü|ue)cklauf|\brl\b|\bhrl\b|return", re.IGNORECASE)
-HEATING_SYSTEM_PATTERN = re.compile(r"heiz|heating|hzg|warmwasserheizung", re.IGNORECASE)
+GENERATOR_PATTERN = re.compile(r"kessel|boiler|w(?:ä|ae)rmeerzeuger|therme\b|pufferspeicher|speicher|storage tank|"
+                               r"buffer tank|w(?:ä|ae)rmepumpe|heat pump", re.IGNORECASE)
+HEATING_SYSTEM_PATTERN =re.compile(r"heiz|heating|hzg|warmwasserheizung", re.IGNORECASE)
 BUILT_IN = ("StaticBuiltIn", "DynamicBuiltIn")
 
 
@@ -202,7 +209,8 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
     """ Hydraulic balancing, simplified variant, without Archicad.
 
     radiators: {"key", "room", "standard" W, "exponent", "pump", "riser" ("" for none), "x", "y", "z", "series",
-                "design" W or None (its design output, which replaces its share of the room load)}
+                "design" W or None (its design output, which replaces its share of the room load),
+                "theta" °C or None (its own design room temperature, which replaces the room's)}
     rooms: room key -> {"load" W, "theta" °C}
     pumps: name -> {"x", "y", "z"}
     risers: (pump, riser) as "pump/riser" -> {"balancing": "none" | "valve" | "controller"}
@@ -227,9 +235,10 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
                 share = r["design"]
             else:
                 share = rest * r["standard"] / total if total > EPSILON else 0.0
-            rows[r["key"]] = {"key": r["key"], "room": room_key, "theta": room["theta"], "standard": r["standard"],
+            theta = r["theta"] if r.get("theta") is not None else room["theta"]
+            rows[r["key"]] = {"key": r["key"], "room": room_key, "theta": theta, "standard": r["standard"],
                               "share": share, "exponent": r["exponent"], "design": r.get("design") is not None,
-                              "flags": []}
+                              "ownTheta": r.get("theta") is not None, "flags": []}
     # 2. the flow temperature each radiator needs at the design drop, and the system's: the highest of those
     # the heat generator can give (maxFlow); a radiator that needs more is undersized and does not drive the rest
     spread = p["spread"]
@@ -267,6 +276,8 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
                 lmtd = spread / math.log(excess / (excess - spread))
                 given = min(row["share"], row["standard"] * (lmtd / DT_LN_REFERENCE) ** row["exponent"])
             row["uncovered"] = row["share"] - given
+            if row["uncovered"] <= MARGINAL_SHARE * row["share"] or row["needed"] - limit <= MARGINAL_KELVIN:
+                row["flags"][row["flags"].index("undersized")] = "marginal"
             if given <= EPSILON:
                 row.update(spread=None, flowTemp=system, returnTemp=None, flow=0.0)
             else:
@@ -278,10 +289,10 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             row.update(spread=None, flowTemp=system, returnTemp=None, flow=0.0)
             continue
         row.update(spread=drop, flowTemp=system, returnTemp=system - drop, flow=row["share"] / (WATER * drop))
-    drops = sorted(r["spread"] for r in rows.values() if r.get("spread") and "undersized" not in r["flags"])
+    drops = sorted(r["spread"] for r in rows.values() if r.get("spread") and not set(UNDER) & set(r["flags"]))
     median = drops[len(drops) // 2] if drops else None
     for row in rows.values():
-        if row.get("spread") is None or median is None or "undersized" in row["flags"]:
+        if row.get("spread") is None or median is None or set(UNDER) & set(row["flags"]):
             continue
         if row["spread"] < 0.6 * median:
             row["flags"].append("small")
@@ -382,6 +393,13 @@ def parse_number(text) -> float | None:
     except ValueError:
         return None
     return value if math.isfinite(value) else None
+
+
+def cell(value: float | None, digits: int = 0):
+    """ A number for a cell of the export, rounded to digits; an empty cell when there is none. """
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return ""
+    return round(value) if digits == 0 else round(value, digits)
 
 
 def fmt(value: float | None, digits: int = 0) -> str:
@@ -531,6 +549,7 @@ PROPERTY_ROLES = [
     ("type", "Radiator type", "radiators"),
     ("standard", "Radiator standard output at 75/65/20 °C (W)", "radiators"),
     ("design", "Radiator design output (W): replaces its share of the room load", "radiators"),
+    ("designTheta", "Radiator design room temperature (°C): replaces the room's", "radiators"),
     ("series", "Valve series", "radiators"),
     ("riser", "Riser", "radiators"),
 ]
@@ -552,6 +571,8 @@ FLAGS = {
     "cannot": "cannot give its share at the system's flow temperature",
     "undersized": "undersized: cannot give its share below the heat generator's highest flow temperature; "
                   "calculated fully open, it does not set the flow temperature",
+    "marginal": "just undersized (at most 2 % of its load uncovered, or 0.5 K above the heat generator's highest flow "
+                "temperature): calculated fully open, it does not set the flow temperature",
     "noise": "valve pressure drop above 20 kPa: noise risk; a riser differential pressure controller helps",
 }
 DISCLAIMER = ("A planning aid, not a certified calculation. Check every input; settings that look plausible but "
@@ -644,7 +665,8 @@ class ModelReader:
                     continue
                 if chosen is not None and guid not in chosen:
                     continue
-                self.mep_elements[guid] = {"guid": guid, "elementId": {"guid": guid}, "type": kind, "domain": domain}
+                self.mep_elements[guid] = {"guid": guid, "elementId": {"guid": guid}, "type": kind, "domain": domain,
+                                           "name": str(element.get("localizedTypeName") or ""), "id": ""}
                 if domain == "Piping":
                     self.mep[kind] = self.mep.get(kind, 0) + 1
         except ArchicadError as e:
@@ -683,6 +705,41 @@ class ModelReader:
                                  if isinstance(s, dict) and s.get("domain") == "Piping"]
         except ArchicadError as e:
             self.network_note = self.network_note or str(e)
+        # the element ID of the accessories and equipment: a pump drawn inline in a route is an MEP accessory,
+        # told from the valves by its ID (or Archicad 28's type name), e.g. "Pumpe P1"
+        named = [g for g, e in self.mep_elements.items() if e["type"] in ("Accessory", "Equipment")]
+        try:
+            for start in range(0, len(named), 500):
+                chunk = named[start:start + 500]
+                answer = run_tapir("GetDetailsOfElements", {"elements": [{"elementId": {"guid": g}} for g in chunk],
+                                                            "fields": ["floorIndex", "id"]})
+                for guid, d in zip(chunk, answer.get("detailsOfElements", [])):
+                    if isinstance(d, dict) and "error" not in d:
+                        self.mep_elements[guid]["id"] = str(d.get("id") or "")
+                        self.mep_elements[guid]["floor"] = int(d.get("floorIndex", 0))
+        except ArchicadError as e:
+            print(f"Cannot read the IDs of the MEP accessories: {e}")
+        pumps = self.inline_pumps()
+        for start in range(0, len(pumps), 500):
+            chunk = pumps[start:start + 500]
+            try:
+                boxes = run_tapir("Get2DBoundingBoxes", {"elements": [{"elementId": {"guid": g}} for g in chunk]}
+                                  ).get("boundingBoxes2D", [])
+            except ArchicadError as e:
+                print(f"No plan boxes of the pumps: {e}")
+                break
+            for guid, item in zip(chunk, boxes):
+                box = item.get("boundingBox2D", item) if isinstance(item, dict) else None
+                if isinstance(box, dict) and "xMin" in box and "error" not in item:
+                    floor = self.mep_elements[guid].get("floor", 0)
+                    self.mep_elements[guid]["position"] = (0.5 * (float(box["xMin"]) + float(box["xMax"])),
+                                                           0.5 * (float(box["yMin"]) + float(box["yMax"])),
+                                                           self.stories.get(floor, {}).get("level", 0.0))
+
+    def inline_pumps(self) -> list[str]:
+        """ The MEP accessories and equipment whose ID or type name says they are a pump. """
+        return [g for g, e in self.mep_elements.items() if e["type"] in ("Accessory", "Equipment")
+                and PUMP_PATTERN.search(f"{e.get('id', '')} {e.get('name', '')}")]
 
     def _add_zone(self, detail: dict) -> None:
         d = detail.get("details") or {}
@@ -1937,15 +1994,34 @@ class HydraulicBalancing:
             info["section"] = 0.06
         return info
 
-    def _ensure_pumps(self) -> None:
-        if self.data["pumps"]:
-            return
-        for index, guid in enumerate(self._pump_guids(), start=1):
+    def _found_pumps(self) -> list[dict]:
+        """ The pumps found in the model: library part objects by their name, and pumps drawn inline in an MEP
+        route (MEP accessories or equipment) by their ID. """
+        found = []
+        for guid in self._pump_guids():
             o = self.model.objects[guid]
-            self.data["pumps"][f"P{index}"] = {"x": o["x"], "y": o["y"], "z": o["z"], "element": guid,
-                                               "type": "Object", "found": True}
+            found.append({"x": o["x"], "y": o["y"], "z": o["z"], "element": guid, "type": "Object", "found": True})
+        for guid in self.model.inline_pumps():
+            e = self.model.mep_elements[guid]
+            if "position" in e:
+                x, y, z = e["position"]
+                found.append({"x": x, "y": y, "z": z, "element": guid, "type": e["type"], "found": True})
+        return found
+
+    def _ensure_pumps(self) -> None:
+        found = self._found_pumps()
         if not self.data["pumps"]:
-            self.data["pumps"]["P1"] = {}
+            for index, pump in enumerate(found, start=1):
+                self.data["pumps"][f"P{index}"] = pump
+            if not self.data["pumps"]:
+                self.data["pumps"]["P1"] = {}
+            return
+        # a pump without a location takes the next pump found in the model that no pump is linked to yet
+        linked = {str(p.get("element") or "").lower() for p in self.data["pumps"].values()}
+        free = [p for p in found if p["element"].lower() not in linked]
+        for name, pump in self.data["pumps"].items():
+            if "x" not in pump and free:
+                self.data["pumps"][name] = free.pop(0)
 
     def _refresh(self) -> None:
         if self.model is None:
@@ -1986,6 +2062,8 @@ class HydraulicBalancing:
                 design, design_source = parse_number(entry["design"]), "entry"
             elif (parse_number(values.get("design")) or 0) > 0:
                 design, design_source = parse_number(values["design"]), "model"
+            # the radiator's own design room temperature (an engineer's value), which replaces the room's
+            design_theta = parse_number(values.get("designTheta"))
             if entry.get("pump") in pumps:
                 pump = entry["pump"]
             elif located:
@@ -2008,7 +2086,7 @@ class HydraulicBalancing:
                 "x": o["x"], "y": o["y"], "z": o["z"], "length": o["length"], "height": o["height"],
                 "room": room, "roomSource": room_source, "type": type_name, "typeSource": type_source,
                 "standard": standard, "standardSource": standard_source, "standardRef": standard_ref,
-                "design": design, "designSource": design_source,
+                "design": design, "designSource": design_source, "theta": design_theta,
                 "exponent": info["exponent"] or exponent_default,
                 "kind": entry.get("kind") if entry.get("kind") in KINDS else "radiator", "pump": pump,
                 "riser": riser, "riserSource": riser_source, "series": series,
@@ -2338,7 +2416,8 @@ class HydraulicBalancing:
         radiators = [{"key": g, "room": self.rads[g]["room"], "standard": self.rads[g]["standard"],
                       "exponent": self.rads[g]["exponent"], "pump": self.rads[g]["pump"], "riser": self.rads[g]["riser"],
                       "x": self.rads[g]["x"], "y": self.rads[g]["y"], "z": self.rads[g]["z"],
-                      "series": self.rads[g]["series"], "design": self.rads[g]["design"]} for g in guids]
+                      "series": self.rads[g]["series"], "design": self.rads[g]["design"],
+                      "theta": self.rads[g]["theta"]} for g in guids]
         rooms = {g: {"load": (room["load"] or 0.0) * self.covered.get(g, 1.0), "theta": room["theta"]}
                  for g, room in self.rooms.items()}
         series = self._series()
@@ -2355,6 +2434,11 @@ class HydraulicBalancing:
                         "gives; {uncovered} W of its {share} W stay uncovered. It does not set the flow temperature",
                         needed=fmt(row["needed"], 1), limit=fmt(p["maxFlow"], 0), uncovered=fmt(row["uncovered"]),
                         share=fmt(row["share"])))
+                elif flag == "marginal":
+                    self._problem("note", key, _(
+                        "just undersized: needs a flow temperature of {needed} °C, the heat generator gives {limit} °C; "
+                        "{uncovered} W of its {share} W stay uncovered", needed=fmt(row["needed"], 1),
+                        limit=fmt(p["maxFlow"], 0), uncovered=fmt(row["uncovered"]), share=fmt(row["share"])))
                 else:
                     self._problem("error" if flag == "cannot" else "warning", key, _(FLAGS[flag]))
             if row.get("range") == "below":
@@ -2393,6 +2477,8 @@ class HydraulicBalancing:
         notes = [_(FLAGS[f]) for f in row["flags"]]
         if row.get("design"):
             notes.insert(0, _("load from its design output"))
+        if row.get("ownTheta"):
+            notes.append(_("its own design room temperature, {theta} °C", theta=fmt(row["theta"], 1)))
         if row.get("range") == "below":
             notes.append(_("below the valve's smallest setting"))
         elif row.get("range") == "above":
@@ -2493,8 +2579,10 @@ class HydraulicBalancing:
         return f"{r['type']} ({self._zone_label(r['room']) or _('no room')})"
 
     def _mep_what(self, guid: str) -> str:
-        kind = self.model.mep_elements.get(guid, {}).get("type", "")
-        return _(MEP_TYPES.get(kind, kind or "MEP element"))
+        element = self.model.mep_elements.get(guid, {})
+        kind = element.get("type", "")
+        what = _(MEP_TYPES.get(kind, kind or "MEP element"))
+        return f"{what} {element['id']}" if element.get("id") else what
 
     def _model_check(self) -> None:
         """ Whether the model holds what the full variant needs, with a hint per element. Reads nothing: it uses
@@ -2507,7 +2595,12 @@ class HydraulicBalancing:
             self.checks.append({"severity": severity, "guids": guids, "what": what, "story": story, "text": text})
 
         piping = {g: e for g, e in m.mep_elements.items() if e["domain"] == "Piping"}
-        equipment = {g.lower() for g, e in m.mep_elements.items() if e["type"] == "Equipment"}
+        inline = set(m.inline_pumps())
+        # what starts a circuit: MEP equipment, a pump drawn inline (an MEP accessory) and any element a pump of
+        # the Network tab is linked to
+        starts = {g.lower() for g, e in m.mep_elements.items() if e["type"] == "Equipment"} | \
+                 {g.lower() for g in inline} | \
+                 {str(p.get("element") or "").lower() for p in self.data["pumps"].values() if p.get("element")}
         if m.mep_note:
             add("note", [], _("MEP network"), _("the MEP elements could not be read (Archicad 27 and earlier do not "
                                                 "list them): {error}", error=m.mep_note))
@@ -2518,7 +2611,10 @@ class HydraulicBalancing:
         radiators = [g for g, r in self.rads.items() if r["kind"] == "radiator"]
         for g in radiators:
             add("warning", [g], self._radiator_what(g), _("a library part object, not an MEP terminal: no pipe of "
-                                                          "the model can reach it"), self._story_name(self.rads[g]["floor"]))
+                                                          "the model can reach it. Fix: replace it by an MEP "
+                                                          "terminal (radiator) with piping connections and connect "
+                                                          "the flow and return routes to them"),
+                self._story_name(self.rads[g]["floor"]))
         if radiators:
             reasons.append(_("{count} radiator(s) are library part objects, not MEP terminals", count=len(radiators)))
         terminals = [g for g, e in piping.items() if e["type"] == "Terminal"]
@@ -2527,17 +2623,44 @@ class HydraulicBalancing:
                                                                "version yet", count=len(terminals)))
         elif piping:
             reasons.append(_("no MEP terminal (radiator) in the piping network"))
-        # open connections
+        # the network parts (distribution systems) and their names, to group the hints by
+        parts = []
+        part_of = {}
+        for system in m.distribution:
+            members = [str((e.get("elementId") or {}).get("guid") or "") for e in system.get("elements") or []
+                       if isinstance(e, dict)]
+            members = [g for g in members if g]
+            if not members:
+                continue
+            name = m.systems.get(str((system.get("mepSystemId") or {}).get("guid") or "").lower(), "")
+            parts.append((name, members))
+            for g in members:
+                part_of.setdefault(g.lower(), len(parts) - 1)
+        # open connections, one line per network part (or per element outside every part)
         open_ports = 0
+        groups: dict = {}
         for g, ports in m.ports.items():
             for port in ports:
                 connected = port.get("isPhysicallyConnected", port.get("isConnected"))
                 if connected is False:
                     open_ports += 1
                     pos = port.get("position") or {}
-                    add("error", [g], self._mep_what(g), _("open connection: port {port} at x {x}, y {y}, z {z}",
-                                                           port=port.get("name") or "?", x=fmt(pos.get("x"), 2),
-                                                           y=fmt(pos.get("y"), 2), z=fmt(pos.get("z"), 2)))
+                    key = part_of.get(g.lower(), g)
+                    group = groups.setdefault(key, {"guids": [], "where": []})
+                    if g not in group["guids"]:
+                        group["guids"].append(g)
+                    group["where"].append(_("{what} at x {x}, y {y}, z {z}", what=self._mep_what(g),
+                                            x=fmt(pos.get("x"), 2), y=fmt(pos.get("y"), 2), z=fmt(pos.get("z"), 2)))
+        for key, group in groups.items():
+            if isinstance(key, int):
+                what = _("Network part ({system})", system=parts[key][0] or "–")
+            else:
+                what = self._mep_what(key)
+            shown = "; ".join(group["where"][:3]) + ("; …" if len(group["where"]) > 3 else "")
+            add("error", group["guids"], what, _(
+                "{count} open connection(s): {where}. Fix: connect each route end to the MEP connection of the next "
+                "element (a radiator as an MEP terminal, a valve, the pump or the heat generator), or delete the "
+                "loose piece", count=len(group["where"]), where=shown))
         if open_ports:
             reasons.append(_("{count} open connection(s)", count=open_ports))
         if piping and not m.ports:
@@ -2546,45 +2669,54 @@ class HydraulicBalancing:
             reasons.append(_("the connections could not be read"))
         # network parts that reach no pump or heat generator
         apart = 0
-        for system in m.distribution:
-            members = [str((e.get("elementId") or {}).get("guid") or "") for e in system.get("elements") or []
-                       if isinstance(e, dict)]
-            members = [g for g in members if g]
-            if not members or any(g.lower() in equipment for g in members):
+        for name, members in parts:
+            if any(g.lower() in starts for g in members):
                 continue
             apart += 1
-            name = m.systems.get(str((system.get("mepSystemId") or {}).get("guid") or "").lower(), "")
             add("error", members, _("Network part ({system})", system=name or "–"),
-                _("{count} connected element(s) reach no pump or heat generator (MEP equipment)", count=len(members)))
+                _("{count} connected element(s) reach no pump or heat generator. Fix: connect the part to the pump "
+                  "or heat generator; for a pump drawn inline as an MEP accessory, give it an ID with \"pump\" or "
+                  "\"Pumpe\", or select it and press Location from the selection on the Network tab",
+                  count=len(members)))
         if apart:
             reasons.append(_("{count} network part(s) reach no pump or heat generator", count=apart))
+        # heat generators and storage tanks placed as library part objects, like the radiators
+        for g, o in m.objects.items():
+            if self._role(o["libpart"]) == "none" and GENERATOR_PATTERN.search(o["libpart"]):
+                add("note", [g], o["libpart"], _("a heat generator or storage tank as a library part object, not MEP "
+                                                 "equipment: no pipe of the model can reach it. Fix: replace it by "
+                                                 "MEP equipment with piping connections"), self._story_name(o["floor"]))
         # pumps and valves without data
         linked = {str(p.get("element") or "").lower() for p in self.data["pumps"].values()}
         lacking = 0
-        for g in [g for g, e in m.mep_elements.items() if e["type"] == "Equipment"] + self._pump_guids():
+        candidates = [g for g, e in m.mep_elements.items() if e["type"] == "Equipment"] + \
+                     [g for g in inline if m.mep_elements[g]["type"] != "Equipment"] + self._pump_guids()
+        for g in candidates:
             if g.lower() not in linked:
                 lacking += 1
                 what = self._mep_what(g) if g in m.mep_elements else m.objects[g]["libpart"]
                 story = self._story_name(m.objects[g]["floor"]) if g in m.objects else ""
-                add("warning", [g], what, _("pump or heat generator without data: it starts no circuit (select it, "
-                                            "then Location from the selection on the Network tab)"), story)
+                add("warning", [g], what, _("pump or heat generator without data: it starts no circuit. Fix: select "
+                                            "it, then Location from the selection on the Network tab"), story)
         for name, pump in self.data["pumps"].items():
             if "x" not in pump:
                 lacking += 1
-                add("warning", [], _("Pump {pump}", pump=name), _("no location in the model: pick it with Location "
-                                                                  "from the selection on the Network tab"))
+                add("warning", [], _("Pump {pump}", pump=name), _(
+                    "no location in the model. Fix: select the pump (an object, MEP equipment or an MEP accessory drawn "
+                    "inline) and press Location from the selection on the Network tab"))
         for g, e in piping.items():
-            if e["type"] != "Accessory":
+            if e["type"] != "Accessory" or g in inline:
                 continue
             series = str(self.values.get(g, {}).get("series") or "").strip()
             if not series:
                 lacking += 1
-                add("warning", [g], self._mep_what(g), _("valve without data: no valve series (pick the Valve series "
-                                                         "property on the Project tab and fill it in)"))
+                add("warning", [g], self._mep_what(g), _("valve without data: no valve series. Fix: pick the Valve "
+                                                         "series property on the Project tab and fill it in for "
+                                                         "this valve"))
             elif series not in self.data["series"]:
                 lacking += 1
-                add("warning", [g], self._mep_what(g), _("valve series {series} has no kv data: add it on the "
-                                                         "Network tab", series=series))
+                add("warning", [g], self._mep_what(g), _("valve series {series} has no kv data. Fix: add the series "
+                                                         "with its kv per setting on the Network tab", series=series))
         if lacking:
             reasons.append(_("{count} pump(s), heat generator(s) or valve(s) without data", count=lacking))
         # the MEP systems: every part in a heating flow or return system, and both of them in the model
@@ -2598,7 +2730,9 @@ class HydraulicBalancing:
             flow, back = flow or is_flow, back or is_return
             if not (is_flow or is_return or any(HEATING_SYSTEM_PATTERN.search(n) for n in names)):
                 outside += 1
-                add("warning", [g], self._mep_what(g), _("not in a heating flow or return MEP system ({systems})",
+                add("warning", [g], self._mep_what(g), _("not in a heating flow or return MEP system ({systems}). "
+                                                         "Fix: set its MEP system to the heating flow or return "
+                                                         "system in its settings",
                                                          systems=", ".join(sorted(names)) or "–"))
         if outside:
             reasons.append(_("{count} element(s) without a heating flow or return MEP system", count=outside))
@@ -2607,7 +2741,30 @@ class HydraulicBalancing:
         if m.ports and not back:
             reasons.append(_("no element in a heating return MEP system"))
         self.verdict = {"full": bool(piping) and not reasons, "reasons": reasons}
+        self.checks = self._merge_checks(self.checks)
         self._show_checks()
+
+    @staticmethod
+    def _merge_checks(checks: list[dict]) -> list[dict]:
+        """ One line per element: the hints of a single element (a valve with an open connection and no data) are
+        joined into one, with the most severe severity. """
+        order = {"error": 0, "warning": 1, "note": 2}
+        merged, by_element = [], {}
+        for check in checks:
+            if len(check["guids"]) != 1:
+                merged.append(check)
+                continue
+            guid = check["guids"][0]
+            if guid not in by_element:
+                by_element[guid] = dict(check)
+                merged.append(by_element[guid])
+                continue
+            first = by_element[guid]
+            first["text"] += " | " + check["text"]
+            first["story"] = first["story"] or check["story"]
+            if order[check["severity"]] < order[first["severity"]]:
+                first["severity"] = check["severity"]
+        return merged
 
     def _verdict_text(self) -> str:
         if self.verdict["full"]:
@@ -2661,16 +2818,16 @@ class HydraulicBalancing:
                                                                          self._zone_label(item[1]["room"]))):
             r = self.rads[key]
             room = self.rooms[row["room"]]
+            # a room may have no load (its radiators carry design outputs), and any calculated value may be missing:
+            # an empty cell, never an error
             rows.append([self._story_name(r["floor"]), self._zone_label(r["room"]), r["type"], r["part"], row["pump"],
-                         row["riser"], round(room["load"]), round(row["share"]), round(row["standard"]),
-                         self._source_text(r["standardSource"], r["standardRef"]), round(row["exponent"], 2),
-                         round(row["theta"], 1), round(row["needed"], 1),
-                         round(row["flowTemp"], 1) if row["flowTemp"] is not None else "",
-                         round(row["spread"], 2) if row["spread"] else "",
-                         round(row["returnTemp"], 1) if row["returnTemp"] is not None else "", round(row["flow"], 1),
-                         round(row["length"], 1), round(row["pathLoss"], 2), round(row["valveDp"], 2),
-                         round(row["kv"], 3) if row["kv"] is not None else "", row["series"],
-                         row["presetting"] or (_("needs valve data") if not row["series"] else ""),
+                         row["riser"], cell(room["load"]), cell(row["share"]), cell(row["standard"]),
+                         self._source_text(r["standardSource"], r["standardRef"]), cell(row["exponent"], 2),
+                         cell(row["theta"], 1), cell(row.get("needed"), 1), cell(row.get("flowTemp"), 1),
+                         cell(row.get("spread") or None, 2), cell(row.get("returnTemp"), 1), cell(row.get("flow"), 1),
+                         cell(row.get("length"), 1), cell(row.get("pathLoss"), 2), cell(row.get("valveDp"), 2),
+                         cell(row.get("kv"), 3), row.get("series", ""),
+                         row.get("presetting") or (_("needs valve data") if not row.get("series") else ""),
                          self._flag_text(row), key])
         if not path.lower().endswith(".xlsx"):
             try:
@@ -2740,7 +2897,7 @@ class HydraulicBalancing:
                   [_("Model check"), self._verdict_text()],
                   [_("What the model holds of the network"), self.network_note.cget("text")],
                   [_("Read"), _("the selection only") if self.model.selection is not None else _("the whole model")],
-                  [_("Flow temperature of the system °C"), round(result["flowTemperature"], 1)],
+                  [_("Flow temperature of the system °C"), cell(result["flowTemperature"], 1)],
                   [_("Critical radiator"), f"{critical['type']}, {self._zone_label(critical['room'])}, "
                                            f"{self._story_name(critical['floor'])}" if critical else ""],
                   [_("Heat load of the rooms read W"), round(heated)],
@@ -3006,7 +3163,11 @@ GERMAN = {
     "return close to the room temperature: very oversized": "Rücklauf nahe der Raumtemperatur: stark überdimensioniert",
     "cannot give its share at the system's flow temperature":
         "kann seinen Anteil bei der Vorlauftemperatur der Anlage nicht abgeben",
-    "undersized: cannot give its share below the heat generator's highest flow temperature; calculated fully open, it "
+    "just undersized (at most 2 % of its load uncovered, or 0.5 K above the heat generator's highest flow temperature): "
+    "calculated fully open, it does not set the flow temperature":
+        "knapp unterdimensioniert (höchstens 2 % seiner Last ungedeckt, oder 0,5 K über der höchsten Vorlauftemperatur "
+        "des Wärmeerzeugers): voll geöffnet gerechnet, bestimmt er die Vorlauftemperatur nicht",
+    "undersized: cannot give its share below the heat generator's highest flow temperature; calculated fully open, it"
     "does not set the flow temperature":
         "unterdimensioniert: kann seinen Anteil unter der höchsten Vorlauftemperatur des Wärmeerzeugers nicht abgeben; "
         "voll geöffnet berechnet, bestimmt er die Vorlauftemperatur nicht",
@@ -3349,6 +3510,13 @@ GERMAN = {
         "die Auslegungsleistungen einiger seiner Heizkörper ({total} W) übersteigen die Raumheizlast ({load} W): seine "
         "übrigen Heizkörper erhalten keine Last",
     "load from its design output": "Last aus seiner Auslegungsleistung",
+    "Radiator design room temperature (°C): replaces the room's":
+        "Auslegungs-Raumtemperatur des Heizkörpers (°C): ersetzt die des Raums",
+    "its own design room temperature, {theta} °C": "eigene Auslegungs-Raumtemperatur, {theta} °C",
+    "just undersized: needs a flow temperature of {needed} °C, the heat generator gives {limit} °C; {uncovered} W of "
+    "its {share} W stay uncovered":
+        "knapp unterdimensioniert: braucht eine Vorlauftemperatur von {needed} °C, der Wärmeerzeuger gibt {limit} °C; "
+        "{uncovered} W seiner {share} W bleiben ungedeckt",
     # model check
     "Model check": "Modellprüfung",
     "Press Read model.": "Modell lesen drücken.",
@@ -3376,37 +3544,59 @@ GERMAN = {
         "die HKLSE-Elemente ließen sich nicht lesen (Archicad 27 und älter listen sie nicht auf): {error}",
     "the MEP network could not be read": "das HKLSE-Netz ließ sich nicht lesen",
     "the model has no MEP piping network": "das Modell hat kein HKLSE-Rohrnetz",
-    "a library part object, not an MEP terminal: no pipe of the model can reach it":
-        "ein Bibliothekselement-Objekt, kein HKLSE-Endgerät: kein Rohr des Modells kann es erreichen",
+    "a library part object, not an MEP terminal: no pipe of the model can reach it. Fix: replace it by an MEP terminal "
+    "(radiator) with piping connections and connect the flow and return routes to them":
+        "ein Bibliothekselement-Objekt, kein HKLSE-Endgerät: kein Rohr des Modells kann es erreichen. Abhilfe: durch ein "
+        "HKLSE-Endgerät (Heizkörper) mit Rohranschlüssen ersetzen und die Vorlauf- und Rücklaufleitungen daran "
+        "anschließen",
+    "a heat generator or storage tank as a library part object, not MEP equipment: no pipe of the model can reach it. "
+    "Fix: replace it by MEP equipment with piping connections":
+        "ein Wärmeerzeuger oder Speicher als Bibliothekselement-Objekt, kein HKLSE-Gerät: kein Rohr des Modells kann "
+        "ihn erreichen. Abhilfe: durch ein HKLSE-Gerät mit Rohranschlüssen ersetzen",
     "{count} radiator(s) are library part objects, not MEP terminals":
         "{count} Heizkörper sind Bibliothekselement-Objekte, keine HKLSE-Endgeräte",
     "{count} MEP terminal(s): not read as radiators by this version yet":
         "{count} HKLSE-Endgerät(e): von dieser Version noch nicht als Heizkörper gelesen",
     "no MEP terminal (radiator) in the piping network": "kein HKLSE-Endgerät (Heizkörper) im Rohrnetz",
-    "open connection: port {port} at x {x}, y {y}, z {z}": "offener Anschluss: {port} bei x {x}, y {y}, z {z}",
+    "{what} at x {x}, y {y}, z {z}": "{what} bei x {x}, y {y}, z {z}",
+    "{count} open connection(s): {where}. Fix: connect each route end to the MEP connection of the next element (a "
+    "radiator as an MEP terminal, a valve, the pump or the heat generator), or delete the loose piece":
+        "{count} offene(r) Anschluss/Anschlüsse: {where}. Abhilfe: jedes Leitungsende an den HKLSE-Anschluss des "
+        "nächsten Elements anschließen (ein Heizkörper als HKLSE-Endgerät, ein Ventil, die Pumpe oder der "
+        "Wärmeerzeuger), oder das lose Stück löschen",
     "{count} open connection(s)": "{count} offene(r) Anschluss/Anschlüsse",
     "the connections could not be read: {error}": "die Verbindungen ließen sich nicht lesen: {error}",
     "the connections could not be read": "die Verbindungen ließen sich nicht lesen",
     "Network part ({system})": "Netzteil ({system})",
-    "{count} connected element(s) reach no pump or heat generator (MEP equipment)":
-        "{count} verbundene(s) Element(e) erreichen keine Pumpe und keinen Wärmeerzeuger (HKLSE-Gerät)",
+    "{count} connected element(s) reach no pump or heat generator. Fix: connect the part to the pump or heat "
+    "generator; for a pump drawn inline as an MEP accessory, give it an ID with \"pump\" or \"Pumpe\", or select it "
+    "and press Location from the selection on the Network tab":
+        "{count} verbundene(s) Element(e) erreichen keine Pumpe und keinen Wärmeerzeuger. Abhilfe: das Netzteil an "
+        "die Pumpe oder den Wärmeerzeuger anschließen; einer als HKLSE-Armatur in der Leitung gezeichneten Pumpe eine "
+        "ID mit \"Pumpe\" geben, oder sie auswählen und auf der Registerkarte Netz Lage aus der Auswahl drücken",
     "{count} network part(s) reach no pump or heat generator":
         "{count} Netzteil(e) erreichen keine Pumpe und keinen Wärmeerzeuger",
-    "pump or heat generator without data: it starts no circuit (select it, then Location from the selection on the "
-    "Network tab)":
-        "Pumpe oder Wärmeerzeuger ohne Daten: beginnt keinen Kreis (auswählen, dann Lage aus der Auswahl auf der "
-        "Registerkarte Netz)",
-    "no location in the model: pick it with Location from the selection on the Network tab":
-        "keine Lage im Modell: mit Lage aus der Auswahl auf der Registerkarte Netz wählen",
-    "valve without data: no valve series (pick the Valve series property on the Project tab and fill it in)":
-        "Ventil ohne Daten: keine Ventilbaureihe (die Eigenschaft Ventilbaureihe auf der Registerkarte Projekt wählen "
-        "und ausfüllen)",
-    "valve series {series} has no kv data: add it on the Network tab":
-        "Ventilbaureihe {series} hat keine kv-Daten: auf der Registerkarte Netz hinzufügen",
+    "pump or heat generator without data: it starts no circuit. Fix: select it, then Location from the selection on "
+    "the Network tab":
+        "Pumpe oder Wärmeerzeuger ohne Daten: beginnt keinen Kreis. Abhilfe: auswählen, dann Lage aus der Auswahl auf "
+        "der Registerkarte Netz",
+    "no location in the model. Fix: select the pump (an object, MEP equipment or an MEP accessory drawn inline) and "
+    "press Location from the selection on the Network tab":
+        "keine Lage im Modell. Abhilfe: die Pumpe auswählen (ein Objekt, ein HKLSE-Gerät oder eine in der Leitung "
+        "gezeichnete HKLSE-Armatur) und auf der Registerkarte Netz Lage aus der Auswahl drücken",
+    "valve without data: no valve series. Fix: pick the Valve series property on the Project tab and fill it in for "
+    "this valve":
+        "Ventil ohne Daten: keine Ventilbaureihe. Abhilfe: die Eigenschaft Ventilbaureihe auf der Registerkarte "
+        "Projekt wählen und für dieses Ventil ausfüllen",
+    "valve series {series} has no kv data. Fix: add the series with its kv per setting on the Network tab":
+        "Ventilbaureihe {series} hat keine kv-Daten. Abhilfe: die Baureihe mit ihrem kv je Stufe auf der "
+        "Registerkarte Netz hinzufügen",
     "{count} pump(s), heat generator(s) or valve(s) without data":
         "{count} Pumpe(n), Wärmeerzeuger oder Ventil(e) ohne Daten",
-    "not in a heating flow or return MEP system ({systems})":
-        "in keinem HKLSE-System für Heizungsvorlauf oder -rücklauf ({systems})",
+    "not in a heating flow or return MEP system ({systems}). Fix: set its MEP system to the heating flow or return "
+    "system in its settings":
+        "in keinem HKLSE-System für Heizungsvorlauf oder -rücklauf ({systems}). Abhilfe: in seinen Einstellungen das "
+        "HKLSE-System des Heizungsvorlaufs oder -rücklaufs wählen",
     "{count} element(s) without a heating flow or return MEP system":
         "{count} Element(e) ohne HKLSE-System für Heizungsvorlauf oder -rücklauf",
     "no element in a heating flow MEP system": "kein Element in einem HKLSE-System für den Heizungsvorlauf",

@@ -20,7 +20,8 @@ certified calculation.
 3. **Project** tab, *Where the model keeps the values*: pick the zone property that holds the heat
    load (Room Heat Load's *Design heat load* property), and if you have them, the properties of the
    radiators with their type, their standard output, their design output (an engineer's value per
-   radiator), their valve series and their riser. Each property says whether it is *built-in*
+   radiator), their design room temperature (where an engineer designed a radiator for another room
+   temperature than its zone's, e.g. 15 °C), their valve series and their riser. Each property says whether it is *built-in*
    (Archicad's own) or *project-specific*, so a project's own group cannot be mixed up with a built-in
    group of the same name (*Heizung* in a German Archicad); your choice is kept by the property's GUID.
 4. **Project** tab, *Library parts*: check which library parts are radiators and which are pumps.
@@ -36,7 +37,8 @@ certified calculation.
    output, a valve series, a riser, the room, the pump, or the kind (radiator, underfloor loop,
    single-pipe system, ignored).
 7. **Network and pumps** tab: pick each pump's location (select the pump or the heat generator in
-   Archicad and press **Location from the selection**), add pumps for more circuits and assign their
+   Archicad and press **Location from the selection**; a pump object, or a pump drawn inline in an MEP
+   route as an MEP accessory whose ID says *pump* or *Pumpe*, is found by itself), add pumps for more circuits and assign their
    radiators, set the balancing of each riser, and enter your valve series (kv per setting from
    the data sheet, or an automatic flow limitation with its minimum pressure drop).
 8. Press **Calculate**. The **Results** tab shows the flow temperature, the critical radiator, every
@@ -45,13 +47,15 @@ certified calculation.
    distance and room, so you can tell whether the zone or the radiator is wrong.
    Double-click a row, or select it and press Return, to select its element in Archicad.
 9. **Model check** tab, filled on *Read model*: whether the model holds what the full variant needs,
-   with a hint per element (double-click to select it in Archicad) and the verdict, full or
-   simplified, with its reasons. It lists radiators that are library part objects rather than MEP
-   terminals, open connections of the MEP piping, network parts that reach no pump or heat generator
-   (MEP equipment), pumps, heat generators and valves without data (not the start of a circuit, no
-   valve series), and MEP elements in no heating flow or return MEP system (by the system's name:
-   Vorlauf, Rücklauf, flow, return, supply, Heizung, heating). This version calculates the simplified
-   variant either way.
+   with one line per element, its findings joined, and the modelling step that fixes it
+   (double-click to select it in Archicad), and the verdict, full or simplified, with its reasons. It
+   lists radiators, heat generators and storage tanks that are library part objects rather than MEP
+   terminals or equipment, the open connections of the MEP piping (one line per network part, with
+   their places), network parts that reach no pump or heat generator (MEP equipment, or a pump drawn
+   inline as an MEP accessory), pumps, heat generators and valves without data (not the start of a
+   circuit, no valve series), and MEP elements in no heating flow or return MEP system (by the
+   system's name: Vorlauf, Rücklauf, flow, return, supply, Heizung, heating). This version calculates
+   the simplified variant either way.
 10. **Export...** writes the workbook for the confirmation of the hydraulic balancing;
    **Write to model...** writes the results into the properties you pick.
 
@@ -77,7 +81,10 @@ tooltips of the inputs and column headings say where a value or default comes fr
    e = exp(σ / ΔT_ln). The highest of those at or below the heat generator's highest flow
    temperature is the system's flow temperature; its radiator is the critical one, named in the
    result. A radiator that would need more is an error, *undersized*: it does not drive the others,
-   is calculated fully open at the design drop, and the load it leaves uncovered is reported.
+   is calculated fully open at the design drop, and the load it leaves uncovered is reported. One
+   that leaves at most 2 % of its load uncovered, or needs at most 0.5 K more, is *just undersized*:
+   a note, not an error. A radiator with its own design room temperature uses it for θi instead of
+   its room's.
 4. **Flow per radiator.** At that flow temperature each radiator's own drop σ solves
    σ / ln((θF − θi) / (θF − θi − σ)) = ΔT_ln, and its flow is Q / (1.163 Wh/(l K) · σ).
    A radiator with a drop well below the others' (below 0.6 of the median) is undersized; one whose
