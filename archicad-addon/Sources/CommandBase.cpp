@@ -2898,7 +2898,12 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
 #endif
     // #3159: any other database whose window was never opened (a section or an elevation just
     // made by CreateSections or by hand) gets one when its window is opened, as ChangeWindow does.
-    if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID) {
+    // So does a worksheet or detail without a Project Map item to go to, and in Archicad 25 and 26,
+    // which have no ACAPI_View_GoToView, every worksheet or detail just made by CreateWorksheets or
+    // CreateDetails: a databaseId of one was refused with APIERR_BADDATABASE there (#4340), while
+    // ChangeWindow opened it with its window.
+    if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID ||
+        database.typeID == APIWind_WorksheetID || database.typeID == APIWind_DetailID) {
         return ACAPI_Window_ChangeWindow (&database) == NoError;
     }
     return false;
