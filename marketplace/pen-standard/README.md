@@ -67,14 +67,14 @@ each into a purpose:
 
 | Purpose | Pen fields (Archicad API) |
 | --- | --- |
-| Cut lines | `contPen` of walls, `cutLinePen`, `cutContourLinePen`, `sectContPen`, `corePen`, `venLinePen`, the curtain wall's `frameCutLinePen` and `panelCutLinePen` |
+| Cut lines | `contPen` of walls (`contourPen` of `ModifyWalls` in Archicad 25 to 28), `cutLinePen`, `cutContourLinePen`, `sectContPen`, `corePen`, `venLinePen`, the curtain wall's `frameCutLinePen` and `panelCutLinePen` |
 | Cut fill foreground | `cutFillPen`, `sectFillPen` |
 | Cut fill background | `cutFillBackgroundPen`, `sectBGPen` |
 | Cover fill foreground | `floorFillPen`, `coverFillForegroundPen`, `coverFillPen`, the fill pen of hatches |
 | Cover fill background | `floorFillBGPen`, `coverFillBackgroundPen`, `coverFillBGPen`, the background pen of hatches |
 | View lines (beyond the cut plane) | `aboveViewLinePen`, `belowViewLinePen`, `uncutLinePen`, `overheadLinePen`, the stair's `visibleLinePen` |
 | Hidden lines | `hiddenLinePen`, `hiddenContourLinePen` |
-| Outline (uncut contour) | `pen` and `contPen` of slabs, roofs, shells, meshes, objects and openings, `contourLinePen`, `contourPen`, the zone's `floorContLPen`, the pen of lines, arcs, circles, polylines and splines |
+| Outline (uncut contour) | `pen` and `contPen` of slabs, roofs, shells, meshes, objects and openings, `contourLinePen`, `contourPen` (except of walls), the zone's `floorContLPen`, the pen of lines, arcs, circles, polylines and splines |
 
 A pen field that fits none of these (the mesh's level lines, a beam's reference line, the pens of
 texts, labels, dimensions, markers and drawings, the 3D contour of walls) keeps its own field name
