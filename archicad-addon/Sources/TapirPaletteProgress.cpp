@@ -88,49 +88,12 @@ Gfx::Color LabelTextColor ()
 #endif
 }
 
-// What the most used commands do, in plain words; any other command is "Working...". The command's name is in the
-// text's tooltip.
-GS::UniString CommandPhrase (const GS::UniString& commandName)
+// The palette's line for a phrase: with the ellipsis of something going on.
+GS::UniString WithEllipsis (const GS::UniString& phrase)
 {
-    GS::UniString Ellipsis;
-    Ellipsis.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x2026)));   // the ellipsis
-    static const struct { const char* name; const char* phrase; } Phrases[] = {
-        { "GetAllElements", "Reading the elements" },
-        { "GetElementsByType", "Reading the elements" },
-        { "GetSelectedElements", "Reading the selection" },
-        { "GetDetailsOfElements", "Reading element details" },
-        { "SetDetailsOfElements", "Changing elements" },
-        { "GetPropertyValuesOfElements", "Reading property values" },
-        { "GetTypedPropertyValuesOfElements", "Reading property values" },
-        { "SetPropertyValuesOfElements", "Setting property values" },
-        { "GetAllProperties", "Reading the properties" },
-        { "GetClassificationsOfElements", "Reading classifications" },
-        { "SetClassificationsOfElements", "Setting classifications" },
-        { "GetQuantitiesOfElements", "Reading quantities" },
-        { "GetModelSummary", "Summing up the model" },
-        { "GetElementTable", "Reading the elements" },
-        { "GetLayers", "Reading the layers" },
-        { "GetStories", "Reading the stories" },
-        { "CreateWalls", "Creating walls" },
-        { "CreateSlabs", "Creating slabs" },
-        { "CreateColumns", "Creating columns" },
-        { "CreateBeams", "Creating beams" },
-        { "CreateZones", "Creating zones" },
-        { "CreateObjects", "Creating objects" },
-        { "CreateDoors", "Placing doors" },
-        { "CreateWindows", "Placing windows" },
-        { "MoveElements", "Moving elements" },
-        { "DeleteElements", "Deleting elements" },
-        { "HighlightElements", "Highlighting elements" },
-        { "ChangeSelectionOfElements", "Selecting elements" },
-        { "ExecuteCommands", "Working through a batch" },
-    };
-    for (const auto& phrase : Phrases) {
-        if (commandName == phrase.name) {
-            return GS::UniString (phrase.phrase) + Ellipsis;
-        }
-    }
-    return GS::UniString ("Working") + Ellipsis;
+    GS::UniString text = phrase;
+    text.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x2026)));
+    return text;
 }
 
 constexpr double Pi = 3.14159265358979323846;
@@ -144,8 +107,12 @@ constexpr short  TextLeft = 6;                 // where the pop-up's text starts
 // The ring turns this often between commands (the Windows timer; on the Mac the palette's idle event turns it).
 constexpr std::chrono::milliseconds TickInterval (33);
 #endif
-// The spinner stays this long after a command, so the next command of a chain finds it still there.
-constexpr std::chrono::milliseconds GraceTime (1200);
+// The spinner stays this long after a command: an AI assistant or a script mostly sends the next one within it, and
+// the script pop-up coming back in between would be one more flicker.
+constexpr std::chrono::milliseconds GraceTime (3000);
+// The Stop button, and Esc in the text with it, show once a command has run this long: before that nobody can stop
+// it, and for the many that end at once they would only flash.
+constexpr std::chrono::milliseconds StopDelay (1000);
 
 void DrawArc (NewDisplay::NativeContext& context, float cx, float cy, float radius, double startTurn, double turns)
 {
@@ -335,13 +302,15 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
 {
     const auto now = std::chrono::steady_clock::now ();
     const bool wantDisplay = progress.commandRunning || progress.scriptShown || now < progress.graceUntil;
-    const bool wantStop = wantDisplay && (progress.commandStoppable || progress.scriptShown);
+    const bool wantStop = wantDisplay &&
+        (progress.scriptShown || (progress.commandStoppable && now - progress.commandBegan >= StopDelay));
     const bool runWasDisabled = progress.displayed && !progress.stopDisplayed;
 
     if (wantDisplay && !progress.displayed) {
         progress.displayed = true;
         progress.spinStart = now;
         progressTextItem.Show ();
+        progressTextItem.Redraw (true, true);   // it comes back with the text of the last time
         scriptSelectionPopUp.Hide ();
         favouriteButton.Disable ();
         StartProgressTimer ();
@@ -369,6 +338,7 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
     }
     if (!wantDisplay && progress.displayed) {
         progress.displayed = false;
+        progress.pacer.Reset ();
         StopProgressTimer ();
         scriptSelectionPopUp.Show ();
         progressTextItem.Hide ();
@@ -436,6 +406,12 @@ void TapirPalette::TickProgress ()
             return;
         }
     }
+    // A text that waited for its turn is there to be read too, also after the last command.
+    const auto now = std::chrono::steady_clock::now ();
+    if (progress.pacer.Tick (now)) {
+        progress.graceUntil = std::max (progress.graceUntil, now + CommandTextPacer::HoldTime);
+        palette.TakeCommandText ();
+    }
     // Between commands Archicad paints at once after this; while one runs (a timer only fires when the command
     // lets Archicad read its messages) Step repaints.
     palette.UpdateProgressDisplay (false);
@@ -480,14 +456,13 @@ void TapirPalette::BeginCommandSpinner (const GS::UniString& commandName)
     }
     TapirPalette& palette = *instance;
     ProgressState& progress = palette.progress;
-    const GS::UniString text = CommandPhrase (commandName);
-    progress.commandName = commandName;
-    const bool changed = !progress.displayed || (!progress.scriptShown && text != progress.commandText);
     progress.commandRunning = true;
-    progress.commandText = text;
+    progress.commandBegan = std::chrono::steady_clock::now ();
     progress.commandStoppable = false;
     progress.commandStopped = false;
-    if (changed) {
+    const bool newText = progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), progress.commandBegan);
+    palette.TakeCommandText ();
+    if (!progress.displayed || (newText && !progress.scriptShown)) {
         // A command that keeps the main thread long and never calls Step shows at least this, with the ring still.
         palette.UpdateProgressDisplay (true);
     }
@@ -503,13 +478,35 @@ void TapirPalette::EndCommandSpinner ()
     if (!progress.commandRunning) {
         return;
     }
+    const auto now = std::chrono::steady_clock::now ();
+    progress.pacer.End (now);
     progress.commandRunning = false;
     progress.commandStoppable = false;
     progress.commandStopped = false;
-    progress.graceUntil = std::chrono::steady_clock::now () + GraceTime;
+    progress.graceUntil = now + GraceTime;
     if (progress.displayed) {
         palette.UpdateProgressDisplay (false);
     }
+}
+
+void TapirPalette::NameBatchCommand (const GS::UniString& commandName)
+{
+    if (!HasInstance () || !instance->progress.commandRunning) {
+        return;
+    }
+    TapirPalette& palette = *instance;
+    const auto now = std::chrono::steady_clock::now ();
+    palette.progress.pacer.End (now);   // the command of the batch before this one
+    if (palette.progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), now)) {
+        palette.TakeCommandText ();
+        palette.UpdateProgressDisplay (true);
+    }
+}
+
+void TapirPalette::TakeCommandText ()
+{
+    progress.commandName = GS::UniString (progress.pacer.ShownName ().c_str (), CC_UTF8);
+    progress.commandText = WithEllipsis (GS::UniString (progress.pacer.ShownPhrase ().c_str (), CC_UTF8));
 }
 
 bool TapirPalette::ShowCommandProgress (const GS::UniString& what, bool stopped)
@@ -520,8 +517,10 @@ bool TapirPalette::ShowCommandProgress (const GS::UniString& what, bool stopped)
     TapirPalette& palette = *instance;
     ProgressState& progress = palette.progress;
     if (!progress.commandRunning) {
-        progress.commandText = CommandPhrase (GS::EmptyUniString);   // not a command's (none runs Step outside one so far)
+        progress.commandText = WithEllipsis (what);   // not a command's (none runs Step outside one so far)
         progress.commandName = what;
+    } else if (progress.pacer.Tick (std::chrono::steady_clock::now ())) {
+        palette.TakeCommandText ();   // it runs longer than the text before it needed to be read
     }
     const bool firstStep = !progress.commandStoppable;
     progress.commandStoppable = true;
