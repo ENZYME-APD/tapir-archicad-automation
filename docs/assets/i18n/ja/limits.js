@@ -369,6 +369,10 @@
         'プロジェクトノートパレットのテキストを読み書きする（File &gt; Info &gt; Project Notes）',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         'テキストは、人も読んで編集できるFile &gt; Info &gt; Project Infoに保存してください。<a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a>と<a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a>でそのNotesフィールドに（最大1023バイト）、または<a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>で作成した専用のカスタムフィールドに保存し、<a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a>で書き込み、<a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>で読み取ります。',
+    'Close the last open project in Archicad 26, as File &gt; Close does in later versions':
+        '後のバージョンの File &gt; Close のように、Archicad 26 で最後に開いているプロジェクトを閉じる',
+    'Replace the project with <a href="../archicad-addon/#OpenProject">OpenProject</a> or <a href="../archicad-addon/#NewProject">NewProject</a>, or quit with <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. <a href="../archicad-addon/#CloseProject">CloseProject</a> fails there and says the project is still open.':
+        '<a href="../archicad-addon/#OpenProject">OpenProject</a> または <a href="../archicad-addon/#NewProject">NewProject</a> でプロジェクトを置き換えるか、<a href="../archicad-addon/#QuitArchicad">QuitArchicad</a> で終了します。そこでは <a href="../archicad-addon/#CloseProject">CloseProject</a> は失敗し、プロジェクトがまだ開いていると伝えます。',
 
     // Documents and publishing
     'Documents and publishing': '図面とパブリッシュ',
