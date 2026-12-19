@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.2.1",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Properties: moves values only between properties of the same kind, exactly as stored (no decimals lost to the display format), leaves elements showing the default alone, and names the options the new property lacks before you confirm. Classifications: matches an item by its name only when one item of the new system has that name, lists the others with the candidate IDs, and names each item matched by its name."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",

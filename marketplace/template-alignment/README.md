@@ -86,18 +86,26 @@ Combinations right.
 
 ### Properties
 
-Pick the old custom property and the one its values go to, and press *Move values...*. Every
-element with a value in the old property gets it in the new one; an element that already has a
-value in the new property keeps it, unless you tick *Overwrite values*. An element the new property
-is not available for (by its classification) keeps its value in the old property, and the report
-names it. With *Delete the old property* (on by default) the old property is deleted only when every
+Pick the old custom property and the one its values go to, and press *Move values...*. Both must
+hold the same kind of value (a text, a number, a length, an option set, a list ...); otherwise
+nothing is moved and the window says why. Every element with a value of its own in the old property
+gets it in the new one, exactly as stored (all decimals, whatever the project's units); an element
+showing the old property's default is left alone. An element that already has a value of its own in
+the new property keeps it, unless you tick *Overwrite values*. An option of an option set goes to
+the option of the same non-localized value, else the same text, in the new property; an element
+whose option the new property does not have keeps its value in the old property, and the
+confirmation names those options. An element the new property is not available for (by its
+classification) keeps its value in the old property, and the report names it. With *Delete the old property* (on by default) the old property is deleted only when every
 value was moved.
 
 ### Classifications
 
 Import the new system first (*Classification Manager > Import*). Pick the old and the new system and
 press *Move elements...*: every element classified in the old system gets the item of the same ID in
-the new one (or, with *Match an item without the same ID by its name*, the item of the same name). The
+the new one (or, with *Match an item without the same ID by its name*, the item of the same name, when
+only one item of the new system has that name; the confirmation and the report name each item matched
+by its name). An item whose name several items of the new system have (as "Other" or "General" often
+are, in different branches) is not guessed: it is listed with the IDs of those items. The
 items without a match, and those whose elements could not be read, are listed in the report and left alone. *Delete the old system* deletes it
 only when every element was moved.
 
@@ -176,8 +184,6 @@ attributes of the one you pick. It contacts nothing else.
   *partly*, with Archicad's warnings.
 - Attribute names read from a template file are Archicad's short (8-bit) names, so a name with
   characters outside them may not match.
-- Moving property values copies the value as text, as the old property shows it; an element showing
-  the old property's default value gets that value too when the default could not be told apart.
 - Elements of hotlinked modules keep the old attribute; the report names them.
 - In a Teamwork project, reserve the attributes, properties and classifications first.
 - Moving the project to the new Global Library (libpacks) is not part of this script.
