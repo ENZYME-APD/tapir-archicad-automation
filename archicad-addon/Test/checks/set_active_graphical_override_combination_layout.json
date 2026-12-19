@@ -1,0 +1,142 @@
+{
+  "title": "SetActiveGraphicalOverrideCombination refuses a Layout instead of waiting on Archicad's warning dialog and answering success when it was cancelled (#4038)",
+  "minTapir": "2.2.1",
+  "minArchicad": "30",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "combination of the floor plan before",
+      "command": "GetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "original": "combinationId.guid" },
+      "expect": [
+        { "path": "combinationId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "a combination of its own",
+      "command": "CreateGraphicalOverrideCombination",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "name": "TapirCheck 4038 combination", "ruleNames": [] },
+      "save": { "combination": "combinationId.guid" },
+      "expect": [
+        { "path": "combinationId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the floor plan takes it",
+      "command": "SetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "params": { "combinationId": { "guid": "${combination}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "a floor plan is not refused" }
+      ]
+    },
+    {
+      "id": "the floor plan reads it back",
+      "command": "GetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "combinationId.guid", "eq": "${combination}" }
+      ]
+    },
+    {
+      "id": "the floor plan back to its combination",
+      "command": "SetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "params": { "combinationId": { "guid": "${original}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a Layout of the template",
+      "command": "GetDatabases",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "types": ["Layout"] },
+      "save": { "layout": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "the template has a Layout" }
+      ]
+    },
+    {
+      "id": "the Layout in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "databaseId": { "guid": "${layout}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "combination of the Layout before",
+      "command": "GetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "layoutCombination": "combinationId.guid" },
+      "expect": [
+        { "path": "combinationId.guid", "ne": "${combination}", "name": "the Layout does not have the check's combination" }
+      ]
+    },
+    {
+      "id": "the combination the Layout already has succeeds without a dialog",
+      "command": "SetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "combinationId": { "guid": "${layoutCombination}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "no change, no dialog" }
+      ]
+    },
+    {
+      "id": "another combination on the Layout is refused (was: a modal warning, no answer, and success even when cancelled)",
+      "command": "SetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "combinationId": { "guid": "${combination}" } },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused, not hanging" },
+        { "path": "error.message", "contains": "layout", "name": "says why" }
+      ]
+    },
+    {
+      "id": "the Layout keeps its combination",
+      "command": "GetActiveGraphicalOverrideCombination",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "combinationId.guid", "eq": "${layoutCombination}", "name": "nothing changed" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "SetActiveGraphicalOverrideCombination",
+      "params": { "combinationId": { "guid": "${original}" } }
+    },
+    {
+      "command": "DeleteGraphicOverrideCombinations",
+      "params": { "graphicOverrideCombinationIds": [{ "graphicOverrideCombinationId": { "guid": "${combination}" } }] }
+    }
+  ]
+}
