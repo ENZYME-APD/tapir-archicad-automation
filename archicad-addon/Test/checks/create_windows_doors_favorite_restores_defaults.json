@@ -176,6 +176,55 @@
         { "expr": "${d3width} - ${d0width}", "approx": 0.0, "name": "D3, after D2 in the same call, has the default width, not the favorite's" },
         { "expr": "${d4width} - ${d0width}", "approx": 0.0, "name": "D4, in a later call, has the default width: the door defaults were restored" }
       ]
+    },
+    {
+      "id": "markers before the favorite: W0 and D0 from the tool defaults (#3946)",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${w0}" } },
+          { "elementId": { "guid": "${d0}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].parameters", "exists": true, "name": "W0 has the tool's marker before any favorite was applied (when it fails, the Window tool had no marker when this check started)" },
+        { "path": "markerParametersOfElements[1].parameters", "exists": true, "name": "D0 has the tool's marker before any favorite was applied (when it fails, the Door tool had no marker when this check started)" }
+      ]
+    },
+    {
+      "id": "markers from the favorite: W2 and D2 (#3946)",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${w2}" } },
+          { "elementId": { "guid": "${d2}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].parameters", "exists": true, "name": "W2, from the favorite of a window with a marker, has a marker" },
+        { "path": "markerParametersOfElements[1].parameters", "exists": true, "name": "D2, from the favorite of a door with a marker, has a marker" }
+      ]
+    },
+    {
+      "id": "markers after the restore: W3, W4, D3 and D4 (#3946)",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${w3}" } },
+          { "elementId": { "guid": "${w4}" } },
+          { "elementId": { "guid": "${d3}" } },
+          { "elementId": { "guid": "${d4}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].parameters", "exists": true, "name": "W3, after W2 in the same call, still has the tool's marker: restoring the window defaults kept their marker" },
+        { "path": "markerParametersOfElements[1].parameters", "exists": true, "name": "W4, in a later call, still has the tool's marker: restoring the window defaults kept their marker" },
+        { "path": "markerParametersOfElements[2].parameters", "exists": true, "name": "D3, after D2 in the same call, still has the tool's marker: restoring the door defaults kept their marker" },
+        { "path": "markerParametersOfElements[3].parameters", "exists": true, "name": "D4, in a later call, still has the tool's marker: restoring the door defaults kept their marker" }
+      ]
     }
   ],
   "teardown": [
