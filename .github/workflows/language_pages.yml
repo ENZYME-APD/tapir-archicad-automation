@@ -1,0 +1,70 @@
+# Keeps the copies of the website's pages in each language (docs/<code>/<page>/index.html,
+# written by tools/generate_language_pages.py from the English pages and the dictionaries in
+# docs/assets/i18n/) in step with them: on a push to main that changes a page, a dictionary,
+# site.js (which names the languages) or the script, it writes the copies again and pushes
+# them to main when they changed. Search engines read the copies; the English pages translate
+# themselves in the browser as before.
+#
+# The push is made with GITHUB_TOKEN, so it starts no workflow (not this one again), and
+# GitHub Pages publishes it like any push to main. No model, no pull request code: it only
+# runs on main. LANGUAGE_PAGES=false (repository variable) turns it off; the weekly release
+# writes the copies too.
+
+name: Language pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**.html'
+      - 'docs/assets/i18n/**'
+      - 'docs/assets/site.js'
+      - 'docs/CNAME'
+      - 'tools/generate_language_pages.py'
+      - '.github/workflows/language_pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One at a time; a newer push waits and writes the copies from its own main.
+concurrency:
+  group: language-pages
+  cancel-in-progress: false
+
+jobs:
+  write:
+    if: vars.LANGUAGE_PAGES != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Write the copies and push them
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # main may move while this runs: start again from the new main, at most three times.
+          for attempt in 1 2 3; do
+            python3 tools/generate_language_pages.py
+            git add -A -- docs
+            if git diff --cached --quiet -- docs; then
+              echo "The language pages are up to date." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            git diff --cached --stat -- docs | tail -1
+            git commit -q -m "Write the language pages again" -- docs
+            if git push origin HEAD:main; then
+              echo "Wrote the language pages and pushed them to main." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "main moved; writing the copies again from the new main."
+            git fetch -q origin main
+            git reset -q --hard origin/main
+          done
+          echo "::error::main kept moving; the next push to main writes the copies."
+          exit 1

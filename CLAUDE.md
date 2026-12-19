@@ -103,7 +103,9 @@ docs/                    Generated docs (archicad-addon command reference),
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
                          commands.md, <page>/index.md, sitemap.xml, robots.txt; generated,
-                         never hand-edited), assets/share/ (the link preview images, drawn from the
+                         never hand-edited), <language>/ (de/, fr/, es/, it/, zh/, ja/, hi/: each
+                         translated page translated, for search engines; generated, never
+                         hand-edited), assets/share/ (the link preview images, drawn from the
                          pages), assets/fonts/ (the fonts, served by the site itself); .nojekyll, so Pages serves the files as they are
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
@@ -146,6 +148,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          finder's file or line that is gone),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
+                         the pages' copies in each language (generate_language_pages.py),
                          the link preview images (render_share_images.js, Node and Playwright,
                          run by hand),
                          the website's fonts, copied from Google Fonts into docs/assets/fonts/ so
@@ -797,7 +800,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
   (a failure there only warns), then the index of every marketplace script in the Scripts page
   with `tools/generate_script_list.py` (plain links and summaries for search engines, which
-  `scripts.js` hides when the schedule appears; a failure there only warns), then the site's copies
+  `scripts.js` hides when the schedule appears; a failure there only warns), then the pages' copies in each
+  language with `tools/generate_language_pages.py` (a failure there only warns), then the site's copies
   for AI assistants with `tools/generate_llm_files.py` (`llms.txt`, `llms-full.txt`,
   `commands.json`/`.md`, an index with one file per command group under `docs/commands/`
   that holds every command's schemas, Grasshopper components and example, each page as
@@ -830,6 +834,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   contributors; and the compare link) and the code
   signing line, not GitHub's list of every pull request, which is used only when the summary
   cannot be written.
+- `language_pages.yml` — on a push to `main` that changes a page, a dictionary of
+  `docs/assets/i18n/`, `site.js` or the script, writes the copies of the translated pages in each
+  language again with `tools/generate_language_pages.py` (`docs/<language>/<page>/index.html`:
+  the page translated the way `site.js` does it in the browser, with its own canonical address,
+  `hreflang` alternates, `<html lang>` and link preview; `sitemap.xml` lists them as alternates) and
+  pushes them to `main` with `GITHUB_TOKEN`, which starts no workflow, while GitHub Pages publishes
+  it. Search engines read the copies; the English pages still translate themselves in the browser,
+  and on a copy `site.js` takes the page's language and its language menu opens the other copy. No
+  model, never pull request code; `LANGUAGE_PAGES=false` turns it off.
 - `claude_issue_triage.yml` — the issue bot. Every newly opened issue (`fix` job) and
   every new human comment on an issue (`reply` job), from anyone, runs Claude with
   write access: it answers, closes verified already-fixed issues, or opens a
@@ -1378,7 +1391,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the command reference (`docs/archicad-addon/`), the Grasshopper component reference
   (`docs/grasshopper-components/`), the Scripts page's plain list of scripts and the copies for AI
   assistants (`llms.txt`, `llms-full.txt`, `commands.json`/`.md`, `docs/commands/`, each page's
-  `index.md`, `sitemap.xml`, `robots.txt`); `site_data.yml` and `api_coverage.yml` write the
+  `index.md`, `sitemap.xml`, `robots.txt`); `language_pages.yml` writes the pages in each language
+  (`docs/<language>/`); `site_data.yml` and `api_coverage.yml` write the
   `site-data` and `api-coverage` branches. Running their generators to look at the result is fine;
   then put the files back (`git checkout -- <files>`, and `git clean` for new ones) before committing.
   A change to a generator goes in without its output, which the next scheduled run writes, and
