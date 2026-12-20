@@ -1,0 +1,326 @@
+{
+  "title": "GetOpeningDetails returns an opening's polygon measured from its anchor point for every anchor, not centred on itself (#4368)",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "requiresEmpty": ["Wall", "Opening"],
+  "steps": [
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 0.0, "y": -40.0 },
+            "endCoordinate": { "x": 6.0, "y": -40.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "opening",
+      "command": "CreateOpenings",
+      "params": {
+        "openingsData": [
+          {
+            "ownerElementId": { "guid": "${wall}" },
+            "basePoint": { "x": 3.0, "y": -40.0, "z": 1.0 },
+            "width": 0.8,
+            "height": 0.6
+          }
+        ]
+      },
+      "save": {
+        "opening": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "opening created"
+        }
+      ]
+    },
+    {
+      "id": "Center: anchor",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "extrusionParameters": { "anchor": "Center" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "Center: 1 x 1 m square",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 1.0, "y": 1.0 },
+              { "x": 2.0, "y": 1.0 },
+              { "x": 2.0, "y": 2.0 },
+              { "x": 1.0, "y": 2.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "Center: read the polygon",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": {
+        "centerX0": "openings[0].geometry.polygon[0].x",
+        "centerX1": "openings[0].geometry.polygon[1].x",
+        "centerX2": "openings[0].geometry.polygon[2].x",
+        "centerX3": "openings[0].geometry.polygon[3].x",
+        "centerY0": "openings[0].geometry.polygon[0].y",
+        "centerY1": "openings[0].geometry.polygon[1].y",
+        "centerY2": "openings[0].geometry.polygon[2].y",
+        "centerY3": "openings[0].geometry.polygon[3].y"
+      },
+      "expect": [
+        { "path": "openings[0].extrusionParameters.anchor", "eq": "Center" },
+        { "path": "openings[0].geometry.polygon", "len": 4, "name": "the square's four corners" },
+        {
+          "expr": "(${centerX0} + ${centerX1} + ${centerX2} + ${centerX3}) / 4",
+          "approx": 0.0,
+          "name": "along xAxis the square is centred on the anchor point"
+        },
+        {
+          "expr": "(${centerY0} + ${centerY1} + ${centerY2} + ${centerY3}) / 4",
+          "approx": 0.0,
+          "name": "along yAxis the square is centred on the anchor point"
+        }
+      ]
+    },
+    {
+      "id": "BottomLeft: anchor",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "extrusionParameters": { "anchor": "BottomLeft" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "BottomLeft: 1 x 1 m square",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 1.0, "y": 1.0 },
+              { "x": 2.0, "y": 1.0 },
+              { "x": 2.0, "y": 2.0 },
+              { "x": 1.0, "y": 2.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "BottomLeft: read the polygon",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": {
+        "bottomLeftX0": "openings[0].geometry.polygon[0].x",
+        "bottomLeftX1": "openings[0].geometry.polygon[1].x",
+        "bottomLeftX2": "openings[0].geometry.polygon[2].x",
+        "bottomLeftX3": "openings[0].geometry.polygon[3].x",
+        "bottomLeftY0": "openings[0].geometry.polygon[0].y",
+        "bottomLeftY1": "openings[0].geometry.polygon[1].y",
+        "bottomLeftY2": "openings[0].geometry.polygon[2].y",
+        "bottomLeftY3": "openings[0].geometry.polygon[3].y"
+      },
+      "expect": [
+        { "path": "openings[0].extrusionParameters.anchor", "eq": "BottomLeft" },
+        { "path": "openings[0].geometry.polygon", "len": 4, "name": "the square's four corners" },
+        {
+          "expr": "(${bottomLeftX0} + ${bottomLeftX1} + ${bottomLeftX2} + ${bottomLeftX3}) / 4",
+          "approx": 0.5,
+          "name": "along xAxis the square has its left edge on the anchor point"
+        },
+        {
+          "expr": "(${bottomLeftY0} + ${bottomLeftY1} + ${bottomLeftY2} + ${bottomLeftY3}) / 4",
+          "approx": 0.5,
+          "name": "along yAxis the square has its bottom edge on the anchor point"
+        }
+      ]
+    },
+    {
+      "id": "TopCenter: anchor",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "extrusionParameters": { "anchor": "TopCenter" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "TopCenter: 1 x 1 m square",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 1.0, "y": 1.0 },
+              { "x": 2.0, "y": 1.0 },
+              { "x": 2.0, "y": 2.0 },
+              { "x": 1.0, "y": 2.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "TopCenter: read the polygon",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": {
+        "topCenterX0": "openings[0].geometry.polygon[0].x",
+        "topCenterX1": "openings[0].geometry.polygon[1].x",
+        "topCenterX2": "openings[0].geometry.polygon[2].x",
+        "topCenterX3": "openings[0].geometry.polygon[3].x",
+        "topCenterY0": "openings[0].geometry.polygon[0].y",
+        "topCenterY1": "openings[0].geometry.polygon[1].y",
+        "topCenterY2": "openings[0].geometry.polygon[2].y",
+        "topCenterY3": "openings[0].geometry.polygon[3].y"
+      },
+      "expect": [
+        { "path": "openings[0].extrusionParameters.anchor", "eq": "TopCenter" },
+        { "path": "openings[0].geometry.polygon", "len": 4, "name": "the square's four corners" },
+        {
+          "expr": "(${topCenterX0} + ${topCenterX1} + ${topCenterX2} + ${topCenterX3}) / 4",
+          "approx": 0.0,
+          "name": "along xAxis the square is centred on the anchor point"
+        },
+        {
+          "expr": "(${topCenterY0} + ${topCenterY1} + ${topCenterY2} + ${topCenterY3}) / 4",
+          "approx": -0.5,
+          "name": "along yAxis the square has its top edge on the anchor point"
+        }
+      ]
+    },
+    {
+      "id": "BottomCenter: anchor",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "extrusionParameters": { "anchor": "BottomCenter" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "BottomCenter: 1 x 1 m square",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 1.0, "y": 1.0 },
+              { "x": 2.0, "y": 1.0 },
+              { "x": 2.0, "y": 2.0 },
+              { "x": 1.0, "y": 2.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "BottomCenter: read the polygon",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": {
+        "bottomCenterX0": "openings[0].geometry.polygon[0].x",
+        "bottomCenterX1": "openings[0].geometry.polygon[1].x",
+        "bottomCenterX2": "openings[0].geometry.polygon[2].x",
+        "bottomCenterX3": "openings[0].geometry.polygon[3].x",
+        "bottomCenterY0": "openings[0].geometry.polygon[0].y",
+        "bottomCenterY1": "openings[0].geometry.polygon[1].y",
+        "bottomCenterY2": "openings[0].geometry.polygon[2].y",
+        "bottomCenterY3": "openings[0].geometry.polygon[3].y"
+      },
+      "expect": [
+        { "path": "openings[0].extrusionParameters.anchor", "eq": "BottomCenter" },
+        { "path": "openings[0].geometry.polygon", "len": 4, "name": "the square's four corners" },
+        {
+          "expr": "(${bottomCenterX0} + ${bottomCenterX1} + ${bottomCenterX2} + ${bottomCenterX3}) / 4",
+          "approx": 0.0,
+          "name": "along xAxis the square is centred on the anchor point"
+        },
+        {
+          "expr": "(${bottomCenterY0} + ${bottomCenterY1} + ${bottomCenterY2} + ${bottomCenterY3}) / 4",
+          "approx": 0.5,
+          "name": "along yAxis the square has its bottom edge on the anchor point"
+        }
+      ]
+    }
+  ]
+}

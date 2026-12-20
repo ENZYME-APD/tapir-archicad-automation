@@ -20214,17 +20214,25 @@ static GS::ObjectState GetOpeningDetails (const API_Guid& openingGuid)
     geometryOs.Add ("extrusionDirection", CreateVector3DObjectState (axes.extrusionDirection));
     geometryOs.Add ("xAxis", CreateVector3DObjectState (axes.xAxis));
     geometryOs.Add ("yAxis", CreateVector3DObjectState (axes.yAxis));
+    const auto extrusionParameters = opening->GetExtrusionParameters ();
     const std::optional<Geometry::Polygon2D> polygon = geometry.GetPolygon ();
     if (polygon.has_value ()) {
+        // Archicad keeps the polygon in coordinates of its own (centred on its box, #4368) and places its box
+        // on the anchor point where the anchor says, as GetOpeningExtrusionBody does. So the polygon is moved
+        // by that, to be measured from the anchor point: a script adds it to anchorPoint along the axes.
+        const Box2DData& box = polygon->GetBoundBox ();
+        const API_AnchorID anchor = extrusionParameters.GetAnchor ();
+        const double dx = -box.xMin - GetAnchorOffset (anchor, box.xMax - box.xMin, false);
+        const double dy = -box.yMin - GetAnchorOffset (anchor, box.yMax - box.yMin, true);
         const auto& vertices = geometryOs.AddList<GS::ObjectState> ("polygon");
         for (auto it = polygon->BeginVertex (); it != polygon->EndVertex (); ++it) {
             const Point2D& coord = it->GetCoord ();
-            vertices (Create2DCoordinateObjectState (API_Coord { coord.x, coord.y }));
+            vertices (Create2DCoordinateObjectState (API_Coord { coord.x + dx, coord.y + dy }));
         }
     }
     details.Add ("geometry", geometryOs);
 
-    details.Add ("extrusionParameters", CreateOpeningExtrusionParametersObjectState (opening->GetExtrusionParameters ()));
+    details.Add ("extrusionParameters", CreateOpeningExtrusionParametersObjectState (extrusionParameters));
 
     return details;
 }
