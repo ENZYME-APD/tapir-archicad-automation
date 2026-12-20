@@ -17490,6 +17490,18 @@ GS::ObjectState GetRoomImageCommand::Execute (const GS::ObjectState& parameters,
     GetColor(parameters, "backgroundColor", image.backgroundColor);
 
     NewDisplay::NativeImage nativeImage (width, height, 32, nullptr);
+    // Archicad 30 draws the room without filling the image with backgroundColor first (#4354: the red
+    // background gave the same picture as the white one), so the image is painted with it beforehand.
+    // Earlier versions fill it themselves with the same colour, so their pictures stay as they were.
+    {
+        const auto channel = [] (double value) {
+            return static_cast<unsigned char> (std::round (std::clamp (value, 0.0, 1.0) * 255.0));
+        };
+        NewDisplay::NativeContext context = nativeImage.GetContext ();
+        context.FillRect (0.0f, 0.0f, static_cast<float> (width), static_cast<float> (height),
+                          channel (image.backgroundColor.f_red), channel (image.backgroundColor.f_green), channel (image.backgroundColor.f_blue));
+        nativeImage.ReleaseContext (context);
+    }
     image.nativeImagePtr = &nativeImage;
     GSErrCode err = ACAPI_Element_GetRoomImage (&image);
     if (err != NoError) {

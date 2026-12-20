@@ -26,6 +26,17 @@
       "save": { "zone": "elements[0].elementId.guid" }
     },
     {
+      "id": "a second zone of another shape",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          { "name": "Tapir check room image 2", "numberStr": "TRI2", "floorIndex": 0, "height": 2.5, "bottomOffset": 0.0, "floorThickness": 0.0,
+            "geometry": { "polygonCoordinates": [ { "x": 720, "y": 700 }, { "x": 722, "y": 700 }, { "x": 722, "y": 708 }, { "x": 720, "y": 708 } ] } }
+        ]
+      },
+      "save": { "zone2": "elements[0].elementId.guid" }
+    },
+    {
       "id": "3D preview of the wall, PNG, 64 x 64",
       "command": "GetElementPreviewImage",
       "creates": false,
@@ -91,6 +102,16 @@
       "params": { "zoneId": { "guid": "${zone}" }, "format": "jpg", "width": 128, "height": 128 },
       "expect": [
         { "path": "roomImage", "contains": "/9j/", "name": "base64 of the JPEG signature" }
+      ]
+    },
+    {
+      "id": "room image of another zone, same size and background",
+      "command": "GetRoomImage",
+      "creates": false,
+      "params": { "zoneId": { "guid": "${zone2}" }, "format": "png", "width": 128, "height": 128 },
+      "expect": [
+        { "path": "roomImage", "contains": "iVBORw0KGgo", "name": "a PNG" },
+        { "path": "roomImage", "ne": "${roomPng}", "name": "another room is another picture, so the room is drawn" }
       ]
     },
     {
