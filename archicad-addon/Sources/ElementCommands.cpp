@@ -273,6 +273,24 @@ static GS::UniString ShellBaseCutBodyTypeToString (API_ShellBaseCutBodyTypeID cu
     }
 }
 
+#ifndef ServerMainVers_2700
+// The cut fill pens of an element before Archicad 27, an API_PenOverrideType, under the keys
+// cutFillPen and cutFillBackgroundPen in the shape CreateOverriddenPenObjectState gives from 27.
+static void AddPenOverrideCutFillPens (const API_PenOverrideType& penOverride, GS::ObjectState& os)
+{
+    GS::ObjectState cutFillPenOs ("overridden", penOverride.overrideCutFillPen);
+    if (penOverride.overrideCutFillPen) {
+        cutFillPenOs.Add ("penIndex", (Int32) penOverride.cutFillPen);
+    }
+    os.Add ("cutFillPen", cutFillPenOs);
+    GS::ObjectState cutFillBackgroundPenOs ("overridden", penOverride.overrideCutFillBackgroundPen);
+    if (penOverride.overrideCutFillBackgroundPen) {
+        cutFillBackgroundPenOs.Add ("penIndex", (Int32) penOverride.cutFillBackgroundPen);
+    }
+    os.Add ("cutFillBackgroundPen", cutFillBackgroundPenOs);
+}
+#endif
+
 // The floor plan and section settings of a Roof or Shell, kept in its API_ShellBaseType
 // (#1787), with the Wall's key names. Before Archicad 27 the cut fill pens are an
 // API_PenOverrideType instead of two API_OverriddenPen, read into the same shape.
@@ -288,16 +306,7 @@ static void AddShellBaseFloorPlanAndSection (const API_ShellBaseType& base, GS::
     os.Add ("cutFillPen", CreateOverriddenPenObjectState (base.cutFillPen));
     os.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (base.cutFillBackgroundPen));
 #else
-    GS::ObjectState cutFillPenOs ("overridden", base.penOverride.overrideCutFillPen);
-    if (base.penOverride.overrideCutFillPen) {
-        cutFillPenOs.Add ("penIndex", (Int32) base.penOverride.cutFillPen);
-    }
-    os.Add ("cutFillPen", cutFillPenOs);
-    GS::ObjectState cutFillBackgroundPenOs ("overridden", base.penOverride.overrideCutFillBackgroundPen);
-    if (base.penOverride.overrideCutFillBackgroundPen) {
-        cutFillBackgroundPenOs.Add ("penIndex", (Int32) base.penOverride.cutFillBackgroundPen);
-    }
-    os.Add ("cutFillBackgroundPen", cutFillBackgroundPenOs);
+    AddPenOverrideCutFillPens (base.penOverride, os);
 #endif
     os.Add ("sectionContourPen", (Int32) base.sectContPen);
     if (base.sectContLtype != APIInvalidAttributeIndex) {
@@ -6253,8 +6262,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("cutFillPen", CreateOverriddenPenObjectState (elem.curtainWall.cutFillPen));
                 typeSpecificDetails.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (elem.curtainWall.cutFillBackgroundPen));
 #else
-                typeSpecificDetails.Add ("cutFillPen", GS::ObjectState ("overridden", false));
-                typeSpecificDetails.Add ("cutFillBackgroundPen", GS::ObjectState ("overridden", false));
+                AddPenOverrideCutFillPens (elem.curtainWall.penOverride, typeSpecificDetails);
 #endif
                 typeSpecificDetails.Add ("frameCutLinePen", (Int32) elem.curtainWall.frameCutLinePen);
                 if (elem.curtainWall.frameCutLineType != APIInvalidAttributeIndex) {
@@ -6395,18 +6403,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("cutFillPen", CreateOverriddenPenObjectState (elem.mesh.cutFillPen));
                 typeSpecificDetails.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (elem.mesh.cutFillBackgroundPen));
 #else
-                {
-                    GS::ObjectState cutFillPenOs ("overridden", elem.mesh.penOverride.overrideCutFillPen);
-                    if (elem.mesh.penOverride.overrideCutFillPen) {
-                        cutFillPenOs.Add ("penIndex", (Int32) elem.mesh.penOverride.cutFillPen);
-                    }
-                    typeSpecificDetails.Add ("cutFillPen", cutFillPenOs);
-                    GS::ObjectState cutFillBackgroundPenOs ("overridden", elem.mesh.penOverride.overrideCutFillBackgroundPen);
-                    if (elem.mesh.penOverride.overrideCutFillBackgroundPen) {
-                        cutFillBackgroundPenOs.Add ("penIndex", (Int32) elem.mesh.penOverride.cutFillBackgroundPen);
-                    }
-                    typeSpecificDetails.Add ("cutFillBackgroundPen", cutFillBackgroundPenOs);
-                }
+                AddPenOverrideCutFillPens (elem.mesh.penOverride, typeSpecificDetails);
 #endif
                 typeSpecificDetails.Add ("sectionContourPen", (Int32) elem.mesh.sectContPen);
                 {
