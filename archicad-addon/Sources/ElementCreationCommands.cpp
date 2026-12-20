@@ -1378,6 +1378,20 @@ API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element)
     return typeId;
 }
 
+GS::UniString GetDegenerateArcSweepReason (double begAngle, double endAngle)
+{
+    constexpr double FullTurn = 2.0 * 3.14159265358979323846;
+    constexpr double AngleTolerance = 1e-9;
+    const double sweep = std::fmod (std::fabs (endAngle - begAngle), FullTurn);
+    if (sweep >= AngleTolerance && FullTurn - sweep >= AngleTolerance) {
+        return {};
+    }
+    if (std::fabs (endAngle - begAngle) < AngleTolerance) {
+        return "begAngle and endAngle are the same angle, which makes an arc of zero length.";
+    }
+    return "endAngle is a whole turn from begAngle, which Archicad keeps as an arc of zero length. Use CreateCircles for a whole circle.";
+}
+
 GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_ElementMemo& after, bool withMeshParts)
 {
     const auto count = [] (GSConstHandle handle, size_t itemSize) -> Int32 {
@@ -3764,7 +3778,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     },
                     "endAngle": {
                         "type": "number",
-                        "description": "End angle of the arc in radians."
+                        "description": "End angle of the arc in radians. An end angle equal to begAngle, or a whole turn (2*pi, or a multiple of it) away from it, would make an arc of zero length and is refused; use CreateCircles for a whole circle."
                     },
                     "angle": {
                         "type": "number",
@@ -3826,6 +3840,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("reflected", element.arc.reflected);
     parameters.Get ("begAngle", element.arc.begAng);
     parameters.Get ("endAngle", element.arc.endAng);
+    const GS::UniString sweepError = GetDegenerateArcSweepReason (element.arc.begAng, element.arc.endAng);
+    if (!sweepError.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "The arc was not created: " + sweepError);
+    }
 
     // The lineCategory of an Arc is only checked here and written by ApplyLineCategoryAfterCreate:
     // ACAPI_Element_Create refused a new arc whose determination was set (APIERR_BADINDEX in Archicad 30, #3671).
