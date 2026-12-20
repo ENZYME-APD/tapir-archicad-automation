@@ -17496,7 +17496,7 @@ GS::ObjectState GetRoomImageCommand::Execute (const GS::ObjectState& parameters,
     // Earlier versions fill it themselves with the same colour, so their pictures stay as they were.
     {
         const auto channel = [] (double value) {
-            return static_cast<unsigned char> (std::round (std::clamp (value, 0.0, 1.0) * 255.0));
+            return static_cast<unsigned char> (std::round (std::min (std::max (value, 0.0), 1.0) * 255.0));
         };
         NewDisplay::NativeContext context = nativeImage.GetContext ();
         context.FillRect (0.0f, 0.0f, static_cast<float> (width), static_cast<float> (height),
