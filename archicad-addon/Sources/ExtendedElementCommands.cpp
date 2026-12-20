@@ -25184,6 +25184,12 @@ GS::Optional<GS::UniString> ApplyCurtainWallSettings (const GS::ObjectState& ite
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, penOverride.overrideCutFillBackgroundPen);
         changed = true;
     }
+    // Archicad 26 takes penOverride as one field, by the mask's first byte of it (that of
+    // penOverride.cutFillPen): without it, turning off the cutFillPen override alone kept nothing
+    // (#4352). The other members hold the values read from the curtain wall, so they stay.
+    if (cutFillPen != nullptr || cutFillBackgroundPen != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, penOverride);
+    }
 #endif
     GS::UniString str;
     if (item.Get ("boundaryFramePosition", str)) {
