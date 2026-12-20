@@ -42,6 +42,18 @@
       ]
     },
     {
+      "id": "the floor plan's database id",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": { "floorPlanDb": "databaseId.guid" },
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan" },
+        { "path": "databaseId.guid", "exists": true, "name": "the floor plan names its database" }
+      ],
+      "stopOnFail": true
+    },
+    {
       "id": "floor plan active: an object at z 1.5",
       "command": "CreateObjects",
       "params": {
@@ -64,9 +76,7 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${planObject}" } } ] },
-      "save": { "floorPlanDb": "detailsOfElements[0].databaseId.guid" },
       "expect": [
-        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the object names its database" },
         { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "object on story 0" },
         { "path": "detailsOfElements[0].details.origin.x", "approx": 4365.0, "name": "object x as created" },
         { "path": "detailsOfElements[0].details.origin.z", "approx": 1.5, "tol": 0.001, "name": "object z as created" }
@@ -147,10 +157,20 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${elevationObject}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].databaseId.guid", "eq": "${floorPlanDb}", "name": "object in the floor plan's database, as the one made from the floor plan (#4365)" },
         { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "object on story 0" },
         { "path": "detailsOfElements[0].details.origin.x", "approx": 4367.0, "name": "object x as created" },
         { "path": "detailsOfElements[0].details.origin.z", "approx": 1.5, "tol": 0.001, "name": "object z as created, not 0 (#4365)" }
+      ]
+    },
+    {
+      "id": "elevation active: the object is in the floor plan's database",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Object", "databases": [ { "databaseId": { "guid": "${floorPlanDb}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "floor plan database listed" },
+        { "path": "elements[*].elementId.guid", "contains": "${planObject}", "name": "the object made from the floor plan is there" },
+        { "path": "elements[*].elementId.guid", "contains": "${elevationObject}", "name": "object in the floor plan's database, as the one made from the floor plan (#4365)" }
       ]
     },
     {
