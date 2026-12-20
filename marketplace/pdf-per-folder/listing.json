@@ -1,0 +1,18 @@
+{
+    "slug": "pdf-per-folder",
+    "name": "PDF per Folder",
+    "summary": "Publishes the layouts of the Publisher Set folders you check and combines each folder's layouts into one PDF named after it.",
+    "category": "documentation-layouts",
+    "tags": ["publisher-sets", "pdf", "layouts", "publishing", "combine", "merge", "folders"],
+    "author": { "name": "Trthvlu", "discord": "trthvlu" },
+    "license": "MIT",
+    "entry": "PdfPerFolder.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "2.0.1",
+            "changelog": "First version."
+        }
+    ]
+}
