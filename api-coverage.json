@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-19 21:39 UTC",
+ "generatedAt": "2026-12-20 05:37 UTC",
  "versions": [
   25,
   26,
@@ -25360,6 +25360,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4353,
+     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+    },
+    {
      "number": 4339,
      "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
     },
@@ -31008,6 +31012,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4353,
+     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+    },
     {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
@@ -37638,6 +37646,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4353,
+     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+    },
     {
      "number": 4316,
      "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
@@ -44452,6 +44464,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4353,
+     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+    },
+    {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
     },
@@ -47637,6 +47653,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4353,
+     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+    },
     {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
