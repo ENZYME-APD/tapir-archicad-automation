@@ -213,6 +213,10 @@
     {
      "text": "The Room Heat Load script's description now names the Tapir version it needs, the Python packages its first run downloads and the Archicad versions it has been tried in.",
      "highlight": false
+    },
+    {
+     "text": "GetDrawingPrimitivesOfElements and GetShapePrimitivesOfElements return the points and curved segments of polylines and the curved edges of polygons, so label frames and polylines can be redrawn, for example in a DXF export.",
+     "highlight": false
     }
    ],
    "count": 2
