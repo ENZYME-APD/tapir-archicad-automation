@@ -7846,6 +7846,34 @@ GS::Optional<GS::UniString> CheckWallOffsetTakesEffect (const API_Element& eleme
     return {};
 }
 
+// Read back after ModifyWalls wrote an item that gives referenceLineLocation. Archicad 29 kept a
+// Trapezoid wall's reference line Outside while ACAPI_Element_Change answered NoError to Center or
+// Inside (#4367); the DevKit (API_WallReferenceLineLocationID) names only polygonal and complex
+// walls as always Outside. So what was stored is compared with what was sent, never predicted.
+static GS::Optional<GS::UniString> GetWallReferenceLineNotKept (const API_Guid& wallGuid, const GS::ObjectState& item)
+{
+    GS::UniString wanted;
+    if (!item.Get ("referenceLineLocation", wanted)) {
+        return {};
+    }
+    API_Element stored = {};
+    stored.header.guid = wallGuid;
+    const GSErrCode err = ACAPI_Element_Get (&stored);
+    if (err != NoError) {
+        return GS::UniString::Printf ("The wall could not be read back to check its referenceLineLocation (error %d).", static_cast<int> (err));
+    }
+    const GS::UniString got = WallReferenceLineLocationToString (stored.wall.referenceLineLocation);
+    if (got == wanted) {
+        return {};
+    }
+    GS::UniString message = GS::UniString ("Archicad did not keep referenceLineLocation ") + wanted + ": the reference line of this " +
+        WallGeometryTypeName (stored.wall.type) + " wall stayed " + got + ".";
+    if (stored.wall.type == APIWtyp_Trapez && stored.wall.referenceLineLocation == APIWallRefLine_Outside) {
+        message += " Archicad keeps the reference line of a Trapezoid wall on its outside; 'flipped' moves the wall body to the other side of it.";
+    }
+    return message;
+}
+
 // Archicad keeps the angle of a single-plane roof between -89 and +89 degrees, 0 (flat) and
 // negative angles included, and stores +-89 degrees for anything beyond (#3215). A larger
 // angle is refused, so a command never answers success for an angle it did not set. The
@@ -22954,7 +22982,8 @@ GS::Optional<GS::UniString> ModifyWallsCommand::GetInputParametersSchema () cons
                         "compositeId": { "$ref": "#/AttributeId" },
                         "profileId": { "$ref": "#/AttributeId" },
                         "referenceLineLocation": {
-                            "$ref": "#/WallReferenceLineLocation"
+                            "$ref": "#/WallReferenceLineLocation",
+                            "description": "Where the reference line is in the wall. It is read back: a value Archicad does not keep fails the item, and the wall is put back as it was. Archicad keeps the reference line of a Polygonal or Trapezoid wall on its outside, so only Outside is kept there; use flipped to put the wall body on the other side of the reference line."
                         },
                         "flipped": { "type": "boolean", "description": "True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped)." },)") + WallSharedSettingsSchemaProperties + R"(
                         "contourPen": {
@@ -23144,7 +23173,22 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             writes.AddOther ();
             if (!outlineGiven) {
                 err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
-                results.Push (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify wall.", err, element.header)));
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify wall.", err, element.header)));
+                    continue;
+                }
+                // A referenceLineLocation Archicad did not keep fails the item, and everything it
+                // wrote is put back and read back (#4367).
+                const GS::Optional<GS::UniString> referenceLineNotKept = GetWallReferenceLineNotKept (element.header.guid, item);
+                if (referenceLineNotKept.HasValue ()) {
+                    writes.Add (writes.Original (), element, mask);
+                    const GS::UniString notPutBack = writes.PutBack ();
+                    writes.Clear ();
+                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, referenceLineNotKept.Get () +
+                        (notPutBack.IsEmpty () ? GS::UniString (" The wall was put back as it was.") : " The wall was not put back as it was: " + notPutBack + ".")));
+                    continue;
+                }
+                results.Push (CreateSuccessfulExecutionResult ());
                 continue;
             }
 
