@@ -1111,6 +1111,49 @@
       "downloads": 104
     },
     {
+      "slug": "pdf-per-folder",
+      "name": "PDF per Folder",
+      "summary": "Publishes the layouts of the Publisher Set folders you check and combines each folder's layouts into one PDF named after it.",
+      "category": "documentation-layouts",
+      "tags": [
+        "publisher-sets",
+        "pdf",
+        "layouts",
+        "publishing",
+        "combine",
+        "merge",
+        "folders"
+      ],
+      "author": {
+        "name": "Trthvlu",
+        "discord": "trthvlu"
+      },
+      "license": "MIT",
+      "entry": "PdfPerFolder.py",
+      "changes": "files",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.1",
+          "changelog": "First version.",
+          "commit": "eeeb5f3671bee19f80c6d3cc15c50019d7ac6b84",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@eeeb5f3671bee19f80c6d3cc15c50019d7ac6b84/marketplace/pdf-per-folder/PdfPerFolder.py",
+          "sha256": "033e6df9a4c4266a20ddf480c9b64d3c4b842662a1d1fe5a94a0ca6013876b5d",
+          "date": "2026-12-20",
+          "time": "2026-12-20T15:18:52Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "pen-standard",
       "name": "Pen Standard",
       "summary": "Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.",

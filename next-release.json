@@ -93,7 +93,7 @@
      "highlight": false
     }
    ],
-   "count": 17
+   "count": 18
   },
   {
    "key": "commands",
@@ -217,6 +217,10 @@
     {
      "text": "GetDrawingPrimitivesOfElements and GetShapePrimitivesOfElements return the points and curved segments of polylines and the curved edges of polygons, so label frames and polylines can be redrawn, for example in a DXF export.",
      "highlight": false
+    },
+    {
+     "text": "The PDF per Folder script publishes the layouts of the Publisher Set folders you check and combines each folder's layouts into one PDF named after the folder.",
+     "highlight": false
     }
    ],
    "count": 2
@@ -289,6 +293,7 @@
   "Evacuation Simulation (JuPedSim)",
   "Flattened PDF Publisher",
   "Place Header Over Doors and Windows",
+  "PDF per Folder",
   "Pen Standard",
   "Room Acoustics (RT60, C50, D50)",
   "Room Heat Load (EN 12831-1)",
