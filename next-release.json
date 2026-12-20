@@ -281,7 +281,12 @@
   "Set3DCutPlanes sets new planes while a plane saved in the project is in force, instead of failing and leaving 3D Cutaway on.",
   "CreateColumns, ModifyColumns, CreateBeams and ModifyBeams give a round cross section the diameter you send as its width, also when the tool's width and depth are not linked.",
   "The Tapir palette says what is running in plain words, long enough to read, instead of flickering between \"Working...\" and other texts while an AI assistant works.",
-  "The Tapir palette's Stop button keeps its size, and stops a script also while its commands run."
+  "The Tapir palette's Stop button keeps its size, and stops a script also while its commands run.",
+  "GetOpeningDetails returns an opening's polygon measured from its anchor point for every anchor, so adding it to anchorPoint gives the hole in the wall also for top and bottom anchors.",
+  "ModifyWalls no longer answers success when Archicad keeps a Trapezoid wall's reference line on its outside; the item fails, says so and leaves the wall as it was.",
+  "ModifyLibraryList removes the library on the path you give, no longer another linked library whose folder has the same name, and refuses a library name that several loaded libraries share.",
+  "CreateArcs no longer answers success for an arc of a whole turn (0 to 2*pi) that Archicad kept with zero length; it refuses it and points to CreateCircles for a whole circle.",
+  "CreateObjects and CreateLamps place the object on the floor plan at the story and height asked for when an elevation or section window is active, instead of on story 0 at height 0."
  ],
  "newScripts": [
   "Curtain Wall Panel Numbering",
