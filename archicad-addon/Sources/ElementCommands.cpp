@@ -16,6 +16,7 @@
 #include "ModelEdge.hpp"
 #include "ModelMeshBody.hpp"
 #include "NativeImage.hpp"
+#include "NativeContext.hpp"
 #include "MemoryOChannel32.hpp"
 #include "Base64Converter.hpp"
 #ifdef ServerMainVers_2800
