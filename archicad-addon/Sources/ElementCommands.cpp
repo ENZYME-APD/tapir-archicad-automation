@@ -7640,6 +7640,13 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             if (typeSpecificDetails->Get ("endAngle", elem.arc.endAng)) {
                                 ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endAng);
                             }
+                            const bool anglesGiven = typeSpecificDetails->Contains ("begAngle") || typeSpecificDetails->Contains ("endAngle");
+                            const GS::UniString sweepError = anglesGiven ? GetDegenerateArcSweepReason (elem.arc.begAng, elem.arc.endAng) : GS::UniString ();
+                            if (!sweepError.IsEmpty ()) {
+                                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "The arc was not changed: " + sweepError));
+                                continue;
+                            }
                         }
                         if (typeSpecificDetails->Get ("reflected", elem.arc.reflected)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, reflected);
