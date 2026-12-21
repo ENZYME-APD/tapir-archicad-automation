@@ -22815,6 +22815,13 @@ static bool ApplyMorphFieldsWrittenFirst (const GS::ObjectState& item, API_Eleme
     }
     const GS::ObjectState* orientation = item.Get ("coverFillOrientation");
     if (orientation != nullptr) {
+        // The type goes with the matrix: Archicad 26 drops a distortion matrix written while the
+        // fill keeps a type without one (Global), so the read-back failed there (#4395).
+        GS::UniString typeStr;
+        API_HatchOrientationTypeID type;
+        if (orientation->Get ("type", typeStr) && MorphHatchOrientationTypeFromString (typeStr, type)) {
+            wanted.morph.coverFillOrientation.type = type;
+        }
         double value = 0.0;
         if (orientation->Get ("matrix00", value)) { wanted.morph.coverFillOrientation.matrix00 = value; given = true; }
         if (orientation->Get ("matrix10", value)) { wanted.morph.coverFillOrientation.matrix10 = value; given = true; }
@@ -22865,6 +22872,9 @@ static GS::UniString MorphFieldsWrittenFirstNotKept (const GS::ObjectState& item
     if (orientation != nullptr) {
         const API_HatchOrientation& w = wanted.morph.coverFillOrientation;
         const API_HatchOrientation& g = got.morph.coverFillOrientation;
+        if (orientation->Contains ("type") && w.type != g.type) {
+            AddFieldNotKept (list, GS::UniString ("coverFillOrientation.type (it stayed ") +MorphHatchOrientationTypeToString (g.type) + ")");
+        }
         const std::pair<const char*, std::pair<double, double>> values[] = {
             { "matrix00", { w.matrix00, g.matrix00 } }, { "matrix10", { w.matrix10, g.matrix10 } },
             { "matrix01", { w.matrix01, g.matrix01 } }, { "matrix11", { w.matrix11, g.matrix11 } },

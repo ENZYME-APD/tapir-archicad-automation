@@ -100,7 +100,7 @@
       "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
       "expect": [
         { "path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "beam newCreationMode as it was" },
-        { "path": "detailsOfElements[0].details.junctionSequence", "eq": 5000, "name": "beam junctionSequence as it was" }
+        { "path": "detailsOfElements[0].details.junctionSequence", "eq": "${beamSeq}", "name": "beam junctionSequence as it was" }
       ]
     },
     {
