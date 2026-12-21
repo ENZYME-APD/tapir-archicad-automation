@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 67 |  |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1448 | 1447 |  |  |  | 1 | 10 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-21 06:15 UTC.
+Archicad 25–30 DevKits; updated 2026-12-21 16:09 UTC.
 
 | | Status |
 |---|---|
@@ -148,7 +148,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_Elem2UIPriority` – Returns user interface priority for a building material connection priority. <sub>(was `APIAny_Elem2UIPriorityID`)</sub>
 - ✅ `ACAPI_Element_ElemHasVisibleSkin` – Returns if elem has visible skin depending on Partial Structure Display. <sub>(was `APIAny_ElemHasVisibleSkinID`)</sub>
 - ➖ `ACAPI_Element_ElemTypeToNeigID` <sub>AC26–30</sub> – Returns a neig for the given element type. <sub>(was `ACAPI_Goodies_ElemTypeToNeigID`)</sub> *(neig ids, an internal of interactive input and selection)*
-- ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria.
+- ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria. — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element")
 - ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#4316](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4316 "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"), [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI_Element_GetActualOverrideStyle` – Get actual (merged) visual override style for an element.
 - ✅ `ACAPI_Element_GetClassificationInSystem` – Retrieves a classification of an elem in a given classification system.
@@ -327,7 +327,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Attribute_DeleteFolder` <sub>AC26–30</sub> – Deletes an attribute folder and all the folders and attributes it contains.
 - ✅ `ACAPI_Attribute_DeleteMore` – Deletes more attributes of the same type.
 - ✅ `ACAPI_Attribute_EnumerateAttributesByType` <sub>AC27–30</sub> – Iterates the instances of a given attribute type in the database.
-- ✅ `ACAPI_Attribute_Get` – Retrieves an attribute from the database.
+- ✅ `ACAPI_Attribute_Get` – Retrieves an attribute from the database. — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element")
 - ✅ `ACAPI_Attribute_GetAttributesByType` <sub>AC27–30</sub> – Returns the instances of a given attribute type in the database.
 - ✅ `ACAPI_Attribute_GetAttributesFromProject` – Loads the given attributes from a project file.
 - ✅ `ACAPI_Attribute_GetClassificationInSystem` – Retrieves a classification of an attribute in a given classification system.
@@ -508,7 +508,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_ActivatePropertyObjectHandler` – Activates or deactivates an add-on's property handler. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI_CallCommand` – Performs an operation without opening an undoable session.
 - ✅ `ACAPI_CallUndoableCommand` – Performs an undoable operation. — [#3847](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3847 "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails")
-- ✅ `ACAPI_DisposeAddParHdl` – Frees the memory occupied by a handle to an array of @ref API_AddParType.
+- ✅ `ACAPI_DisposeAddParHdl` – Frees the memory occupied by a handle to an array of @ref API_AddParType. — [#4394](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4394 "SetGDLParametersOfElements: opt-in per-parameter readBack (requested value, value read back, outcome)")
 - ✅ `ACAPI_DisposeAttrDefsHdls` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeAttrDefsHdlsExt` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeBeamRelationHdls` – Frees the memory occupied by all allocated beam relation handles.
@@ -522,7 +522,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_GetExtensionInstance` – Returns the HINSTANCE of the add-on's DLL. *(add-on infrastructure: it serves the add-on's own code (its file location, resources, token, undo scope, staying loaded), not the project, so it has no result a script could ask for; Tapir calls the ones it needs inside its own commands)*
 - ➖ `ACAPI_GetMainWindow` – Returns the application's main window where the add-on works. *(user interface: the native handle of Archicad's main window, which means something only inside the Archicad process)*
 - ✅ `ACAPI_GetOwnLocation` – Returns the location of the add-on in the file system.
-- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4242](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4242 "ShowQuickPick: let a script ask the user to choose from a searchable list")
+- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4397](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4397 "Office policy: let an office choose which scripts Tapir offers (phase 1)"), [#4242](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4242 "ShowQuickPick: let a script ask the user to choose from a searchable list")
 - ✅ `ACAPI_GetPreferences` – Returns the stored preferences of the add-on.
 - ✅ `ACAPI_GetReleaseNumber`
 - ✅ `ACAPI_GetToken` <sub>AC26–30</sub> – Returns the token associated with the AddOn.
@@ -534,7 +534,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_SetPreferences` – Saves custom preferences data into the preferences file.
 - ➖ `ACAPI_UnregisterModelessWindow` – Ends the registration of an add-on's modeless palette with the API. *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
-- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window.
+- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window. — [#4397](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4397 "Office policy: let an office choose which scripts Tapir offers (phase 1)")
 - ✅ `ACAPI_Automate` <sub>AC25–26</sub> — [#4377](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4377 "Open a never-opened worksheet or detail on Archicad 25 and 26 too"), [#4363](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4363 "Open a never-opened worksheet or detail on Archicad 25 and 26 too"), [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too")
 - ✅ `ACAPI_Database` <sub>AC25–26</sub>
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>
@@ -587,7 +587,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Database_DeleteDatabase` – Deletes an independent detail, worksheet, layout, or master layout database. <sub>(was `APIDb_DeleteDatabaseID`)</sub>
 - ➖ `ACAPI_Database_DoClip` – Clips the elements created during a clipping session. <sub>(was `APIDb_DoClipID`)</sub> *(clipping session for the add-on's own drawing primitive calls, no effect a JSON caller can see)*
 - ✅ `ACAPI_Database_GetContainingDatabase` – Obtains the unique ID of database contains the given element. <sub>(was `APIDb_GetContainingDatabaseID`)</sub>
-- ✅ `ACAPI_Database_GetCurrentDatabase` – Returns the identifier of the current (active) database. <sub>(was `APIDb_GetCurrentDatabaseID`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Database_GetCurrentDatabase` – Returns the identifier of the current (active) database. <sub>(was `APIDb_GetCurrentDatabaseID`)</sub> — [#4393](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4393 "Preview what a Recreate command would carry over and lose with dryRun"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ➖ `ACAPI_Database_GetDBUnIdFromGuid` – Returns the old database identifiers from the database GUID. <sub>(was `APIDb_GetDBUnIdFromGuidID`)</sub> *(converts to the old userId/databaseId pair, which no JSON command or official command takes)*
 - ⛔ `ACAPI_Database_GetDatabasesForType` <sub>AC27–30</sub> – Helper function to collect all Archicad databases of the given type. *(returns what the per-type ACAPI_Database_Get*Databases calls of GetDatabases already return)*
 - ⛔ `ACAPI_Database_GetDatabasesForTypes` <sub>AC27–30</sub> – Helper function to collect all Archicad databases of the given types. *(returns what the per-type calls of GetDatabases already return, without each database's type, which the response needs)*
@@ -1042,7 +1042,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ✅ `ACAPI_HierarchicalEditing_CancelHierarchicalElem` – Cancel changes in Hierarchical Elem (Curtain Wall, Stair, Railing, Beam, Column) editing mode. <sub>(was `APIDo_CancelHierarchicalElemID`, `APIIo_CancelHierarchicalElemID`)</sub>
 - ✅ `ACAPI_HierarchicalEditing_EditHierarchicalElem` <sub>(was `APIDo_EditHierarchicalElemID`, `APIIo_EditHierarchicalElemID`)</sub>
-- ✅ `ACAPI_HierarchicalEditing_GetHierarchicalElementOwner` – Returns the owner of the child elem in hierarchical elem. <sub>(was `APIAny_GetHierarchicalElementOwnerID`)</sub>
+- ✅ `ACAPI_HierarchicalEditing_GetHierarchicalElementOwner` – Returns the owner of the child elem in hierarchical elem. <sub>(was `APIAny_GetHierarchicalElementOwnerID`)</sub> — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element")
 - ✅ `ACAPI_HierarchicalEditing_IsInBeamEditMode` – Returns if application is in beam editing mode. <sub>(was `APIEnv_IsInBeamEditModeID`)</sub>
 - ✅ `ACAPI_HierarchicalEditing_IsInColumnEditMode` – Returns if application is in column editing mode. <sub>(was `APIEnv_IsInColumnEditModeID`)</sub>
 - ✅ `ACAPI_HierarchicalEditing_IsInCurtainWallEditMode` – Returns if application is in curtain wall editing mode. <sub>(was `APIEnv_IsInCurtainWallEditModeID`)</sub>
@@ -1107,9 +1107,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_ModelAccess_GenerateModelWithSeparateComponents` <sub>AC28–30</sub> – Generates a model with separate components of the given elements, and switches to that model for subsequent operations. The operation will not be executed if the active sight is the sight of 3D window.
 - ✅ `ACAPI_ModelAccess_Get3DInfo` – Retrieves information on the 3D data of an element. <sub>(was `ACAPI_Element_Get3DInfo`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_ModelAccess_GetBuildingMaterial` <sub>AC28–30</sub> – Returns the attribute index of the material of a specific body of an element.
-- ✅ `ACAPI_ModelAccess_GetComponent` – Retrieves a component from the 3D model of Archicad. <sub>(was `ACAPI_3D_GetComponent`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_ModelAccess_GetComponent` – Retrieves a component from the 3D model of Archicad. <sub>(was `ACAPI_3D_GetComponent`)</sub> — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_ModelAccess_GetConnectionTable` <sub>AC28–30</sub> – Returns a table of connected elements and the connecting polygons.
-- ✅ `ACAPI_ModelAccess_GetNum` <sub>AC27–30</sub> – Returns the number of existing 3D components.
+- ✅ `ACAPI_ModelAccess_GetNum` <sub>AC27–30</sub> – Returns the number of existing 3D components. — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element")
 - ✅ `ACAPI_ModelAccess_GetTextureCoord` – Returns the texture coordinates of the given surface point. <sub>(was `APIAny_GetTextureCoordID`)</sub>
 
 ## Body
@@ -1212,7 +1212,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Sight_DeleteSight` – Deletes the supplied sight. <sub>(was `ACAPI_3D_DeleteSight`)</sub>
 - ➖ `ACAPI_Sight_GetCurrentWindowSight` – Returns the current window sight. <sub>(was `ACAPI_3D_GetCurrentWindowSight`)</sub> *(3D sights of the add-on's own 3D windows (add-on infrastructure))*
 - ✅ `ACAPI_Sight_GetSelectedSightModel` <sub>AC28–30</sub> – Returns the model of the selected sight.
-- ✅ `ACAPI_Sight_SelectSight` – Switches to the supplied 3D sight for subsequent operations. <sub>(was `ACAPI_3D_SelectSight`)</sub>
+- ✅ `ACAPI_Sight_SelectSight` – Switches to the supplied 3D sight for subsequent operations. <sub>(was `ACAPI_3D_SelectSight`)</sub> — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element")
 - ➖ `ACAPI_Sight_Switch3DSight` – Switches between different 3D databases. <sub>(was `APIDb_Switch3DSightID`)</sub> *(3D sights of the add-on's own 3D windows (add-on infrastructure))*
 
 ## ModulData
@@ -1358,7 +1358,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 ## 3D
 
-- ⛔ `ACAPI_3D_GetNum` <sub>AC25–26</sub> *(Archicad 25/26 only, with no counterpart in Archicad 27-30, and a bare count without element context (#1067))*
+- ⛔ `ACAPI_3D_GetNum` <sub>AC25–26</sub> — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element") *(Archicad 25/26 only, with no counterpart in Archicad 27-30, and a bare count without element context (#1067))*
 
 ## AddOnIdentification
 
@@ -1392,7 +1392,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#4393](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4393 "Preview what a Recreate command would carry over and lose with dryRun"), [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
@@ -1764,7 +1764,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::RemoveWiringType` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::SetVoltage` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modify` <sub>AC30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
-- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#4316](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4316 "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4396](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4396 "ModifyMorphs: write the cover fill type with its matrix; beam check compares with what it was"), [#4394](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4394 "SetGDLParametersOfElements: opt-in per-parameter readBack (requested value, value read back, outcome)"), [#4393](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4393 "Preview what a Recreate command would carry over and lose with dryRun"), [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#4316](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4316 "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::ElementBase::Exists` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetAnchorPoint` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetBaseRotation` <sub>AC30</sub>
@@ -2141,7 +2141,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#3859](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3859 "ModifyMEPPreferenceTables: add reference ids to the reference set (only deleting them is possible)")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#4393](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4393 "Preview what a Recreate command would carry over and lose with dryRun"), [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#3859](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3859 "ModifyMEPPreferenceTables: add reference ids to the reference set (only deleting them is possible)")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
@@ -2310,7 +2310,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#4393](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4393 "Preview what a Recreate command would carry over and lose with dryRun"), [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub> — [#3863](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3863 "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)")
@@ -2446,7 +2446,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::SetPolygon` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::Transform` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"), [#4316](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4316 "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"), [#4164](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4164 "Model View Options: find the modelViewOptionId in Archicad 28 and 30"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
+- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4396](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4396 "ModifyMorphs: write the cover fill type with its matrix; beam check compares with what it was"), [#4393](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4393 "Preview what a Recreate command would carry over and lose with dryRun"), [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#4353](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4353 "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"), [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"), [#4316](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4316 "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"), [#4164](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4164 "Model View Options: find the modelViewOptionId in Archicad 28 and 30"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3864](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3864 "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI::Element::Opening::GetConnectedOpenings` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetCutElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetExtrusionParameters` <sub>AC29–30</sub>
@@ -2529,7 +2529,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemo` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemoMarker` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::Favorite::Favorite::GetOldElementDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetParentFolder` <sub>AC29–30</sub>
 - ⛔ `ACAPI::Favorite::Favorite::GetPreviewImage` <sub>AC29–30</sub> *(GetFavoritePreviewImage stays on the C API on purpose (8dbbe7b9))*
@@ -3062,7 +3062,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `IFCAPI::ObjectAccessor::GetStoryIndex` <sub>AC28–30</sub>
 - ✅ `IFCAPI::ObjectAccessor::GetTypeObjectIFCType` <sub>AC28–30</sub>
 - ✅ `IFCAPI::ObjectID::GenerateHashValue` <sub>AC28–30</sub>
-- ✅ `IFCAPI::Property::GetName` <sub>AC28–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `IFCAPI::Property::GetName` <sub>AC28–30</sub> — [#4392](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4392 "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `IFCAPI::Property::GetPropertySetName` <sub>AC28–30</sub>
 - ✅ `IFCAPI::Property::GetTyped` <sub>AC28–30</sub>
 - ✅ `IFCAPI::PropertyAccessor::GetAttributes` <sub>AC28–30</sub>
