@@ -64,6 +64,14 @@
       ]
     },
     {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "3DModel" },
+      "expect": [ { "path": "success", "eq": true, "name": "3D window opened" } ]
+    },
+    {
       "id": "hide the check's layer",
       "command": "CreateLayers",
       "creates": false,
@@ -86,19 +94,22 @@
       ]
     },
     {
-      "id": "the 3D window",
-      "command": "ChangeWindow",
-      "creates": false,
-      "stopOnFail": true,
-      "params": { "windowType": "3DModel" },
-      "expect": [ { "path": "success", "eq": true, "name": "3D window opened" } ]
-    },
-    {
       "id": "build the 3D window's model again from the elements, with the layer hidden",
       "command": "RebuildView",
       "creates": false,
       "params": { "regenerate": true },
       "expect": [ { "path": "success", "eq": true, "name": "rebuilt" } ]
+    },
+    {
+      "id": "the layer is still hidden when the model is read",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ]
+      },
+      "expect": [
+        { "path": "layers[0].isHidden", "eq": true, "name": "the layer is still hidden in the 3D window" }
+      ]
     },
     {
       "id": "case 1: the shown wall, the wall on the hidden layer and an element that does not exist",
