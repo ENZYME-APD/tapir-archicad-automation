@@ -26,7 +26,7 @@ The [API coverage](https://archicad-api.com/api-coverage/) page lists every func
 
 ### The issue bot picks it up
 
-A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers' [community test runners](https://archicad-api.com/test/) do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.
+A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers' [community test runners](https://archicad-api.com/test/) do. A large one is still one pull request, tested as a whole; pieces that work on their own become issues of their own. When the design is open, the bot describes the choices and a maintainer decides.
 
 Rather write it yourself? [How Tapir works](https://archicad-api.com/dev/) shows where the code lives and what a pull request needs.
 

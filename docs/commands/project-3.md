@@ -166,7 +166,7 @@ Example: [archicad-addon/Examples/Project/FindDimensionStandard.py](https://gith
 
 ### GetProjectNotes
 
-Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.
+Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.
 
 Group: Project Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#GetProjectNotes
 
@@ -184,17 +184,17 @@ Returns:
 - `architect` (string, required): Architect: the full name of the Project Info contact. Archicad keeps it as name parts (title prefix, given, middle and family name, title suffix); SetProjectNotes puts a new value into the given name and clears the other parts, so it reads back unchanged. Use SetProjectInfoField to set the parts.
 - `draftsmen` (string, required): Draftsmen: the full name of the Project Info CAD technician, kept as name parts like architect.
 - `projectStatus` (string, required): Project status.
-- `dateOfIssue` (string, required): Date of issue (free text, as typed in Project Notes).
+- `dateOfIssue` (string, required): Date of issue (free text, as typed in Project Info).
 - `keywords` (string, required): Keywords.
-- `notes` (string, required): Notes.
+- `notes` (string, required): The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write.
 
 Grasshopper: `GetProjectNotesComponent`
 
-Example: [archicad-addon/Examples/Project/GetProjectNotes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectNotes.py): Prints the Project Notes (client, company, address, architect, status, notes...) with GetProjectNotes.
+Example: [archicad-addon/Examples/Project/GetProjectNotes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectNotes.py): Prints the project notes fields of the Project Info (client, company, address, architect, status, notes...) with GetProjectNotes. notes is the Notes field of File > Info > Project Info, not the text of the Project Notes palette, which the Archicad API cannot read.
 
 ### SetProjectNotes
 
-Changes the Project Notes of the project (File > Info > Project Notes). Only the given fields are changed; texts longer than the field Archicad stores are truncated. architect and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not given or not changed are kept.
+Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write. Only the given fields are changed. Archicad stores at most 1023 bytes of notes and 255 bytes of each other field, and a longer text is truncated; a character outside plain ASCII can take more than one byte. architect and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not given or not changed are kept.
 
 Group: Project Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#SetProjectNotes
 
@@ -210,14 +210,14 @@ Parameters:
 - `architect` (string): Architect: the full name of the Project Info contact. Archicad keeps it as name parts (title prefix, given, middle and family name, title suffix); SetProjectNotes puts a new value into the given name and clears the other parts, so it reads back unchanged. Use SetProjectInfoField to set the parts.
 - `draftsmen` (string): Draftsmen: the full name of the Project Info CAD technician, kept as name parts like architect.
 - `projectStatus` (string): Project status.
-- `dateOfIssue` (string): Date of issue (free text, as typed in Project Notes).
+- `dateOfIssue` (string): Date of issue (free text, as typed in Project Info).
 - `keywords` (string): Keywords.
-- `notes` (string): Notes.
+- `notes` (string): The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write.
 
 
 Grasshopper: `SetProjectNotesComponent`
 
-Example: [archicad-addon/Examples/Project/SetProjectNotes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetProjectNotes.py): Sets the client and the project status of the Project Notes with SetProjectNotes, reads them back, then restores them. Only the given fields change.
+Example: [archicad-addon/Examples/Project/SetProjectNotes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetProjectNotes.py): Sets the client and the project status of the Project Info (File > Info > Project Info) with SetProjectNotes, reads them back, then restores them. Only the given fields change.
 
 ### GetSunSettings
 

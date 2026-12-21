@@ -22,6 +22,61 @@
  },
  "commands": [
   {
+   "name": "GetSplineMaxDistances",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline. The output is aligned with the input array. Changes nothing in the project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "splines": {
+      "type": "array",
+      "description": "The spline segments to measure and the coordinates to measure from them.",
+      "items": {
+       "$ref": "#/SplineDistanceInput"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "splines"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "description": "The result of each input item, in the same order, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/SplineMaxDistance"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSplineMaxDistancesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSplineMaxDistances.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSplineMaxDistances.py",
+    "description": "GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit points segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest distance. Here a spline is created and the midpoint of the straight line between its first two fit points is measured from its first segment.",
+    "code": "\"\"\"GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit\npoints segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest\ndistance. Here a spline is created and the midpoint of the straight line between its first two fit points is\nmeasured from its first segment.\n\"\"\"\nimport aclib\n\nfitPoints = [\n    {'x': 0.0, 'y': 0.0},\n    {'x': 2.0, 'y': 1.0},\n    {'x': 4.0, 'y': 0.0},\n    {'x': 6.0, 'y': 1.0}\n]\n\ncreated = aclib.RunTapirCommand ('CreateSplines', {\n    'splinesData': [\n        {'coordinates': fitPoints}\n    ]\n})['elements']\nspline = created[0]['elementId']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSplineMaxDistances', {\n    'splines': [\n        {\n            'elementId': spline,\n            'segmentIndex': 0,\n            'coordinates': [{'x': 1.0, 'y': 0.5}]\n        },\n        {\n            'elementId': spline,\n            'segmentIndex': 10,\n            'coordinates': [{'x': 1.0, 'y': 0.5}]\n        }\n    ]\n}))\n\naclib.RunTapirCommand ('DeleteElements', {\n    'elements': [{'elementId': spline}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSplineMaxDistances"
+  },
+  {
    "name": "GetProfileValuesOfElements",
    "group": "Element Commands",
    "version": "2.0.1",
@@ -66,9 +121,125 @@
     "code": "\"\"\"Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element.\n\nThe values are measured on the stretched profile each element uses, so a profile stretched by the\nelement, or a modifier the element changed, reads with the element's own value. Writing them is not\npossible: the Archicad API has no function for an element's modifier values or stretch.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Wall', 'Beam', 'Column']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\n\nvalues = aclib.RunTapirCommand ('GetProfileValuesOfElements', {'elements': elements})['profileValuesOfElements']\naclib.PrintJson ([value for value in values if value.get ('profiles')])\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements"
+  },
+  {
+   "name": "GetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included. The status is given by its language-independent name as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it. An element that is not found gets an error item.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "renovationStatuses": {
+      "type": "array",
+      "description": "The renovation status of each element, in the order of the input, or an error for an element that was not found.",
+      "items": {
+       "$ref": "#/ElementRenovationStatusOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "renovationStatuses"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetRenovationStatusOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRenovationStatusOfElements.py",
+    "description": "Prints the renovation status (Existing, New or Demolished) of the first five editable walls with GetRenovationStatusOfElements. Needs at least one editable Wall.",
+    "code": "\"\"\"Prints the renovation status (Existing, New or Demolished) of the first five editable walls with GetRenovationStatusOfElements.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:5]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetRenovationStatusOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRenovationStatusOfElements"
+  },
+  {
+   "name": "SetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does. So it works for every element type, including those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success. An element that is not found gets a failed execution result too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithRenovationStatus": {
+      "type": "array",
+      "description": "The elements and the renovation status each gets.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "renovationStatus": {
+         "type": "string",
+         "description": "The renovation status to set, as GetRenovationStatusNames names it.",
+         "enum": [
+          "Existing",
+          "New",
+          "Demolished"
+         ]
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "renovationStatus"
+       ]
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithRenovationStatus"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     },
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetRenovationStatusOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetRenovationStatusOfElements.py",
+    "description": "Sets the renovation status of a wall to New with SetRenovationStatusOfElements, reads it back, then restores it. The command writes the element header, so it also works for the element types the built-in Renovation Status property refuses, such as morphs and dimensions, and takes the status by name instead of a category value guid. Needs at least one editable Wall.",
+    "code": "\"\"\"Sets the renovation status of a wall to New with SetRenovationStatusOfElements, reads it back, then restores it.\n\nThe command writes the element header, so it also works for the element types the built-in\nRenovation Status property refuses, such as morphs and dimensions, and takes the status by name\ninstead of a category value guid. Needs at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetRenovationStatus ():\n    return aclib.RunTapirCommand ('GetRenovationStatusOfElements', {'elements': walls})['renovationStatuses'][0]['renovationStatus']\n\noriginal = GetRenovationStatus ()\nnewStatus = 'New' if original != 'New' else 'Existing'\n\naclib.PrintJson (aclib.RunTapirCommand ('SetRenovationStatusOfElements', {\n    'elementsWithRenovationStatus': [{'elementId': wallId, 'renovationStatus': newStatus}]\n}))\nprint ('Renovation status: {} -> {}'.format (original, GetRenovationStatus ()))\n\naclib.RunTapirCommand ('SetRenovationStatusOfElements', {\n    'elementsWithRenovationStatus': [{'elementId': wallId, 'renovationStatus': original}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetRenovationStatusOfElements"
   }
  ],
  "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
   "ElementIdArrayItem": {
    "type": "object",
    "properties": {
@@ -117,6 +288,31 @@
    "additionalProperties": false,
    "required": [
     "guid"
+   ]
+  },
+  "ElementRenovationStatus": {
+   "type": "object",
+   "description": "The renovation status of an element.",
+   "properties": {
+    "renovationStatus": {
+     "$ref": "#/RenovationStatus"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "renovationStatus"
+   ]
+  },
+  "ElementRenovationStatusOrError": {
+   "type": "object",
+   "description": "The renovation status of an element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementRenovationStatus"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
    ]
   },
   "ProfileModifier": {
@@ -343,6 +539,124 @@
    "required": [
     "error"
    ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "RenovationStatus": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Existing",
+    "New",
+    "Demolished"
+   ]
+  },
+  "SplineMaxDistance": {
+   "type": "object",
+   "properties": {
+    "maxDistance": {
+     "type": "number",
+     "description": "The largest distance of the given coordinates from the spline segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "maxDistance"
+   ],
+   "description": "The maximum-distance result for a spline input."
+  },
+  "SplineDistanceInput": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "A Spline element."
+    },
+    "segmentIndex": {
+     "type": "integer",
+     "description": "The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).",
+     "minimum": 0
+    },
+    "coordinates": {
+     "type": "array",
+     "description": "The 2D coordinates to measure from the segment.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "segmentIndex",
+    "coordinates"
+   ],
+   "description": "A spline input for a maximum-distance calculation."
   },
   "ProfileModifierAnchorType": {
    "type": "string",

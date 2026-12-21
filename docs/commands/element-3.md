@@ -141,7 +141,7 @@ Example: [archicad-addon/Examples/Element/SetCategoryValuesOfElements.py](https:
 
 ### Get3DBoundingBoxes
 
-Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones and Stairs are measured on their 3D model, so the box of a Wall includes its connections to other walls. The current window does not need to show the element: it works with a layout or a section open as well.
+Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones, Stairs, Objects and Lamps are measured on their 3D model, so the box of a Wall includes its connections to other walls and the box of an Object is the body its 3D script builds. The current window does not need to show the element: it works with a layout or a section open as well.
 
 Group: Element Commands. Added in Tapir 1.1.2. Docs: https://archicad-api.com/archicad-addon/#Get3DBoundingBoxes
 
@@ -464,8 +464,8 @@ boolean: Are the size and pen of the start and end arrowheads linked (Archicad 2
 object: An arrowhead at one end of a Line, Polyline, Arc or Spline. Archicad 29 and later keep a separate type, size and pen for each end (ends given a different size or pen are unlinked, unless linkedArrowAttributes is given; see LinkedArrowAttributes). Before Archicad 29 both ends share one type, size and pen: a value given for one end applies to both, two ends given different values are refused, and both ends read back the same type, size and pen.
 - `visible` (boolean): Is the arrowhead shown? When the object is given without it, the arrowhead is shown.
 - `type` (LineArrowheadType)
-- `size` (number): The arrowhead size in mm.
-- `pen` (integer): The pen index of the arrowhead.
+- `size` (number): The arrowhead size in mm. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is.
+- `pen` (integer): The pen index of the arrowhead. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is.
 
 ### LineArrowheadType
 
@@ -582,6 +582,11 @@ object: Settings for modifying an Arc or Circle. begAngle/endAngle are only appl
 - `endArrow` (LineArrowhead): Optional arrowhead at the end of an Arc. Given, it is shown unless its visible is false; only the keys given are changed.
 - `linkedArrowAttributes` (LinkedArrowAttributes): Optional: link (true) or unlink (false) the size and pen of the two arrowheads of an Arc. A Circle refuses it.
 
+### StairSubelementSettings
+
+object: Settings for modifying one placed tread, riser or structure of a stair (StairTread, StairRiser, StairStructure; GetSubelementsOfHierarchicalElements lists them). Only visible: whether this one part is shown. It is read back, and a value Archicad did not keep is an error. The settings of all treads, risers and structures of a role are those of the stair (treads, risers and structures of ModifyStairs).
+- `visible` (boolean, required): Whether this placed tread, riser or structure is shown.
+
 ### HotspotSettings
 
 object: Settings for modifying a Hotspot.
@@ -689,7 +694,7 @@ object: Settings for modifying a Text element or a text-type Label. For Labels o
 
 ### TypeSpecificSettings
 
-WallSettings or ZoneSettings or LineSettings or ArcSettings or HotspotSettings or SplineSettings or PolylineSettings or HatchSettings or DrawingSettings or TextSettings: Defines the modifiable type-specific settings for an element. Used as input for SET requests.
+WallSettings or ZoneSettings or LineSettings or ArcSettings or HotspotSettings or SplineSettings or PolylineSettings or HatchSettings or DrawingSettings or TextSettings or StairSubelementSettings: Defines the modifiable type-specific settings for an element. Used as input for SET requests.
 
 ### HatchFillCategory
 

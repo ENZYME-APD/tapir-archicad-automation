@@ -108,7 +108,7 @@ Parameters:
   - `id` (string): Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool.
   - `ownerId` (ElementId, required): The roof (single- or multi-plane) or shell the skylight is placed in.
   - `libraryPartName` (string): Optional localized name of a skylight library part to place instead of the tool default's.
-  - `anchorPosition` (Coordinate2D, required): Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified.
+  - `anchorPosition` (Coordinate2D, required): Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point. CreateSkylights puts it on the plane of a multi-plane roof whose outline holds this point (API_SkylightType::vertexID); moving it onto another plane with ModifySkylights has not been verified.
   - `anchorPoint` (SkylightAnchorPoint)
   - `fixMode` (SkylightFixMode)
   - `width` (number)
@@ -154,7 +154,7 @@ Parameters:
 
 - `skylightsWithDetails` (array of object, required): The skylights to modify, each with the settings to change. The settings not given stay as they are.
   - `elementId` (ElementId, required)
-  - `anchorPosition` (Coordinate2D): Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified.
+  - `anchorPosition` (Coordinate2D): Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point. CreateSkylights puts it on the plane of a multi-plane roof whose outline holds this point (API_SkylightType::vertexID); moving it onto another plane with ModifySkylights has not been verified.
   - `anchorPoint` (SkylightAnchorPoint)
   - `fixMode` (SkylightFixMode)
   - `width` (number)
@@ -181,6 +181,7 @@ Parameters:
   - `useObjectLineTypes` (boolean): Use the line types defined in the library part instead of 'lineTypeId'.
   - `useObjectMaterials` (boolean): Use the surfaces defined in the library part instead of 'surfaceId'.
   - `useObjectSectionAttributes` (boolean): Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens.
+  - `wallCutUsing` (boolean): Whether the skylight inherits the gables of its owner (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Written on its own, first, and read back: Archicad keeps no new value, so an item that changes it fails, naming it, and the skylight is put back as it was (see the limits page).
 
 Returns:
 

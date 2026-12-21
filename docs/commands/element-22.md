@@ -2,9 +2,27 @@
 
 # Tapir commands: Element Commands, part 22 of 22
 
-1 commands of this group (GetProfileValuesOfElements to GetProfileValuesOfElements), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+4 commands of this group (GetSplineMaxDistances to SetRenovationStatusOfElements), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Element Commands
+
+### GetSplineMaxDistances
+
+Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline. The output is aligned with the input array. Changes nothing in the project.
+
+Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetSplineMaxDistances
+
+Parameters:
+
+- `splines` (array of SplineDistanceInput, required): The spline segments to measure and the coordinates to measure from them.
+
+Returns:
+
+- `results` (array of SplineMaxDistance or ErrorItem, required): The result of each input item, in the same order, or an error.
+
+Grasshopper: `GetSplineMaxDistancesComponent`
+
+Example: [archicad-addon/Examples/Element/GetSplineMaxDistances.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSplineMaxDistances.py): GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit points segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest distance. Here a spline is created and the midpoint of the straight line between its first two fit points is measured from its first segment.
 
 ### GetProfileValuesOfElements
 
@@ -24,9 +42,49 @@ Grasshopper: `GetProfileValuesOfElementsComponent`
 
 Example: [archicad-addon/Examples/Element/GetProfileValuesOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetProfileValuesOfElements.py): Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element. The values are measured on the stretched profile each element uses, so a profile stretched by the element, or a modifier the element changed, reads with the element's own value. Writing them is not possible: the Archicad API has no function for an element's modifier values or stretch.
 
+### GetRenovationStatusOfElements
+
+Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included. The status is given by its language-independent name as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it. An element that is not found gets an error item.
+
+Group: Element Commands. Added in Tapir 3.1.0. Docs: https://archicad-api.com/archicad-addon/#GetRenovationStatusOfElements
+
+Parameters:
+
+- `elements` (Elements, required)
+
+Returns:
+
+- `renovationStatuses` (array of ElementRenovationStatusOrError, required): The renovation status of each element, in the order of the input, or an error for an element that was not found.
+
+Example: [archicad-addon/Examples/Element/GetRenovationStatusOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRenovationStatusOfElements.py): Prints the renovation status (Existing, New or Demolished) of the first five editable walls with GetRenovationStatusOfElements. Needs at least one editable Wall.
+
+### SetRenovationStatusOfElements
+
+Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does. So it works for every element type, including those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success. An element that is not found gets a failed execution result too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue).
+
+Group: Element Commands. Added in Tapir 3.1.0. Docs: https://archicad-api.com/archicad-addon/#SetRenovationStatusOfElements
+
+Parameters:
+
+- `elementsWithRenovationStatus` (array of object, required): The elements and the renovation status each gets.
+  - `elementId` (ElementId, required)
+  - `renovationStatus` (string ("Existing", "New", "Demolished"), required): The renovation status to set, as GetRenovationStatusNames names it.
+- `dryRun` (DryRun)
+
+Returns:
+
+- `executionResults` (ExecutionResults, required)
+- `dryRun` (DryRunFlag)
+
+Example: [archicad-addon/Examples/Element/SetRenovationStatusOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetRenovationStatusOfElements.py): Sets the renovation status of a wall to New with SetRenovationStatusOfElements, reads it back, then restores it. The command writes the element header, so it also works for the element types the built-in Renovation Status property refuses, such as morphs and dimensions, and takes the status by name instead of a category value guid. Needs at least one editable Wall.
+
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
+
+### Elements
+
+array of ElementIdArrayItem: A list of elements.
 
 ### ElementIdArrayItem
 
@@ -47,6 +105,15 @@ object
 
 object: The identifier of an attribute.
 - `guid` (Guid, required)
+
+### ElementRenovationStatus
+
+object: The renovation status of an element.
+- `renovationStatus` (RenovationStatus, required)
+
+### ElementRenovationStatusOrError
+
+ElementRenovationStatus or ErrorItem: The renovation status of an element, or an error.
 
 ### ProfileModifier
 
@@ -117,6 +184,49 @@ object: The details of an error.
 
 object
 - `error` (Error, required)
+
+### SuccessfulExecutionResult
+
+object: The result of a successful execution.
+- `success` (boolean (true), required)
+
+### FailedExecutionResult
+
+object: The result of a failed execution.
+- `success` (boolean (false), required)
+- `error` (Error, required)
+
+### ExecutionResult
+
+SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
+
+### ExecutionResults
+
+array of ExecutionResult: A list of execution results.
+
+### DryRun
+
+boolean: If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with "dryRun": true added, and says for each target what the real run would do. Default is false.
+
+### DryRunFlag
+
+boolean (true): Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.
+
+### RenovationStatus
+
+string ("Undefined", "Existing", "New", "Demolished")
+
+### SplineMaxDistance
+
+object: The maximum-distance result for a spline input.
+- `maxDistance` (number, required): The largest distance of the given coordinates from the spline segment.
+
+### SplineDistanceInput
+
+object: A spline input for a maximum-distance calculation.
+- `elementId` (ElementId, required): A Spline element.
+- `segmentIndex` (integer, required): The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).
+- `coordinates` (array of Coordinate2D, required): The 2D coordinates to measure from the segment.
 
 ### ProfileModifierAnchorType
 

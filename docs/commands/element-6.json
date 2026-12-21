@@ -2527,7 +2527,7 @@
     },
     "nArcs": {
      "type": "integer",
-     "description": "The number of curved segments. Their geometry is not returned."
+     "description": "The number of curved segments; their geometry is in arcs."
     },
     "useRgb": {
      "type": "boolean"
@@ -2540,7 +2540,7 @@
     },
     "coordinates": {
      "type": "array",
-     "description": "Tri: the three corners.",
+     "description": "Tri: the three corners. PLine: the vertices of the polyline, in drawing order.",
      "items": {
       "$ref": "#/Coordinate2D"
      }
@@ -2550,6 +2550,13 @@
      "description": "Poly: the sub polygons, the first one is the outline, the others are holes.",
      "items": {
       "$ref": "#/DrawingPrimitivePolygon"
+     }
+    },
+    "arcs": {
+     "type": "array",
+     "description": "PLine and Poly, when nArcs is more than 0: the curved segments. begIndex and endIndex are 0 based vertex indices: of coordinates for a PLine, and of the vertices of all polygons one after the other (the outline first, then the holes) for a Poly.",
+     "items": {
+      "$ref": "#/PolyArc"
      }
     },
     "rotAngle": {
