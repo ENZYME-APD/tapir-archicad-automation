@@ -6570,10 +6570,10 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
         Int32 penIndex = 0;
         if (overridden && cutFillPenOs.Get ("penIndex", penIndex)) {
             base.penOverride.cutFillPen = static_cast<short> (penIndex);
-            ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.penOverride.cutFillPen);
         }
         base.penOverride.overrideCutFillPen = overridden;
-        ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.penOverride.overrideCutFillPen);
+        // Archicad reads the mask of penOverride as one member, by its first byte only (#4378).
+        MaskWholeMember (reinterpret_cast<ElemType&> (mask).shellBase.penOverride);
 #endif
         changed = true;
     }
@@ -6588,10 +6588,9 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
         Int32 penIndex = 0;
         if (overridden && cutFillBackgroundPenOs.Get ("penIndex", penIndex)) {
             base.penOverride.cutFillBackgroundPen = static_cast<short> (penIndex);
-            ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.penOverride.cutFillBackgroundPen);
         }
         base.penOverride.overrideCutFillBackgroundPen = overridden;
-        ACAPI_ELEMENT_MASK_SET (mask, ElemType, shellBase.penOverride.overrideCutFillBackgroundPen);
+        MaskWholeMember (reinterpret_cast<ElemType&> (mask).shellBase.penOverride);
 #endif
         changed = true;
     }
@@ -6914,10 +6913,10 @@ GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, 
         Int32 penIndex = 0;
         if (overridden && cutFillPenOs.Get ("penIndex", penIndex)) {
             mesh.penOverride.cutFillPen = static_cast<short> (penIndex);
-            ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, penOverride.cutFillPen);
         }
         mesh.penOverride.overrideCutFillPen = overridden;
-        ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, penOverride.overrideCutFillPen);
+        // Archicad reads the mask of penOverride as one member, by its first byte only (#4378).
+        MaskWholeMember (mask.mesh.penOverride);
 #endif
         changed = true;
     }
@@ -6932,10 +6931,9 @@ GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, 
         Int32 penIndex = 0;
         if (overridden && cutFillBackgroundPenOs.Get ("penIndex", penIndex)) {
             mesh.penOverride.cutFillBackgroundPen = static_cast<short> (penIndex);
-            ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, penOverride.cutFillBackgroundPen);
         }
         mesh.penOverride.overrideCutFillBackgroundPen = overridden;
-        ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, penOverride.overrideCutFillBackgroundPen);
+        MaskWholeMember (mask.mesh.penOverride);
 #endif
         changed = true;
     }
