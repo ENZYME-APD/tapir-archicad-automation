@@ -22818,7 +22818,7 @@ static bool ApplyMorphFieldsWrittenFirst (const GS::ObjectState& item, API_Eleme
         // The type goes with the matrix: Archicad 26 drops a distortion matrix written while the
         // fill keeps a type without one (Global), so the read-back failed there (#4395).
         GS::UniString typeStr;
-        API_HatchOrientationTypeID type;
+        API_HatchOrientationTypeID type = wanted.morph.coverFillOrientation.type;
         if (orientation->Get ("type", typeStr) && MorphHatchOrientationTypeFromString (typeStr, type)) {
             wanted.morph.coverFillOrientation.type = type;
         }
