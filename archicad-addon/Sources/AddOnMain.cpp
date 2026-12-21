@@ -934,7 +934,7 @@ GSErrCode Initialize (void)
             "Gets the number of components of each type (bodies, polygons, polygon edges, edges, vertices, normal vectors, materials and lights) in the 3D model Archicad currently holds. Bodies, materials and lights are counted with ACAPI_ModelAccess_GetNum; the polygons, polygon edges, edges, vertices and normal vectors, which that function refuses to count, are summed over the bodies. A type that cannot be counted gets an error item. Available from Archicad 27."
         );
         err |= RegisterCommand<Get3DModelBodiesOfElementsCommand> (
-            elementCommands, "3.1.0",
+            elementCommands, "3.1.1",
             "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an element that does not exist gets an error item. An element behind another one still has its bodies. Also gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a cutaway or section plane cannot be read from the model."
         );
         err |= RegisterCommand<DeleteUserDataOfElementsCommand> (

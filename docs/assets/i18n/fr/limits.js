@@ -281,6 +281,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigateur et vues',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
+        'Savoir si un élément est coupé par la coupe 3D de la fenêtre 3D ou par un plan de coupe',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> indique si un élément a des corps dans le modèle 3D ; un élément coupé qui garde un corps est listé comme présent.',
     'Add an item to a publisher set': 'Ajouter un élément à un publisher set',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Ajoutez les éléments dans l’Organizer d’Archicad, puis publiez le set avec <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',

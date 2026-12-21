@@ -44591,7 +44591,7 @@
             },
             "absenceReasons": {
                 "type": "array",
-                "description": "Only for an absent element: why Archicad's element filters do not show it. hiddenLayer: its layer is hidden. hiddenByRenovationFilter: the renovation filter hides it. hiddenByStructureDisplay: the partial structure display hides it. notShownIn3D: the 3D window does not show it (the elements and stories the 3D window is set to show). unknown: it passes all of these, e.g. a library part whose script makes no body, an element outside the marquee, the selection or the cutaway the 3D window was built from, or one placed after the 3D model was last built.",
+                "description": "Only for an absent element: why Archicad's element filters do not show it. hiddenLayer: its layer is hidden. hiddenByRenovationFilter: the renovation filter hides it. hiddenByStructureDisplay: the partial structure display hides it. notShownIn3D: Archicad's filter for having a 3D representation (APIFilt_In3D) fails for it, e.g. its element type has none. unknown: it passes all of these, e.g. a library part whose script makes no body, an element outside the marquee, the selection or the cutaway the 3D window was built from, or one placed after the 3D model was last built.",
                 "items": {
                     "type": "string",
                     "enum": [
