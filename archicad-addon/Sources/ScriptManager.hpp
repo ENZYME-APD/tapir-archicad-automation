@@ -359,8 +359,8 @@ private:
 
     // My scripts
     void LoadLocalScripts ();
-    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the added folders and
-    // repositories in the order of the list.
+    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the subfolders of the
+    // custom-scripts folder, the added folders and repositories in the order of the list.
     void CollectLocalSources ();
     void RefreshLocalScriptList ();
     void RefreshLocalDetails ();

@@ -1494,12 +1494,24 @@ static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::
 }
 
 // Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
-// are the user's own; a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace;
-// any other repository or local folder is shown by its name, as in the dropdown.
-static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn)
+// are the user's own, My scripts, except that a script of a subfolder of the custom-scripts folder is shown by the
+// subfolder's name, as the dropdown's heading (#4380); a script of this repository's builtin-scripts or marketplace
+// folder is Built-in or Marketplace; any other repository or local folder is shown by its name, as in the dropdown.
+static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName)
 {
     if (isUsersOwn) {
-        return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+        const GS::UniString myScripts = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+        if (customFolderName.IsEmpty ()) {
+            return myScripts;
+        }
+        // A subfolder named like one of the first sources would fall into its filter: it stays My scripts.
+        const GS::UniString reserved[] = { myScripts, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE) };
+        for (const GS::UniString& name : reserved) {
+            if (customFolderName.Compare (name, CaseInsensitive) == GS::UniString::Equal) {
+                return myScripts;
+            }
+        }
+        return customFolderName;
     }
     if (repo == nullptr) {
         return sourceName;
@@ -1543,7 +1555,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
             script.source = list.first != &marketplaceScripts
-                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second)
+                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName)
                 : LocalScriptText (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
