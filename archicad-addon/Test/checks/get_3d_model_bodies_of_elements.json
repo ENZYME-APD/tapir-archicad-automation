@@ -94,10 +94,10 @@
       "expect": [ { "path": "success", "eq": true, "name": "3D window opened" } ]
     },
     {
-      "id": "build the 3D window's model",
+      "id": "build the 3D window's model again from the elements, with the layer hidden",
       "command": "RebuildView",
       "creates": false,
-      "params": {},
+      "params": { "regenerate": true },
       "expect": [ { "path": "success", "eq": true, "name": "rebuilt" } ]
     },
     {

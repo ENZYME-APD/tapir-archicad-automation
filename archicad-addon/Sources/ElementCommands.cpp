@@ -18455,7 +18455,7 @@ GS::ObjectState Get3DModelBodiesOfElementsCommand::Execute (const GS::ObjectStat
             elementOS.Add ("ownerElementId", CreateGuidObjectState (ownerGuid));
         }
 
-        const Model3DBodyStats* stats =bodiesOfElement.GetPtr (elemGuid);
+        const Model3DBodyStats* stats = bodiesOfElement.GetPtr (elemGuid);
         if (stats != nullptr) {
             elementOS.Add ("status", GS::UniString ("present"));
             elementOS.Add ("bodyCount", stats->bodyCount);
