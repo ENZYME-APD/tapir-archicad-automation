@@ -18351,12 +18351,34 @@ GS::ObjectState Get3DModelBodiesOfElementsCommand::Execute (const GS::ObjectStat
     }
 
     // Only reads the 3D model Archicad holds (the one of the 3D window): nothing is generated,
-    // and the sight, the camera, the selection and the filters are left as they are.
+    // and the camera, the selection and the filters are left as they are. The model is read in
+    // the 3D window's sight, selected with a null sight as the DevKit's 3D_Test example
+    // (Do_Dump3DModel) does: the add-on's own sight holds only what Get3DInfo built, and was
+    // empty when a tester read it after opening and rebuilding the 3D window. The previous sight
+    // is selected again on every exit path.
+    void* previousSight = nullptr;
+#ifdef ServerMainVers_2700
+    GSErrCode err = ACAPI_Sight_SelectSight (nullptr, &previousSight);
+#else
+    GSErrCode err = ACAPI_3D_SelectSight (nullptr, &previousSight);
+#endif
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to select the sight of the 3D window.");
+    }
+    const GS::OnExit restoreSight ([&] () {
+        void* replacedSight = nullptr;
+#ifdef ServerMainVers_2700
+        ACAPI_Sight_SelectSight (previousSight, &replacedSight);
+#else
+        ACAPI_3D_SelectSight (previousSight, &replacedSight);
+#endif
+    });
+
     Int32 modelBodyCount = 0;
 #ifdef ServerMainVers_2700
-    GSErrCode err = ACAPI_ModelAccess_GetNum (API_BodyID, &modelBodyCount);
+    err = ACAPI_ModelAccess_GetNum (API_BodyID, &modelBodyCount);
 #else
-    GSErrCode err = ACAPI_3D_GetNum (API_BodyID, &modelBodyCount);
+    err = ACAPI_3D_GetNum (API_BodyID, &modelBodyCount);
 #endif
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to count the bodies of the 3D model.");
@@ -18466,7 +18488,15 @@ GS::ObjectState Get3DModelBodiesOfElementsCommand::Execute (const GS::ObjectStat
                     explained = true;
                 }
             };
-            AddReason (APIFilt_OnVisLayer, "hiddenLayer");
+            // The layer's own Hidden flag, as DeleteElements reads it: ACAPI_Element_Filter with
+            // APIFilt_OnVisLayer called a wall on a hidden layer visible in a tester's Archicad 30.
+            API_Attribute layerAttr = {};
+            layerAttr.header.typeID = API_LayerID;
+            layerAttr.header.index = header.layer;
+            if (ACAPI_Attribute_Get (&layerAttr) == NoError && (layerAttr.header.flags & APILay_Hidden) != 0) {
+                reasons (GS::UniString ("hiddenLayer"));
+                explained = true;
+            }
             AddReason (APIFilt_IsVisibleByRenovation, "hiddenByRenovationFilter");
             AddReason (APIFilt_IsInStructureDisplay, "hiddenByStructureDisplay");
             AddReason (APIFilt_In3D, "notShownIn3D");

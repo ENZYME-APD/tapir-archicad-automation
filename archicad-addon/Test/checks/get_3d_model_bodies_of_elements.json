@@ -53,6 +53,17 @@
       ]
     },
     {
+      "id": "the second wall is on the check's layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${hiddenWall}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${layerIndex}", "name": "the wall is on the check's layer" }
+      ]
+    },
+    {
       "id": "hide the check's layer",
       "command": "CreateLayers",
       "creates": false,
