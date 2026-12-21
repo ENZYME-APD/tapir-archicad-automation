@@ -268,6 +268,9 @@
 
     // Navigator and views
     'Navigator and views': 'ナビゲータとビュー',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '要素が3Dウィンドウの3D切断や断面平面で切られているかを知る',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> は要素が3Dモデルにボディを持つかどうかを返します。切断されてもボディが残る要素は「存在する」と示されます。',
     'Add an item to a publisher set': 'パブリッシャーセット（publisher set）に項目を追加する',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Archicad の Organizer で項目を追加し、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> でそのセットをパブリッシュします。',
