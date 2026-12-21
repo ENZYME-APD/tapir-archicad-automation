@@ -201,7 +201,65 @@ print(response)</code></pre>
                         <tr><td class="params_name"><code>askUpdatingAddOnBeforeEachExecution</code></td><td class="params_type">boolean</td><td class="params_description">When true, before each script runs Tapir checks for a newer release and offers to update the add-on. Default: false.</td></tr>
                         <tr><td class="params_name"><code>uvLocation</code></td><td class="params_type">string</td><td class="params_description">The path of the <a href="https://docs.astral.sh/uv/">uv</a> executable that runs the scripts. Empty: Tapir looks for uv itself and offers to install it. A path that isn't a recent enough uv is reported once, and Tapir then looks for uv itself.</td></tr>
                         <tr><td class="params_name"><code>pythonLocation</code></td><td class="params_type">string</td><td class="params_description">The Python that uv runs the scripts with: the path of an interpreter, or a version request such as <code>3.12</code>, passed to uv as it is. Empty: uv chooses.</td></tr>
-                        <tr><td class="params_name"><code>marketplaceCatalogueUrl</code></td><td class="params_type">string</td><td class="params_description">For testing only, and never written by Tapir: the address the Script Manager reads the marketplace catalogue from instead of the default one.</td></tr>
+                        <tr><td class="params_name"><code>marketplaceCatalogueUrl</code></td><td class="params_type">string</td><td class="params_description">Never written by Tapir: the <code>catalogue.json</code> the Script Manager reads the marketplace from instead of the default one, for example an office's own catalogue. A web address, a path on a file server (<code>\\\\server\\share\\catalogue.json</code> in JSON, or <code>/Volumes/share/catalogue.json</code>) or a <code>file://</code> address. The scripts the catalogue lists may be on a file server too. An office policy's <code>marketplace.catalogueUrl</code> goes before it.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sec-head ref">
+                <h2 id="office-policy">The office <em>policy.</em></h2>
+            </div>
+            <p>
+                An office can choose which scripts Tapir offers with a <code>policy.json</code> file. Without one, nothing
+                changes. The policy only narrows what <code>config.json</code> and the Script Manager offer; nothing in
+                <code>config.json</code> loosens it.
+            </p>
+            <div class="callout"><p><span class="callout-label"><span aria-hidden="true">&#9432;</span> Note</span> The policy is a guardrail for an office, not a security boundary. Someone who can edit the file, has administrator rights, or runs Python outside Tapir can still run any script.</p></div>
+            <p>Tapir uses the first of these files it finds, each time it loads its scripts (at the start and with <em>Reload scripts...</em>):</p>
+            <ol>
+                <li>For the whole computer, which only an administrator can change: <code>C:\ProgramData\Tapir\policy.json</code> on Windows, <code>/Library/Application Support/Tapir/policy.json</code> on a Mac.</li>
+                <li>For one person: <code>Documents/Tapir/policy.json</code>, next to <code>config.json</code>. For an office without IT, which copies the file to each person; they could remove it.</li>
+            </ol>
+            <p>
+                To keep one policy for the whole office, either file can hold only <code>policyPath</code>, the policy's
+                place on a file server: <code>{"policyPath": "\\\\server\\BIM\\tapir-policy.json"}</code> (or
+                <code>/Volumes/BIM/tapir-policy.json</code>, or a <code>file://</code> address). Tapir keeps a copy of the
+                last policy it read there in <code>Documents/Tapir/policy-last-read.json</code>. When the file server can't
+                be reached (a laptop away from the office network), that copy applies, and the palette's script list says
+                so. Without a copy, or when a policy file is not valid JSON, only the built-in scripts are listed and the
+                marketplace is hidden until the policy can be read. The Report window says which policy Tapir read.
+            </p>
+<pre><code class="language-json">{
+    "policyVersion": 1,
+    "marketplace": {
+        "visibility": "visible",
+        "catalogueUrl": "\\\\server\\BIM\\tapir\\catalogue.json"
+    },
+    "execution": {
+        "allowBuiltIn": true,
+        "allowUserLocalScripts": false,
+        "allowedScripts": [
+            { "id": "auto-numbering", "version": "1.4.0" },
+            { "id": "room-stamps" }
+        ],
+        "trustedFolders": [ "\\\\server\\BIM\\tapir-scripts", "/Volumes/BIM/tapir-scripts" ]
+    },
+    "updates": "manual"
+}</code></pre>
+            <div class="params_wrapper">
+                <table class="params">
+                    <thead>
+                        <tr><th>Key</th><th>Type</th><th>What it does</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="params_name"><code>policyPath</code></td><td class="params_type">string</td><td class="params_description">Read the policy from this file instead, for example on a file server. Every other key of the file is then ignored.</td></tr>
+                        <tr><td class="params_name"><code>marketplace.visibility</code></td><td class="params_type">string</td><td class="params_description"><code>visible</code> (default) or <code>hidden</code>. Hidden: the Script Manager's <em>Get scripts</em> says the marketplace is hidden by the office policy, and the catalogue is never fetched. Any other value hides it too.</td></tr>
+                        <tr><td class="params_name"><code>marketplace.catalogueUrl</code></td><td class="params_type">string</td><td class="params_description">The office's own <code>catalogue.json</code>, in the format of <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/generate_catalogue.py">tools/generate_catalogue.py</a>: a web address, a path on a file server or a <code>file://</code> address. It is the office's list of checked scripts: it can copy the entries of the official scripts it chose, each version with its address and SHA-256, next to the office's own. Empty: <code>marketplaceCatalogueUrl</code> of <code>config.json</code>, else the official marketplace.</td></tr>
+                        <tr><td class="params_name"><code>execution.allowBuiltIn</code></td><td class="params_type">boolean</td><td class="params_description">Whether the built-in scripts (and the kept copies of them) are listed. Default: true.</td></tr>
+                        <tr><td class="params_name"><code>execution.allowUserLocalScripts</code></td><td class="params_type">boolean</td><td class="params_description">Whether the person's own scripts are listed: the custom-scripts folder, <em>Add scripts</em>, and the <code>localFolders</code> and <code>repositories</code> of <code>config.json</code>. Default: true. When false, only those in a trusted folder or named in <code>allowedScripts</code> are listed.</td></tr>
+                        <tr><td class="params_name"><code>execution.allowedScripts</code></td><td class="params_type">array</td><td class="params_description">When present, a marketplace script is offered, installed and listed only when its slug is here as <code>id</code>. With <code>version</code>, only that version is offered, and an installed script of another version is not listed until <em>Update</em> in the Script Manager moves it to that version. An <code>id</code> can also be the path of one of the person's own scripts, with <code>/</code> between folders: within its local folder, the custom-scripts folder or its repository (for a script added with <em>Add scripts</em>, its full path). Such a script is listed even when <code>allowUserLocalScripts</code> is false.</td></tr>
+                        <tr><td class="params_name"><code>execution.trustedFolders</code></td><td class="params_type">array of strings</td><td class="params_description">Folders whose scripts are always listed, for example the office's own scripts, when <code>config.json</code> lists the folder or the person adds a script from it.</td></tr>
+                        <tr><td class="params_name"><code>updates</code></td><td class="params_type">string</td><td class="params_description"><code>auto</code> (default) or <code>manual</code>. Manual: the repositories of <code>config.json</code> are not downloaded at the start, only with <em>Reload scripts...</em>, so the office decides when they change. The built-in scripts change only with a Tapir update; <em>Keep this version</em> in the Script Manager keeps one as it is. Marketplace scripts are only ever updated with <em>Update</em>.</td></tr>
                     </tbody>
                 </table>
             </div>

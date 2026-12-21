@@ -128,6 +128,17 @@
 /* [ 43] */ "Choose a script to run"
 }
 
+'STR#' ID_OFFICE_POLICY_STRINGS "Tapir Office Policy Strings" {
+/* [  1] */ "Some scripts are held back by your office policy"
+/* [  2] */ "Office policy: the shared copy cannot be reached, the last copy read applies"
+/* [  3] */ "Office policy could not be read: only the built-in scripts are listed"
+/* [  4] */ "The marketplace is hidden by your office policy."
+/* [  5] */ "Office policy read from %T"
+/* [  6] */ "Office policy: %T could not be read, so the copy read from it last time applies."
+/* [  7] */ "Office policy: %T could not be read and no earlier copy of it exists. Until it can be read, only the built-in scripts are listed and the marketplace is hidden."
+/* [  8] */ "Office policy: the script repositories are not downloaded by themselves (\"updates\": \"manual\"). Reload scripts... downloads them."
+}
+
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
 /* [  1] */ "Share a script"
 /* [  2] */ "Select a Python Script to Share"

@@ -30,7 +30,8 @@
 // Not installed and Built-in before Tapir 2.2 (the scripts every palette listed until 2.1.0), in the Scripts page's
 // orders. It reads the catalogue that tools/generate_catalogue.py writes to
 // the site-data branch, from raw.githubusercontent.com (never through GitHub's API), when the window opens and on
-// Refresh; Documents/Tapir/config.json's marketplaceCatalogueUrl overrides the address for testing. The last good copy
+// Refresh; the office policy's marketplace.catalogueUrl (OfficePolicy.hpp), else Documents/Tapir/config.json's
+// marketplaceCatalogueUrl, overrides the address (a web address, a path or file://). The last good copy
 // is kept in Documents/Tapir/marketplace/catalogue.json and shown when the fetch fails. Every file of the repository it
 // reads from jsDelivr (cdn.jsdelivr.net/gh/...) or GitHub (raw.githubusercontent.com) it reads from the other of the
 // two when the first fails (#4054: a network that blocks jsDelivr).
@@ -117,8 +118,8 @@ public:
 
     // The update check without the window: the Tapir Palette's repository download thread fetches the catalogue
     // when scripts are installed, at every start and on "Reload scripts..." (#3395 left updates unknown until the
-    // Script Manager was opened). CatalogueUrl: the catalogue's address (the config's marketplaceCatalogueUrl, else
-    // the site-data branch). FetchCatalogue: downloads it (from jsDelivr when GitHub fails); uses no Archicad API function and no resource, so it runs
+    // Script Manager was opened). CatalogueUrl: the catalogue's address (the office policy's catalogueUrl, the
+    // config's marketplaceCatalogueUrl, else the site-data branch). FetchCatalogue: downloads it (from jsDelivr when GitHub fails); uses no Archicad API function and no resource, so it runs
     // on that thread; false when it could not be fetched. ApplyFetchedCatalogue, on the main thread: keeps it as the
     // cached catalogue and marks the installed scripts that have an update, as opening the window does; the palette
     // shows "(update available)" after their names once it lists its scripts again. Nothing happens when the

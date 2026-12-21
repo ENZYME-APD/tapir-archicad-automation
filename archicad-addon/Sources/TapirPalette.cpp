@@ -1,6 +1,7 @@
 #include "TapirPalette.hpp"
 #include "UvManager.hpp" 
 #include "ResourceIds.hpp"
+#include "OfficePolicy.hpp"
 #include "VersionChecker.hpp"
 #include "HTTP/Client/ClientConnection.hpp"
 #include "HTTP/Client/Request.hpp"
@@ -1054,7 +1055,7 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
     ScriptList scripts;
     for (const ScriptList* list : { &addedScripts, &customScripts, &listedScripts, &marketplaceScripts }) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list) {
-            if (!popUpItemData->hiddenByKeptCopy) {
+            if (!popUpItemData->hiddenByKeptCopy && !popUpItemData->heldByPolicy) {
                 scripts.Push (popUpItemData);
             }
         }
@@ -1063,10 +1064,68 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
 }
 
 // A script the Script Manager hid (Show in the Tapir palette unticked), and a built-in script the user keeps a copy
-// of, are not in the dropdown; the hidden ones still run by their shortcut.
+// of, are not in the dropdown; the hidden ones still run by their shortcut. A script the office policy holds back is
+// neither in the dropdown nor run (GetAllScripts leaves it out).
 bool TapirPalette::IsHiddenInDropdown (const PopUpItemData& popUpItemData) const
 {
-    return popUpItemData.hiddenByKeptCopy || popUpItemData.marketplaceHidden || paletteState.IsHidden (GetScriptPath (popUpItemData));
+    return popUpItemData.hiddenByKeptCopy || popUpItemData.heldByPolicy || popUpItemData.marketplaceHidden || paletteState.IsHidden (GetScriptPath (popUpItemData));
+}
+
+static bool IsBuiltInScriptsRepository (const Config::Repository& repo);
+
+// The rule of OfficePolicy.hpp for one script of the palette's lists.
+bool TapirPalette::IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, const ScriptList& list) const
+{
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    if (!policy.IsSet ()) {
+        return true;
+    }
+    const GS::UniString pathInTrustedFolder = policy.PathInTrustedFolder (popUpItemData.fileLocation);
+    if (!pathInTrustedFolder.IsEmpty ()) {
+        return true;
+    }
+    if (&list == &marketplaceScripts) {
+        if (!popUpItemData.keptBuiltInEntry.IsEmpty ()) {
+            return policy.allowBuiltIn;
+        }
+        if (!policy.hasAllowedScripts) {
+            return true;
+        }
+        const OfficePolicy::AllowedScript* allowed = policy.FindAllowed (popUpItemData.marketplaceSlug);
+        return allowed != nullptr && (allowed->version.IsEmpty () || allowed->version == popUpItemData.marketplaceVersion);
+    }
+    if (popUpItemData.repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData.repo)) {
+        return policy.allowBuiltIn;
+    }
+    if (policy.allowUserLocalScripts) {
+        return true;
+    }
+    // Named in allowedScripts by its path within its folder or repository; a script added with Add scripts by its
+    // full path.
+    GS::UniString path;
+    if (&list == &addedScripts) {
+        path = GetScriptPath (popUpItemData);
+    } else if (&list == &customScripts) {
+        path = OfficePolicy::RelativePath (popUpItemData.fileLocation, GetCustomScriptsFolder ());
+    } else if (popUpItemData.repo != nullptr) {
+        path = popUpItemData.repoRelLoc;
+    } else if (!popUpItemData.localFolderPath.IsEmpty ()) {
+        path = OfficePolicy::RelativePath (popUpItemData.fileLocation, IO::Location (popUpItemData.localFolderPath));
+    }
+    return policy.IsPathAllowed (path);
+}
+
+void TapirPalette::ApplyOfficePolicy ()
+{
+    heldByPolicyCount = 0;
+    for (ScriptList* list : { &addedScripts, &customScripts, &listedScripts, &marketplaceScripts }) {
+        for (GS::Ref<PopUpItemData>& popUpItemData : *list) {
+            popUpItemData->heldByPolicy = !IsAllowedByOfficePolicy (*popUpItemData, *list);
+            if (popUpItemData->heldByPolicy && !popUpItemData->hiddenByKeptCopy) {
+                ++heldByPolicyCount;
+            }
+        }
+    }
 }
 
 // The dropdown's sections: each list followed by its separator when shown, then "Reload scripts...".
@@ -1094,6 +1153,21 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     VisibleItemList items;
     if (forDropdown) {
         items.Push (VisibleItem (VisibleItem::Kind::NoScript));
+        // What the office policy does, under "Tapir", so the list does not look broken (#3040).
+        const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+        Int32 policyNote = 0;
+        if (policy.source == OfficePolicy::Source::Unreadable) {
+            policyNote = ID_OFFICE_POLICY_STRINGS_UNREADABLE;
+        } else if (policy.source == OfficePolicy::Source::LastCopy) {
+            policyNote = ID_OFFICE_POLICY_STRINGS_LAST_COPY;
+        } else if (heldByPolicyCount > 0) {
+            policyNote = ID_OFFICE_POLICY_STRINGS_HELD_BACK;
+        }
+        if (policyNote != 0) {
+            VisibleItem note (VisibleItem::Kind::Heading);
+            note.headingText = RSGetIndString (ID_OFFICE_POLICY_STRINGS, policyNote, ACAPI_GetOwnResModule ());
+            items.Push (note);
+        }
     }
     // A section and its separator, in the layout older Tapir versions numbered the items by: a separator follows a
     // section when it exists. A script of a subfolder of the custom-scripts folder follows a heading with the
@@ -1274,6 +1348,8 @@ GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) cons
 
 void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect)
 {
+    // Every change of the lists ends here, so a script added in any way is held back when the policy says so.
+    ApplyOfficePolicy ();
     visibleItems = BuildVisibleItems (true);
     scriptSelectionPopUp.DeleteAllItems ();
     for (const VisibleItem& visibleItem : visibleItems) {
@@ -1531,7 +1607,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
     };
     for (const auto& list : lists) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list.first) {
-            if (popUpItemData->hiddenByKeptCopy) {
+            if (popUpItemData->hiddenByKeptCopy || popUpItemData->heldByPolicy) {
                 continue;
             }
             LocalScript script;
@@ -3648,6 +3724,12 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
         if (!due) {
             return;
         }
+        // "updates": "manual" in the office policy: only Reload scripts... downloads (#3040).
+        if (OfficePolicy::Current ().manualUpdates) {
+            atStart.scriptDownloadOnline = false;
+            ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES, ACAPI_GetOwnResModule ()), false);
+            return;
+        }
     }
     // What Archicad waits for on the main thread: from here to the start of the thread, and the writing (and the
     // catalogue's marks) once the download is done (GetAddOnStartupStatistics).
@@ -3655,7 +3737,8 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
     // The built-in scripts are not downloaded: the add-on carries them (UnpackBuiltInScripts).
     const std::vector<Config::Repository> repositories = RepositoriesToDownload ();
     // Empty: no marketplace script is installed, and the catalogue is not fetched.
-    const GS::UniString catalogueUrl = MarketplaceInstalls::Load ().scripts.empty () ? GS::EmptyUniString : ScriptManager::CatalogueUrl ();
+    // Nor while the office policy hides the marketplace.
+    const GS::UniString catalogueUrl = MarketplaceInstalls::Load ().scripts.empty () || OfficePolicy::Current ().marketplaceHidden ? GS::EmptyUniString : ScriptManager::CatalogueUrl ();
     if (repositories.empty () && catalogueUrl.IsEmpty ()) {
         return;
     }
@@ -4139,6 +4222,7 @@ void TapirPalette::AddScriptsFromMarketplace ()
         }
         popUpItemData->baseDisplayText = script.name;
         popUpItemData->marketplaceSlug = script.slug;
+        popUpItemData->marketplaceVersion = script.version;
         popUpItemData->marketplaceHidden = !script.enabled;
         if (script.builtIn) {
             popUpItemData->keptBuiltInEntry = script.entry;
@@ -4170,6 +4254,10 @@ void TapirPalette::LoadScriptsToPopUp ()
     marketplaceScripts.Clear ();
     hasCustomScript = false;
     hasAddedScript = false;
+
+    // The office policy is read again whenever every source is listed again: at the start, by Reload scripts... and
+    // after a download. RebuildScriptPopUp applies it.
+    OfficePolicy::Reload ();
 
     AddScriptsFromCustomScriptsFolder ();
     AddScriptsFromPreferences ();

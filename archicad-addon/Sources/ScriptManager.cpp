@@ -2,6 +2,7 @@
 #include "ResourceIds.hpp"
 #include "AddOnVersion.hpp"
 #include "Config.hpp"
+#include "OfficePolicy.hpp"
 #include "VersionChecker.hpp"
 #include "ScriptRequirements.hpp"
 #include "Sha256.hpp"
@@ -37,7 +38,8 @@ const GS::Guid          ScriptManager::paletteGuid ("{8C1F4E27-5B3A-4D96-A0E2-7F
 GS::Ref<ScriptManager>  ScriptManager::instance;
 
 // The catalogue tools/generate_catalogue.py writes, read from the site-data branch on raw.githubusercontent.com,
-// never through GitHub's API. Documents/Tapir/config.json's marketplaceCatalogueUrl overrides it for testing.
+// never through GitHub's API. The office policy's marketplace.catalogueUrl overrides it (#3040), else
+// Documents/Tapir/config.json's marketplaceCatalogueUrl; either may be a web address, a path or a file:// address.
 static const char* const DefaultCatalogueUrl = "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/catalogue.json";
 static const char* const ScriptsPageUrl = "https://archicad-api.com/scripts/";
 
@@ -383,6 +385,20 @@ static FetchResult FetchUrl (const GS::UniString& url, std::vector<char>& body, 
 {
     body.clear ();
     statusCode = 0;
+    // An office catalogue, and the scripts it lists, may be on a file server (#3040): a UNC path, a mounted volume or
+    // a file:// address is read from disk, and answers as a web server would (200, or 404 when it cannot be read).
+    if (OfficePolicy::IsLocalPath (url)) {
+        const IO::Location location = OfficePolicy::LocationOf (url);
+        if (MarketplaceInstalls::ReadFileBytes (location, body, true)) {
+            statusCode = 200;
+            return FetchResult::Answered;
+        }
+        body.clear ();
+        GS::UniString path;
+        location.ToPath (&path);
+        exceptionText = path;
+        return FetchResult::Failed;
+    }
     GS::UniString origin;
     GS::UniString pathAndQuery;
     if (!SplitUrl (url, origin, pathAndQuery)) {
@@ -539,6 +555,27 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
         }
         if (script.name.IsEmpty ()) {
             script.name = script.slug;
+        }
+        // The office policy's allowedScripts (#3040): only the scripts it names are offered, and of a pinned one only
+        // that version, so it is the one installed and the one an update leads to (FindUpdate).
+        const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+        if (policy.hasAllowedScripts) {
+            const OfficePolicy::AllowedScript* allowed = policy.FindAllowed (script.slug);
+            if (allowed == nullptr) {
+                continue;
+            }
+            if (!allowed->version.IsEmpty ()) {
+                std::vector<ScriptManager::ScriptVersion> pinned;
+                for (const ScriptManager::ScriptVersion& version : script.versions) {
+                    if (version.version == allowed->version) {
+                        pinned.push_back (version);
+                    }
+                }
+                if (pinned.empty ()) {
+                    continue;
+                }
+                script.versions = pinned;
+            }
         }
         result.push_back (script);
     }
@@ -1495,6 +1532,10 @@ void ScriptManager::Hide ()
 
 GS::UniString ScriptManager::CatalogueUrl ()
 {
+    const GS::UniString& officeUrl = OfficePolicy::Current ().catalogueUrl;
+    if (!officeUrl.IsEmpty ()) {
+        return officeUrl;
+    }
     const GS::UniString& configuredUrl = Config::Instance ().MarketplaceCatalogueUrl ();
     return configuredUrl.IsEmpty () ? GS::UniString (DefaultCatalogueUrl) : configuredUrl;
 }
@@ -1534,6 +1575,20 @@ void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
 
 void ScriptManager::LoadCatalogue ()
 {
+    // The office policy hides the marketplace (#3040): nothing is fetched, and Get scripts says why it is empty. The
+    // installed scripts stay listed under My scripts, as far as the policy allows them.
+    if (OfficePolicy::Current ().marketplaceHidden) {
+        shownScripts.clear ();   // the rows point into the old list
+        scripts.clear ();
+        hasCatalogue = false;
+        catalogueTimeText.SetText (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN, ACAPI_GetOwnResModule ()));
+        scriptsPageButton.Hide ();
+        LoadInstalls ();
+        RefreshAll ();
+        NotifyPalette ();
+        return;
+    }
+
     const GS::UniString url = CatalogueUrl ();
 
     std::vector<char> body;
@@ -1655,8 +1710,27 @@ const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& scri
 
 const ScriptManager::ScriptVersion* ScriptManager::FindUpdate (const Script& script, const MarketplaceInstalls::InstalledScript* installed)
 {
+    if (installed == nullptr || installed->builtIn || !script.inCatalogue) {
+        return nullptr;
+    }
+    // A version the office policy pins (#3040) is the only one offered, also in place of a newer or a kept one, so a
+    // new pin moves everyone to it with Update.
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    const OfficePolicy::AllowedScript* allowed = policy.hasAllowedScripts ? policy.FindAllowed (script.slug) : nullptr;
+    if (allowed != nullptr && !allowed->version.IsEmpty ()) {
+        if (installed->version == allowed->version) {
+            return nullptr;
+        }
+        for (const ScriptVersion& version : script.versions) {
+            GS::UniString reason;
+            if (version.version == allowed->version && !version.url.IsEmpty () && !version.sha256.IsEmpty () && FitsThisArchicad (version, reason)) {
+                return &version;
+            }
+        }
+        return nullptr;
+    }
     // A script kept at its version, and a kept built-in script, are never offered an update.
-    if (installed == nullptr || installed->keep || installed->builtIn || !script.inCatalogue) {
+    if (installed->keep) {
         return nullptr;
     }
     // The catalogue lists the versions newest first, so the ones before the installed version are newer. When the
