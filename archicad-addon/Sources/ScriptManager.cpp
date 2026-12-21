@@ -93,11 +93,28 @@ static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
 static constexpr short MinHeight = 520;
 
+// What a dragged width keeps (#4399): the details column and the script list at least, and the list's name column and
+// its other columns.
+static constexpr short MinDetailsWidth = 220;
+static constexpr short MinListWidth = 200;
+static constexpr short MinNameColumnWidth = 80;
+static constexpr short MinColumnWidth = 40;
+
 // The details column of the wide layout: 45 % of what the filters leave, at least 290 and at most 460 pixels (#3480).
-static short GetDetailsWidth (short clientWidth)
+static short GetAutoDetailsWidth (short clientWidth)
 {
     const short width = static_cast<short> ((clientWidth - 230) * 45 / 100);
     return width < 290 ? static_cast<short> (290) : width > 460 ? static_cast<short> (460) : width;
+}
+
+// A dragged details width, kept between MinDetailsWidth and what leaves the list MinListWidth (the filters take 240).
+static short ClampDetailsWidth (short width, short clientWidth)
+{
+    const short most = static_cast<short> (clientWidth - 240 - MinListWidth);
+    if (width > most) {
+        width = most;
+    }
+    return width < MinDetailsWidth ? MinDetailsWidth : width;
 }
 
 // The height What is new takes: the lines its text needs at about 6 pixels a character, at most 8, 15 pixels each.
@@ -203,7 +220,8 @@ enum LocalMenuCommand : ULong {
     AddFileCommand,
     AddFolderCommand,
     AddRepositoryCommand,
-    OpenScriptsFolderCommand
+    OpenScriptsFolderCommand,
+    ResetColumnsCommand   // the list's right-click menu on either tab (#4399)
 };
 
 static void OpenWebpage (const GS::UniString& webpage)
@@ -1324,6 +1342,7 @@ ScriptManager::ScriptManager ()
     , followCheckBox (GetReference (), ID_SCRIPT_MANAGER_FOLLOW)
     , applyButton (GetReference (), ID_SCRIPT_MANAGER_APPLY)
     , discardButton (GetReference (), ID_SCRIPT_MANAGER_DISCARD)
+    , detailsSplitter (GetReference (), DG::Rect (0, 0, 6, 100), DG::Splitter::Vertical)   // LayoutItems places it
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -1364,6 +1383,13 @@ ScriptManager::ScriptManager ()
     scriptList.SetHelpStyle (DG::ListBox::HSForItem);   // a tooltip for each row: its summary
     // The scripts of the Tapir Palette are listed first, and the installed ones even when no catalogue can be loaded.
     localActions = TapirPalette::Instance ().GetLocalScriptActions ();
+    // The widths the user dragged in an earlier session (#4399).
+    if (localActions.paletteState != nullptr) {
+        const PaletteState& state = localActions.paletteState ();
+        savedDetailsWidth = state.ManagerDetailsWidth ();
+        savedSecondWidth = state.ManagerSecondWidth ();
+        savedStatusWidth = state.ManagerStatusWidth ();
+    }
     LoadLocalScripts ();
     LoadInstalls ();
     LayoutItems ();
@@ -1405,6 +1431,7 @@ ScriptManager::ScriptManager ()
     followCheckBox.Attach (*this);
     applyButton.Attach (*this);
     discardButton.Attach (*this);
+    detailsSplitter.Attach (*this);
 
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
@@ -1452,6 +1479,7 @@ ScriptManager::~ScriptManager ()
     followCheckBox.Detach (*this);
     applyButton.Detach (*this);
     discardButton.Detach (*this);
+    detailsSplitter.Detach (*this);
     EndEventProcessing ();
 }
 
@@ -2250,12 +2278,23 @@ void ScriptManager::SetupScriptListColumns ()
     scriptList.SetHeaderSynchronState (false);
     scriptList.SetHeaderItemCount (ScriptColumnCount);
     scriptList.SetHeaderPushableButtons (true);   // a click on a column's header sorts by it (#3480)
+    // The name, second and status columns' borders can be dragged in the header (#4399); the tick box and the star
+    // keep their width.
+    scriptList.SetHeaderItemSizeableFlag (ScriptTickTab, false);
+    scriptList.SetHeaderItemSizeableFlag (ScriptStarTab, false);
+    scriptList.SetHeaderItemSizeableFlag (ScriptNameTab, true);
+    scriptList.SetHeaderItemSizeableFlag (ScriptSecondTab, true);
+    scriptList.SetHeaderItemSizeableFlag (ScriptThirdTab, true);
+    scriptList.SetHeaderItemMinSize (ScriptNameTab, MinNameColumnWidth);
+    scriptList.SetHeaderItemMinSize (ScriptSecondTab, MinColumnWidth);
+    scriptList.SetHeaderItemMinSize (ScriptThirdTab, MinColumnWidth);
     LayoutScriptListColumns ();
 }
 
 // The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
-// Kept, Hidden, Installed or New. The name takes what the others leave.
+// Kept, Hidden, Installed or New. The name takes what the others leave. The second and status columns have the
+// widths the user dragged (#4399), made smaller together when the list leaves the name less than its least.
 void ScriptManager::LayoutScriptListColumns ()
 {
     const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
@@ -2271,11 +2310,22 @@ void ScriptManager::LayoutScriptListColumns ()
             default:                 secondText = ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN; secondWidth = 170; break;
         }
     }
-    if (secondWidth + statusWidth > width * 2 / 3) {
+    const short mostForOthers = static_cast<short> (width - MinNameColumnWidth);
+    if (savedSecondWidth > 0 && savedStatusWidth > 0 && mostForOthers >= 2 * MinColumnWidth) {
+        secondWidth = savedSecondWidth;
+        statusWidth = savedStatusWidth;
+        if (secondWidth + statusWidth > mostForOthers) {
+            secondWidth = static_cast<short> (static_cast<Int32> (mostForOthers) * secondWidth / (secondWidth + statusWidth));
+            statusWidth = static_cast<short> (mostForOthers - secondWidth);
+        }
+    } else if (secondWidth + statusWidth > width * 2 / 3) {
         secondWidth = static_cast<short> (width / 3);
         statusWidth = static_cast<short> (width / 4);
     }
     const short nameWidth = static_cast<short> (width - secondWidth - statusWidth);
+    shownNameWidth = nameWidth;
+    shownSecondWidth = secondWidth;
+    shownStatusWidth = statusWidth;
     const short nameStart = static_cast<short> (starStart + StarColumnWidth);
     const short secondStart = static_cast<short> (nameStart + nameWidth);
     const short statusStart = static_cast<short> (secondStart + secondWidth);
@@ -3404,9 +3454,21 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 }
 
 // Right-click on My scripts' list: the menu of the script under the mouse. On the filter list: Remove from the list
-// for an added folder or repository.
+// for an added folder or repository. On Get scripts' list, or below My scripts' rows: Reset columns (#4399).
 void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed)
 {
+    if (ev.GetSource () == &scriptList && (GetCurrentTab () == Tab::Get || GetLocalScriptOfRow (ev.GetItem ()) == nullptr)) {
+        const std::vector<std::pair<ULong, GS::UniString>> items = {
+            { ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS) }
+        };
+        if (ShowMenuAtMouse (items) == ResetColumnsCommand) {
+            ResetColumns ();
+        }
+        if (processed != nullptr) {
+            *processed = true;
+        }
+        return;
+    }
     if (GetCurrentTab () != Tab::Mine) {
         return;
     }
@@ -3511,6 +3573,8 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         items.emplace_back (0, GS::EmptyUniString);
         items.emplace_back (RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), script.source.ToPrintf ()));
     }
+    items.emplace_back (0, GS::EmptyUniString);
+    items.emplace_back (ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS));
 
     switch (ShowMenuAtMouse (items)) {
         case RunCommand:            localActions.run (script.fileLocation); break;
@@ -3525,6 +3589,7 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         case ReportCommand:         ReportProblem (&script, marketplaceScript); break;
         case RemoveCommand:         RemoveLocalScript (script); return;
         case RemoveSourceCommand:   RemoveSource (script); return;
+        case ResetColumnsCommand:   ResetColumns (); return;
         default:                    break;
     }
     ShowRunResult ();
@@ -3956,9 +4021,12 @@ void ScriptManager::LayoutItems ()
         const short categoriesHeight = onMine ? filtersHeight : static_cast<short> ((filtersHeight - 8) * 62 / 100);
         PlaceItem (categoryList, 10, 44, 200, categoriesHeight);
         PlaceItem (creatorList, 10, static_cast<short> (44 + categoriesHeight + 8), 200, static_cast<short> (filtersHeight - categoriesHeight - 8));
-        const short detailsWidth = GetDetailsWidth (width);
+        const short detailsWidth = GetDetailsWidth ();
         const short listWidth = static_cast<short> (width - 240 - detailsWidth);
         PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
+        // In the gap between the list and the details, from the top of the details to their bottom row (#4399).
+        PlaceItem (detailsSplitter, static_cast<short> (width - 18 - detailsWidth), 44, 6, static_cast<short> (height - 94));
+        detailsSplitter.SetVisibility (true);
         // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
         if (sortWidth < 90) {
@@ -4020,6 +4088,7 @@ void ScriptManager::LayoutItems ()
         categoryList.SetVisibility (false);
         categoryPopUp.SetVisibility (true);
         creatorList.SetVisibility (false);
+        detailsSplitter.SetVisibility (false);   // the details are under the list
         sortPopUp.SetVisibility (!onMine);
 
         // The bottom rows: how the last run ended or Compatible scripts only, Run or Install, and the window's buttons.
@@ -4088,7 +4157,7 @@ void ScriptManager::LayoutItems ()
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
         &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
-        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton
+        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton, &detailsSplitter
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
@@ -4130,7 +4199,7 @@ void ScriptManager::LayoutDetails ()
         return;
     }
     const short height = GetClientHeight ();
-    const short w = GetDetailsWidth (GetClientWidth ());
+    const short w = GetDetailsWidth ();
     const short x = static_cast<short> (GetClientWidth () - 10 - w);
     const short valueX = static_cast<short> (x + 105);
     const short valueWidth = static_cast<short> (w - 105);
@@ -4439,6 +4508,94 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
     const short item = order == SortOrder::Category ? 2 : order == SortOrder::Author ? 3 : order == SortOrder::Updated ? 4 : order == SortOrder::Status ? 5 : 1;
     sortPopUp.SelectItem (item);
     RefreshScriptList ();
+}
+
+short ScriptManager::GetDetailsWidth () const
+{
+    const short clientWidth = GetClientWidth ();
+    return savedDetailsWidth > 0 ? ClampDetailsWidth (savedDetailsWidth, clientWidth) : GetAutoDetailsWidth (clientWidth);
+}
+
+void ScriptManager::SaveWidths ()
+{
+    if (localActions.paletteState == nullptr || localActions.savePaletteState == nullptr) {
+        return;
+    }
+    PaletteState& state = localActions.paletteState ();
+    state.SetManagerDetailsWidth (savedDetailsWidth);
+    state.SetManagerColumnWidths (savedSecondWidth, savedStatusWidth);
+    localActions.savePaletteState ();
+}
+
+void ScriptManager::ResetColumns ()
+{
+    savedDetailsWidth = 0;
+    savedSecondWidth = 0;
+    savedStatusWidth = 0;
+    SaveWidths ();
+    LayoutItems ();
+}
+
+// The border dragged is the right one of the column: the name's moves the border between the name and the second
+// column, the second's the border between the second and the status, and the status' the list's end, so the name takes
+// the difference. The header gives the column's new width; when it does not, the change the event reports.
+short ScriptManager::ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemResizeEvent& ev)
+{
+    if (ev.GetSource () != &scriptList) {
+        return 0;
+    }
+    const short column = ev.GetHeaderItem ();
+    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab) {
+        return 0;
+    }
+    const short oldWidth = column == ScriptNameTab ? shownNameWidth : column == ScriptSecondTab ? shownSecondWidth : shownStatusWidth;
+    short newWidth = scriptList.GetHeaderItemSize (column);
+    if (newWidth == oldWidth) {
+        newWidth = static_cast<short> (oldWidth + ev.GetChange ());
+    }
+    const short change = static_cast<short> (newWidth - oldWidth);
+    if (change == 0) {
+        return 0;
+    }
+    short second = shownSecondWidth;
+    short status = shownStatusWidth;
+    if (column == ScriptNameTab) {
+        second = static_cast<short> (second - change);
+    } else if (column == ScriptSecondTab) {
+        second = static_cast<short> (second + change);
+        status = static_cast<short> (status - change);
+    } else {
+        status = static_cast<short> (status + change);
+    }
+    savedSecondWidth = second < MinColumnWidth ? MinColumnWidth : second;
+    savedStatusWidth = status < MinColumnWidth ? MinColumnWidth : status;
+    SaveWidths ();
+    LayoutScriptListColumns ();
+    scriptList.Invalidate ();
+    return 0;
+}
+
+// The splitter between the list and the details was let go: the details take from there to the window's right margin.
+void ScriptManager::SplitterDragExited (const DG::SplitterDragEvent& ev)
+{
+    if (ev.GetSource () != &detailsSplitter || isNarrow) {
+        return;
+    }
+    const short clientWidth = GetClientWidth ();
+    savedDetailsWidth = ClampDetailsWidth (static_cast<short> (clientWidth - 15 - ev.GetPosition ()), clientWidth);
+    SaveWidths ();
+    LayoutItems ();
+}
+
+// A double-click on the splitter gives the details their automatic width again; the list's columns stay.
+void ScriptManager::SplitterDoubleClicked (const DG::SplitterDoubleClickEvent& ev)
+{
+    if (ev.GetSource () != &detailsSplitter || savedDetailsWidth == 0) {
+        return;
+    }
+    savedDetailsWidth = 0;
+    SaveWidths ();
+    LayoutItems ();
 }
 
 // A marketplace script is a favourite of the palette by its slug, installed or not; an installed one also by its path,
