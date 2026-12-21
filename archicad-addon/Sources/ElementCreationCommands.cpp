@@ -6212,7 +6212,8 @@ static GS::UniString BuildLibraryPartBasedModifySchema (const char* arrayFieldNa
 // of 'visibility' (and 'isAutoOnStoryVisibility') given in item that Archicad did not keep, with the
 // value read back. Archicad 29 answered NoError to showAllBelow true with showAllAbove false and
 // stored showAllAbove true (#3417), so the item reported success for a state it does not have.
-static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_Guid& guid, const GS::ObjectState& item)
+// before is the visibility the element had, for the fields of 'visibility' item leaves out.
+static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_Guid& guid, const GS::ObjectState& item, const API_StoryVisibility& before)
 {
     const GS::ObjectState* visibilityOS = item.Get ("visibility");
     if (visibilityOS == nullptr && !item.Contains ("isAutoOnStoryVisibility")) {
@@ -6268,6 +6269,19 @@ static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_G
     }
 
     GS::UniString message = GS::UniString ("Archicad did not apply ") + list + ".";
+    if (visibilityOS != nullptr) {
+        // Archicad refuses all stories below without all stories above in two ways: Archicad 30 INT
+        // read back both false, Archicad 28 GER and 29 AUT both true (#3417, #4403), so the list above names
+        // showAllBelow in some versions and showAllAbove in others. Name the combination asked for.
+        bool requestedAbove = before.showAllAbove;
+        bool requestedBelow = before.showAllBelow;
+        visibilityOS->Get ("showAllAbove", requestedAbove);
+        visibilityOS->Get ("showAllBelow", requestedBelow);
+        const API_StoryVisibility& actual = readBack.object.visibility;
+        if (requestedBelow && !requestedAbove && !(actual.showAllBelow && !actual.showAllAbove)) {
+            message += " Archicad does not keep visibility.showAllBelow true with visibility.showAllAbove false on an Object or Lamp: show it on all stories above and below, or on a number of stories below (showRelBelow).";
+        }
+    }
     if (readBack.object.isAutoOnStoryVisibility) {
         message += " The automatic story visibility (isAutoOnStoryVisibility) is on, so Archicad computes the visibility from the element's vertical extent.";
     }
@@ -6381,10 +6395,10 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 executionResults (CreateFailedExecutionResult (err, elevationFailure + ". The other given fields were changed."));
                 continue;
             }
-            GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item, oldVisibility);
             const GS::Optional<GS::UniString> firstUnapplied = unappliedVisibility;
             if (unappliedVisibility.HasValue () && WriteObjectLampVisibilityWithoutMemo (element.header.guid, &item) == NoError) {
-                unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+                unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item, oldVisibility);
             }
             if (unappliedVisibility.HasValue ()) {
                 // What the first write left, as the second one may have changed other fields Archicad couples
