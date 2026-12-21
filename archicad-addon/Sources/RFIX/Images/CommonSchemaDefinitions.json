@@ -44547,6 +44547,73 @@
             "count"
         ]
     },
+    "Model3DElementBodies": {
+        "type": "object",
+        "description": "The bodies an element has in the 3D model Archicad currently holds (the one of the 3D window, as it was last built), read without generating anything. An element hidden behind another one still has its bodies there. Whether a body is cut by a cutaway or a section plane cannot be read from the model.",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "ownerElementId": {
+                "$ref": "#/ElementId",
+                "description": "The root owner of the element when it is a part of another one, e.g. the Curtain Wall of a panel, the Stair of a tread or the Railing of a post. Left out for an element that is not a part."
+            },
+            "status": {
+                "type": "string",
+                "enum": [
+                    "present",
+                    "absent"
+                ],
+                "description": "present: the element has at least one body in the 3D model. absent: it has none."
+            },
+            "bodyCount": {
+                "type": "integer",
+                "description": "The number of bodies of the element in the 3D model."
+            },
+            "polygonCount": {
+                "type": "integer",
+                "description": "The number of faces (polygons) of those bodies."
+            },
+            "edgeCount": {
+                "type": "integer",
+                "description": "The number of edges of those bodies."
+            },
+            "vertexCount": {
+                "type": "integer",
+                "description": "The number of vertices of those bodies."
+            },
+            "surfaces": {
+                "type": "array",
+                "description": "The surface attributes the faces of those bodies use, each once, in the order they are first met. A material that a library part's GDL script defines is no attribute and is not listed. Only with includeSurfaces.",
+                "items": {
+                    "$ref": "#/AttributeIdArrayItem"
+                }
+            },
+            "absenceReasons": {
+                "type": "array",
+                "description": "Only for an absent element: why Archicad's element filters do not show it. hiddenLayer: its layer is hidden. hiddenByRenovationFilter: the renovation filter hides it. hiddenByStructureDisplay: the partial structure display hides it. notShownIn3D: the 3D window does not show it (the elements and stories the 3D window is set to show). unknown: it passes all of these, e.g. a library part whose script makes no body, an element outside the marquee, the selection or the cutaway the 3D window was built from, or one placed after the 3D model was last built.",
+                "items": {
+                    "type": "string",
+                    "enum": [
+                        "hiddenLayer",
+                        "hiddenByRenovationFilter",
+                        "hiddenByStructureDisplay",
+                        "notShownIn3D",
+                        "unknown"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "status",
+            "bodyCount",
+            "polygonCount",
+            "edgeCount",
+            "vertexCount"
+        ]
+    },
     "ElementTextureCoordinates": {
         "type": "object",
         "properties": {

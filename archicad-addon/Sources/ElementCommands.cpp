@@ -18216,6 +18216,270 @@ GS::ObjectState Get3DModelCountsCommand::Execute (const GS::ObjectState& /*param
 #endif
 }
 
+// Get3DModelBodiesOfElements
+
+Get3DModelBodiesOfElementsCommand::Get3DModelBodiesOfElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String Get3DModelBodiesOfElementsCommand::GetName () const
+{
+    return "Get3DModelBodiesOfElements";
+}
+
+GS::Optional<GS::UniString> Get3DModelBodiesOfElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements to report, e.g. the ones an export expects. The output is then aligned with this list, and an element without a body in the model is reported as absent. Left out, every element that has a body in the model is reported, in the order of its first body."
+            },
+            "includeSurfaces": {
+                "type": "boolean",
+                "description": "Also list the surface attributes the faces of each element's bodies use, which reads every face of those bodies. False by default."
+            }
+        },
+        "additionalProperties": false
+    })";
+}
+
+GS::Optional<GS::UniString> Get3DModelBodiesOfElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "type": "array",
+                "description": "The bodies of each element in the 3D model, or an error for an element that does not exist.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/Model3DElementBodies"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            },
+            "bodyCount": {
+                "type": "integer",
+                "description": "The number of bodies in the 3D model, the bodies of every element included (the Body count of Get3DModelCounts, without the bodies removed from the model)."
+            },
+            "unassignedBodyCount": {
+                "type": "integer",
+                "description": "The number of bodies of the 3D model that belong to no element."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements",
+            "bodyCount",
+            "unassignedBodyCount"
+        ]
+    })";
+}
+
+namespace {
+
+struct Model3DBodyStats {
+    Int32 bodyCount = 0;
+    Int64 polygonCount = 0;
+    Int64 edgeCount = 0;
+    Int64 vertexCount = 0;
+    GS::Array<API_Guid> surfaces;
+};
+
+}
+
+// Adds the surface attributes the polygons of the body last fetched with
+// ACAPI_ModelAccess_GetComponent use to `surfaces`, each once, as CollectSolidBodies reads a
+// polygon's surface. `surfaceOfUmat` caches the surface of each entry of the model's material
+// table; a material a GDL script defines is no project attribute and is left out.
+static void AddSurfacesOfBody (Int32 polygonCount, GS::HashTable<Int32, API_Guid>& surfaceOfUmat, GS::Array<API_Guid>& surfaces)
+{
+    for (Int32 iPgon = 1; iPgon <= polygonCount; ++iPgon) {
+        API_Component3D component = {};
+        component.header.typeID = API_PgonID;
+        component.header.index = iPgon;
+        if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
+            continue;
+        }
+        const Int32 iumat = component.pgon.iumat;
+        if (iumat <= 0) {
+            continue;
+        }
+        API_Guid surfaceGuid = APINULLGuid;
+        if (!surfaceOfUmat.Get (iumat, &surfaceGuid)) {
+            component = {};
+            component.header.typeID = API_UmatID;
+            component.header.index = iumat;
+            if (ACAPI_ModelAccess_GetComponent (&component) == NoError) {
+                // The material comes with its texture's file location allocated, which the
+                // caller deletes (3D_Test.c, after ACAPI_ModelAccess_GetComponent of API_UmatID).
+                delete component.umat.mater.texture.fileLoc;
+                component.umat.mater.texture.fileLoc = nullptr;
+                surfaceGuid = GetAttributeGuidFromIndex (API_MaterialID, component.umat.mater.head.index);
+            }
+            surfaceOfUmat.Add (iumat, surfaceGuid);
+        }
+        if (surfaceGuid != APINULLGuid && !surfaces.Contains (surfaceGuid)) {
+            surfaces.Push (surfaceGuid);
+        }
+    }
+}
+
+GS::ObjectState Get3DModelBodiesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elements;
+    const bool elementsGiven = parameters.Get ("elements", elements);
+    bool includeSurfaces = false;
+    parameters.Get ("includeSurfaces", includeSurfaces);
+
+    GS::Array<API_Guid> requestedGuids;
+    GS::HashSet<API_Guid> requested;
+    for (const GS::ObjectState& elementOS : elements) {
+        const GS::ObjectState* elementId = elementOS.Get ("elementId");
+        const API_Guid guid = elementId != nullptr ? GetGuidFromObjectState (*elementId) : APINULLGuid;
+        requestedGuids.Push (guid);
+        if (guid != APINULLGuid) {
+            requested.Add (guid);
+        }
+    }
+
+    // Only reads the 3D model Archicad holds (the one of the 3D window): nothing is generated,
+    // and the sight, the camera, the selection and the filters are left as they are.
+    Int32 modelBodyCount = 0;
+#ifdef ServerMainVers_2700
+    GSErrCode err = ACAPI_ModelAccess_GetNum (API_BodyID, &modelBodyCount);
+#else
+    GSErrCode err = ACAPI_3D_GetNum (API_BodyID, &modelBodyCount);
+#endif
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to count the bodies of the 3D model.");
+    }
+
+    GS::HashTable<API_Guid, Model3DBodyStats> bodiesOfElement;
+    GS::Array<API_Guid> elementOrder;
+    GS::HashTable<Int32, API_Guid> surfaceOfUmat;
+    Int32 bodyCount = 0;
+    Int32 unassignedBodyCount = 0;
+    for (Int32 iBody = 1; iBody <= modelBodyCount; ++iBody) {
+        API_Component3D component = {};
+        component.header.typeID = API_BodyID;
+        component.header.index = iBody;
+        err = ACAPI_ModelAccess_GetComponent (&component);
+        if (err == APIERR_DELETED) {
+            // A body of a deleted element, a shadow body or one eliminated while the model was built.
+            continue;
+        }
+        if (err != NoError) {
+            return CreateErrorResponse (err, GS::UniString::Printf ("Failed to read body %d of the 3D model.", iBody));
+        }
+        ++bodyCount;
+
+        const API_BodyType body = component.body;
+        const API_Guid elemGuid = body.parent.guid;
+        if (elemGuid == APINULLGuid) {
+            ++unassignedBodyCount;
+            continue;
+        }
+        if (elementsGiven && !requested.Contains (elemGuid)) {
+            continue;
+        }
+
+        if (!bodiesOfElement.ContainsKey (elemGuid)) {
+            bodiesOfElement.Add (elemGuid, Model3DBodyStats ());
+            elementOrder.Push (elemGuid);
+        }
+        Model3DBodyStats& stats = bodiesOfElement[elemGuid];
+        ++stats.bodyCount;
+        stats.polygonCount += body.nPgon;
+        stats.edgeCount += body.nEdge;
+        stats.vertexCount += body.nVert;
+        if (includeSurfaces) {
+            AddSurfacesOfBody (body.nPgon, surfaceOfUmat, stats.surfaces);
+        }
+    }
+
+    GS::ObjectState response;
+    const auto& elementsOutput = response.AddList<GS::ObjectState> ("elements");
+    response.Add ("bodyCount", bodyCount);
+    response.Add ("unassignedBodyCount", unassignedBodyCount);
+
+    const GS::Array<API_Guid>& reported = elementsGiven ? requestedGuids : elementOrder;
+    for (const API_Guid& elemGuid : reported) {
+        if (elemGuid == APINULLGuid) {
+            elementsOutput (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
+            continue;
+        }
+        API_Elem_Head header = {};
+        if (!LoadElementHeaderByGuid (elemGuid, header)) {
+            elementsOutput (CreateErrorResponse (APIERR_BADID, "The element does not exist."));
+            continue;
+        }
+
+        GS::ObjectState elementOS;
+        elementOS.Add ("elementId", CreateGuidObjectState (elemGuid));
+
+        API_HierarchicalOwnerType ownerType = API_RootHierarchicalOwner;
+        API_HierarchicalElemType hierarchicalElemType = API_UnknownElemType;
+        API_Guid ownerGuid = APINULLGuid;
+        if (ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (&elemGuid, &ownerType, &hierarchicalElemType, &ownerGuid) == NoError &&
+            ownerGuid != APINULLGuid && ownerGuid != elemGuid) {
+            elementOS.Add ("ownerElementId", CreateGuidObjectState (ownerGuid));
+        }
+
+        const Model3DBodyStats* stats =bodiesOfElement.GetPtr (elemGuid);
+        if (stats != nullptr) {
+            elementOS.Add ("status", GS::UniString ("present"));
+            elementOS.Add ("bodyCount", stats->bodyCount);
+            elementOS.Add ("polygonCount", stats->polygonCount);
+            elementOS.Add ("edgeCount", stats->edgeCount);
+            elementOS.Add ("vertexCount", stats->vertexCount);
+            if (includeSurfaces) {
+                const auto& surfaces = elementOS.AddList<GS::ObjectState> ("surfaces");
+                for (const API_Guid& surfaceGuid : stats->surfaces) {
+                    surfaces (GS::ObjectState ("attributeId", CreateGuidObjectState (surfaceGuid)));
+                }
+            }
+        } else {
+            elementOS.Add ("status", GS::UniString ("absent"));
+            elementOS.Add ("bodyCount", 0);
+            elementOS.Add ("polygonCount", 0);
+            elementOS.Add ("edgeCount", 0);
+            elementOS.Add ("vertexCount", 0);
+            if (includeSurfaces) {
+                elementOS.AddList<GS::ObjectState> ("surfaces");
+            }
+            // The reasons Archicad's element filters give; none of them when the element passes
+            // every filter, e.g. a library part whose script makes no body, an element outside
+            // the 3D window's marquee, selection or cutaway, or a model not yet rebuilt.
+            const auto& reasons = elementOS.AddList<GS::UniString> ("absenceReasons");
+            bool explained = false;
+            const auto AddReason = [&] (API_ElemFilterFlags flag, const char* reason) {
+                if (!ACAPI_Element_Filter (elemGuid, flag)) {
+                    reasons (GS::UniString (reason));
+                    explained = true;
+                }
+            };
+            AddReason (APIFilt_OnVisLayer, "hiddenLayer");
+            AddReason (APIFilt_IsVisibleByRenovation, "hiddenByRenovationFilter");
+            AddReason (APIFilt_IsInStructureDisplay, "hiddenByStructureDisplay");
+            AddReason (APIFilt_In3D, "notShownIn3D");
+            if (!explained) {
+                reasons (GS::UniString ("unknown"));
+            }
+        }
+        elementsOutput (elementOS);
+    }
+
+    return response;
+}
+
 // GetModelExtent
 
 GetModelExtentCommand::GetModelExtentCommand () :
