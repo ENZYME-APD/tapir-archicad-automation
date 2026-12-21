@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-20 21:54 UTC",
+ "generatedAt": "2026-12-21 06:15 UTC",
  "versions": [
   25,
   26,
@@ -19545,6 +19545,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4377,
+     "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
+    },
+    {
      "number": 4363,
      "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
     },
@@ -20540,6 +20544,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4377,
+     "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
+    },
     {
      "number": 4363,
      "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
