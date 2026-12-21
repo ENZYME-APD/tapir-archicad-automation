@@ -18235,7 +18235,7 @@ GS::Optional<GS::UniString> Get3DModelBodiesOfElementsCommand::GetInputParameter
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to report, e.g. the ones an export expects. The output is then aligned with this list, and an element without a body in the model is reported as absent. Left out, every element that has a body in the model is reported, in the order of its first body."
+                "description": "The elements to report, e.g. the ones an export expects. The output is then aligned with this list, and an element without a body in the model is reported as absent. Left out, every element that has a body in the model and is not on a hidden layer is reported, in the order of its first body."
             },
             "includeSurfaces": {
                 "type": "boolean",
@@ -18455,7 +18455,20 @@ GS::ObjectState Get3DModelBodiesOfElementsCommand::Execute (const GS::ObjectStat
             elementOS.Add ("ownerElementId", CreateGuidObjectState (ownerGuid));
         }
 
-        const Model3DBodyStats* stats = bodiesOfElement.GetPtr (elemGuid);
+        // The layer's own Hidden flag, as DeleteElements reads it: ACAPI_Element_Filter with
+        // APIFilt_OnVisLayer called a wall on a hidden layer visible in a tester's Archicad 30.
+        // The 3D window does not show an element of a hidden layer, but Archicad 30 kept its
+        // bodies in the model after Rebuild & Regenerate, where Archicad 26 and 28 had none, so
+        // such bodies are not counted as the element's on any version.
+        API_Attribute layerAttr = {};
+        layerAttr.header.typeID = API_LayerID;
+        layerAttr.header.index = header.layer;
+        const bool onHiddenLayer = ACAPI_Attribute_Get (&layerAttr) == NoError && (layerAttr.header.flags & APILay_Hidden) != 0;
+        if (onHiddenLayer && !elementsGiven) {
+            continue;
+        }
+
+        const Model3DBodyStats* stats = onHiddenLayer ? nullptr : bodiesOfElement.GetPtr (elemGuid);
         if (stats != nullptr) {
             elementOS.Add ("status", GS::UniString ("present"));
             elementOS.Add ("bodyCount", stats->bodyCount);
@@ -18488,12 +18501,7 @@ GS::ObjectState Get3DModelBodiesOfElementsCommand::Execute (const GS::ObjectStat
                     explained = true;
                 }
             };
-            // The layer's own Hidden flag, as DeleteElements reads it: ACAPI_Element_Filter with
-            // APIFilt_OnVisLayer called a wall on a hidden layer visible in a tester's Archicad 30.
-            API_Attribute layerAttr = {};
-            layerAttr.header.typeID = API_LayerID;
-            layerAttr.header.index = header.layer;
-            if (ACAPI_Attribute_Get (&layerAttr) == NoError && (layerAttr.header.flags & APILay_Hidden) != 0) {
+            if (onHiddenLayer) {
                 reasons (GS::UniString ("hiddenLayer"));
                 explained = true;
             }

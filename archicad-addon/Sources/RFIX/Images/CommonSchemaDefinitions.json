@@ -44564,7 +44564,7 @@
                     "present",
                     "absent"
                 ],
-                "description": "present: the element has at least one body in the 3D model. absent: it has none."
+                "description": "present: the element has at least one body in the 3D model. absent: it has none, or its layer is hidden, as the 3D window does not show it (Archicad 30 may still keep the bodies of such an element in the model; they are not counted as its own)."
             },
             "bodyCount": {
                 "type": "integer",
