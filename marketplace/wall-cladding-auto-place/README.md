@@ -48,6 +48,7 @@ Corners and openings depend on the parameters the object has:
 | --- | --- | --- |
 | Mitre parameters (see *Settings*) | Mitred at the corner angle | — |
 | Mitre parameters and the bending parameters `arcOn`, `arcR` (see *Settings*) | Mitred; on a curved wall one object bends along the whole wall | — |
+| Mitre parameters and the run parameter `runPos` (see *Settings*) | Where two pieces meet in line (a straight wall running on into a curved one, the cut between windows): no end line, the pattern runs on | — |
 | Opening parameters `op1On`…`op4On` with `op<n>X`, `op<n>Sill`, `op<n>W`, `op<n>H` | — | Openings in the object; a piece with more than 4 is split between them |
 | Neither | Butt-jointed: at an outer corner the first piece runs on by the thickness and covers the end of the next one; at an inner corner it stops short by the thickness | The cladding is split into pieces beside, below and above each window and door |
 
@@ -125,6 +126,11 @@ At the top of the script:
   gets the radius of the face against the wall (+ when the centre is on the wall side, a convex
   face; − for a concave one), and `A` the length along that curve. The corner angles at its ends
   are measured from the curve's tangent. Openings are placed by their distance along the curve.
+- `MITRE_JOIN` and `RUN`: for an object that has the mitre parameters and the Length parameter
+  `RUN` (`runPos`), the ends where two pieces meet in line get `MITRE_JOIN` (`이어짐(선 없음)`)
+  instead of `MITRE_OFF`, and `RUN` gets the distance along the run of in-line pieces from its
+  first piece to the start of this one, so the object can carry its ribs or pattern on without
+  an end line. An object without `RUN` gets `MITRE_OFF` there, as before.
 - `MAX_OPENINGS`: 4, the number of openings the object takes.
 - `DEFAULT_...`: the values the window starts with.
 

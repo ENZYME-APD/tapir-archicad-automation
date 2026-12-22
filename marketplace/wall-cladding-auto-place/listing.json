@@ -12,7 +12,7 @@
             "version": "1.2.0",
             "archicadVersions": [30],
             "minTapirVersion": "2.0.0",
-            "changelog": "An object that bends (arcOn and arcR parameters) is placed as one object along each curved wall. A wall curved by exactly 180 degrees is clad on its real outer face instead of the opposite half circle."
+            "changelog": "An object that bends (arcOn and arcR parameters) is placed as one object along each curved wall. A wall curved by exactly 180 degrees is clad on its real outer face instead of the opposite half circle. Where two pieces meet in line (a straight wall running on into a curved one, the cut between windows), an object with a runPos parameter gets the join mode at both ends and its distance along the run, so it draws no end line and its ribs run on."
         },
         {
             "version": "1.1.0",

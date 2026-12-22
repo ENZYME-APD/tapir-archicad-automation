@@ -58,6 +58,12 @@ DEFAULT_SEGMENT = "1.0"      # m, the longest straight piece on a curved wall
 MITRE = {"modeStart": "cornerS", "angleStart": "angS", "modeEnd": "cornerE", "angleEnd": "angE"}
 MITRE_ON = "마이터(각도)"     # the value of the mode parameter meaning "mitre at this angle"
 MITRE_OFF = "없음"            # the value meaning "square end"
+# Pieces that meet in line (a straight wall running on into a curved one, the cut beside a window): an object
+# with the RUN parameter (Length) gets MITRE_JOIN at both ends, meaning "runs on into the next piece" (no end
+# line, one shared stud), and in RUN the distance along the run from its first piece to the start of this one,
+# so a ribbed or patterned object carries its pattern on from piece to piece.
+MITRE_JOIN = "이어짐(선 없음)"
+RUN = "runPos"
 # Curved walls: an object with mitre parameters and these two bends itself along the whole wall: ARC["on"]
 # (Boolean) turns bending on, ARC["radius"] (Length) is the radius of its face against the wall, + when
 # the centre is on the wall side (a convex face), - otherwise; its length A is then measured along the curve.
@@ -85,6 +91,7 @@ Clad the other side - tick it when the cladding comes out on the inside of the w
 
 CORNERS AND OPENINGS
 An object with the mitre parameters (see MITRE at the top of the script) is mitred at the corners. Any other object is butt-jointed: at an outer corner one piece covers the end of the other.
+Where two pieces meet in line (a straight wall running on into a curved one, or the cut between windows), an object that also has the RUN parameter is told so (MITRE_JOIN): it draws no end line there, and its ribs or pattern run on from one piece to the next.
 An object with the opening parameters op1On..op4On gets the windows and doors as openings. Any other object is split beside, below and above them.
 
 WHICH SIDE IS OUTSIDE
@@ -577,9 +584,10 @@ def end_values(w: Wall, n: int, fn):
     return ex_s, ex_e
 
 
-def mitre_params(eS: float, eE: float) -> dict:
-    return {MITRE["modeStart"]: MITRE_ON if abs(eS) > 0.01 else MITRE_OFF,
-            MITRE["modeEnd"]: MITRE_ON if abs(eE) > 0.01 else MITRE_OFF,
+def mitre_params(eS: float, eE: float, jS: bool = False, jE: bool = False) -> dict:
+    """ jS / jE: that end meets another piece (used only when it meets it in line). """
+    return {MITRE["modeStart"]: MITRE_ON if abs(eS) > 0.01 else MITRE_JOIN if jS else MITRE_OFF,
+            MITRE["modeEnd"]: MITRE_ON if abs(eE) > 0.01 else MITRE_JOIN if jE else MITRE_OFF,
             MITRE["angleStart"]: round(math.radians(eS), 6),  # Angle parameters are radians
             MITRE["angleEnd"]: round(math.radians(eE), 6)}
 
@@ -635,7 +643,10 @@ def build_arc(w: Wall, ops: list, cfg: dict, out: list) -> None:
         prm = dict(cfg["params"])
         prm.update({"A": round(x1 - x0, 6), "ZZYZX": w.h, ARC["on"]: True,
                     ARC["radius"]: round(R if centre_right else -R, 6)})
-        prm.update(mitre_params(ang_s[0] if m == 0 else 0.0, ang_e[0] if m == len(cuts) - 2 else 0.0))
+        last = m == len(cuts) - 2
+        prm.update(mitre_params(ang_s[0] if m == 0 else 0.0, ang_e[0] if last else 0.0,
+                                cfg["run"] and (m > 0 or w.prev is not None),
+                                cfg["run"] and (not last or w.next is not None)))
         if cfg["ops"]:
             prm.update(opening_params([dict(o, x=o["x"] - x0) for o in mine if x0 <= o["x"] + o["W"] / 2 < x1]))
         out.append({"wall": w.id, "layer": w.layer, "x": P0[0], "y": P0[1], "z": w.z0, "floor": w.floor,
@@ -663,7 +674,10 @@ def build_mitred(w: Wall, ops: list, cfg: dict, out: list) -> None:
             prm.update({"A": round(x1 - x0, 6), "ZZYZX": w.h})
             if cfg["arc"]:
                 prm[ARC["on"]] = False
-            prm.update(mitre_params(ang_s[k] if m == 0 else 0.0, ang_e[k] if m == len(cuts) - 2 else 0.0))
+            last = m == len(cuts) - 2
+            prm.update(mitre_params(ang_s[k] if m == 0 else 0.0, ang_e[k] if last else 0.0,
+                                    cfg["run"] and (m > 0 or k > 0 or w.prev is not None),
+                                    cfg["run"] and (not last or k < n - 1 or w.next is not None)))
             if cfg["ops"]:
                 prm.update(opening_params([dict(o, x=o["x"] - x0) for o in mine if x0 <= o["x"] + o["W"] / 2 < x1]))
             P0 = add(add(S, mul(u, x0)), mul(left(u), cfg["gap"]))
@@ -757,7 +771,33 @@ def plan(walls: list[Wall], cfg: dict, flips: set) -> list[dict]:
         for w in ws:
             build = build_arc if w.single else build_mitred if cfg["mitre"] else build_butt
             build(w, ops[w.id], cfg, placed)
+        if cfg["run"]:
+            run_positions(ws, placed)
     return placed
+
+
+def run_positions(ws: list[Wall], placed: list[dict]) -> None:
+    """ RUN of each piece: its distance from the first piece of its run of pieces joined in line. """
+    mine = {w.id: [p for p in placed if p["wall"] == w.id] for w in ws}
+    ends, busy = {}, set()
+
+    def end_of(w):  # where the run stands at the end of the wall w
+        if w.id in ends:
+            return ends[w.id]
+        busy.add(w.id)
+        pos = 0.0
+        for i, p in enumerate(mine[w.id]):
+            if p["params"][MITRE["modeStart"]] != MITRE_JOIN:
+                pos = 0.0
+            elif i == 0:
+                pos = end_of(w.prev) if w.prev is not None and w.prev.id not in busy and w.prev.id in mine else 0.0
+            p["params"][RUN] = round(pos, 6)
+            pos += p["params"]["A"]
+        ends[w.id] = pos
+        return pos
+
+    for w in ws:
+        end_of(w)
 
 
 # ---- the window ----
@@ -860,6 +900,7 @@ def main() -> None:
                    "mitre": all(p in info for p in MITRE.values()),
                    "ops": all(f"op1{s}" in info for s in ("On", "X", "Sill", "W", "H"))}
             cfg["arc"] = cfg["mitre"] and all(p in info for p in ARC.values())
+            cfg["run"] = cfg["mitre"] and RUN in info
             pieces = plan(walls, cfg, set(guids) if flip_var.get() else set())
         state = state_load()
         before = len(existing([g for w in guids for g in state.get(w, [])]))
