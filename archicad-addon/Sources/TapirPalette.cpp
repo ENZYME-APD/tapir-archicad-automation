@@ -4060,6 +4060,15 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
             return;
         }
 
+        // A script's README, <script name>.md next to it, which the Script Manager shows (#4424), is no script.
+#ifdef ServerMainVers_3000
+        if (name.GetExtension ().GetLowerCased () == "md") {
+#else
+        if (name.GetExtension ().ToLowerCase () == "md") {
+#endif
+            return;
+        }
+
         hasCustomScript = true;
 
         // Each one goes first, as when they were inserted at the top of the dropdown.

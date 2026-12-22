@@ -1118,12 +1118,16 @@ static GS::UniString BuildLocalReadmePage (const IO::Location& readmeLocation, c
         if (!ResolveReadmeImage (readmeFolder, key, imageLocation, mimeType) || !MarketplaceInstalls::ReadFileBytes (imageLocation, imageBytes)) {
             continue;
         }
-        const GS::UniString base64 = Base64Converter::Encode (imageBytes.data (), static_cast<GS::USize> (imageBytes.size ()));
+        // Encode breaks its text into lines; a line break inside the quoted JS string would stop the whole page script.
+        std::string base64 (Base64Converter::Encode (imageBytes.data (), static_cast<GS::USize> (imageBytes.size ())).ToCStr (CC_UTF8).Get ());
+        base64.erase (std::remove_if (base64.begin (), base64.end (), [] (char c) {
+            return c == '\n' || c == '\r' || c == ' ' || c == '\t';
+        }), base64.end ());
         if (images.size () > 1) {
             images += ",";
         }
         images += "[" + ToJavaScriptString (GS::UniString (key.c_str (), CC_UTF8)) + ",\"data:" + mimeType + ";base64," +
-            std::string (base64.ToCStr (CC_UTF8).Get ()) + "\"]";
+            base64 + "\"]";
     }
     images += "]";
 
