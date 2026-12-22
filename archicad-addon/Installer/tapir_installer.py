@@ -142,6 +142,7 @@ TEXTS = {
         'detectingInstallations' : 'Detecting Archicad installations...',
         'preparingUpdate' : 'Preparing the update...',
         'noArchicadOnComputer' : 'No Archicad installation was found on this computer.',
+        'unsupportedArchicad' : 'The latest Tapir release does not support Archicad {0}.',
         'showManualInstructions' : 'Show the manual installation instructions',
         'detectionFailed' : 'Failed to detect Archicad installations: {0}',
         'archicadVersion' : 'Archicad {0}',
@@ -296,6 +297,7 @@ TEXTS = {
         'detectingInstallations' : 'Archicad-Installationen werden gesucht...',
         'preparingUpdate' : 'Das Update wird vorbereitet...',
         'noArchicadOnComputer' : 'Auf diesem Computer wurde keine Archicad-Installation gefunden.',
+        'unsupportedArchicad' : 'Die neueste Tapir-Version unterstützt Archicad {0} nicht.',
         'showManualInstructions' : 'Anleitung zur manuellen Installation anzeigen',
         'detectionFailed' : 'Die Archicad-Installationen konnten nicht erkannt werden: {0}',
         'archicadVersion' : 'Archicad {0}',
@@ -452,6 +454,7 @@ TEXTS = {
         'detectingInstallations' : 'Recherche des installations d\'Archicad...',
         'preparingUpdate' : 'Préparation de la mise à jour...',
         'noArchicadOnComputer' : 'Aucune installation d\'Archicad n\'a été trouvée sur cet ordinateur.',
+        'unsupportedArchicad' : 'La dernière version de Tapir ne prend pas en charge Archicad {0}.',
         'showManualInstructions' : 'Afficher les instructions d\'installation manuelle',
         'detectionFailed' : 'Impossible de détecter les installations d\'Archicad : {0}',
         'archicadVersion' : 'Archicad {0}',
@@ -608,6 +611,7 @@ TEXTS = {
         'detectingInstallations' : 'Buscando instalaciones de Archicad...',
         'preparingUpdate' : 'Preparando la actualización...',
         'noArchicadOnComputer' : 'No se encontró ninguna instalación de Archicad en este ordenador.',
+        'unsupportedArchicad' : 'La última versión de Tapir no es compatible con Archicad {0}.',
         'showManualInstructions' : 'Mostrar las instrucciones de instalación manual',
         'detectionFailed' : 'No se pudieron detectar las instalaciones de Archicad: {0}',
         'archicadVersion' : 'Archicad {0}',
@@ -764,6 +768,7 @@ TEXTS = {
         'detectingInstallations' : 'Ricerca delle installazioni di Archicad...',
         'preparingUpdate' : 'Preparazione dell\'aggiornamento...',
         'noArchicadOnComputer' : 'Non è stata trovata alcuna installazione di Archicad su questo computer.',
+        'unsupportedArchicad' : 'La versione più recente di Tapir non supporta Archicad {0}.',
         'showManualInstructions' : 'Mostra le istruzioni per l\'installazione manuale',
         'detectionFailed' : 'Impossibile rilevare le installazioni di Archicad: {0}',
         'archicadVersion' : 'Archicad {0}',
@@ -920,6 +925,7 @@ TEXTS = {
         'detectingInstallations' : '正在检测 Archicad 安装...',
         'preparingUpdate' : '正在准备更新...',
         'noArchicadOnComputer' : '在这台电脑上没有找到 Archicad 安装。',
+        'unsupportedArchicad' : '最新版本的 Tapir 不支持 Archicad {0}。',
         'showManualInstructions' : '显示手动安装说明',
         'detectionFailed' : '无法检测 Archicad 安装：{0}',
         'archicadVersion' : 'Archicad {0}',
@@ -1069,6 +1075,7 @@ TEXTS = {
         'detectingInstallations' : 'Archicad のインストールを検出しています...',
         'preparingUpdate' : 'アップデートを準備しています...',
         'noArchicadOnComputer' : 'このコンピューターに Archicad のインストールが見つかりませんでした。',
+        'unsupportedArchicad' : '最新の Tapir は Archicad {0} に対応していません。',
         'showManualInstructions' : '手動インストールの手順を表示',
         'detectionFailed' : 'Archicad のインストールを検出できませんでした：{0}',
         'archicadVersion' : 'Archicad {0}',
@@ -1645,11 +1652,9 @@ def DownloadUrl (url):
 def CreateFallbackReleaseInfo ():
     # When the GitHub API is not reachable (rate limited or blocked), fall
     # back to the stable "latest release" download links - the same ones the
-    # README links to. Assets are listed for a generous version range; a
-    # version without a real asset fails at download time instead of being
-    # reported upfront.
+    # README links to. Only offer versions with known builds in this case.
     assets = []
-    for acVersion in range (25, 40):
+    for acVersion in range (25, 31):
         for postfix, extension in [('_Win', '.apx'), ('_Mac', '.zip')]:
             assetName = 'TapirAddOn_AC{0}{1}{2}'.format (acVersion, postfix, extension)
             assets.append ({ 'name' : assetName, 'browser_download_url' : LATEST_RELEASE_DOWNLOAD_URL + assetName })
@@ -4195,7 +4200,6 @@ def RunGuiInstaller (args):
 
             # Body
             bodyFrame = tkinter.Frame (self, bg = COLORS['window'])
-            bodyFrame.pack (fill = 'both', expand = True, padx = Px (24), pady = (Px (18), Px (10)))
             self.installModeVariable = tkinter.StringVar (self, value = self.installMode)
             self.installModeButtons = []
             if not isUpdateMode:
@@ -4216,17 +4220,22 @@ def RunGuiInstaller (args):
             if not isUpdateMode:
                 self.selectAllLabel.pack (side = 'right')
             self.selectAllLabel.bind ('<Button-1>', lambda event : self.OnSelectAllClicked ())
-            self.rowsFrame = tkinter.Frame (bodyFrame, bg = COLORS['window'])
-            self.rowsFrame.pack (fill = 'x')
+            self.listFrame = tkinter.Frame (bodyFrame, bg = COLORS['window'])
+            self.listFrame.pack (fill = 'both', expand = True)
+            if isUpdateMode:
+                self.rowsFrame = self.listFrame
+            else:
+                self.rowsFrame = self.CreateScrollableList (self.listFrame)
             self.messageLabel = tkinter.Label (self.rowsFrame, text = GetText ('preparingUpdate' if isUpdateMode else 'detectingInstallations'), font = self.fonts['body'],
                 bg = COLORS['window'], fg = COLORS['mutedText'], anchor = 'w', justify = 'left')
             self.messageLabel.pack (fill = 'x', pady = Px (10))
             self.resultLabel = tkinter.Label (bodyFrame, text = '', font = self.fonts['body'], anchor = 'w', justify = 'left', padx = Px (12), pady = Px (9), bg = COLORS['window'])
 
-            # Footer
-            tkinter.Frame (self, bg = COLORS['border'], height = Px (1)).pack (fill = 'x')
+            # Reserve the footer before giving the remaining space to the body.
             footerFrame = tkinter.Frame (self, bg = COLORS['surface'])
-            footerFrame.pack (fill = 'x')
+            footerFrame.pack (side = 'bottom', fill = 'x')
+            tkinter.Frame (self, bg = COLORS['border'], height = Px (1)).pack (side = 'bottom', fill = 'x')
+            bodyFrame.pack (fill = 'both', expand = True, padx = Px (24), pady = (Px (18), Px (10)))
             footerContentFrame = tkinter.Frame (footerFrame, bg = COLORS['surface'])
             footerContentFrame.pack (fill = 'x', padx = Px (24), pady = Px (14))
             self.selectionLabel = tkinter.Label (footerContentFrame, text = '', font = self.fonts['small'], bg = COLORS['surface'], fg = COLORS['mutedText'])
@@ -4256,6 +4265,34 @@ def RunGuiInstaller (args):
             self.UpdateButtonStates ()
 
             threading.Thread (target = self.InitializeInBackground, daemon = True).start ()
+
+        def CreateScrollableList (self, parent):
+            canvas = tkinter.Canvas (parent, bg = COLORS['window'], highlightthickness = 0, width = 1, height = 1)
+            scrollbar = tkinter.Scrollbar (parent, command = canvas.yview)
+            canvas.pack (side = 'left', fill = 'both', expand = True)
+            rows = tkinter.Frame (canvas, bg = COLORS['window'])
+            window = canvas.create_window (0, 0, window = rows, anchor = 'nw')
+
+            def OnRowsChanged (event):
+                canvas.configure (width = rows.winfo_reqwidth (), height = rows.winfo_reqheight (), scrollregion = canvas.bbox (window))
+
+            def OnScroll (first, last):
+                scrollbar.set (first, last)
+                if float (first) == 0 and float (last) == 1:
+                    scrollbar.pack_forget ()
+                elif not scrollbar.winfo_manager ():
+                    scrollbar.pack (side = 'right', fill = 'y', before = canvas)
+
+            def OnMouseWheel (event):
+                if scrollbar.winfo_manager ():
+                    steps = int (event.delta / 120) if IsUsingWindows () else event.delta
+                    canvas.yview_scroll (-steps, 'units')
+
+            rows.bind ('<Configure>', OnRowsChanged)
+            canvas.bind ('<Configure>', lambda event : canvas.itemconfigure (window, width = event.width))
+            canvas.configure (yscrollcommand = OnScroll)
+            self.bind ('<MouseWheel>', OnMouseWheel)
+            return rows
 
         def RunOnUiThread (self, function):
             self.after (0, function)
@@ -4313,13 +4350,14 @@ def RunGuiInstaller (args):
             self.UpdateButtonStates ()
 
         def InitializeInBackground (self):
+            installations = None
             try:
                 if isUpdateMode:
                     # No detection: the Add-On tells which add-on to update.
-                    installations = [GetUpdateTarget (args)]
+                    target = GetUpdateTarget (args)
+                    self.RunOnUiThread (lambda : self.ShowInstallations ([target]))
                 else:
                     installations = DetectArchicadInstallations (args.mockRootPath)
-                self.RunOnUiThread (lambda : self.ShowInstallations (installations))
             except InstallerError as e:
                 updateErrorText = str (e)
                 self.RunOnUiThread (lambda : self.ShowDetectionError (updateErrorText))
@@ -4328,22 +4366,45 @@ def RunGuiInstaller (args):
                 self.RunOnUiThread (lambda : self.ShowDetectionError (errorText))
             try:
                 releaseInfo = GetLatestReleaseInfo ()
+                if installations is not None:
+                    self.RunOnUiThread (lambda : self.ShowInstallations (installations, releaseInfo))
                 self.RunOnUiThread (lambda : self.ShowReleaseInfo (releaseInfo))
             except InstallerError as e:
+                if installations is not None:
+                    # Uninstall is still available offline.
+                    self.RunOnUiThread (lambda : self.ShowInstallations (installations, CreateFallbackReleaseInfo ()))
                 # 'e' is unbound once the except block ends, so the message is
                 # captured before the lambda runs later on the UI thread.
                 releaseErrorText = str (e)
                 self.RunOnUiThread (lambda : self.ShowReleaseError (releaseErrorText))
 
-        def ShowInstallations (self, installations):
+        def ShowInstallations (self, installations, releaseInfo = None):
+            message = GetText ('noArchicadOnComputer')
+            if installations and releaseInfo is not None:
+                supported = [item for item in installations if FindAssetForVersion (releaseInfo, item.version)]
+                if not supported:
+                    versions = ', '.join (str (version) for version in sorted ({item.version for item in installations}))
+                    message = GetText ('unsupportedArchicad', versions)
+                installations = supported
             if len (installations) == 0:
-                self.messageLabel.configure (text = GetText ('noArchicadOnComputer'))
+                self.messageLabel.configure (text = message, wraplength = Px (480))
                 manualLabel = tkinter.Label (self.rowsFrame, text = GetText ('showManualInstructions'), font = self.fonts['link'],
                     bg = COLORS['window'], fg = COLORS['accent'], cursor = 'hand2', anchor = 'w')
                 manualLabel.pack (fill = 'x')
                 manualLabel.bind ('<Button-1>', lambda event : webbrowser.open (MANUAL_INSTALL_URL))
                 return
             self.messageLabel.pack_forget ()
+            if not isUpdateMode:
+                # The window is already open while detection runs. Leave room
+                # for the taskbar even when the OS cascades it down the screen.
+                screenHeight = self.winfo_screenheight ()
+                margin = screenHeight // 12
+                available = screenHeight - margin - max (self.winfo_rooty (), margin)
+                if available < self.winfo_reqheight () + Px (90):
+                    # Move up only if even a single card would barely fit.
+                    self.geometry ('+{0}+0'.format (self.winfo_x ()))
+                    available = screenHeight - 2 * margin
+                self.maxsize (self.maxsize ()[0], available)
             for installation in installations:
                 self.rows.append (InstallationRow (self, self.rowsFrame, installation))
             self.UpdateButtonStates ()
@@ -4381,7 +4442,7 @@ def RunGuiInstaller (args):
                 # The update window is wider: it shows the full add-on path.
                 wrapLength = max (wrapLength, self.rowsFrame.winfo_width () - Px (24))
             self.resultLabel.configure (text = resultText, fg = COLORS[foreground], bg = COLORS[background], wraplength = wrapLength)
-            self.resultLabel.pack (fill = 'x', pady = (Px (4), 0))
+            self.resultLabel.pack (side = 'bottom', before = self.listFrame, fill = 'x', pady = (Px (4), 0))
 
         def UpdateButtonStates (self):
             selectedCount = len (self.GetSelectedRows ())
