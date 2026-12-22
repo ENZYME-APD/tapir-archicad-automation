@@ -151,6 +151,7 @@ TEXTS = {
         'selectedCount' : '{0} of {1} selected',
         'buttonInstall' : 'Install',
         'buttonUninstall' : 'Uninstall',
+        'statusUninstallOnly' : 'Uninstall only',
         'buttonUpdate' : 'Update',
         'buttonClose' : 'Close',
         'buttonCancel' : 'Cancel',
@@ -306,6 +307,7 @@ TEXTS = {
         'selectedCount' : '{0} von {1} ausgewählt',
         'buttonInstall' : 'Installieren',
         'buttonUninstall' : 'Deinstallieren',
+        'statusUninstallOnly' : 'Nur deinstallieren',
         'buttonUpdate' : 'Aktualisieren',
         'buttonClose' : 'Schließen',
         'buttonCancel' : 'Abbrechen',
@@ -463,6 +465,7 @@ TEXTS = {
         'selectedCount' : '{0} sur {1} sélectionnée(s)',
         'buttonInstall' : 'Installer',
         'buttonUninstall' : 'Désinstaller',
+        'statusUninstallOnly' : 'Désinstallation uniquement',
         'buttonUpdate' : 'Mettre à jour',
         'buttonClose' : 'Fermer',
         'buttonCancel' : 'Annuler',
@@ -620,6 +623,7 @@ TEXTS = {
         'selectedCount' : '{0} de {1} seleccionadas',
         'buttonInstall' : 'Instalar',
         'buttonUninstall' : 'Desinstalar',
+        'statusUninstallOnly' : 'Solo desinstalar',
         'buttonUpdate' : 'Actualizar',
         'buttonClose' : 'Cerrar',
         'buttonCancel' : 'Cancelar',
@@ -777,6 +781,7 @@ TEXTS = {
         'selectedCount' : '{0} di {1} selezionate',
         'buttonInstall' : 'Installa',
         'buttonUninstall' : 'Disinstalla',
+        'statusUninstallOnly' : 'Solo disinstallazione',
         'buttonUpdate' : 'Aggiorna',
         'buttonClose' : 'Chiudi',
         'buttonCancel' : 'Annulla',
@@ -934,6 +939,7 @@ TEXTS = {
         'selectedCount' : '已选择 {0} 个，共 {1} 个',
         'buttonInstall' : '安装',
         'buttonUninstall' : '卸载',
+        'statusUninstallOnly' : '仅可卸载',
         'buttonUpdate' : '更新',
         'buttonClose' : '关闭',
         'buttonCancel' : '取消',
@@ -1084,6 +1090,7 @@ TEXTS = {
         'selectedCount' : '{1} 個中 {0} 個を選択',
         'buttonInstall' : 'インストール',
         'buttonUninstall' : 'アンインストール',
+        'statusUninstallOnly' : 'アンインストールのみ',
         'buttonUpdate' : 'アップデート',
         'buttonClose' : '閉じる',
         'buttonCancel' : 'キャンセル',
@@ -1652,9 +1659,11 @@ def DownloadUrl (url):
 def CreateFallbackReleaseInfo ():
     # When the GitHub API is not reachable (rate limited or blocked), fall
     # back to the stable "latest release" download links - the same ones the
-    # README links to. Only offer versions with known builds in this case.
+    # README links to. Assets are listed for a generous version range; a
+    # version without a real asset fails at download time instead of being
+    # reported upfront.
     assets = []
-    for acVersion in range (25, 31):
+    for acVersion in range (25, 40):
         for postfix, extension in [('_Win', '.apx'), ('_Mac', '.zip')]:
             assetName = 'TapirAddOn_AC{0}{1}{2}'.format (acVersion, postfix, extension)
             assets.append ({ 'name' : assetName, 'browser_download_url' : LATEST_RELEASE_DOWNLOAD_URL + assetName })
@@ -4073,6 +4082,7 @@ def RunGuiInstaller (args):
             # The update statuses are longer ("Restarting Archicad..."). The
             # width counts characters; SetStatus widens it for a longer text.
             self.statusWidth = 19 if isUpdateMode else 17
+            self.canInstall = True
             self.installedVersion = None
             self.statusLabel = tkinter.Label (contentFrame, font = app.fonts['badge'], width = self.statusWidth, padx = Px (6), pady = Px (3))
             self.statusLabel.pack (side = 'right', padx = (Px (12), 0))
@@ -4096,7 +4106,8 @@ def RunGuiInstaller (args):
             return self.installation.addOnsFolderPath
 
         def ShowInstalledStatus (self):
-            if IsTapirInstalledOf (self.installation):
+            self.isInstalled = IsTapirInstalledOf (self.installation)
+            if self.isInstalled:
                 self.installedVersion = GetInstalledTapirVersionOf (self.installation)
                 self.SetStatus (GetInstalledStatusTextOf (self.installation), 'success')
             else:
@@ -4353,14 +4364,13 @@ def RunGuiInstaller (args):
             self.UpdateButtonStates ()
 
         def InitializeInBackground (self):
-            installations = None
             try:
                 if isUpdateMode:
                     # No detection: the Add-On tells which add-on to update.
-                    target = GetUpdateTarget (args)
-                    self.RunOnUiThread (lambda : self.ShowInstallations ([target]))
+                    installations = [GetUpdateTarget (args)]
                 else:
                     installations = DetectArchicadInstallations (args.mockRootPath)
+                self.RunOnUiThread (lambda : self.ShowInstallations (installations))
             except InstallerError as e:
                 updateErrorText = str (e)
                 self.RunOnUiThread (lambda : self.ShowDetectionError (updateErrorText))
@@ -4369,32 +4379,24 @@ def RunGuiInstaller (args):
                 self.RunOnUiThread (lambda : self.ShowDetectionError (errorText))
             try:
                 releaseInfo = GetLatestReleaseInfo ()
-                if installations is not None:
-                    self.RunOnUiThread (lambda : self.ShowInstallations (installations, releaseInfo))
                 self.RunOnUiThread (lambda : self.ShowReleaseInfo (releaseInfo))
             except InstallerError as e:
-                if installations is not None:
-                    # Uninstall is still available offline.
-                    self.RunOnUiThread (lambda : self.ShowInstallations (installations, CreateFallbackReleaseInfo ()))
                 # 'e' is unbound once the except block ends, so the message is
                 # captured before the lambda runs later on the UI thread.
                 releaseErrorText = str (e)
                 self.RunOnUiThread (lambda : self.ShowReleaseError (releaseErrorText))
 
-        def ShowInstallations (self, installations, releaseInfo = None):
-            message = GetText ('noArchicadOnComputer')
-            if installations and releaseInfo is not None:
-                supported = [item for item in installations if FindAssetForVersion (releaseInfo, item.version)]
-                if not supported:
-                    versions = ', '.join (str (version) for version in sorted ({item.version for item in installations}))
-                    message = GetText ('unsupportedArchicad', versions)
-                installations = supported
-            if len (installations) == 0:
-                self.messageLabel.configure (text = message, wraplength = Px (480))
-                manualLabel = tkinter.Label (self.rowsFrame, text = GetText ('showManualInstructions'), font = self.fonts['link'],
-                    bg = COLORS['window'], fg = COLORS['accent'], cursor = 'hand2', anchor = 'w')
-                manualLabel.pack (fill = 'x')
-                manualLabel.bind ('<Button-1>', lambda event : webbrowser.open (MANUAL_INSTALL_URL))
+        def ShowEmptyList (self, message):
+            self.messageLabel.configure (text = message, wraplength = Px (480))
+            self.messageLabel.pack (fill = 'x', pady = Px (10))
+            manualLabel = tkinter.Label (self.rowsFrame, text = GetText ('showManualInstructions'), font = self.fonts['link'],
+                bg = COLORS['window'], fg = COLORS['accent'], cursor = 'hand2', anchor = 'w')
+            manualLabel.pack (fill = 'x')
+            manualLabel.bind ('<Button-1>', lambda event : webbrowser.open (MANUAL_INSTALL_URL))
+
+        def ShowInstallations (self, installations):
+            if not installations:
+                self.ShowEmptyList (GetText ('noArchicadOnComputer'))
                 return
             self.messageLabel.pack_forget ()
             if not isUpdateMode:
@@ -4420,14 +4422,36 @@ def RunGuiInstaller (args):
             self.messageLabel.configure (text = errorText, fg = COLORS['error'], wraplength = Px (480))
             self.UpdateButtonStates ()
 
+        def FilterInstallations (self, releaseInfo):
+            # Keep existing copies removable even when their version is
+            # unreadable or this release lacks an asset for the platform.
+            hiddenVersions = set ()
+            for row in self.rows:
+                row.canInstall = FindAssetForVersion (releaseInfo, row.installation.version) is not None
+                if row.canInstall:
+                    continue
+                if row.isInstalled:
+                    row.SetStatus (GetText ('statusUninstallOnly'), 'warning')
+                else:
+                    hiddenVersions.add (row.installation.version)
+                    # An offline uninstall may still be posting status updates.
+                    row.card.pack_forget ()
+            self.rows = [row for row in self.rows if row.canInstall or row.isInstalled]
+            if hiddenVersions and not self.rows:
+                versions = ', '.join (str (version) for version in sorted (hiddenVersions))
+                self.ShowEmptyList (GetText ('unsupportedArchicad', versions))
+                self.selectionLabel.configure (text = '')
+                self.selectAllLabel.configure (text = '')
+
         def ShowReleaseInfo (self, releaseInfo):
             self.releaseInfo = releaseInfo
             tagName = releaseInfo.get ('tag_name', '?')
             releaseText = GetText ('latestRelease', tagName)
             if not isUpdateMode:
+                self.FilterInstallations (releaseInfo)
                 # Marks the installations whose Tapir is older than the
                 # release; Install updates them.
-                outdatedRows = [row for row in self.rows if IsUpdateAvailable (row.installedVersion, tagName)]
+                outdatedRows = [row for row in self.rows if row.canInstall and IsUpdateAvailable (row.installedVersion, tagName)]
                 for row in outdatedRows:
                     row.SetStatus (GetText ('statusUpdateAvailable', row.installedVersion, GetReleaseVersionText (tagName)), 'warning')
                 if len (outdatedRows) > 0:
@@ -4439,6 +4463,8 @@ def RunGuiInstaller (args):
                 self.OnInstallClicked ()
 
         def ShowReleaseError (self, errorText):
+            if not isUpdateMode:
+                self.FilterInstallations (CreateFallbackReleaseInfo ())
             self.releaseLabel.configure (text = errorText, fg = COLORS['error'], wraplength = Px (440), justify = 'left')
             self.UpdateButtonStates ()
 
@@ -4453,7 +4479,7 @@ def RunGuiInstaller (args):
 
         def UpdateButtonStates (self):
             selectedCount = len (self.GetSelectedRows ())
-            canInstall = selectedCount > 0 and self.releaseInfo is not None and not self.isWorking and self.canUpdateAgain
+            canInstall = any (row.canInstall for row in self.GetSelectedRows ()) and self.releaseInfo is not None and not self.isWorking and self.canUpdateAgain
             self.installButton.SetEnabled (canInstall)
             self.uninstallButton.SetEnabled (selectedCount > 0 and not self.isWorking)
             canCancel = self.isWaitingForArchicad and not self.cancelEvent.is_set ()
@@ -4563,16 +4589,17 @@ def RunGuiInstaller (args):
 
         def OnInstallClicked (self):
             if isUpdateMode:
-                self.StartWork (self.UpdateInBackground)
-            elif len (self.GetSelectedRows ()) > 0 and self.CanWorkInInstallMode ():
-                self.StartWork (self.InstallInBackground)
+                self.StartWork (self.UpdateInBackground, self.GetSelectedRows ())
+            else:
+                selectedRows = [row for row in self.GetSelectedRows () if row.canInstall]
+                if selectedRows and self.CanWorkInInstallMode ():
+                    self.StartWork (self.InstallInBackground, selectedRows)
 
         def OnUninstallClicked (self):
             if len (self.GetSelectedRows ()) > 0 and self.CanWorkInInstallMode ():
-                self.StartWork (self.UninstallInBackground)
+                self.StartWork (self.UninstallInBackground, self.GetSelectedRows ())
 
-        def StartWork (self, workFunction):
-            selectedRows = self.GetSelectedRows ()
+        def StartWork (self, workFunction, selectedRows):
             if len (selectedRows) == 0:
                 return
             self.isWorking = True
