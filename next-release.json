@@ -11,11 +11,43 @@
    "key": "archicad",
    "lines": [
     {
+     "text": "The Script Manager's My scripts list has an eye in front of each script that shows or hides it in the Tapir palette, also for several selected scripts at once, as the eye of a layer does in Layer Settings.",
+     "highlight": false
+    },
+    {
+     "text": "In the Script Manager's Get scripts tab you select one or several scripts and press Install / Update or Uninstall, instead of ticking boxes and pressing Apply changes.",
+     "highlight": false
+    },
+    {
      "text": "In the Script Manager you can drag the widths of the script list's columns and of the details column, which are remembered, and Reset columns in the list's right-click menu brings back the automatic layout.",
      "highlight": false
     },
     {
      "text": "The Script Manager shows a formatted README with its images for your own scripts and those of a local or shared folder: put Numbering.md next to Numbering.py.",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager shows a script's name as the title, its category and author as links that filter the list, the Archicad and Tapir it needs checked against yours, and its licence as a link to the licence text.",
+     "highlight": false
+    },
+    {
+     "text": "When a script needs a newer Tapir, the Script Manager's Install button becomes \"Update Tapir to version\" and running the script opens the update with the reason, so the update is one click away.",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager shows the name of a subfolder of custom-scripts as the Source of its scripts, with a filter for each, and its Refresh button now also finds scripts added to or moved within the custom-scripts folder.",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager's filters and creators can be combined: Ctrl-click (Cmd-click on a Mac) several categories, sources, states or creators to see the scripts that match them together, each filter's count showing what it would leave.",
+     "highlight": false
+    },
+    {
+     "text": "An office can choose which scripts the Tapir Palette and the Script Manager offer with a policy.json file (shared from a file server if wanted) that lists their sources: the office's script folders, the built-in scripts and the marketplace or the office's own catalogue, with pinned script versions, and can hold back script downloads.",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager's \"My scripts\" tab is now called \"Installed\", as it lists the built-in, marketplace and your own scripts alike.",
      "highlight": false
     }
    ],
@@ -37,7 +69,8 @@
   }
  ],
  "fixes": [
-  "The Tapir palette shows its Script Manager button and resize grip again after an update from Tapir 2.x, instead of opening cut off on the right."
+  "The Tapir palette shows its Script Manager button and resize grip again after an update from Tapir 2.x, instead of opening cut off on the right.",
+  "In the Script Manager, a script that was moved, renamed or removed while selected no longer leaves the first script of the list selected after Refresh, so Run cannot start a different script."
  ],
  "newScripts": [],
  "newCommands": [
