@@ -146,6 +146,7 @@ void TapirPalette::AttachResizeHandle ()
     resizeHandleItem.Attach (*resizeHandle);
     resizeHandleItem.EnableMouseMoveEvent ();
     resizeHandleItem.EnableCapture ();
+    EnableIdleEvent ();   // for FitPaletteToItemsForAWhile; the Mac's progress ring has it on already
 }
 
 void TapirPalette::DetachResizeHandle ()
@@ -177,6 +178,43 @@ short TapirPalette::GetWidestPalette () const
     return MaxWidth;
 }
 
+// Archicad gives a palette back the size it last had, also one an older Tapir made narrower (382 in 2.1.0, #4417):
+// the items are where this one's resources put them, so the last buttons and the grip were outside the window.
+// The window is widened to end at the grip again; the items stay where they are.
+// Archicad gives that size only after PanelOpened (on the Mac the window still measured 418 there while it showed 382),
+// so this runs again on the resize Archicad makes, when the palette is shown again and on the idle events of the next
+// seconds (FitPaletteToItemsForAWhile).
+void TapirPalette::FitPaletteToItems ()
+{
+    if (changingWidth) {
+        return;
+    }
+    const short missing = static_cast<short> (GetPaletteWidth () - GetClientWidth ());
+    if (missing > 0) {
+        changingWidth = true;
+        Resize (missing, 0);
+        changingWidth = false;
+    }
+}
+
+void TapirPalette::FitPaletteToItemsForAWhile ()
+{
+    fitUntil = std::chrono::steady_clock::now () + std::chrono::seconds (3);
+    FitPaletteToItems ();
+}
+
+void TapirPalette::PanelResized (const DG::PanelResizeEvent&)
+{
+    FitPaletteToItems ();
+}
+
+void TapirPalette::PanelIdle (const DG::PanelIdleEvent&)
+{
+    if (std::chrono::steady_clock::now () < fitUntil) {
+        FitPaletteToItems ();
+    }
+}
+
 void TapirPalette::SetPaletteWidth (short width)
 {
     const short wanted = std::max (MinWidth, std::min (GetWidestPalette (), width));
@@ -184,6 +222,8 @@ void TapirPalette::SetPaletteWidth (short width)
     if (gained == 0) {
         return;
     }
+    // The window and the items move apart for a moment: no fit in between.
+    changingWidth = true;
     Resize (gained, 0);
     BeginMoveResizeItems ();
     for (DG::Item* item : { static_cast<DG::Item*> (&scriptSelectionPopUp), static_cast<DG::Item*> (&progressTextItem) }) {
@@ -204,4 +244,5 @@ void TapirPalette::SetPaletteWidth (short width)
         Resize (static_cast<short> (std::ceil (docked.MissingMargin ())), 0);
     }
 #endif
+    changingWidth = false;
 }
