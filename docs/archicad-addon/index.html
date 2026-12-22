@@ -177,6 +177,7 @@ print(response)</code></pre>
     ],
     "localFolders": [],
     "askUpdatingAddOnBeforeEachExecution": false,
+    "askUpdatingAddOnAtStart": false,
     "uvLocation": "",
     "pythonLocation": ""
 }</code></pre>
@@ -198,7 +199,8 @@ print(response)</code></pre>
                         <tr><td class="params_name"><code>localFolders[].displayName</code></td><td class="params_type">string</td><td class="params_description">The name the palette shows for the folder's scripts.</td></tr>
                         <tr><td class="params_name"><code>localFolders[].path</code></td><td class="params_type">string</td><td class="params_description">The folder. In JSON, a Windows path's backslashes are doubled.</td></tr>
                         <tr><td class="params_name"><code>localFolders[].includePattern</code>, <code>excludePattern</code>, <code>uvProject</code></td><td class="params_type">string</td><td class="params_description">As for a repository, relative to the folder.</td></tr>
-                        <tr><td class="params_name"><code>askUpdatingAddOnBeforeEachExecution</code></td><td class="params_type">boolean</td><td class="params_description">When true, before each script runs Tapir checks for a newer release and offers to update the add-on. Default: false.</td></tr>
+                        <tr><td class="params_name"><code>askUpdatingAddOnBeforeEachExecution</code></td><td class="params_type">boolean</td><td class="params_description">When true, before each script runs Tapir offers to update the add-on when an online check found a newer release (<em>Ask before each script runs</em> in <em>Tapir &gt; Settings...</em>). Default: false.</td></tr>
+                        <tr><td class="params_name"><code>askUpdatingAddOnAtStart</code></td><td class="params_type">boolean</td><td class="params_description">When true, Tapir offers to update the add-on once, as soon as the online check of Archicad's start found a newer release (<em>Ask when Archicad starts</em> in <em>Tapir &gt; Settings...</em>). Default: false.</td></tr>
                         <tr><td class="params_name"><code>uvLocation</code></td><td class="params_type">string</td><td class="params_description">The path of the <a href="https://docs.astral.sh/uv/">uv</a> executable that runs the scripts. Empty: Tapir looks for uv itself and offers to install it. A path that isn't a recent enough uv is reported once, and Tapir then looks for uv itself.</td></tr>
                         <tr><td class="params_name"><code>pythonLocation</code></td><td class="params_type">string</td><td class="params_description">The Python that uv runs the scripts with: the path of an interpreter, or a version request such as <code>3.12</code>, passed to uv as it is. Empty: uv chooses.</td></tr>
                         <tr><td class="params_name"><code>marketplaceCatalogueUrl</code></td><td class="params_type">string</td><td class="params_description">For testing only, and never written by Tapir: the address the Script Manager reads the marketplace catalogue from instead of the default one.</td></tr>

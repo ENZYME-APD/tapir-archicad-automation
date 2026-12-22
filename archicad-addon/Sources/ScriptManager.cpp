@@ -22,6 +22,7 @@
 #include "DGCommandDescriptor.hpp"
 #include "DGCommandEvent.hpp"
 #include "MigrationHelper.hpp"
+#include "Base64Converter.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -93,11 +94,28 @@ static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
 static constexpr short MinHeight = 520;
 
+// What a dragged width keeps (#4399): the details column and the script list at least, and the list's name column and
+// its other columns.
+static constexpr short MinDetailsWidth = 220;
+static constexpr short MinListWidth = 200;
+static constexpr short MinNameColumnWidth = 80;
+static constexpr short MinColumnWidth = 40;
+
 // The details column of the wide layout: 45 % of what the filters leave, at least 290 and at most 460 pixels (#3480).
-static short GetDetailsWidth (short clientWidth)
+static short GetAutoDetailsWidth (short clientWidth)
 {
     const short width = static_cast<short> ((clientWidth - 230) * 45 / 100);
     return width < 290 ? static_cast<short> (290) : width > 460 ? static_cast<short> (460) : width;
+}
+
+// A dragged details width, kept between MinDetailsWidth and what leaves the list MinListWidth (the filters take 240).
+static short ClampDetailsWidth (short width, short clientWidth)
+{
+    const short most = static_cast<short> (clientWidth - 240 - MinListWidth);
+    if (width > most) {
+        width = most;
+    }
+    return width < MinDetailsWidth ? MinDetailsWidth : width;
 }
 
 // The height What is new takes: the lines its text needs at about 6 pixels a character, at most 8, 15 pixels each.
@@ -203,7 +221,8 @@ enum LocalMenuCommand : ULong {
     AddFileCommand,
     AddFolderCommand,
     AddRepositoryCommand,
-    OpenScriptsFolderCommand
+    OpenScriptsFolderCommand,
+    ResetColumnsCommand   // the list's right-click menu on either tab (#4399)
 };
 
 static void OpenWebpage (const GS::UniString& webpage)
@@ -726,9 +745,32 @@ static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& ve
 // elements, and leaves out its first heading, the name the window already shows above it, and its images, as the
 // screenshots follow it. Every text from the catalogue and the README reaches the page as an escaped string and is
 // shown with textContent or as an image address, never as HTML; a link shows its text only.
+// A script on disk's README (#4424) shows its own images where they are written: readmeImages holds them, read from
+// disk by the add-on as data: addresses, keyed by the text between the parentheses of ![...](...). It is null for a
+// marketplace README, whose images are left out.
 static const char* const ReadmeRenderer = R"JS(
+var readmeImages = null;
+function imageSource (token) {
+  if (readmeImages === null) {
+    return null;
+  }
+  var key = token.substring (token.indexOf ('](') + 2, token.length - 1);
+  return Object.prototype.hasOwnProperty.call (readmeImages, key) ? readmeImages[key] : null;
+}
+function addImage (parent, token) {
+  var source = imageSource (token);
+  if (source === null) {
+    return;
+  }
+  var image = document.createElement ('img');
+  image.alt = token.substring (2, token.indexOf (']('));
+  image.src = source;
+  parent.appendChild (image);
+}
 function addInline (parent, text) {
-  var pattern = /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
+  var pattern = readmeImages !== null ?
+    /!\[[^\]]*\]\([^)]*\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g :
+    /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
   var last = 0;
   var match;
   while ((match = pattern.exec (text)) !== null) {
@@ -737,7 +779,11 @@ function addInline (parent, text) {
     }
     var token = match[0];
     var element;
-    if (token.charAt (0) === '[') {
+    if (token.charAt (0) === '!') {
+      addImage (parent, token);
+      last = pattern.lastIndex;
+      continue;
+    } else if (token.charAt (0) === '[') {
       element = document.createElement ('span');
       addInline (element, token.substring (1, token.indexOf ('](')));
     } else if (token.charAt (0) === '`') {
@@ -809,7 +855,14 @@ function renderReadme (target, markdown) {
       target.appendChild (headingElement);
       continue;
     }
-    if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test (line)) {
+    if (/^\s*(!\[[^\]]*\]\([^)]*\)\s*)+$/.test (line)) {
+      if (readmeImages !== null) {
+        closeBlocks ();
+        var images = line.match (/!\[[^\]]*\]\([^)]*\)/g);
+        for (var m = 0; m < images.length; ++m) {
+          addImage (target, images[m]);
+        }
+      }
       continue;
     }
     if (/^\s*\|/.test (line)) {
@@ -873,6 +926,28 @@ function renderReadme (target, markdown) {
 }
 )JS";
 
+// The start of a README page, up to its body: the styles of the formatted README. Images are scaled to the details'
+// width, so a large one never makes the page scroll sideways.
+static const char* const ReadmePageHead =
+    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+    "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
+    "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
+    "p,blockquote{margin:0 0 8px 0;}"
+    "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
+    "h3{margin:12px 0 4px 0;font-size:13px;}"
+    "h4{margin:10px 0 4px 0;font-size:12px;}"
+    "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
+    "li ul,li ol{margin:2px 0 0 0;}"
+    "li{margin:0 0 2px 0;}"
+    "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
+    "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
+    "table{border-collapse:collapse;margin:0 0 8px 0;}"
+    "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
+    "th{background:#eceff1;}"
+    "#readme{word-wrap:break-word;}"
+    "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
+    "</style></head>";
+
 static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
 {
     // The same folder on the other host (MirrorUrl, which needs a file's address), where the page reads the README and
@@ -892,24 +967,8 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
     shots += "]";
 
     std::string page =
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-        "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-        "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
-        "p,blockquote{margin:0 0 8px 0;}"
-        "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
-        "h3{margin:12px 0 4px 0;font-size:13px;}"
-        "h4{margin:10px 0 4px 0;font-size:12px;}"
-        "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
-        "li ul,li ol{margin:2px 0 0 0;}"
-        "li{margin:0 0 2px 0;}"
-        "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
-        "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
-        "table{border-collapse:collapse;margin:0 0 8px 0;}"
-        "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
-        "th{background:#eceff1;}"
-        "#readme{word-wrap:break-word;}"
-        "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
-        "</style></head><body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
+        std::string (ReadmePageHead) +
+        "<body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
         + std::string (ReadmeRenderer) +
         "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
@@ -948,6 +1007,159 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         "  image.src = folder + '/screenshots/' + encodeURIComponent (screenshots[i]);"
         "  shotsElement.appendChild (image);"
         "}"
+        "}) ();</script></body></html>";
+    return GS::UniString (page.c_str (), CC_UTF8);
+}
+
+// The image file that a README's ![...](<path>) names, relative to the README's folder (#4424): the path up to a
+// title, without <>, with %XX decoded, and its type from its extension. False for an address (http:, data:, a drive
+// letter), an absolute path or a file that is not an image.
+static bool ResolveReadmeImage (const IO::Location& readmeFolder, const std::string& raw, IO::Location& image, std::string& mimeType)
+{
+    std::string path = raw;
+    const size_t first = path.find_first_not_of (" \t");
+    if (first == std::string::npos) {
+        return false;
+    }
+    path.erase (0, first);
+    if (path[0] == '<') {
+        const size_t close = path.find ('>');
+        if (close == std::string::npos) {
+            return false;
+        }
+        path = path.substr (1, close - 1);
+    } else {
+        const size_t space = path.find_first_of (" \t");
+        if (space != std::string::npos) {
+            path.erase (space);
+        }
+    }
+    if (path.empty () || path.find (':') != std::string::npos || path[0] == '/' || path[0] == '\\') {
+        return false;
+    }
+    std::string decoded;
+    for (size_t i = 0; i < path.size (); ++i) {
+        if (path[i] == '%' && i + 2 < path.size () && std::isxdigit (static_cast<unsigned char> (path[i + 1])) &&
+            std::isxdigit (static_cast<unsigned char> (path[i + 2])))
+        {
+            decoded += static_cast<char> (std::strtol (path.substr (i + 1, 2).c_str (), nullptr, 16));
+            i += 2;
+        } else {
+            decoded += path[i];
+        }
+    }
+
+    const size_t dot = decoded.find_last_of ('.');
+    std::string extension = dot == std::string::npos ? std::string () : decoded.substr (dot + 1);
+    std::transform (extension.begin (), extension.end (), extension.begin (), [] (unsigned char c) { return static_cast<char> (std::tolower (c)); });
+    static const std::pair<const char*, const char*> ImageTypes[] = {
+        { "png", "image/png" }, { "jpg", "image/jpeg" }, { "jpeg", "image/jpeg" }, { "gif", "image/gif" },
+        { "webp", "image/webp" }, { "bmp", "image/bmp" }, { "svg", "image/svg+xml" }
+    };
+    mimeType.clear ();
+    for (const auto& imageType : ImageTypes) {
+        if (extension == imageType.first) {
+            mimeType = imageType.second;
+        }
+    }
+    if (mimeType.empty ()) {
+        return false;
+    }
+
+    image = readmeFolder;
+    size_t start = 0;
+    while (start <= decoded.size ()) {
+        size_t end = decoded.find_first_of ("/\\", start);
+        if (end == std::string::npos) {
+            end = decoded.size ();
+        }
+        const std::string part = decoded.substr (start, end - start);
+        start = end + 1;
+        if (part.empty () || part == ".") {
+            continue;
+        }
+        if (part == "..") {
+            if (image.DeleteLastLocalName () != NoError) {
+                return false;
+            }
+            continue;
+        }
+        if (image.AppendToLocal (IO::Name (GS::UniString (part.c_str (), CC_UTF8))) != NoError) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The page of the README of a script on disk (#4424): <script name>.md next to the script, formatted by the same
+// ReadmeRenderer as a marketplace README, with its own images where they are written. The images are read from disk
+// here, each once, and handed to the page as data: addresses, so the page reads nothing itself; an image that is
+// missing or cannot be read is left out. There is no limit on their number or size, as nothing is downloaded.
+static GS::UniString BuildLocalReadmePage (const IO::Location& readmeLocation, const std::vector<char>& markdownBytes)
+{
+    size_t skip = 0;
+    if (markdownBytes.size () >= 3 && static_cast<unsigned char> (markdownBytes[0]) == 0xEF &&
+        static_cast<unsigned char> (markdownBytes[1]) == 0xBB && static_cast<unsigned char> (markdownBytes[2]) == 0xBF)
+    {
+        skip = 3;   // the byte order mark some editors write
+    }
+    const std::string markdown (markdownBytes.begin () + skip, markdownBytes.end ());
+    IO::Location readmeFolder = readmeLocation;
+    readmeFolder.DeleteLastLocalName ();
+
+    // Every ![...](...) of the text, as ReadmeRenderer finds them: the key is the text between the parentheses.
+    std::vector<std::string> keys;
+    std::string images = "[";
+    size_t position = 0;
+    while ((position = markdown.find ("![", position)) != std::string::npos) {
+        const size_t altEnd = markdown.find (']', position + 2);
+        if (altEnd == std::string::npos) {
+            break;
+        }
+        if (altEnd + 1 >= markdown.size () || markdown[altEnd + 1] != '(' || markdown.find ('\n', position) < altEnd) {
+            position += 2;
+            continue;
+        }
+        const size_t close = markdown.find (')', altEnd + 2);
+        if (close == std::string::npos) {
+            break;
+        }
+        const std::string key = markdown.substr (altEnd + 2, close - altEnd - 2);
+        position = close + 1;
+        if (std::find (keys.begin (), keys.end (), key) != keys.end ()) {
+            continue;
+        }
+        keys.push_back (key);
+        IO::Location imageLocation;
+        std::string mimeType;
+        std::vector<char> imageBytes;
+        if (!ResolveReadmeImage (readmeFolder, key, imageLocation, mimeType) || !MarketplaceInstalls::ReadFileBytes (imageLocation, imageBytes)) {
+            continue;
+        }
+        // Encode breaks its text into lines; a line break inside the quoted JS string would stop the whole page script.
+        std::string base64 (Base64Converter::Encode (imageBytes.data (), static_cast<GS::USize> (imageBytes.size ())).ToCStr (CC_UTF8).Get ());
+        base64.erase (std::remove_if (base64.begin (), base64.end (), [] (char c) {
+            return c == '\n' || c == '\r' || c == ' ' || c == '\t';
+        }), base64.end ());
+        if (images.size () > 1) {
+            images += ",";
+        }
+        images += "[" + ToJavaScriptString (GS::UniString (key.c_str (), CC_UTF8)) + ",\"data:" + mimeType + ";base64," +
+            base64 + "\"]";
+    }
+    images += "]";
+
+    std::string page =
+        std::string (ReadmePageHead) +
+        "<body><div id=\"readme\"></div><script>"
+        + std::string (ReadmeRenderer) +
+        "(function () {"
+        "var pairs = " + images + ";"
+        "readmeImages = Object.create (null);"
+        "for (var i = 0; i < pairs.length; ++i) { readmeImages[pairs[i][0]] = pairs[i][1]; }"
+        "var markdown = " + ToJavaScriptString (GS::UniString (markdown.c_str (), CC_UTF8)) + ";"
+        "var readme = document.getElementById ('readme');"
+        "try { renderReadme (readme, markdown); } catch (error) { readme.textContent = markdown; }"
         "}) ();</script></body></html>";
     return GS::UniString (page.c_str (), CC_UTF8);
 }
@@ -1326,6 +1538,7 @@ ScriptManager::ScriptManager ()
     , followCheckBox (GetReference (), ID_SCRIPT_MANAGER_FOLLOW)
     , applyButton (GetReference (), ID_SCRIPT_MANAGER_APPLY)
     , discardButton (GetReference (), ID_SCRIPT_MANAGER_DISCARD)
+    , detailsSplitter (GetReference (), DG::Rect (0, 0, 6, 100), DG::Splitter::Vertical)   // LayoutItems places it
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -1366,6 +1579,13 @@ ScriptManager::ScriptManager ()
     scriptList.SetHelpStyle (DG::ListBox::HSForItem);   // a tooltip for each row: its summary
     // The scripts of the Tapir Palette are listed first, and the installed ones even when no catalogue can be loaded.
     localActions = TapirPalette::Instance ().GetLocalScriptActions ();
+    // The widths the user dragged in an earlier session (#4399).
+    if (localActions.paletteState != nullptr) {
+        const PaletteState& state = localActions.paletteState ();
+        savedDetailsWidth = state.ManagerDetailsWidth ();
+        savedSecondWidth = state.ManagerSecondWidth ();
+        savedStatusWidth = state.ManagerStatusWidth ();
+    }
     LoadLocalScripts ();
     LoadInstalls ();
     LayoutItems ();
@@ -1407,6 +1627,7 @@ ScriptManager::ScriptManager ()
     followCheckBox.Attach (*this);
     applyButton.Attach (*this);
     discardButton.Attach (*this);
+    detailsSplitter.Attach (*this);
 
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
@@ -1454,6 +1675,7 @@ ScriptManager::~ScriptManager ()
     followCheckBox.Detach (*this);
     applyButton.Detach (*this);
     discardButton.Detach (*this);
+    detailsSplitter.Detach (*this);
     EndEventProcessing ();
 }
 
@@ -2352,12 +2574,23 @@ void ScriptManager::SetupScriptListColumns ()
     scriptList.SetHeaderSynchronState (false);
     scriptList.SetHeaderItemCount (ScriptColumnCount);
     scriptList.SetHeaderPushableButtons (true);   // a click on a column's header sorts by it (#3480)
+    // The name, second and status columns' borders can be dragged in the header (#4399); the tick box and the star
+    // keep their width.
+    scriptList.SetHeaderItemSizeableFlag (ScriptTickTab, false);
+    scriptList.SetHeaderItemSizeableFlag (ScriptStarTab, false);
+    scriptList.SetHeaderItemSizeableFlag (ScriptNameTab, true);
+    scriptList.SetHeaderItemSizeableFlag (ScriptSecondTab, true);
+    scriptList.SetHeaderItemSizeableFlag (ScriptThirdTab, true);
+    scriptList.SetHeaderItemMinSize (ScriptNameTab, MinNameColumnWidth);
+    scriptList.SetHeaderItemMinSize (ScriptSecondTab, MinColumnWidth);
+    scriptList.SetHeaderItemMinSize (ScriptThirdTab, MinColumnWidth);
     LayoutScriptListColumns ();
 }
 
 // The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
-// Kept, Hidden, Installed or New. The name takes what the others leave.
+// Kept, Hidden, Installed or New. The name takes what the others leave. The second and status columns have the
+// widths the user dragged (#4399), made smaller together when the list leaves the name less than its least.
 void ScriptManager::LayoutScriptListColumns ()
 {
     const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
@@ -2373,11 +2606,22 @@ void ScriptManager::LayoutScriptListColumns ()
             default:                 secondText = ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN; secondWidth = 170; break;
         }
     }
-    if (secondWidth + statusWidth > width * 2 / 3) {
+    const short mostForOthers = static_cast<short> (width - MinNameColumnWidth);
+    if (savedSecondWidth > 0 && savedStatusWidth > 0 && mostForOthers >= 2 * MinColumnWidth) {
+        secondWidth = savedSecondWidth;
+        statusWidth = savedStatusWidth;
+        if (secondWidth + statusWidth > mostForOthers) {
+            secondWidth = static_cast<short> (static_cast<Int32> (mostForOthers) * secondWidth / (secondWidth + statusWidth));
+            statusWidth = static_cast<short> (mostForOthers - secondWidth);
+        }
+    } else if (secondWidth + statusWidth > width * 2 / 3) {
         secondWidth = static_cast<short> (width / 3);
         statusWidth = static_cast<short> (width / 4);
     }
     const short nameWidth = static_cast<short> (width - secondWidth - statusWidth);
+    shownNameWidth = nameWidth;
+    shownSecondWidth = secondWidth;
+    shownStatusWidth = statusWidth;
     const short nameStart = static_cast<short> (starStart + StarColumnWidth);
     const short secondStart = static_cast<short> (nameStart + nameWidth);
     const short statusStart = static_cast<short> (secondStart + secondWidth);
@@ -3358,16 +3602,39 @@ void ScriptManager::RefreshLocalDetails ()
         GS::UniString filePath;
         script->fileLocation.ToPath (&filePath);
         const GS::UniString pageKey = "local:" + filePath;
-        readmeBrowser.SetVisibility (!script->info.summary.IsEmpty ());
+        // The page is only made again for another script (the details are refreshed on every key typed in the
+        // search), so the README is read from disk when the script is selected: one edited on a share shows the next
+        // time it is selected, without Reload scripts.
         if (pageKey != shownReadmeFolder) {
             shownReadmeFolder = pageKey;
-            readmeBrowser.LoadHTML (GS::UniString (
-                "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-                "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-                "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
-                "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
-                "</style></head><body><p>") + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+            // Its README (#4424): <script name>.md next to the script. Without one, its docstring as before; when the
+            // README is there but cannot be read (a share that cannot be reached), the details say so first.
+            IO::Location readmeLocation = script->fileLocation;
+            const GS::UniString readmeName = StemOf (script->fileName) + ".md";
+            readmeLocation.SetLastLocalName (IO::Name (readmeName));
+            bool readmeExists = false;
+            const bool canTell = IO::fileSystem.Contains (readmeLocation, &readmeExists) == NoError;
+            std::vector<char> markdown;
+            if (canTell && readmeExists && MarketplaceInstalls::ReadFileBytes (readmeLocation, markdown, true)) {
+                shownLocalPageHasText = true;
+                readmeBrowser.LoadHTML (BuildLocalReadmePage (readmeLocation, markdown));
+            } else {
+                const bool readFailed = !canTell || readmeExists;
+                shownLocalPageHasText = readFailed || !script->info.summary.IsEmpty ();
+                GS::UniString note;
+                if (readFailed) {
+                    note = "<p class=\"note\">" + HtmlEscaped (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_READ_FAILED), readmeName.ToPrintf ())) + "</p>";
+                }
+                readmeBrowser.LoadHTML (GS::UniString (
+                    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+                    "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
+                    "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
+                    "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
+                    ".note{margin:0 0 8px 0;color:#546e7a;font-style:italic;}"
+                    "</style></head><body>") + note + "<p>" + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+            }
         }
+        readmeBrowser.SetVisibility (shownLocalPageHasText);
     }
     RefreshVersionButton (hasCatalogueEntry ? marketplaceScript : nullptr);
     if (!hasCatalogueEntry) {
@@ -3507,9 +3774,21 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 }
 
 // Right-click on My scripts' list: the menu of the script under the mouse. On the filter list: Remove from the list
-// for an added folder or repository.
+// for an added folder or repository. On Get scripts' list, or below My scripts' rows: Reset columns (#4399).
 void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed)
 {
+    if (ev.GetSource () == &scriptList && (GetCurrentTab () == Tab::Get || GetLocalScriptOfRow (ev.GetItem ()) == nullptr)) {
+        const std::vector<std::pair<ULong, GS::UniString>> items = {
+            { ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS) }
+        };
+        if (ShowMenuAtMouse (items) == ResetColumnsCommand) {
+            ResetColumns ();
+        }
+        if (processed != nullptr) {
+            *processed = true;
+        }
+        return;
+    }
     if (GetCurrentTab () != Tab::Mine) {
         return;
     }
@@ -3614,6 +3893,8 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         items.emplace_back (0, GS::EmptyUniString);
         items.emplace_back (RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), script.source.ToPrintf ()));
     }
+    items.emplace_back (0, GS::EmptyUniString);
+    items.emplace_back (ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS));
 
     switch (ShowMenuAtMouse (items)) {
         case RunCommand:            localActions.run (script.fileLocation); break;
@@ -3628,6 +3909,7 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         case ReportCommand:         ReportProblem (&script, marketplaceScript); break;
         case RemoveCommand:         RemoveLocalScript (script); return;
         case RemoveSourceCommand:   RemoveSource (script); return;
+        case ResetColumnsCommand:   ResetColumns (); return;
         default:                    break;
     }
     ShowRunResult ();
@@ -4056,9 +4338,12 @@ void ScriptManager::LayoutItems ()
         const short categoriesHeight = onMine ? filtersHeight : static_cast<short> ((filtersHeight - 8) * 62 / 100);
         PlaceItem (categoryList, 10, 44, 200, categoriesHeight);
         PlaceItem (creatorList, 10, static_cast<short> (44 + categoriesHeight + 8), 200, static_cast<short> (filtersHeight - categoriesHeight - 8));
-        const short detailsWidth = GetDetailsWidth (width);
+        const short detailsWidth = GetDetailsWidth ();
         const short listWidth = static_cast<short> (width - 240 - detailsWidth);
         PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
+        // In the gap between the list and the details, from the top of the details to their bottom row (#4399).
+        PlaceItem (detailsSplitter, static_cast<short> (width - 18 - detailsWidth), 44, 6, static_cast<short> (height - 94));
+        detailsSplitter.SetVisibility (true);
         // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
         if (sortWidth < 90) {
@@ -4120,6 +4405,7 @@ void ScriptManager::LayoutItems ()
         categoryList.SetVisibility (false);
         categoryPopUp.SetVisibility (true);
         creatorList.SetVisibility (false);
+        detailsSplitter.SetVisibility (false);   // the details are under the list
         sortPopUp.SetVisibility (!onMine);
 
         // The bottom rows: how the last run ended or Compatible scripts only, Run or Install, and the window's buttons.
@@ -4188,7 +4474,7 @@ void ScriptManager::LayoutItems ()
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
         &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
-        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton
+        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton, &detailsSplitter
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
@@ -4230,7 +4516,7 @@ void ScriptManager::LayoutDetails ()
         return;
     }
     const short height = GetClientHeight ();
-    const short w = GetDetailsWidth (GetClientWidth ());
+    const short w = GetDetailsWidth ();
     const short x = static_cast<short> (GetClientWidth () - 10 - w);
     const short valueX = static_cast<short> (x + 105);
     const short valueWidth = static_cast<short> (w - 105);
@@ -4617,6 +4903,94 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
     const short item = order == SortOrder::Category ? 2 : order == SortOrder::Author ? 3 : order == SortOrder::Updated ? 4 : order == SortOrder::Status ? 5 : 1;
     sortPopUp.SelectItem (item);
     RefreshScriptList ();
+}
+
+short ScriptManager::GetDetailsWidth () const
+{
+    const short clientWidth = GetClientWidth ();
+    return savedDetailsWidth > 0 ? ClampDetailsWidth (savedDetailsWidth, clientWidth) : GetAutoDetailsWidth (clientWidth);
+}
+
+void ScriptManager::SaveWidths ()
+{
+    if (localActions.paletteState == nullptr || localActions.savePaletteState == nullptr) {
+        return;
+    }
+    PaletteState& state = localActions.paletteState ();
+    state.SetManagerDetailsWidth (savedDetailsWidth);
+    state.SetManagerColumnWidths (savedSecondWidth, savedStatusWidth);
+    localActions.savePaletteState ();
+}
+
+void ScriptManager::ResetColumns ()
+{
+    savedDetailsWidth = 0;
+    savedSecondWidth = 0;
+    savedStatusWidth = 0;
+    SaveWidths ();
+    LayoutItems ();
+}
+
+// The border dragged is the right one of the column: the name's moves the border between the name and the second
+// column, the second's the border between the second and the status, and the status' the list's end, so the name takes
+// the difference. The header gives the column's new width; when it does not, the change the event reports.
+short ScriptManager::ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemResizeEvent& ev)
+{
+    if (ev.GetSource () != &scriptList) {
+        return 0;
+    }
+    const short column = ev.GetHeaderItem ();
+    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab) {
+        return 0;
+    }
+    const short oldWidth = column == ScriptNameTab ? shownNameWidth : column == ScriptSecondTab ? shownSecondWidth : shownStatusWidth;
+    short newWidth = scriptList.GetHeaderItemSize (column);
+    if (newWidth == oldWidth) {
+        newWidth = static_cast<short> (oldWidth + ev.GetChange ());
+    }
+    const short change = static_cast<short> (newWidth - oldWidth);
+    if (change == 0) {
+        return 0;
+    }
+    short second = shownSecondWidth;
+    short status = shownStatusWidth;
+    if (column == ScriptNameTab) {
+        second = static_cast<short> (second - change);
+    } else if (column == ScriptSecondTab) {
+        second = static_cast<short> (second + change);
+        status = static_cast<short> (status - change);
+    } else {
+        status = static_cast<short> (status + change);
+    }
+    savedSecondWidth = second < MinColumnWidth ? MinColumnWidth : second;
+    savedStatusWidth = status < MinColumnWidth ? MinColumnWidth : status;
+    SaveWidths ();
+    LayoutScriptListColumns ();
+    scriptList.Invalidate ();
+    return 0;
+}
+
+// The splitter between the list and the details was let go: the details take from there to the window's right margin.
+void ScriptManager::SplitterDragExited (const DG::SplitterDragEvent& ev)
+{
+    if (ev.GetSource () != &detailsSplitter || isNarrow) {
+        return;
+    }
+    const short clientWidth = GetClientWidth ();
+    savedDetailsWidth = ClampDetailsWidth (static_cast<short> (clientWidth - 15 - ev.GetPosition ()), clientWidth);
+    SaveWidths ();
+    LayoutItems ();
+}
+
+// A double-click on the splitter gives the details their automatic width again; the list's columns stay.
+void ScriptManager::SplitterDoubleClicked (const DG::SplitterDoubleClickEvent& ev)
+{
+    if (ev.GetSource () != &detailsSplitter || savedDetailsWidth == 0) {
+        return;
+    }
+    savedDetailsWidth = 0;
+    SaveWidths ();
+    LayoutItems ();
 }
 
 // A marketplace script is a favourite of the palette by its slug, installed or not; an installed one also by its path,
