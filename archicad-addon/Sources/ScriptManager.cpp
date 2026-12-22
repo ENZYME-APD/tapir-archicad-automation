@@ -2,6 +2,7 @@
 #include "ResourceIds.hpp"
 #include "AddOnVersion.hpp"
 #include "Config.hpp"
+#include "OfficePolicy.hpp"
 #include "VersionChecker.hpp"
 #include "ScriptRequirements.hpp"
 #include "Sha256.hpp"
@@ -42,7 +43,8 @@ const GS::Guid          ScriptManager::paletteGuid ("{8C1F4E27-5B3A-4D96-A0E2-7F
 GS::Ref<ScriptManager>  ScriptManager::instance;
 
 // The catalogue tools/generate_catalogue.py writes, read from the site-data branch on raw.githubusercontent.com,
-// never through GitHub's API. Documents/Tapir/config.json's marketplaceCatalogueUrl overrides it for testing.
+// never through GitHub's API. The catalogue of the office policy's marketplace source overrides it (#3040), else
+// Documents/Tapir/config.json's marketplaceCatalogueUrl; either may be a web address, a path or a file:// address.
 static const char* const DefaultCatalogueUrl = "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/catalogue.json";
 static const char* const ScriptsPageUrl = "https://archicad-api.com/scripts/";
 
@@ -407,6 +409,20 @@ static FetchResult FetchUrl (const GS::UniString& url, std::vector<char>& body, 
 {
     body.clear ();
     statusCode = 0;
+    // An office catalogue, and the scripts it lists, may be on a file server (#3040): a UNC path, a mounted volume or
+    // a file:// address is read from disk, and answers as a web server would (200, or 404 when it cannot be read).
+    if (OfficePolicy::IsLocalPath (url)) {
+        const IO::Location location = OfficePolicy::LocationOf (url);
+        if (MarketplaceInstalls::ReadFileBytes (location, body, true)) {
+            statusCode = 200;
+            return FetchResult::Answered;
+        }
+        body.clear ();
+        GS::UniString path;
+        location.ToPath (&path);
+        exceptionText = path;
+        return FetchResult::Failed;
+    }
     GS::UniString origin;
     GS::UniString pathAndQuery;
     if (!SplitUrl (url, origin, pathAndQuery)) {
@@ -492,7 +508,14 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
 }
 
 // The last good catalogue, kept as {"fetchedAt": <seconds since 1970>, "catalogue": <the catalogue as fetched>}.
-static void WriteCatalogueCache (const std::vector<char>& catalogue, std::time_t fetchedAt)
+// Which address the cached catalogue was read from: the SHA-256 of the address, so no text needs escaping.
+static std::string CatalogueUrlKey (const GS::UniString& url)
+{
+    const std::string bytes (url.ToCStr (CC_UTF8).Get ());
+    return Sha256::HexDigest (bytes.data (), bytes.size ());
+}
+
+static void WriteCatalogueCache (const std::vector<char>& catalogue, std::time_t fetchedAt, const GS::UniString& url)
 {
     IO::Location folder = MarketplaceInstalls::GetMarketplaceFolder ();
     IO::fileSystem.CreateFolderTree (folder);
@@ -501,7 +524,8 @@ static void WriteCatalogueCache (const std::vector<char>& catalogue, std::time_t
     if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
         return;
     }
-    const std::string prefix = "{\"fetchedAt\": " + std::to_string (static_cast<long long> (fetchedAt)) + ", \"catalogue\": ";
+    const std::string prefix = "{\"fetchedAt\": " + std::to_string (static_cast<long long> (fetchedAt)) +
+        ", \"from\": \"" + CatalogueUrlKey (url) + "\", \"catalogue\": ";
     const std::string suffix = "}\n";
     file.WriteBin (prefix.data (), static_cast<USize> (prefix.size ()));
     file.WriteBin (catalogue.data (), static_cast<USize> (catalogue.size ()));
@@ -564,9 +588,68 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
         if (script.name.IsEmpty ()) {
             script.name = script.slug;
         }
+        // The "scripts" of the office policy's marketplace source (#3040): only the scripts it names are offered, and of a pinned one only
+        // that version, so it is the one installed and the one an update leads to (FindUpdate).
+        const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+        if (policy.hasAllowedScripts) {
+            const OfficePolicy::AllowedScript* allowed = policy.FindAllowed (script.slug);
+            if (allowed == nullptr) {
+                continue;
+            }
+            if (!allowed->version.IsEmpty ()) {
+                std::vector<ScriptManager::ScriptVersion> pinned;
+                for (const ScriptManager::ScriptVersion& version : script.versions) {
+                    if (version.version == allowed->version) {
+                        pinned.push_back (version);
+                    }
+                }
+                if (pinned.empty ()) {
+                    continue;
+                }
+                script.versions = pinned;
+            }
+        }
         result.push_back (script);
     }
     return true;
+}
+
+// The slugs of the catalogue the main thread read last, with its address (#3040): the palette holds back the
+// installed marketplace scripts an office catalogue does not list (ScriptManager::KnownCatalogueSlugs).
+static GS::UniString            lastCatalogueUrl;
+static std::vector<GS::UniString> lastCatalogueSlugs;
+static bool                     hasLastCatalogue = false;
+
+static void RememberCatalogue (const GS::UniString& url, const std::vector<ScriptManager::Script>& scripts)
+{
+    lastCatalogueUrl = url;
+    lastCatalogueSlugs.clear ();
+    for (const ScriptManager::Script& script : scripts) {
+        lastCatalogueSlugs.push_back (script.slug);
+    }
+    hasLastCatalogue = true;
+}
+
+// The cached catalogue. With anyAddress false only when it was read from url (a cache of an older Tapir names no
+// address): an office policy's catalogue (#3040) never falls back to another one, which may list other scripts.
+static bool ReadCachedCatalogue (const GS::UniString& url, bool anyAddress, std::vector<ScriptManager::Script>& result, double& fetchedAt)
+{
+    std::vector<char> cached;
+    GS::ObjectState cacheOS;
+    GS::ObjectState cachedCatalogueOS;
+    GS::UniString from;
+    if (!MarketplaceInstalls::ReadFileBytes (GetCatalogueCacheLocation (), cached) ||
+        !BytesToObjectState (cached, cacheOS) ||
+        !cacheOS.Get ("catalogue", cachedCatalogueOS))
+    {
+        return false;
+    }
+    if (!anyAddress && (!cacheOS.Get ("from", from) || from != GS::UniString (CatalogueUrlKey (url).c_str ()))) {
+        return false;
+    }
+    fetchedAt = 0.0;
+    cacheOS.Get ("fetchedAt", fetchedAt);
+    return ParseCatalogue (cachedCatalogueOS, result);
 }
 
 // "today 10:42", or the date and time for an earlier day.
@@ -1256,16 +1339,18 @@ static GS::UniString AuthorKey (const ScriptManager::Script& script)
     return "name:" + script.authorName;
 }
 
-// The codes of the filters, the items of the filter list and its pop-up. The sources of My scripts and the categories
-// of both tabs are numbered from their first code; FilterGap is the empty item between the groups.
-static constexpr DGUserData FilterGap = 0;
-static constexpr DGUserData FilterAll = 1;
+// The codes of the filters, the items of the filter list and its pop-up. The sources of Installed and the categories
+// of both tabs are numbered from their first code. Each group of filters starts with its own All row (#4429): All
+// sources, All categories and All statuses, which clears the filters of its group.
 static constexpr DGUserData FilterUpdates = 2;
 static constexpr DGUserData FilterHidden = 3;
 static constexpr DGUserData FilterNew = 4;
 static constexpr DGUserData FilterNotInstalled = 5;
 static constexpr DGUserData FilterFavourites = 6;
 static constexpr DGUserData FilterWasBuiltIn = 7;
+static constexpr DGUserData FilterAllSources = 8;
+static constexpr DGUserData FilterAllCategories = 9;
+static constexpr DGUserData FilterAllStatuses = 10;
 static constexpr DGUserData FilterSourceFirst = 100;
 static constexpr DGUserData FilterCategoryFirst = 1000;
 
@@ -1733,7 +1818,7 @@ ScriptManager::ScriptManager ()
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
 
-    // Without this DG sends no drag and drop events, and a .py file dropped on My scripts' list does nothing
+    // Without this DG sends no drag and drop events, and a .py file dropped on the Installed tab's list does nothing
     EnableDragAndDropEvent ();
 
     BeginEventProcessing ();
@@ -1825,8 +1910,39 @@ void ScriptManager::Hide ()
 
 GS::UniString ScriptManager::CatalogueUrl ()
 {
+    const GS::UniString& officeUrl = OfficePolicy::Current ().catalogueUrl;
+    if (!officeUrl.IsEmpty ()) {
+        return officeUrl;
+    }
     const GS::UniString& configuredUrl = Config::Instance ().MarketplaceCatalogueUrl ();
     return configuredUrl.IsEmpty () ? GS::UniString (DefaultCatalogueUrl) : configuredUrl;
+}
+
+bool ScriptManager::KnownCatalogueSlugs (const GS::UniString& url, bool readAgain, std::vector<GS::UniString>& slugs)
+{
+    if (readAgain || !hasLastCatalogue || lastCatalogueUrl != url) {
+        std::vector<Script> catalogueScripts;
+        bool read = false;
+        // An office catalogue on a file server is read as it is now; any other from the last copy kept of it.
+        if (OfficePolicy::IsLocalPath (url)) {
+            std::vector<char> body;
+            GS::ObjectState catalogueOS;
+            read = MarketplaceInstalls::ReadFileBytes (OfficePolicy::LocationOf (url), body, true) &&
+                BytesToObjectState (body, catalogueOS) && ParseCatalogue (catalogueOS, catalogueScripts);
+        }
+        if (!read) {
+            double fetchedAt = 0.0;
+            catalogueScripts.clear ();
+            read = ReadCachedCatalogue (url, false, catalogueScripts, fetchedAt);
+        }
+        if (read) {
+            RememberCatalogue (url, catalogueScripts);
+        } else if (!hasLastCatalogue || lastCatalogueUrl != url) {
+            return false;
+        }
+    }
+    slugs = lastCatalogueSlugs;
+    return true;
 }
 
 bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue)
@@ -1843,14 +1959,15 @@ bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>&
     return false;
 }
 
-void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
+void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue, const GS::UniString& url)
 {
     GS::ObjectState catalogueOS;
     std::vector<Script> fetchedScripts;
     if (!BytesToObjectState (catalogue, catalogueOS) || !ParseCatalogue (catalogueOS, fetchedScripts)) {
         return;
     }
-    WriteCatalogueCache (catalogue, std::time (nullptr));
+    WriteCatalogueCache (catalogue, std::time (nullptr), url);
+    RememberCatalogue (url, fetchedScripts);
 
     const MarketplaceInstalls::State state = MarketplaceInstalls::Load ();
     GS::Array<GS::UniString> updatableSlugs;
@@ -1864,6 +1981,19 @@ void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
 
 void ScriptManager::LoadCatalogue ()
 {
+    // The office policy turns the marketplace off (#3040): nothing is fetched, there is no Get scripts tab and one line
+    // says why (LayoutTabs). The installed scripts stay listed under Installed, as far as the policy allows them.
+    if (OfficePolicy::Current ().marketplaceHidden) {
+        shownScripts.clear ();   // the rows point into the old list
+        scripts.clear ();
+        hasCatalogue = false;
+        scriptsPageButton.Hide ();
+        LoadInstalls ();
+        RefreshAll ();
+        NotifyPalette ();
+        return;
+    }
+
     const GS::UniString url = CatalogueUrl ();
 
     std::vector<char> body;
@@ -1880,30 +2010,32 @@ void ScriptManager::LoadCatalogue ()
     }
 
     if (fetched) {
+        RememberCatalogue (url, fetchedScripts);
         shownScripts.clear ();   // the rows point into the old list
         scripts = std::move (fetchedScripts);
         hasCatalogue = true;
         catalogueTime = std::time (nullptr);
-        WriteCatalogueCache (body, catalogueTime);
+        WriteCatalogueCache (body, catalogueTime, url);
     } else {
         ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FETCH_FAILED_REPORT), false, url.ToPrintf (), fetchError.ToPrintf ());
 
-        // The cached copy, with the time it was fetched. Without one, the window keeps what it shows already.
-        std::vector<char> cached;
-        GS::ObjectState cacheOS;
-        GS::ObjectState cachedCatalogueOS;
+        // The cached copy, with the time it was fetched. Without one, the window keeps what it shows already, and
+        // with an office policy's catalogue (#3040) only a copy of that one.
+        const bool officeCatalogue = !OfficePolicy::Current ().catalogueUrl.IsEmpty ();
         std::vector<Script> cachedScripts;
-        if (MarketplaceInstalls::ReadFileBytes (GetCatalogueCacheLocation (), cached) &&
-            BytesToObjectState (cached, cacheOS) &&
-            cacheOS.Get ("catalogue", cachedCatalogueOS) &&
-            ParseCatalogue (cachedCatalogueOS, cachedScripts))
-        {
-            double fetchedAt = 0.0;
-            cacheOS.Get ("fetchedAt", fetchedAt);
+        double fetchedAt = 0.0;
+        if (ReadCachedCatalogue (url, !officeCatalogue, cachedScripts, fetchedAt)) {
+            if (officeCatalogue) {
+                RememberCatalogue (url, cachedScripts);
+            }
             shownScripts.clear ();
             scripts = std::move (cachedScripts);
             hasCatalogue = true;
             catalogueTime = static_cast<std::time_t> (fetchedAt);
+        } else if (officeCatalogue) {
+            shownScripts.clear ();
+            scripts.clear ();
+            hasCatalogue = false;
         }
     }
 
@@ -1985,8 +2117,27 @@ const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& scri
 
 const ScriptManager::ScriptVersion* ScriptManager::FindUpdate (const Script& script, const MarketplaceInstalls::InstalledScript* installed)
 {
+    if (installed == nullptr || installed->builtIn || !script.inCatalogue) {
+        return nullptr;
+    }
+    // A version the office policy pins (#3040) is the only one offered, also in place of a newer or a kept one, so a
+    // new pin moves everyone to it with Update.
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    const OfficePolicy::AllowedScript* allowed = policy.hasAllowedScripts ? policy.FindAllowed (script.slug) : nullptr;
+    if (allowed != nullptr && !allowed->version.IsEmpty ()) {
+        if (installed->version == allowed->version) {
+            return nullptr;
+        }
+        for (const ScriptVersion& version : script.versions) {
+            GS::UniString reason;
+            if (version.version == allowed->version && !version.url.IsEmpty () && !version.sha256.IsEmpty () && FitsThisArchicad (version, reason)) {
+                return &version;
+            }
+        }
+        return nullptr;
+    }
     // A script kept at its version, and a kept built-in script, are never offered an update.
-    if (installed == nullptr || installed->keep || installed->builtIn || !script.inCatalogue) {
+    if (installed->keep) {
         return nullptr;
     }
     // The catalogue lists the versions newest first, so the ones before the installed version are newer. When the
@@ -2139,7 +2290,7 @@ void ScriptManager::MarkSeen (const Script& script)
     RefreshFilterList ();
 }
 
-// My scripts' search: the name, the file name, what the script does and where it comes from.
+// The Installed tab's search: the name, the file name, what the script does and where it comes from.
 static bool MatchesLocalSearch (const LocalScript& script, const GS::UniString& lowerCasedSearch)
 {
     return lowerCasedSearch.IsEmpty () || ToLowerCased (script.name).Contains (lowerCasedSearch) ||
@@ -2163,7 +2314,7 @@ std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch (bool withCreator) c
     for (size_t i = 0; i < scripts.size (); ++i) {
         GS::UniString reason;
         if (scripts[i].inCatalogue && MatchesSearch (scripts[i], search) && (!onlyFitting || FitsThisArchicad (scripts[i], reason)) &&
-            (!withCreator || selectedCreator.IsEmpty () || AuthorKey (scripts[i]) == selectedCreator)) {
+            (!withCreator || MatchesCreators (scripts[i]))) {
             result.push_back (i);
         }
     }
@@ -2172,9 +2323,6 @@ std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch (bool withCreator) c
 
 bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
 {
-    if (filter == FilterAll) {
-        return true;
-    }
     if (GetCurrentTab () == Tab::Mine) {
         const LocalScript& script = localScripts[static_cast<UIndex> (index)];
         if (filter == FilterFavourites) {
@@ -2216,52 +2364,108 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
     return false;
 }
 
-DGUserData ScriptManager::GetSelectedFilter () const
+// The group of a filter, whose filters are combined with OR (#4429): the sources, the categories and the others
+// (Favourites, Updates, Hidden, New, Not installed, Built-in before Tapir 2.2). -1 for the All rows.
+static int FilterGroup (DGUserData filter)
 {
-    if (GetCurrentTab () == Tab::Mine) {
-        if (mineFilter == FilterSourceFirst) {
-            const UIndex source = localSources.FindFirst (selectedSource);
-            return source < localSources.GetSize () ? FilterSourceFirst + static_cast<DGUserData> (source) : FilterAll;
-        }
-        if (mineFilter == FilterCategoryFirst) {
-            return selectedMineCategory >= 0 ? FilterCategoryFirst + selectedMineCategory : FilterAll;
-        }
-        return mineFilter;
+    if (filter >= FilterCategoryFirst) {
+        return 1;
     }
-    if (getFilter == FilterCategoryFirst) {
-        return selectedCategory >= 0 ? FilterCategoryFirst + selectedCategory : FilterAll;
+    if (filter >= FilterSourceFirst) {
+        return 0;
     }
-    return getFilter;
+    if (filter >= FilterUpdates && filter <= FilterWasBuiltIn) {
+        return 2;
+    }
+    return -1;
+}
+
+// The group whose All row this is, -1 for a filter.
+static int HeadGroup (DGUserData filter)
+{
+    if (filter >= FilterAllSources && filter <= FilterAllStatuses) {
+        return static_cast<int> (filter - FilterAllSources);
+    }
+    return -1;
+}
+
+bool ScriptManager::MatchesFilters (size_t index, const std::vector<DGUserData>& filters) const
+{
+    for (int group = 0; group <= 2; ++group) {
+        bool inGroup = false;
+        bool matches = false;
+        for (DGUserData filter : filters) {
+            if (FilterGroup (filter) == group) {
+                inGroup = true;
+                if (MatchesFilter (index, filter)) {
+                    matches = true;
+                    break;
+                }
+            }
+        }
+        if (inGroup && !matches) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ScriptManager::MatchesCreators (const Script& script) const
+{
+    return selectedCreators.empty () || std::find (selectedCreators.begin (), selectedCreators.end (), AuthorKey (script)) != selectedCreators.end ();
+}
+
+// The codes of the selected filters, in the order of the list; a source no longer listed is left out.
+std::vector<DGUserData> ScriptManager::GetSelectedFilters () const
+{
+    const bool onMine = GetCurrentTab () == Tab::Mine;
+    const FilterSelection& selection = onMine ? mineSelection : getSelection;
+    std::vector<DGUserData> filters;
+    if (onMine) {
+        for (UIndex i = 0; i < localSources.GetSize (); ++i) {
+            if (std::find (selection.sources.begin (), selection.sources.end (), localSources[i]) != selection.sources.end ()) {
+                filters.push_back (FilterSourceFirst + static_cast<DGUserData> (i));
+            }
+        }
+    }
+    for (short category = 0; category < CategoryCount; ++category) {
+        if (std::find (selection.categories.begin (), selection.categories.end (), category) != selection.categories.end ()) {
+            filters.push_back (FilterCategoryFirst + category);
+        }
+    }
+    for (DGUserData code : selection.codes) {
+        filters.push_back (code);
+    }
+    return filters;
+}
+
+void ScriptManager::SetSelectedFilters (const std::vector<DGUserData>& filters)
+{
+    const bool onMine = GetCurrentTab () == Tab::Mine;
+    FilterSelection selection;
+    for (DGUserData filter : filters) {
+        const int group = FilterGroup (filter);
+        if (group == 0) {
+            const UIndex source = static_cast<UIndex> (filter - FilterSourceFirst);
+            if (onMine && source < localSources.GetSize ()) {
+                selection.sources.push_back (localSources[source]);
+            }
+        } else if (group == 1) {
+            if (filter < FilterCategoryFirst + CategoryCount) {
+                selection.categories.push_back (static_cast<short> (filter - FilterCategoryFirst));
+            }
+        } else if (group == 2) {
+            if (std::find (selection.codes.begin (), selection.codes.end (), filter) == selection.codes.end ()) {
+                selection.codes.push_back (filter);
+            }
+        }
+    }
+    (onMine ? mineSelection : getSelection) = selection;
 }
 
 void ScriptManager::SelectFilter (DGUserData filter)
 {
-    if (filter == FilterGap) {
-        return;
-    }
-    if (GetCurrentTab () == Tab::Mine) {
-        if (filter >= FilterSourceFirst && filter < FilterCategoryFirst && static_cast<UIndex> (filter - FilterSourceFirst) < localSources.GetSize ()) {
-            selectedSource = localSources[static_cast<UIndex> (filter - FilterSourceFirst)];
-            selectedMineCategory = -1;
-            mineFilter = FilterSourceFirst;
-        } else if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
-            selectedSource = GS::EmptyUniString;
-            selectedMineCategory = static_cast<short> (filter - FilterCategoryFirst);
-            mineFilter = FilterCategoryFirst;
-        } else {
-            selectedSource = GS::EmptyUniString;
-            selectedMineCategory = -1;
-            mineFilter = filter;
-        }
-        return;
-    }
-    if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
-        selectedCategory = static_cast<short> (filter - FilterCategoryFirst);
-        getFilter = FilterCategoryFirst;
-    } else {
-        selectedCategory = -1;
-        getFilter = filter;
-    }
+    SetSelectedFilters (HeadGroup (filter) >= 0 ? std::vector<DGUserData> () : std::vector<DGUserData> { filter });
 }
 
 void ScriptManager::RefreshAll ()
@@ -2273,6 +2477,16 @@ void ScriptManager::RefreshAll ()
 
 void ScriptManager::RefreshTabTexts ()
 {
+    // The office policy turns the marketplace off (#3040): there is no Get scripts tab, so the window shows Installed
+    // (LayoutTabs hides both tabs). A policy read again with Reload scripts... brings them back.
+    if (OfficePolicy::Current ().marketplaceHidden && GetCurrentTab () != Tab::Mine) {
+        scriptsTab.Select ();
+        LayoutItems ();
+    }
+    // "personalScripts": false: nothing that makes a script of the user's own (CanMakeOwnScripts).
+    const bool canMakeOwnScripts = OfficePolicy::Current ().personalScripts;
+    newScriptButton.SetStatus (canMakeOwnScripts);
+    addScriptButton.SetStatus (canMakeOwnScripts);
     const GS::UniString search = ToLowerCased (searchEdit.GetText ());
     const bool onlyFitting = fitsCheckBox.IsChecked ();
     int getCount = 0;
@@ -2310,12 +2524,17 @@ void ScriptManager::RefreshTabTexts ()
     ApplyNarrowVisibility ();
 }
 
-// The filter list and its pop-up. My scripts: All my scripts, each source, then each category (which the Scripts tab
-// had until 2.1.0 and My scripts lost, #4157), then Favourites, Updates available and Hidden. Get scripts: All
-// categories, each category, then Favourites, New, Not installed and Built-in before Tapir 2.2 (WasBuiltInSlugs). A
-// filter without scripts on this tab with this search is left out, except the selected one, so that it does not
-// vanish while it is shown. Both are filled again only when the filters they list change; otherwise only their
-// counts change.
+// The filter list and its pop-up, in groups, each under its own All row in bold with its filters indented (#4429).
+// Installed: All sources and each source, All categories and each category (which the Scripts tab had until 2.1.0
+// and Installed lost, #4157), All statuses with Favourites, Updates available and Hidden. Get scripts: All
+// categories and each category, All statuses with Favourites, New, Not installed and Built-in before Tapir 2.2
+// (WasBuiltInSlugs). A filter without scripts on this tab with this search is left out, except a selected one, so
+// that it does not vanish while it is shown, and a group without a filter to show is left out with its All row
+// (but for the first). Several filters can be selected: each filter's count is of the scripts it would show with the
+// filters of the other groups and the creators selected, and a filter that would show none is greyed out rather
+// than left out, so that the list does not jump while filters are picked. An All row is the heading of its group,
+// never shown selected (a group with nothing selected is all of it), and counts the scripts of the other groups'
+// filters. Both are filled again only when the filters they list change; otherwise only their counts change.
 void ScriptManager::RefreshFilterList ()
 {
     struct Filter {
@@ -2325,53 +2544,77 @@ void ScriptManager::RefreshFilterList ()
     };
     const Tab tab = GetCurrentTab ();
     const std::vector<size_t> tabScripts = GetScriptsOfTabAndSearch ();
-    const DGUserData selected = GetSelectedFilter ();
+    const std::vector<size_t> allCreatorsScripts = GetScriptsOfTabAndSearch (false);
+    const std::vector<DGUserData> selected = GetSelectedFilters ();
+    // Only the filters picked are shown selected; an All row is a heading, never selected (#4429).
+    const auto isSelected = [&] (DGUserData code) {
+        return HeadGroup (code) < 0 && std::find (selected.begin (), selected.end (), code) != selected.end ();
+    };
     std::vector<Filter> filters;
-    const auto addFilter = [&] (DGUserData code, const GS::UniString& text, bool always) {
+    // The count of a filter, or of an All row: the scripts of the selection with this filter in place of the others of
+    // its group, or with none of its group.
+    const auto countOf = [&] (DGUserData code) {
+        const int headGroup = HeadGroup (code);
+        const int group = headGroup >= 0 ? headGroup : FilterGroup (code);
+        std::vector<DGUserData> combination;
+        for (DGUserData other : selected) {
+            if (FilterGroup (other) != group) {
+                combination.push_back (other);
+            }
+        }
+        if (headGroup < 0) {
+            combination.push_back (code);
+        }
         int count = 0;
         for (size_t index : tabScripts) {
-            if (MatchesFilter (index, code)) {
+            if (MatchesFilters (index, combination)) {
                 ++count;
             }
         }
-        if (always || count > 0 || code == selected) {
-            filters.push_back (Filter { code, text, count });
-        }
+        return count;
     };
-    // The empty item between two groups: none after a group that has no filter to show.
-    const auto addGap = [&] () {
-        if (filters.back ().code != FilterGap) {
-            filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+    // A group: its All row, then its filters, indented; the group is left out when none of its filters is (but for the
+    // first group, so that the list is never empty).
+    const auto addGroup = [&] (DGUserData head, const GS::UniString& headText, const std::vector<std::pair<DGUserData, GS::UniString>>& members, bool always) {
+        std::vector<Filter> listed;
+        for (const auto& member : members) {
+            bool shown = isSelected (member.first);
+            for (size_t i = 0; !shown && i < allCreatorsScripts.size (); ++i) {
+                shown = MatchesFilter (allCreatorsScripts[i], member.first);
+            }
+            if (shown) {
+                listed.push_back (Filter { member.first, GS::UniString ("    ") + member.second, countOf (member.first) });
+            }
         }
-    };
-    const auto addCategories = [&] () {
-        for (short category = 0; category < CategoryCount; ++category) {
-            addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
+        if (listed.empty () && !always) {
+            return;
         }
+        filters.push_back (Filter { head, headText, countOf (head) });
+        filters.insert (filters.end (), listed.begin (), listed.end ());
     };
+    std::vector<std::pair<DGUserData, GS::UniString>> categories;
+    for (short category = 0; category < CategoryCount; ++category) {
+        categories.push_back ({ FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category) });
+    }
     const GS::UniString favouritesText = StarText (true) + " " + ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES);
     if (tab == Tab::Mine) {
-        addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_MINE), true);
+        std::vector<std::pair<DGUserData, GS::UniString>> sources;
         for (UIndex i = 0; i < localSources.GetSize (); ++i) {
-            addFilter (FilterSourceFirst + static_cast<DGUserData> (i), localSources[i], false);
+            sources.push_back ({ FilterSourceFirst + static_cast<DGUserData> (i), localSources[i] });
         }
-        addGap ();
-        addCategories ();
-        addGap ();
-        addFilter (FilterFavourites, favouritesText, false);
-        addFilter (FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES), false);
-        addFilter (FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN), false);
+        addGroup (FilterAllSources, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES), sources, true);
+        addGroup (FilterAllCategories, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), categories, false);
+        addGroup (FilterAllStatuses, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES), {
+            { FilterFavourites, favouritesText },
+            { FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES) },
+            { FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN) } }, false);
     } else {
-        addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), true);
-        addCategories ();
-        addGap ();
-        addFilter (FilterFavourites, favouritesText, false);
-        addFilter (FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW), false);
-        addFilter (FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED), false);
-        addFilter (FilterWasBuiltIn, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN), false);
-    }
-    if (filters.back ().code == FilterGap) {
-        filters.pop_back ();   // nothing after the gap
+        addGroup (FilterAllCategories, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), categories, true);
+        addGroup (FilterAllStatuses, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES), {
+            { FilterFavourites, favouritesText },
+            { FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW) },
+            { FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED) },
+            { FilterWasBuiltIn, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN) } }, false);
     }
 
     std::vector<DGUserData> codes;
@@ -2392,39 +2635,47 @@ void ScriptManager::RefreshFilterList ()
             categoryList.AppendItem ();
             const short item = categoryList.GetItemCount ();
             categoryList.SetItemValue (item, filter.code);
-            if (filter.code == FilterGap) {
-                categoryList.DisableItem (item);
-                categoryPopUp.AppendSeparator ();
-            } else {
-                categoryPopUp.AppendItem ();
-                categoryPopUp.SetItemValue (categoryPopUp.GetItemCount (), filter.code);
+            if (HeadGroup (filter.code) >= 0) {
+                categoryList.SetItemFontStyle (item, DG::Font::Bold);
             }
+            categoryPopUp.AppendItem ();
+            categoryPopUp.SetItemValue (categoryPopUp.GetItemCount (), filter.code);
         }
         categoryList.EnableDraw ();
     }
-    short selectedItem = 1;
+    // The pop-up of the narrow layout keeps one filter: the first filter selected, else the first All row.
+    short popUpItem = 0;
     for (size_t i = 0; i < filters.size (); ++i) {
         const Filter& filter = filters[i];
         const short item = static_cast<short> (i + 1);
-        if (filter.code == FilterGap) {
-            continue;
-        }
+        const bool isHead = HeadGroup (filter.code) >= 0;
         categoryList.SetTabItemText (item, CategoryNameTab, filter.text);
         categoryList.SetTabItemText (item, CategoryCountTab, GS::UniString::Printf ("%d", filter.count));
         categoryPopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", filter.text.ToPrintf (), filter.count));
-        if (filter.code == selected) {
-            selectedItem = item;
+        const bool itemSelected = isSelected (filter.code);
+        if (filter.count > 0 || itemSelected || isHead) {
+            categoryList.EnableItem (item);
+        } else {
+            categoryList.DisableItem (item);
+        }
+        if (itemSelected) {
+            categoryList.SelectItem (item);
+            if (popUpItem == 0 && !isHead) {
+                popUpItem = item;
+            }
+        } else {
+            categoryList.DeselectItem (item);
         }
     }
-    categoryList.SelectItem (selectedItem);
-    categoryPopUp.SelectItem (selectedItem);
+    categoryPopUp.SelectItem (popUpItem > 0 ? popUpItem : 1);
     categoryList.Redraw ();
     isFillingCategories = false;
     RefreshCreatorList ();
 }
 
-// Get scripts' creators, with the search and the category filter: All creators, the followed creators with a star,
-// then the others, each by name. The selected creator stays listed when the filter leaves them no script.
+// Get scripts' creators, with the search and the filters: All creators, the followed creators with a star, then the
+// others, each by name. Several can be selected (#4429); a selected creator stays listed when the filters leave them
+// no script, and a creator without scripts with these filters is greyed out.
 void ScriptManager::RefreshCreatorList ()
 {
     struct Creator {
@@ -2437,7 +2688,7 @@ void ScriptManager::RefreshCreatorList ()
     std::vector<Creator> creators;
     int total = 0;
     if (GetCurrentTab () == Tab::Get) {
-        const DGUserData filter = GetSelectedFilter ();
+        const std::vector<DGUserData> filters = GetSelectedFilters ();
         const auto findCreator = [&] (const Script& script) -> Creator& {
             const GS::UniString key = AuthorKey (script);
             for (Creator& creator : creators) {
@@ -2449,12 +2700,12 @@ void ScriptManager::RefreshCreatorList ()
             return creators.back ();
         };
         for (size_t index : GetScriptsOfTabAndSearch (false)) {
-            if (MatchesFilter (index, filter)) {
+            if (MatchesFilters (index, filters)) {
                 ++findCreator (scripts[index]).count;
                 ++total;
             }
         }
-        if (!selectedCreator.IsEmpty ()) {
+        for (const GS::UniString& selectedCreator : selectedCreators) {
             for (const Script& script : scripts) {
                 if (script.inCatalogue && AuthorKey (script) == selectedCreator) {
                     findCreator (script);
@@ -2491,18 +2742,28 @@ void ScriptManager::RefreshCreatorList ()
     };
     addCreator (GS::EmptyUniString, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CREATORS), total);
     creatorList.SetItemFontStyle (1, DG::Font::Bold);
-    short selectedItem = 1;
+    std::vector<short> selectedItems;
+    std::vector<GS::UniString> listedCreators;
     for (const Creator& creator : creators) {
-        addCreator (creator.key, creator.followed ? StarText (true) + " " + creator.name : creator.name, creator.count);
-        if (creator.key == selectedCreator) {
-            selectedItem = static_cast<short> (shownCreators.size ());
+        // Indented under All creators, as the filters under their All row (#4429).
+        addCreator (creator.key, GS::UniString ("    ") + (creator.followed ? StarText (true) + " " + creator.name : creator.name), creator.count);
+        const short item = static_cast<short> (shownCreators.size ());
+        if (std::find (selectedCreators.begin (), selectedCreators.end (), creator.key) != selectedCreators.end ()) {
+            selectedItems.push_back (item);
+            listedCreators.push_back (creator.key);
+        } else if (creator.count == 0) {
+            creatorList.DisableItem (item);
         }
     }
-    if (selectedItem == 1 && GetCurrentTab () == Tab::Get) {
-        selectedCreator = GS::EmptyUniString;   // no longer in the catalogue
+    if (GetCurrentTab () == Tab::Get) {
+        selectedCreators = listedCreators;   // a creator no longer in the catalogue is left out
     }
-    creatorList.SelectItem (selectedItem);
-    creatorPopUp.SelectItem (selectedItem);
+    // Only the creators picked are shown selected; All creators is the heading, never selected (#4429). The pop-up
+    // shows All creators when none is picked.
+    for (short item : selectedItems) {
+        creatorList.SelectItem (item);
+    }
+    creatorPopUp.SelectItem (selectedItems.empty () ? 1 : selectedItems.front ());
     creatorList.EnableDraw ();
     creatorList.Redraw ();
     isFillingCreators = false;
@@ -2594,15 +2855,15 @@ void ScriptManager::SetupScriptListColumns ()
     LayoutScriptListColumns ();
 }
 
-// The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
+// The favourite star (click it to star the script or take the star away), the name, then on Installed the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
-// Kept, Hidden, Installed or New; on My scripts last the shortcut slot and its keys (#4416). The name takes what the
+// Kept, Hidden, Installed or New; on Installed last the shortcut slot and its keys (#4416). The name takes what the
 // others leave. The second, status and shortcut columns have the widths the user dragged (#4399, #4416), made smaller
 // together when the list leaves the name less than its least.
 void ScriptManager::LayoutScriptListColumns ()
 {
     const bool onMine = GetCurrentTab () == Tab::Mine;
-    const short tickWidth = !onMine ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
+    const short tickWidth = !onMine ? TickColumnWidth : static_cast<short> (0);   // Installed has none
     const short starStart = tickWidth;
     const short width = static_cast<short> (scriptList.GetItemWidth () - tickWidth - StarColumnWidth);
     short secondWidth = 150;
@@ -2705,10 +2966,10 @@ void ScriptManager::RefreshScriptList ()
     }
     // The selected script stays selected when it is still listed (selectedSlug, as the rows may point into a list
     // that was replaced since).
-    const DGUserData filter = GetSelectedFilter ();
+    const std::vector<DGUserData> filters = GetSelectedFilters ();
     shownScripts.clear ();
     for (size_t index : GetScriptsOfTabAndSearch ()) {
-        if (MatchesFilter (index, filter)) {
+        if (MatchesFilters (index, filters)) {
             shownScripts.push_back (index);
         }
     }
@@ -2847,6 +3108,7 @@ void ScriptManager::RefreshVersions (const Script* script)
         short updateItem = 0;
         short installedItem = 0;
         short newestFittingItem = 0;
+        const GS::UniString pinnedVersion = OfficePolicy::Current ().PinnedVersion (script->slug);
         for (size_t i = 0; i < script->versions.size (); ++i) {
             const ScriptVersion& version = script->versions[i];
             const bool isInstalled = installed != nullptr && installed->version == version.version;
@@ -2855,8 +3117,14 @@ void ScriptManager::RefreshVersions (const Script* script)
             }
             GS::UniString text = version.date.IsEmpty () ? version.version :
                 GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_ITEM), version.version.ToPrintf (), version.date.ToPrintf ());
-            if (isInstalled) {
+            const bool isPinned = !pinnedVersion.IsEmpty () && version.version == pinnedVersion;
+            if (isInstalled && isPinned) {
+                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
+            } else if (isInstalled) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_INSTALLED), text.ToPrintf ());
+            } else if (isPinned) {
+                // The only version offered, as the office policy pins it (#3040): not the newest one.
+                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
             } else if (i == 0) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_NEWEST), text.ToPrintf ());
             }
@@ -2909,8 +3177,8 @@ static bool NeedsNewerTapir (const ScriptManager::ScriptVersion& version)
         ScriptRequirements::MinTapirVersionResult::TooOld;
 }
 
-// Install on Get scripts, the Update button on My scripts: Install, Install <version>, Update to <version> or Go back
-// to <version>, for the version chosen in the Version pop-up. My scripts leaves it out while the installed version
+// Install on Get scripts, the Update button on Installed: Install, Install <version>, Update to <version> or Go back
+// to <version>, for the version chosen in the Version pop-up. Installed leaves it out while the installed version
 // is chosen.
 void ScriptManager::RefreshVersionButton (const Script* script)
 {
@@ -2974,7 +3242,7 @@ void ScriptManager::RefreshVersionButton (const Script* script)
 
 void ScriptManager::RefreshGetDetails ()
 {
-    // The controls of My scripts
+    // The controls of Installed
     DG::Item* const mineItems[] = {
         &resultText, &runButton, &stopButton, &outputButton, &fixButton, &copyButton, &removeButton, &updateButton,
         &enabledCheckBox, &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText, &shortcutLabel, &shortcutPopUp,
@@ -3068,7 +3336,12 @@ void ScriptManager::ShowVersionState (const Script& script)
 {
     const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
     const ScriptVersion& newest = script.versions.front ();
-    if (installed != nullptr && installed->version == newest.version) {
+    const GS::UniString pinnedVersion = OfficePolicy::Current ().PinnedVersion (script.slug);
+    if (installed != nullptr && !pinnedVersion.IsEmpty () && installed->version == pinnedVersion) {
+        // The version the office policy pins (#3040), not necessarily the latest one, as the Version pop-up says.
+        versionStateText.SetText (GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_STATE_PINNED, ACAPI_GetOwnResModule ()),
+            installed->version.ToPrintf ()));
+    } else if (installed != nullptr && installed->version == newest.version) {
         versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST), installed->version.ToPrintf ()));
     } else if (installed != nullptr) {
         versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_INSTALLED),
@@ -3481,7 +3754,7 @@ void ScriptManager::KeepBuiltIn (const LocalScript& localScript)
     ReplaceShortcutSlots (localScript.fileLocation, false, keptEntry);
     selectedLocalLocation = keptEntry;
     LoadInstalls ();
-    NotifyPalette ();   // the palette lists the kept copy in place of the built-in script, and refills My scripts
+    NotifyPalette ();   // the palette lists the kept copy in place of the built-in script, and refills Installed
     RefreshAll ();
 }
 
@@ -3521,7 +3794,7 @@ bool ScriptManager::UpdateAll ()
     return anyUpdated;
 }
 
-// ---- My scripts ----
+// ---- Installed ----
 
 void ScriptManager::LoadLocalScripts ()
 {
@@ -3547,11 +3820,12 @@ void ScriptManager::CollectLocalSources ()
             localSources.Push (script.source);
         }
     }
-    // A source whose scripts are all gone (a folder or repository removed): All my scripts again
-    if (!selectedSource.IsEmpty () && !localSources.Contains (selectedSource)) {
-        selectedSource = GS::EmptyUniString;
-        mineFilter = FilterAll;
-    }
+    // A selected source whose scripts are all gone (a folder or repository removed) is no longer selected; when it was
+    // the only one, All sources again
+    std::vector<GS::UniString>& sources = mineSelection.sources;
+    sources.erase (std::remove_if (sources.begin (), sources.end (), [this] (const GS::UniString& source) {
+        return !localSources.Contains (source);
+    }), sources.end ());
 }
 
 void ScriptManager::LocalScriptsChanged ()
@@ -3610,14 +3884,14 @@ const ScriptManager::Script* ScriptManager::GetMarketplaceScript (const LocalScr
     return FindScript (script.marketplaceSlug);
 }
 
-// My scripts' list, by the filter and the search, by name; the row's value is the script's index + 1. The columns:
+// The Installed tab's list, by the filter and the search, by name; the row's value is the script's index + 1. The columns:
 // the name, where it comes from (with the installed version of a marketplace script) and its status.
 void ScriptManager::RefreshLocalScriptList ()
 {
-    const DGUserData filter = GetSelectedFilter ();
+    const std::vector<DGUserData> filters = GetSelectedFilters ();
     std::vector<size_t> rows;
     for (size_t index : GetScriptsOfTabAndSearch ()) {
-        if (MatchesFilter (index, filter)) {
+        if (MatchesFilters (index, filters)) {
             rows.push_back (index);
         }
     }
@@ -3710,7 +3984,9 @@ void ScriptManager::RefreshLocalScriptList ()
             itemToSelect = item;
         }
     }
-    if (itemToSelect == 0 && scriptList.GetItemCount () > 0) {
+    // The first script only when none was selected before: a script that is no longer listed (moved, renamed, removed,
+    // or left out by the filter or the search) leaves nothing selected, so Run never starts another script (#4437).
+    if (itemToSelect == 0 && selectedLocalLocation.IsEmpty () && scriptList.GetItemCount () > 0) {
         itemToSelect = 1;
     }
     if (itemToSelect > 0) {
@@ -3751,7 +4027,20 @@ static bool IsOwnFile (const LocalScript& script)
     return script.kind == LocalScriptKind::Added || script.kind == LocalScriptKind::Custom || script.kind == LocalScriptKind::LocalFolder;
 }
 
-// The details of the selected script of My scripts: what it is, its versions for a marketplace script, and what can be
+// The office policy (#3040). Edit: not a script of one of its folder sources, which is the office's file on a shared
+// folder, so one person's edit would change it for everyone (Show in folder stays). Make my own copy, New script... and
+// Add scripts...: not with "personalScripts": false, which holds back at once what they make.
+static bool CanEditInPlace (const LocalScript& script)
+{
+    return IsOwnFile (script) && !OfficePolicy::Current ().IsInPolicyFolder (script.fileLocation);
+}
+
+static bool CanMakeOwnScripts ()
+{
+    return OfficePolicy::Current ().personalScripts;
+}
+
+// The details of the selected script of Installed: what it is, its versions for a marketplace script, and what can be
 // done with it.
 void ScriptManager::RefreshLocalDetails ()
 {
@@ -3817,7 +4106,7 @@ void ScriptManager::RefreshLocalDetails ()
     }
 
     // What it changes and its category; a row without a value is left out. The category of the script's own header,
-    // which My scripts' filters go by, else the catalogue's.
+    // which the Installed tab's filters go by, else the catalogue's.
     const GS::UniString badge = GetChangesBadge (script->info.changes);
     changesLabel.SetVisibility (!badge.IsEmpty ());
     changesValue.SetVisibility (!badge.IsEmpty ());
@@ -3922,6 +4211,7 @@ void ScriptManager::RefreshLocalDetails ()
 
     // Edit for the user's own file, else Make my own copy.
     copyButton.SetText (ManagerText (IsOwnFile (*script) ? ID_SCRIPT_MANAGER_STRINGS_EDIT : ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
+    copyButton.SetStatus (IsOwnFile (*script) ? CanEditInPlace (*script) : CanMakeOwnScripts ());
     // Uninstall (Use Tapir's version for a kept built-in script), Delete or Remove from list. A script of a folder or
     // repository leaves with its source (the right-click menus), a built-in script cannot be removed.
     Int32 removeText = 0;
@@ -4034,7 +4324,7 @@ void ScriptManager::ShowRunResult ()
     ApplyNarrowVisibility ();
 }
 
-// Run, Stop, Details, the fix button and the buttons of My scripts' details. True when the button was one of them.
+// Run, Stop, Details, the fix button and the buttons of the Installed tab's details. True when the button was one of them.
 bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 {
     const bool isRunButton = ev.GetSource () == &runButton;
@@ -4057,8 +4347,10 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 
     if (ev.GetSource () == &copyButton) {
         if (IsOwnFile (script)) {
-            localActions.editFile (fileLocation);
-        } else {
+            if (CanEditInPlace (script)) {
+                localActions.editFile (fileLocation);
+            }
+        } else if (CanMakeOwnScripts ()) {
             MakeOwnCopy (script);
         }
     } else if (ev.GetSource () == &removeButton) {
@@ -4104,8 +4396,8 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
     return true;
 }
 
-// Right-click on My scripts' list: the menu of the script under the mouse. On the filter list: Remove from the list
-// for an added folder or repository. On Get scripts' list, or below My scripts' rows: Reset columns (#4399).
+// Right-click on the Installed tab's list: the menu of the script under the mouse. On the filter list: Remove from the list
+// for an added folder or repository. On Get scripts' list, or below the Installed tab's rows: Reset columns (#4399).
 void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed)
 {
     if (ev.GetSource () == &scriptList && (GetCurrentTab () == Tab::Get || GetLocalScriptOfRow (ev.GetItem ()) == nullptr)) {
@@ -4188,8 +4480,10 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY), shortcutKeys.ToPrintf ()));
     items.emplace_back (0, GS::EmptyUniString);
     if (IsOwnFile (script)) {
-        items.emplace_back (EditCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT));
-    } else {
+        if (CanEditInPlace (script)) {
+            items.emplace_back (EditCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT));
+        }
+    } else if (CanMakeOwnScripts ()) {
         items.emplace_back (CopyCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
     }
     if (script.webUrl.IsEmpty ()) {
@@ -4306,7 +4600,7 @@ void ScriptManager::Undo ()
     }
     if (action.hasInstalled) {
         LoadInstalls ();
-        NotifyPalette ();   // refills My scripts
+        NotifyPalette ();   // refills Installed
         RefreshAll ();
     } else {
         localActions.reload (false);
@@ -4334,8 +4628,7 @@ void ScriptManager::MakeOwnCopy (const LocalScript& script)
     }
     ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_COPIED_REPORT), false, script.name.ToPrintf (), LocationText (copy).ToPrintf ());
     selectedLocalLocation = copy;
-    mineFilter = FilterAll;
-    selectedSource = GS::EmptyUniString;
+    mineSelection = FilterSelection ();
     localActions.reload (false);   // refills the palette's list, and with it this one
     localActions.editFile (copy);
 }
@@ -4352,7 +4645,7 @@ void ScriptManager::RemoveLocalScript (const LocalScript& script)
         const Script copy = *marketplaceScript;
         if (Uninstall (copy)) {
             LoadInstalls ();
-            NotifyPalette ();   // refills My scripts
+            NotifyPalette ();   // refills Installed
             RefreshAll ();
         }
     } else if (script.kind == LocalScriptKind::Custom) {
@@ -4408,8 +4701,7 @@ void ScriptManager::NewScript ()
         LayoutItems ();
     }
     selectedLocalLocation = location;
-    mineFilter = FilterAll;
-    selectedSource = GS::EmptyUniString;
+    mineSelection = FilterSelection ();
     searchEdit.SetText (GS::EmptyUniString);
     localActions.reload (false);   // refills the palette's list, and with it this one
     localActions.editFile (location);
@@ -4448,8 +4740,8 @@ void ScriptManager::AddFolder ()
         return;
     }
     Config::Instance ().Reload ();
-    selectedSource = folderName.ToString ();
-    mineFilter = FilterSourceFirst;
+    mineSelection = FilterSelection ();
+    mineSelection.sources.push_back (folderName.ToString ());
     localActions.reload (false);   // refills the palette's list, and with it this one
 }
 
@@ -4541,8 +4833,7 @@ void ScriptManager::RemoveSource (const LocalScript& script)
         return;
     }
     Config::Instance ().Reload ();
-    selectedSource = GS::EmptyUniString;
-    mineFilter = FilterAll;
+    mineSelection = FilterSelection ();
     localActions.reload (false);   // refills the palette's list, and with it this one
 }
 
@@ -4586,7 +4877,7 @@ GS::Array<IO::Location> ScriptManager::GetDroppedScripts (const DG::ListBoxDropT
     return files;
 }
 
-// Copy when .py files are dragged over My scripts' list, else Reject.
+// Copy when .py files are dragged over the Installed tab's list, else Reject.
 DG::DragDrop::Effect ScriptManager::GetDropEffect (const DG::ListBoxDropTargetEvent& ev) const
 {
     return (GetCurrentTab () == Tab::Mine && !GetDroppedScripts (ev).IsEmpty ()) ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
@@ -4624,7 +4915,7 @@ void ScriptManager::ListBoxDropped (const DG::ListBoxDropTargetEvent& ev, DG::Dr
         return;
     }
     const GS::Array<IO::Location> files = GetDroppedScripts (ev);
-    const bool accepted = GetCurrentTab () == Tab::Mine && !files.IsEmpty ();
+    const bool accepted = GetCurrentTab () == Tab::Mine && !files.IsEmpty () && CanMakeOwnScripts ();
     if (effect != nullptr) {
         *effect = accepted ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
     }
@@ -4678,7 +4969,7 @@ void ScriptManager::LayoutItems ()
         // In the gap between the list and the details, from the top of the details to their bottom row (#4399).
         PlaceItem (detailsSplitter, static_cast<short> (width - 18 - detailsWidth), 44, 6, static_cast<short> (height - 94));
         detailsSplitter.SetVisibility (true);
-        // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
+        // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on Installed.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
         if (sortWidth < 90) {
             sortWidth = 90;
@@ -4824,12 +5115,30 @@ void ScriptManager::LayoutItems ()
 }
 
 // The two tabs side by side. Wide: after the search, then the catalogue's time on Get scripts (when there is room for
-// it), up to Refresh. Narrow: a row of their own under the search, sharing its width.
+// it), up to Refresh. Narrow: a row of their own under the search, sharing its width. When the office policy turns the
+// marketplace off (#3040), neither tab is shown, as one tab has nothing to switch to, and the line that says why takes
+// their place.
 void ScriptManager::LayoutTabs ()
 {
     DG::RadioButton* const tabs[] = { &scriptsTab, &availableTab };
     const short width = GetClientWidth ();
     constexpr short margin = 8;
+    const bool marketplaceOff = OfficePolicy::Current ().marketplaceHidden;
+    for (DG::RadioButton* tab : tabs) {
+        tab->SetVisibility (!marketplaceOff);
+    }
+    if (marketplaceOff) {
+        if (isNarrow) {
+            PlaceItem (catalogueTimeText, margin, 36, static_cast<short> (width - 2 * margin), 18);
+        } else {
+            const short noteWidth = static_cast<short> (width - 120 - 240);
+            PlaceItem (catalogueTimeText, 240, 12, static_cast<short> (noteWidth > 1 ? noteWidth : 1), 18);
+        }
+        catalogueTimeText.SetText (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN, ACAPI_GetOwnResModule ()));
+        catalogueTimeText.SetVisibility (true);
+        catalogueTimeText.Invalidate ();
+        return;
+    }
     const short tabWidth = static_cast<short> (isNarrow ? (width - 2 * margin) / 2 : 140);
     short x = static_cast<short> (isNarrow ? margin : 240);
     for (DG::RadioButton* tab : tabs) {
@@ -4941,9 +5250,13 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     } else if (ev.GetSource () == &closeButton) {
         Hide ();
     } else if (ev.GetSource () == &newScriptButton) {
-        NewScript ();
+        if (CanMakeOwnScripts ()) {
+            NewScript ();
+        }
     } else if (ev.GetSource () == &addScriptButton) {
-        ShowAddMenu ();
+        if (CanMakeOwnScripts ()) {
+            ShowAddMenu ();
+        }
     } else if (ev.GetSource () == &undoButton) {
         Undo ();
     } else if (ev.GetSource () == &reportButton) {
@@ -4999,35 +5312,113 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
 void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev)
 {
     if (ev.GetSource () == &categoryList) {
-        if (isFillingCategories) {
-            return;
+        if (!isFillingCategories) {
+            FilterListSelectionChanged ();
         }
-        const short item = categoryList.GetSelectedItem ();
-        if (item < 1) {
-            return;
-        }
-        const DGUserData code = categoryList.GetItemValue (item);
-        if (code == FilterGap) {
-            RefreshFilterList ();   // selects the filter that was selected again
-            return;
-        }
-        SelectFilter (code);
-        RefreshFilterList ();
-        RefreshScriptList ();
     } else if (ev.GetSource () == &creatorList) {
-        const short item = creatorList.GetSelectedItem ();
-        if (isFillingCreators || item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
-            return;
+        if (!isFillingCreators) {
+            CreatorListSelectionChanged ();
         }
-        selectedCreator = shownCreators[static_cast<size_t> (item - 1)];
-        RefreshFilterList ();   // the categories' counts are of this creator's scripts
-        RefreshScriptList ();
     } else if (ev.GetSource () == &scriptList) {
         RefreshDetails ();
         const Script* script = GetSelectedScript ();
         if (script != nullptr) {
             MarkSeen (*script);
         }
+    }
+}
+
+// The list selects as lists do (#4429): a click selects that one filter, Ctrl-click (Cmd-click on a Mac) adds or removes
+// one, Shift-click a range. Here: a click on a group's All row (with Ctrl or not) clears the filters of that group only
+// and keeps the others, and is never left selected (it is the group's heading); a Shift range keeps only the filters of the clicked one's group, in place of the filters of that group
+// selected before.
+void ScriptManager::FilterListSelectionChanged ()
+{
+    const std::vector<DGUserData> before = GetSelectedFilters ();
+    const short clickItem = filterClickItem;
+    const bool clickShift = filterClickShift;
+    filterClickItem = 0;
+    filterClickShift = false;
+    const auto withoutGroup = [&] (int group) {
+        std::vector<DGUserData> kept;
+        for (DGUserData code : before) {
+            if (FilterGroup (code) != group) {
+                kept.push_back (code);
+            }
+        }
+        return kept;
+    };
+    int clickGroup = -1;
+    bool clickedHead = false;
+    if (clickItem >= 1 && clickItem <= categoryList.GetItemCount ()) {
+        const DGUserData code = categoryList.GetItemValue (clickItem);
+        clickedHead = HeadGroup (code) >= 0;
+        clickGroup = clickedHead ? HeadGroup (code) : FilterGroup (code);
+    }
+    std::vector<DGUserData> filters;
+    if (clickGroup >= 0 && clickShift) {
+        filters = withoutGroup (clickGroup);
+        for (short item : categoryList.GetSelectedItems ()) {
+            const DGUserData code = categoryList.GetItemValue (item);
+            if (FilterGroup (code) == clickGroup) {
+                filters.push_back (code);
+            }
+        }
+    } else if (clickedHead) {
+        filters = withoutGroup (clickGroup);   // an All row clears its own group
+    } else {
+        // A click on a filter, or a key: what the list selects. An All row, never shown selected, reached with a key
+        // clears its group.
+        int headGroup = -1;
+        for (short item : categoryList.GetSelectedItems ()) {
+            const DGUserData code = categoryList.GetItemValue (item);
+            const int group = HeadGroup (code);
+            if (group >= 0) {
+                headGroup = group;
+            } else if (FilterGroup (code) >= 0) {
+                filters.push_back (code);
+            }
+        }
+        if (headGroup >= 0) {
+            filters = withoutGroup (headGroup);
+        }
+    }
+    SetSelectedFilters (filters);
+    RefreshFilterList ();
+    RefreshScriptList ();
+}
+
+// All creators: as an All row in the filter list, it clears the creators and is never left selected.
+void ScriptManager::CreatorListSelectionChanged ()
+{
+    std::vector<GS::UniString> creators;
+    bool hasAll = false;
+    for (short item : creatorList.GetSelectedItems ()) {
+        if (item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
+            continue;
+        }
+        const GS::UniString& key = shownCreators[static_cast<size_t> (item - 1)];
+        if (key.IsEmpty ()) {
+            hasAll = true;
+        } else {
+            creators.push_back (key);
+        }
+    }
+    if (hasAll) {
+        creators.clear ();   // All creators was clicked
+    }
+    selectedCreators = creators;
+    RefreshFilterList ();   // the filters' counts are of these creators' scripts; it fills the creators list too
+    RefreshScriptList ();
+}
+
+// Remembers the item of a click on the filter list, and whether Shift was down, for the selection change that follows
+// it; the list still selects.
+void ScriptManager::ListBoxMouseDown (const DG::ListBoxMouseDownEvent& ev, bool* /*processed*/)
+{
+    if (ev.GetSource () == &categoryList) {
+        filterClickItem = ev.GetListItem ();
+        filterClickShift = ev.IsShiftPressed ();
     }
 }
 
@@ -5321,7 +5712,7 @@ bool ScriptManager::IsFavourite (const Script& script) const
     return localActions.paletteState != nullptr && localActions.paletteState ().IsFavourite (PaletteState::MarketplaceKey (script.slug));
 }
 
-// The palette lists its dropdown again when an installed script's star changes, which lists My scripts again here
+// The palette lists its dropdown again when an installed script's star changes, which lists Installed again here
 // (LocalScriptsChanged); a script that is not installed only changes palette.json.
 void ScriptManager::ToggleFavourite (short row)
 {
@@ -5353,7 +5744,7 @@ void ScriptManager::ToggleFavourite (short row)
     if (rowScript == nullptr || localActions.setFavourite == nullptr) {
         return;
     }
-    const LocalScript copy = *rowScript;   // the palette's change lists My scripts again
+    const LocalScript copy = *rowScript;   // the palette's change lists Installed again
     localActions.setFavourite (copy, !copy.isFavourite);
 }
 
@@ -5465,7 +5856,9 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
         if (isFillingCreators || item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
             return;
         }
-        selectedCreator = shownCreators[static_cast<size_t> (item - 1)];
+        // The pop-up keeps one creator at a time.
+        const GS::UniString& key = shownCreators[static_cast<size_t> (item - 1)];
+        selectedCreators = key.IsEmpty () ? std::vector<GS::UniString> () : std::vector<GS::UniString> { key };
         RefreshFilterList ();
         RefreshScriptList ();
         return;
@@ -5552,7 +5945,7 @@ void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
     }
 }
 
-// Only the creator's scripts on Get scripts, every category; from My scripts the window goes to Get scripts, with the
+// Only the creator's scripts on Get scripts, every category; from Installed the window goes to Get scripts, with the
 // script selected there.
 void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug)
 {
@@ -5567,8 +5960,8 @@ void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS
     if (!scriptSlug.IsEmpty ()) {
         selectedSlug = scriptSlug;
     }
-    selectedCreator = key;
-    SelectFilter (FilterAll);
+    selectedCreators = { key };
+    SetSelectedFilters ({});   // every category and status
     RefreshAll ();
 }
 
@@ -5576,7 +5969,7 @@ void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS
 void ScriptManager::ShowScriptsOfCategory (short category)
 {
     if (GetCurrentTab () == Tab::Get) {
-        selectedCreator = GS::EmptyUniString;
+        selectedCreators.clear ();
     }
     SelectFilter (FilterCategoryFirst + category);
     RefreshFilterList ();

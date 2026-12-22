@@ -150,6 +150,24 @@
 #define ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT      8
 #define ID_SETTINGS_STRINGS_OK                    9
 
+// The texts of the office policy (OfficePolicy.hpp, #3040): the palette's notes, the Script Manager's and the Report window's
+#define ID_OFFICE_POLICY_STRINGS             32137
+#define ID_OFFICE_POLICY_STRINGS_HELD_BACK        1
+#define ID_OFFICE_POLICY_STRINGS_LAST_COPY        2
+#define ID_OFFICE_POLICY_STRINGS_UNREADABLE       3
+#define ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN 4
+#define ID_OFFICE_POLICY_STRINGS_REPORT_READ      5
+#define ID_OFFICE_POLICY_STRINGS_REPORT_LAST_COPY 6
+#define ID_OFFICE_POLICY_STRINGS_REPORT_NO_COPY   7
+#define ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES 8
+#define ID_OFFICE_POLICY_STRINGS_REPORT_KEYS_IGNORED 9
+#define ID_OFFICE_POLICY_STRINGS_REPORT_UNKNOWN_KEY 10
+#define ID_OFFICE_POLICY_STRINGS_VERSION_PINNED   11
+#define ID_OFFICE_POLICY_STRINGS_REPORT_MARKETPLACE_OFF 12
+#define ID_OFFICE_POLICY_STRINGS_STATE_PINNED     13
+#define ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN 14
+#define ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED 15
+
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_BUTTON 2
@@ -379,7 +397,7 @@
 #define ID_SCRIPT_MANAGER_README                 31   // a browser: the README and the screenshots
 // The Scripts tab: its tab, the result of the last run of the selected script, the buttons that run and stop it, and
 // Add script
-#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32   // My scripts
+#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32   // Installed
 #define ID_SCRIPT_MANAGER_RESULT                 33
 #define ID_SCRIPT_MANAGER_RUN                    34
 #define ID_SCRIPT_MANAGER_STOP                   35
@@ -580,11 +598,13 @@
 #define ID_SCRIPT_MANAGER_STRINGS_UPDATE_TAPIR_TO    162
 #define ID_SCRIPT_MANAGER_STRINGS_CHECK_TAPIR_UPDATES 163
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR   164
-// My scripts' Shortcut column and pop-up (#4416)
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 165
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  166
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  167   // a slot of the pop-up and the script on it
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  168   // the column: a slot and its keys from Work Environment
+// The All row of the group of Favourites, Updates available, Hidden, New, Not installed, ... (#4429)
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES   165
+// Installed's Shortcut column and pop-up (#4416)
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 166
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  167
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  168   // a slot of the pop-up and the script on it
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  169   // the column: a slot and its keys from Work Environment
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

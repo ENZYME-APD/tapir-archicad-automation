@@ -14,7 +14,7 @@
 
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
-// My scripts lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders
+// Installed lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders
 // and repositories added to Documents/Tapir/config.json), filtered on the left by source, by category, Updates
 // available and Hidden.
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
@@ -30,7 +30,8 @@
 // Not installed and Built-in before Tapir 2.2 (the scripts every palette listed until 2.1.0), in the Scripts page's
 // orders. It reads the catalogue that tools/generate_catalogue.py writes to
 // the site-data branch, from raw.githubusercontent.com (never through GitHub's API), when the window opens and on
-// Refresh; Documents/Tapir/config.json's marketplaceCatalogueUrl overrides the address for testing. The last good copy
+// Refresh; the catalogue of the office policy's marketplace source (OfficePolicy.hpp), else Documents/Tapir/config.json's
+// marketplaceCatalogueUrl, overrides the address (a web address, a path or file://). The last good copy
 // is kept in Documents/Tapir/marketplace/catalogue.json and shown when the fetch fails. Every file of the repository it
 // reads from jsDelivr (cdn.jsdelivr.net/gh/...) or GitHub (raw.githubusercontent.com) it reads from the other of the
 // two when the first fails (#4054: a network that blocks jsDelivr).
@@ -95,7 +96,7 @@ public:
         GS::Array<GS::UniString>   screenshots;
         std::vector<ScriptVersion> versions;
         // False for an installed script the catalogue no longer lists (or no catalogue could be loaded): it is only
-        // on My scripts, with its installed version as its one version.
+        // on Installed, with its installed version as its one version.
         bool                       inCatalogue = true;
         bool                       builtIn = false;   // a kept copy of a built-in script (#3047)
     };
@@ -128,19 +129,24 @@ public:
 
     // The update check without the window: the Tapir Palette's repository download thread fetches the catalogue
     // when scripts are installed, at every start and on "Reload scripts..." (#3395 left updates unknown until the
-    // Script Manager was opened). CatalogueUrl: the catalogue's address (the config's marketplaceCatalogueUrl, else
-    // the site-data branch). FetchCatalogue: downloads it (from jsDelivr when GitHub fails); uses no Archicad API function and no resource, so it runs
+    // Script Manager was opened). CatalogueUrl: the catalogue's address (the office policy's marketplace catalogue, the
+    // config's marketplaceCatalogueUrl, else the site-data branch). FetchCatalogue: downloads it (from jsDelivr when GitHub fails); uses no Archicad API function and no resource, so it runs
     // on that thread; false when it could not be fetched. ApplyFetchedCatalogue, on the main thread: keeps it as the
     // cached catalogue and marks the installed scripts that have an update, as opening the window does; the palette
     // shows "(update available)" after their names once it lists its scripts again. Nothing happens when the
-    // catalogue cannot be read.
+    // catalogue cannot be read. url: the address it was fetched from.
     static GS::UniString CatalogueUrl ();
     static bool          FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue);
-    static void          ApplyFetchedCatalogue (const std::vector<char>& catalogue);
+    static void          ApplyFetchedCatalogue (const std::vector<char>& catalogue, const GS::UniString& url);
+    // The slugs of the catalogue at url as far as Tapir knows it without going online, on the main thread (#3040: the
+    // palette holds back the installed marketplace scripts an office catalogue does not list): the one read last from
+    // that address, else a catalogue on a file server read from disk, else the cached copy of that address. readAgain
+    // reads the file or the cached copy again first. False when none of them is known.
+    static bool          KnownCatalogueSlugs (const GS::UniString& url, bool readAgain, std::vector<GS::UniString>& slugs);
 
 private:
     enum class Tab {
-        Mine,   // My scripts: every script the Tapir Palette lists
+        Mine,   // Installed: every script the Tapir Palette lists
         Get     // Get scripts: the catalogue's scripts
     };
 
@@ -151,7 +157,7 @@ private:
     DG::CheckBox         keepCheckBox;   // Keep this version
     DG::LeftText         catalogueTimeText;
     DG::Button           refreshButton;
-    DG::SingleSelListBox categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
+    DG::MultiSelListBox  categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
     DG::CheckBox         fitsCheckBox;
     DG::SingleSelListBox scriptList;
     DG::LeftText         nameText;
@@ -173,10 +179,10 @@ private:
     DG::CheckBox         enabledCheckBox;   // Show in the Tapir palette
     DG::Button           installButton;     // Get scripts: Install, Update to or Go back to the chosen version
     DG::Button           removeButton;      // Uninstall, Delete or Remove from list
-    DG::Button           updateButton;      // My scripts: Update to or Go back to the chosen version
+    DG::Button           updateButton;      // Installed: Update to or Go back to the chosen version
     DG::Button           updateAllButton;
     DG::Browser          readmeBrowser;
-    DG::RadioButton      scriptsTab;     // My scripts
+    DG::RadioButton      scriptsTab;     // Installed
     DG::LeftText         resultText;     // how the last run of the selected script ended
     DG::Button           runButton;
     DG::Button           stopButton;
@@ -192,7 +198,7 @@ private:
     DG::Button           reportButton;      // Report a problem with the script
     DG::LeftText         undoText;
     DG::Button           undoButton;
-    DG::SingleSelListBox creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
+    DG::MultiSelListBox  creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
     DG::PopUp            creatorPopUp;   // the creators, in place of creatorList when the window is narrow
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
     DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
@@ -234,9 +240,9 @@ private:
     bool                hiddenByArchicad = false;
     MarketplaceInstalls::State installs;     // installed.json
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
-    bool                shownLocalPageHasText = false;   // My scripts: the page of a script on disk has a README, a docstring or a note
+    bool                shownLocalPageHasText = false;   // Installed: the page of a script on disk has a README, a docstring or a note
 
-    // My scripts
+    // Installed
     LocalScriptActions       localActions;
     GS::Array<LocalScript>   localScripts;      // the Tapir Palette's list, as it was read last
     IO::Location             selectedLocalLocation;   // the script selected last, selected again when the list is rebuilt
@@ -252,19 +258,26 @@ private:
     // The sources of localScripts, in the order of the filters (see CollectLocalSources).
     GS::Array<GS::UniString> localSources;
 
-    // The filter selected on each tab: a FilterCode (ScriptManager.cpp); a source by its name and a category by its
-    // index into CategoryKeys, as the codes of those change when the list changes. Kept while the window exists.
-    DGUserData               mineFilter = 1;
-    GS::UniString            selectedSource;
-    short                    selectedMineCategory = -1;
-    DGUserData               getFilter = 1;
-    short                    selectedCategory = -1;
-    std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, 0 for the gap between groups
-    // Get scripts' creator filter, combined with the category: the creator's key (AuthorKey), empty for All creators;
-    // and the key of each item of the creators list and its pop-up.
-    GS::UniString            selectedCreator;
+    // The filters selected on each tab (#4429): the FilterCodes (ScriptManager.cpp) of the fixed filters, the sources
+    // by their names and the categories by their index into CategoryKeys, as the codes of those change when the list
+    // changes. None selected is All. Kept while the window exists.
+    struct FilterSelection {
+        std::vector<DGUserData>    codes;
+        std::vector<GS::UniString> sources;
+        std::vector<short>         categories;
+    };
+    FilterSelection          mineSelection;
+    FilterSelection          getSelection;
+    std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, the groups' All rows included
+    // Get scripts' creator filter, combined with the other filters: the creators' keys (AuthorKey), none for All
+    // creators; and the key of each item of the creators list and its pop-up.
+    std::vector<GS::UniString> selectedCreators;
     std::vector<GS::UniString> shownCreators;
     bool                     isFillingCreators = false;
+    // The item of the filter list the mouse went down on, 0 for none, and whether Shift was down (#4429): a click on
+    // a group's All row clears that group only, and a Shift-click selects a range within the group of that item.
+    short                    filterClickItem = 0;
+    bool                     filterClickShift = false;
     // Get scripts' tick boxes that differ from what is installed (#3480): the slug, and true to install it, false to
     // uninstall it. Apply changes does it; Discard empties it.
     std::vector<std::pair<GS::UniString, bool>> pendingChanges;
@@ -279,7 +292,7 @@ private:
         Status      // an update, New, kept, installed, then the others; then by name (#3480)
     };
     SortOrder                sortOrder = SortOrder::Name;
-    // My scripts' order, by the column header clicked last (#3480).
+    // The Installed tab's order, by the column header clicked last (#3480).
     enum class MineSortOrder {
         Name,
         Source,
@@ -363,11 +376,20 @@ private:
     bool IsFavourite (const Script& script) const;
     void ToggleFavourite (short row);
     // The scripts of the current tab and search, Compatible scripts only and on Get scripts the creator included (unless
-    // withCreator is false), before the filter: indexes into localScripts on My scripts, into scripts on Get scripts.
+    // withCreator is false), before the filter: indexes into localScripts on Installed, into scripts on Get scripts.
     std::vector<size_t> GetScriptsOfTabAndSearch (bool withCreator = true) const;
     bool MatchesFilter (size_t index, DGUserData filter) const;
-    DGUserData GetSelectedFilter () const;
+    // Several filters (#4429): within a group (sources, categories, the others) any of them, across groups all of them.
+    // None is All.
+    bool MatchesFilters (size_t index, const std::vector<DGUserData>& filters) const;
+    bool MatchesCreators (const Script& script) const;
+    std::vector<DGUserData> GetSelectedFilters () const;
+    void SetSelectedFilters (const std::vector<DGUserData>& filters);
+    // That one filter only, as a plain click selects it; an All row selects none.
     void SelectFilter (DGUserData filter);
+    // The filters or creators selected in the list, after a click or a key there.
+    void FilterListSelectionChanged ();
+    void CreatorListSelectionChanged ();
 
     void RefreshAll ();          // the tab counts, the filters and the list
     void RefreshTabTexts ();
@@ -399,7 +421,7 @@ private:
     void ShowRequirements (const std::vector<int>& archicadVersions, const GS::UniString& minTapirVersion);
     void ShowLicence (const GS::UniString& license);
     void ClearLinks ();
-    // What a click on a link of the details does: only the creator's scripts on Get scripts (from My scripts too), or
+    // What a click on a link of the details does: only the creator's scripts on Get scripts (from Installed too), or
     // only the category's scripts on this tab.
     void ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug);
     void ShowScriptsOfCategory (short category);
@@ -420,10 +442,10 @@ private:
     void ResetColumns ();
 
     const Script* GetSelectedScript () const;
-    // The catalogue's script the details show: the selected one on Get scripts, a marketplace script's on My scripts.
+    // The catalogue's script the details show: the selected one on Get scripts, a marketplace script's on Installed.
     const Script* GetDetailsScript () const;
 
-    // My scripts
+    // Installed
     void LoadLocalScripts ();
     // The sources of localScripts: Built-in, Marketplace and My scripts first, then the subfolders of the
     // custom-scripts folder, the added folders and repositories in the order of the list.
@@ -463,6 +485,7 @@ private:
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev) override;
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
     virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
+    virtual void ListBoxMouseDown (const DG::ListBoxMouseDownEvent& ev, bool* processed) override;
     virtual void ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev) override;
     // A column's border dragged in the list's header: the widths are kept (#4399).
     virtual short ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemResizeEvent& ev) override;

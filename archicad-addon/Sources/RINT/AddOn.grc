@@ -126,6 +126,24 @@
 /* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 }
 
+'STR#' ID_OFFICE_POLICY_STRINGS "Tapir Office Policy Strings" {
+/* [  1] */ "Some scripts are held back by your office policy"
+/* [  2] */ "Office policy: the shared copy cannot be reached, the last copy read applies"
+/* [  3] */ "Office policy could not be read: only the built-in scripts are listed"
+/* [  4] */ "The marketplace is turned off by your office policy."
+/* [  5] */ "Office policy read from %T"
+/* [  6] */ "Office policy: %T could not be read, so the copy read from it last time applies."
+/* [  7] */ "Office policy: %T could not be read and no earlier copy of it exists. Until it can be read, only the built-in scripts are listed and the marketplace is hidden."
+/* [  8] */ "Office policy: the script repositories are not downloaded by themselves (\"updates\": \"manual\"). Reload scripts... downloads them."
+/* [  9] */ "Office policy: the keys next to policyPath in %T are ignored; the policy is read from %T."
+/* [ 10] */ "Office policy: \"%T\" in %T is not a key this Tapir knows, so it is ignored."
+/* [ 11] */ "%T (set by your office policy)"
+/* [ 12] */ "Office policy: the marketplace is turned off, as %T lists no marketplace source. The Script Manager shows only the installed scripts."
+/* [ 13] */ "%T installed (set by your office policy)"
+/* [ 14] */ "Office policy: the marketplace catalogue %T has not been read yet, so the installed marketplace scripts are held back until it is."
+/* [ 15] */ "%T (installed, set by your office policy)"
+}
+
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
 /* [  1] */ "Share a script"
 /* [  2] */ "Select a Python Script to Share"
@@ -320,7 +338,7 @@
 /* [ 55] */ "Loading the README..."
 /* [ 56] */ "The README could not be loaded. It is on https://archicad-api.com/scripts/ too."
 /* [ 57] */ "Screenshots"
-/* [ 58] */ "My scripts (%d)"
+/* [ 58] */ "Installed (%d)"
 /* [ 59] */ "Source"
 /* [ 60] */ "Source"
 /* [ 61] */ "File"
@@ -332,7 +350,7 @@
 /* [ 67] */ "Category"
 /* [ 68] */ "Author"
 /* [ 69] */ "Updated"
-/* [ 70] */ "All my scripts"
+/* [ 70] */ "All installed scripts"
 /* [ 71] */ "Updates available"
 /* [ 72] */ "Hidden"
 /* [ 73] */ "New"
@@ -427,10 +445,11 @@
 /* [162] */ "Update Tapir to %T"
 /* [163] */ "Check for Tapir updates"
 /* [164] */ "This version needs Tapir %T or newer. Update Tapir first, then install it."
-/* [165] */ "Shortcut"
-/* [166] */ "None"
-/* [167] */ "%d (%T)"
-/* [168] */ "%d - %T"
+/* [165] */ "All statuses"
+/* [166] */ "Shortcut"
+/* [167] */ "None"
+/* [168] */ "%d (%T)"
+/* [169] */ "%d - %T"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -535,7 +554,7 @@
 /* [  4] */ CheckBox                 640 190 290  18    LargePlain  "Keep this version"
 /* [  5] */ LeftText                 684  12 142  18    SmallPlain  vCenter  ""
 /* [  6] */ Button                   830   9 100  24    LargePlain  "Refresh"
-/* [  7] */ SingleSelList             10  44 200 446    LargePlain  PartialItems  18
+/* [  7] */ MultiSelList              10  44 200 446    LargePlain  PartialItems  18
 /* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Compatible scripts only"
 /* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
@@ -560,7 +579,7 @@
 /* [ 29] */ Button                   720 466 100  24    LargePlain  "Update"
 /* [ 30] */ Button                   510 500 120  24    LargePlain  "Update all"
 /* [ 31] */ Browser                  640 312 290 126
-/* [ 32] */ RadioButton              240  12 140  18    LargePlain  1  "My scripts"
+/* [ 32] */ RadioButton              240  12 140  18    LargePlain  1  "Installed"
 /* [ 33] */ LeftText                 640 444 290  18    SmallPlain  vCenter  ""
 /* [ 34] */ Button                   640 466  64  24    LargePlain  "Run"
 /* [ 35] */ Button                   708 466  64  24    LargePlain  "Stop"
@@ -577,7 +596,7 @@
 /* [ 46] */ Button                   787 466 143  24    LargePlain  "Report a problem"
 /* [ 47] */ LeftText                 220  44 260  18    SmallPlain  vCenter  ""
 /* [ 48] */ Button                   484  41  70  24    LargePlain  "Undo"
-/* [ 49] */ SingleSelList             10 330 200 160    LargePlain  PartialItems  18
+/* [ 49] */ MultiSelList              10 330 200 160    LargePlain  PartialItems  18
 /* [ 50] */ PopupControl              180 456 170  22    80  3
 /* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
 /* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
@@ -598,7 +617,7 @@
 4    "No update is offered for this version" KeepCheckBox
 5    ""                                CatalogueTimeText
 6    "Fetch the catalogue and read the script folders again"       RefreshButton
-7    ""                                CategoryList
+7    "Ctrl-click (Cmd-click on a Mac) to add or remove a filter, Shift-click for a range within a group"   CategoryList
 8    "Only list the scripts made for this Archicad and Tapir" FitsCheckBox
 9    ""                                ScriptList
 10   ""                                NameText
@@ -640,7 +659,7 @@
 46   "Open a new issue on GitHub about this script"   ReportButton
 47   ""                                UndoText
 48   "Put the script back"             UndoButton
-49   "Show the scripts of one creator; the creators you follow come first"   CreatorList
+49   "Show the scripts of one creator, or of several with Ctrl-click (Cmd-click on a Mac); the creators you follow come first"   CreatorList
 50   "Show the scripts of one creator"   CreatorPopUp
 51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
 52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
