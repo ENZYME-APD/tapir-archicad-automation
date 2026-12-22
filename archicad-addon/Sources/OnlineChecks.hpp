@@ -23,10 +23,6 @@ enum class Check {
 
 OnlineChecksSetting Setting ();
 
-// Writes the setting into config.json (only its onlineChecks member, the rest of the file as it is) and ticks the
-// Tapir menu's item for it. False when config.json could not be read or written.
-bool SetSetting (OnlineChecksSetting setting);
-
 // Whether Tapir goes online by itself for check now (the setting and when it last succeeded).
 bool IsDue (Check check);
 
@@ -40,9 +36,6 @@ void RecordScriptDownload ();
 // until they look again.
 void RecordUpdateCheck (const VersionChecker::Release& release);
 bool LastUpdateCheck (VersionChecker::Release& release);
-
-// Ticks the Tapir menu's item of the current setting.
-void ApplyMenuItemStates ();
 
 // What happened at this start: whether each check went online.
 struct StartDecisions {
