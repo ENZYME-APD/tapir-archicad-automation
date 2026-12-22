@@ -221,6 +221,10 @@ private:
     DG::UserItem   resizeHandleItem;    // the grip at the right end, dragged to make the palette wider or narrower
     class ResizeHandle;
     ResizeHandle*  resizeHandle = nullptr;   // owned; deleted by DetachResizeHandle, where its type is complete
+    // Archicad gives the palette its kept size after PanelOpened (#4417), so the window is fitted to its items again
+    // on every idle event until then, and on every resize Archicad makes.
+    std::chrono::steady_clock::time_point fitUntil;
+    bool           changingWidth = false;    // while SetPaletteWidth or FitPaletteToItems resizes the window
     class ProgressDrawer;
     ProgressDrawer* progressDrawer = nullptr;   // owned; deleted by DetachProgressDrawer, where its type is complete
     struct ProgressState {
@@ -412,6 +416,8 @@ private:
 
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
+    virtual void PanelResized (const DG::PanelResizeEvent& ev) override;   // in TapirPaletteResize.cpp
+    virtual void PanelIdle (const DG::PanelIdleEvent& ev) override;        // in TapirPaletteResize.cpp
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void UserControlChanged (const DG::UserControlChangeEvent& ev) override;
     // These override the ItemObserver functions of the button and pop-up observer bases.
@@ -443,6 +449,7 @@ private:
     void DetachResizeHandle ();
     void SetPaletteWidth (short width);
     void FitPaletteToItems ();
+    void FitPaletteToItemsForAWhile ();   // now, and on the idle events of the next seconds
     short GetPaletteWidth () const;
     short GetWidestPalette () const;
 
