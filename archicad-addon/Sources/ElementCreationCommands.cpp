@@ -2325,36 +2325,7 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetInputParametersSchema () cons
             "zonesWithDetails": {
                 "type": "array",
                 "description": "Array of Zone elements to modify, with the fields to change. Only the given fields are changed and the omitted fields are kept; the polygon is kept unless geometry is given. The same fields as the ZoneSettings of SetDetailsOfElements, plus geometry and allowOverlap.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "name": { "type": "string", "description": "Name of the zone." },
-                        "numberStr": { "type": "string", "description": "Zone number." },
-                        "categoryAttributeId": { "$ref": "#/AttributeId", "description": "The identifier of the zone category attribute." },
-                        "stampPosition": { "$ref": "#/Coordinate2D", "description": "Position of the origin of the zone stamp." },
-                        "stampAngle": { "type": "number", "description": "Rotation angle of the zone stamp in radians." },
-                        "fixedStampAngle": { "type": "boolean", "description": "If true, the zone stamp angle remains fixed when the element is rotated." },
-                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins." },
-                        "bottomOffset": { "type": "number", "description": "Base level of the zone relative to its home story level." },
-                        "topOffset": { "type": "number", "description": "Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero." },
-                        "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
-                        "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
-                        "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
-                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode, an instruction for creating an element, is written and read back too: Archicad does not keep it on an existing zone, so the item fails and the zone is put back as it was." },
-                        "boundaryMethod": { "type": "string", "enum": [ "ReferenceLine", "InnerEdge" ], "description": "How an automatic zone finds its boundary: the reference lines of the walls around it or their inner edges, as GetDetailsOfElements returns it. Written on its own, last, with every write path of the API, and read back: Archicad keeps it on an automatic zone; on a manual zone it keeps none, and the item fails, naming it, and the zone is put back as it was." },
-                        "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
-                        "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
-                        "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
-                        "polygonDisplay": { "$ref": "#/ZonePolygonDisplay" },
-                        "stampPen": { "$ref": "#/ZoneStampPen", "description": "Pen of the zone stamp. Only the given fields are changed." },
-                        "reducePercent": { "$ref": "#/ZoneReducePercent" },
-                        "geometry": { "$ref": "#/ManualZoneGeometry", "description": "Optional new polygon of a manual zone (isManual true in GetDetailsOfElements): its outline, arcs and holes, the same geometry as a manual zone of CreateZones. The whole polygon is replaced and the zone keeps its GUID, properties and other settings; the stamp stays where it is unless stampPosition is given too. Refused for an automatic zone, whose polygon Archicad computes from its boundaries (see UpdateZones)." },
-                        "allowOverlap": { "type": "boolean", "description": "Optional, defaults to false, only used with geometry. As in CreateZones: a new polygon that would overlap another zone on the same story fails with an error naming that zone instead of risking Archicad's modal overlap warning, which blocks the API. Set it to true to change the polygon anyway." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
-                }
+                "items": { "$ref": "#/ZoneModificationData" }
             }
         },
         "additionalProperties": false,
@@ -2644,39 +2615,6 @@ static GS::Optional<GS::ObjectState> SetLineFamilySettingsParameters (const GS::
     return {};
 }
 
-// The settings CreatePolylines and ModifyPolylines both take beside the polygon and the
-// arrowheads, written by ApplyPolylineSettings with the keys GetDetailsOfElements returns.
-// penWeightMm, which ApplyPolylineSettings writes too, is only in the schema of CreatePolylines:
-// Archicad 29 (29.0.0 5101) did not keep a pen weight written with ACAPI_Element_Change, so
-// ModifyPolylines does not offer it.
-static const char* PolylineSettingsSchemaProperties = R"(
-                    "linePenIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the polyline contour. Optional parameter."
-                    },
-                    "lineTypeIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Line type attribute index of the polyline contour. Optional parameter, ignored when lineTypeId is given."
-                    },
-                    "lineTypeId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional line type attribute of the polyline contour, as CreateLineElements and SetDetailsOfElements take it and GetDetailsOfElements returns it. Takes precedence over lineTypeIndex."
-                    },
-                    "roomSeparator": {
-                        "type": "boolean",
-                        "description": "Is this a zone boundary line? Optional parameter."
-                    },
-                    "lineCategory": {
-                        "$ref": "#/LineCategory",
-                        "description": "Optional Line Category of the polyline."
-                    },
-                    "drawSegmentMode": {
-                        "$ref": "#/PolylineDrawSegmentMode"
-                    },)";
-
 CreatePolylinesCommand::CreatePolylinesCommand () :
     CreateElementsCommandBase ("CreatePolylines", API_PolyLineID, "polylinesData")
 {
@@ -2758,7 +2696,7 @@ static bool ResolveAttributeIndex (const GS::ObjectState& attributeId, API_AttrT
         ACAPI_ELEMENT_MASK_SET (mask, typ, varnam.colorOverridePenIndex); \
     } while (false)
 
-// Writes the settings of PolylineSettingsSchemaProperties and the arrowheads (startArrow, endArrow)
+// Writes the settings of PolylineCreationData and the arrowheads (startArrow, endArrow)
 // given in parameters to element.polyLine: for CreatePolylines on the tool defaults (mask nullptr),
 // and for ModifyPolylines on the element read from the project, with the given fields marked in mask.
 // A given pen clears the color override of the pen, so the pen shows. Returns the error response of
@@ -3036,58 +2974,24 @@ GS::String ModifyPolylinesCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyPolylinesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "polylinesWithDetails": {
-            "type": "array",
-            "description": "The Polylines to change, each with the settings to change. Only the given settings are changed; the keys are those CreatePolylines takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs. The pen weight override (penWeightMm of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on an existing polyline.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },)") + PolylineSettingsSchemaProperties + R"(
-                    "startArrow": {
-                        "$ref": "#/LineArrowhead",
-                        "description": "Optional new arrowhead at the start. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
-                    },
-                    "endArrow": {
-                        "$ref": "#/LineArrowhead",
-                        "description": "Optional new arrowhead at the end. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them; two consecutive points must not be the same point. Optional parameter.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 2
-                    },
-                    "arcs": {
-                        "type": "array",
-                        "description": "The arcs of the new polygon, with indices into coordinates (endIndex is begIndex + 1). Only taken with coordinates; without it the new polygon has straight segments only.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "polylinesWithDetails": {
+                "type": "array",
+                "description": "The Polylines to change, each with the settings to change. Only the given settings are changed; the keys are those CreatePolylines takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs. The pen weight override (penWeightMm of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on an existing polyline.",
+                "items": { "$ref": "#/PolylineModificationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "polylinesWithDetails"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "polylinesWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyPolylinesCommand::GetRawResponseSchema () const
@@ -3835,85 +3739,6 @@ GS::Optional<GS::ObjectState> CreatePicturesCommand::SetTypeSpecificParameters (
     return {};
 }
 
-// The settings CreateHatches and ModifyHatches both take beside the polygon, written by
-// ApplyHatchSettings with the keys GetDetailsOfElements returns.
-static const char* HatchSettingsSchemaProperties = R"(
-                    "contourPenIndex": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 255,
-                        "description": "Optional pen index for the contour; 0 switches the contour off."
-                    },
-                    "contourPenWeight": {
-                        "type": "number",
-                        "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
-                    },
-                    "contourLineTypeId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional line type of the contour."
-                    },
-                    "fillPenIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too."
-                    },
-                    "fillBackgroundPenIndex": {
-                        "type": "integer",
-                        "minimum": -1,
-                        "maximum": 255,
-                        "description": "Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too."
-                    },
-                    "foregroundColor": {
-                        "$ref": "#/ColorRGB",
-                        "description": "Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables."
-                    },
-                    "backgroundColor": {
-                        "$ref": "#/ColorRGB",
-                        "description": "Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given."
-                    },
-                    "fillId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written."
-                    },
-                    "buildingMaterialId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch."
-                    },
-                    "roomSpecial": {
-                        "type": "integer",
-                        "minimum": -128,
-                        "maximum": 100,
-                        "description": "The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off."
-                    },
-                    "showArea": {
-                        "type": "boolean",
-                        "description": "Optional: show the area text of the hatch."
-                    },
-                    "areaTextPen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
-                    },
-                    "areaTextSize": {
-                        "type": "number",
-                        "exclusiveMinimum": 0,
-                        "description": "Optional height of the area text's characters, in millimeters on paper."
-                    },
-                    "areaTextLeaderLine": {
-                        "type": "boolean",
-                        "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
-                    },
-                    "fillOrientation": {
-                        "$ref": "#/HatchOrientation",
-                        "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
-                    },
-                    "fillCategory": {
-                        "$ref": "#/HatchFillCategory",
-                        "description": "Optional fill category: Drafting, Cut or Cover."
-                    })";
-
 CreateHatchesCommand::CreateHatchesCommand () :
     CreateElementsCommandBase ("CreateHatches", API_HatchID, "hatchesData")
 {
@@ -3941,7 +3766,7 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
     })";
 }
 
-// Writes the settings of HatchSettingsSchemaProperties given in parameters to element.hatch: for
+// Writes the settings of HatchCreationData given in parameters to element.hatch: for
 // CreateHatches on the tool defaults (mask nullptr), and for ModifyHatches on the element read from the
 // project, with the given fields marked in mask. A given pen index clears the matching RGB override,
 // which the element or the tool defaults may carry, so the pen actually shows; a given color sets the
@@ -4193,72 +4018,24 @@ GS::String ModifyHatchesCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyHatchesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "hatchesWithDetails": {
-            "type": "array",
-            "description": "The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The new outline of the hatch, replacing the whole polygon, as CreateHatches takes it. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored. Optional parameter.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 3
-                    },
-                    "arcs": {
-                        "type": "array",
-                        "description": "The arcs of the new outline, with indices into coordinates. Only taken with coordinates; without it the new outline has straight edges only.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    },
-                    "holes": {
-                        "$ref": "#/Holes2D",
-                        "description": "The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes."
-                    },
-                    "areaTextLeaderPoints": {
-                        "type": "object",
-                        "description": "The points of the leader line of the area text (note.begC, midC and endC of the Archicad API), as GetElementFields reads them. Written on their own, first, with every write path of the API, and read back: Archicad keeps none of them, so the item fails, naming them, and the hatch is put back as it was (see the limits page).",
-                        "properties": {
-                            "begin": { "$ref": "#/Coordinate2D" },
-                            "middle": { "$ref": "#/Coordinate2D" },
-                            "end": { "$ref": "#/Coordinate2D" }
-                        },
-                        "additionalProperties": false
-                    },
-                    "areaTextContent": {
-                        "type": "string",
-                        "description": "The text of the area text (note.content), at most 63 bytes. Written and read back as areaTextLeaderPoints: Archicad keeps none (it writes the area itself)."
-                    },
-                    "areaTextLayerId": {
-                        "$ref": "#/AttributeId",
-                        "description": "The layer of the area text (note.noteLayer). Written and read back as areaTextLeaderPoints: Archicad keeps none."
-                    },)") + HatchSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "hatchesWithDetails": {
+                "type": "array",
+                "description": "The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
+                "items": { "$ref": "#/HatchModificationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "hatchesWithDetails"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "hatchesWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyHatchesCommand::GetRawResponseSchema () const
@@ -4776,43 +4553,6 @@ GSErrCode CreateSplinesCommand::AfterCreateWithReason (const API_Element& /*requ
 GS::UniString CreateSplinesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
     return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
-}
-
-// Object and Lamp modifications share the API_ObjectType fields.
-// Only lamps support lightColor and lightIsOn.
-static GS::UniString BuildObjectLampDetailFields (bool isLamp)
-{
-    GS::UniString fields = R"(
-        "angle": { "type": "number" },
-        "pen": { "type": "integer" },
-        "lineTypeId": { "$ref": "#/AttributeId" },
-        "surfaceId": { "$ref": "#/AttributeId", "description": "Material/Surface override (API_ObjectType.mat)." },
-        "sectionFillId": { "$ref": "#/AttributeId" },
-        "sectionFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the section fill." },
-        "sectionFillBackgroundPen": { "type": "integer" },
-        "sectionContourPen": { "type": "integer" },
-        "useObjectPens": { "type": "boolean" },
-        "useObjectLineTypes": { "type": "boolean" },
-        "useObjectMaterials": { "type": "boolean" },
-        "useObjectSectionAttributes": { "type": "boolean" },
-        "reflected": { "type": "boolean" },
-        "useFixSize": { "type": "boolean" },
-        "fixPoint": { "type": "integer", "description": "0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based)." },
-        "offset": { "$ref": "#/Coordinate2D", "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType." },
-        "useFixedAngle": { "type": "boolean", "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify." },
-        "isAutoOnStoryVisibility": { "type": "boolean" },
-        "visibility": {
-            "$ref": "#/StoryVisibility"
-        },
-        "linkToSettings": {
-            "$ref": "#/LinkToSettings"
-        })";
-    if (isLamp) {
-        fields += R"(,
-        "lightColor": { "$ref": "#/ColorRGB", "description": "Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default light color). lightIsOn (the on/off state, as opposed to the color) does not have this problem." },
-        "lightIsOn": { "type": "boolean" })";
-    }
-    return fields;
 }
 
 CreateObjectsCommand::CreateObjectsCommand () :
@@ -5372,56 +5112,6 @@ GSErrCode CreateLampsCommand::AfterCreateWithReason (const API_Element& /*reques
     return KeepObjectLampElevation (newElementGuid, parameters, failureReason);
 }
 
-// Build the modification schema by concatenation. Passing the large detail
-// field list through Printf's %s crashed Archicad during add-on loading.
-static GS::UniString BuildLibraryPartBasedModifySchema (const char* arrayFieldName, bool isLamp)
-{
-    GS::UniString schema = GS::UniString::Printf (R"({
-        "type": "object",
-        "properties": {
-            "%s": {
-                "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "coordinates": {
-                            "$ref": "#/Coordinate3D",
-                            "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
-                        },
-                        "origin": {
-                            "$ref": "#/Coordinate3D",
-                            "description": "The new placement as GetDetailsOfElements reads it (origin, z absolute), the same as coordinates, so an element read can be sent back. Ignored when coordinates is given."
-                        },
-                        "dimensions": {
-                            "$ref": "#/Dimensions3D"
-                        },
-                        )",
-        arrayFieldName);
-
-    schema += BuildObjectLampDetailFields (isLamp);
-
-    schema += GS::UniString::Printf (R"(
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "elementId"
-                    ]
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "%s"
-        ]
-    })", arrayFieldName);
-
-    return schema;
-}
-
 // Reads an Object or Lamp back after ModifyObjects or ModifyLamps changed it, and names each field
 // of 'visibility' (and 'isAutoOnStoryVisibility') given in item that Archicad did not keep, with the
 // value read back. Archicad 29 answered NoError to showAllBelow true with showAllAbove false and
@@ -5640,7 +5330,20 @@ GS::String ModifyObjectsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyObjectsCommand::GetInputParametersSchema () const
 {
-    return BuildLibraryPartBasedModifySchema ("objectsWithDetails", false);
+    return R"({
+        "type": "object",
+        "properties": {
+            "objectsWithDetails": {
+                "type": "array",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "items": { "$ref": "#/ObjectModificationData" }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "objectsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyObjectsCommand::GetRawResponseSchema () const
@@ -5676,7 +5379,20 @@ GS::String ModifyLampsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyLampsCommand::GetInputParametersSchema () const
 {
-    return BuildLibraryPartBasedModifySchema ("lampsWithDetails", true);
+    return R"({
+        "type": "object",
+        "properties": {
+            "lampsWithDetails": {
+                "type": "array",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "items": { "$ref": "#/LampModificationData" }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "lampsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyLampsCommand::GetRawResponseSchema () const
@@ -6000,48 +5716,7 @@ GS::Optional<GS::UniString> ModifyPicturesCommand::GetInputParametersSchema () c
             "picturesWithDetails": {
                 "type": "array",
                 "description": "Array of Picture elements to modify, with the settings to change. Only the given settings are changed; the others are left as they are. The image itself is not changed. Archicad cannot change a picture in place, so a picture with a change is replaced by a new picture with the same image, layer, story and ID, and the original is deleted: the new picture has a new elementId (returned in elements), and labels, dimensions, properties and classifications of the original are not carried over.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "Where the anchor point of the picture is moved to, in model units (on a layout in layout units). When omitted, the anchor point stays where it is. GetDetailsOfElements reads it back with the same key, so the position read can be sent back."
-                        },
-                        "anchorPoint": {
-                            "$ref": "#/PictureAnchorPoint",
-                            "description": "The new anchor point: the point of the picture's box that is placed at position, that stays in place when the size changes, and that the picture is rotated around. When given without position, the picture's box stays where it is and only the anchor point changes; on a rotated picture the rotation is then around the new anchor point, which can move the picture. When omitted, the anchor point is kept."
-                        },
-                        "width": {
-                            "type": "number",
-                            "minimum": 0, "not": {"enum": [0]},
-                            "description": "The new width of the picture in model units. When only width is given, the height changes in proportion, so the picture keeps its current proportions."
-                        },
-                        "height": {
-                            "type": "number",
-                            "minimum": 0, "not": {"enum": [0]},
-                            "description": "The new height of the picture in model units. When only height is given, the width changes in proportion, so the picture keeps its current proportions."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "The new rotation angle of the picture in radians, around its anchor point."
-                        },
-                        "mirrored": {
-                            "type": "boolean",
-                            "description": "Mirror the picture to its local vertical axis. The picture's box stays where it is drawn."
-                        },
-                        "transparent": {
-                            "type": "boolean",
-                            "description": "Draw the white pixels of the picture transparent."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the picture."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
-                }
+                "items": { "$ref": "#/PictureModificationData" }
             },
             "databaseId": {
                 "$ref": "#/DatabaseId",
@@ -11178,48 +10853,6 @@ CreateAngleDimensionsCommand::CreateAngleDimensionsCommand () :
 {
 }
 
-// The settings of the Angle Dimension Settings that CreateAngleDimensions and ModifyAngleDimensions
-// both take with the same keys and GetDetailsOfElements returns (#3133), written by
-// ApplyAngleDimensionSettings.
-static const char* AngleDimensionSettingsSchemaProperties = R"(
-                    "textContent": {
-                        "$ref": "#/LevelDimensionTextContent",
-                        "description": "Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as GetDetailsOfElements returns it (API note.contentType). Optional parameter; giving customText alone also switches to Custom."
-                    },
-                    "customText": {
-                        "type": "string",
-                        "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'ANGLE <MEASUREDVALUE>', written with the autotext flag off and read back. Cannot be given with textContent 'Measured'. Optional parameter."
-                    },
-                    "onlyDimensionText": {
-                        "type": "boolean",
-                        "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
-                    },
-                    "textPosition": {
-                        "$ref": "#/AngleDimensionTextPosition",
-                        "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
-                    },
-                    "textDirection": {
-                        "$ref": "#/AngleDimensionTextDirection",
-                        "description": "Optional."
-                    },
-                    "witnessForm": {
-                        "$ref": "#/DimensionWitnessForm",
-                        "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
-                    },
-                    "witnessValue": {
-                        "type": "number",
-                        "minimum": 0,
-                        "description": "The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as GetDetailsOfElements returns it (API witnessVal). Optional parameter."
-                    },
-                    "marker": {
-                        "$ref": "#/DimensionMarker",
-                        "description": "The marker at the ends of the dimension arc. Only the fields given change. Optional parameter."
-                    },
-                    "textBox": {
-                        "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
-                    })";
-
 GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -11795,7 +11428,7 @@ static GS::UniString GetAngleDimensionCustomTextNotKept (const GS::ObjectState& 
 }
 
 // The settings CreateAngleDimensions and ModifyAngleDimensions both take beside the geometry:
-// smallArc, pen, textHeight and textPen, and those of AngleDimensionSettingsSchemaProperties (#3133).
+// smallArc, pen, textHeight and textPen, and those of AngleDimensionCreationData (#3133).
 // Sets their bits in mask when it is not nullptr.
 static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask, GS::UniString& customTextStorage)
 {
@@ -12012,52 +11645,20 @@ GS::String ModifyAngleDimensionsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyAngleDimensionsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "angleDimensionsWithDetails": {
-            "type": "array",
-            "description": "The Angle Dimensions to change, each with the settings to change. Only the given settings are changed; the keys are those CreateAngleDimensions takes and GetDetailsOfElements returns. The lines and the arc position cannot be changed: Archicad keeps them as they are, so delete the dimension and create it again with CreateAngleDimensions.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "smallArc": {
-                        "type": "boolean",
-                        "description": "Measure the smaller angle between the lines (inner dimension) rather than the larger one (outer dimension). Optional parameter."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension and witness lines. Optional parameter."
-                    },
-                    "textHeight": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Height of the dimension text in millimeters (paper size). Optional parameter."
-                    },
-                    "textPen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension text. Optional parameter."
-                    },)") + AngleDimensionSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "angleDimensionsWithDetails": {
+                "type": "array",
+                "description": "The Angle Dimensions to change, each with the settings to change. Only the given settings are changed; the keys are those CreateAngleDimensions takes and GetDetailsOfElements returns. The lines and the arc position cannot be changed: Archicad keeps them as they are, so delete the dimension and create it again with CreateAngleDimensions.",
+                "items": { "$ref": "#/AngleDimensionModificationData" }
             }
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "angleDimensionsWithDetails"
-    ]
-})";
+        },
+        "additionalProperties": false,
+        "required": [
+            "angleDimensionsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyAngleDimensionsCommand::GetRawResponseSchema () const

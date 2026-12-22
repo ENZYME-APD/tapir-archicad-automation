@@ -65,14 +65,8 @@ bool ParseDimensionMarkerName (const GS::UniString& markerName, API_MarkerID& re
 // read by GetDetailsOfElements (#2851).
 void AddInteriorElevationDetails (const API_Element& elem, GS::ObjectState& os);
 
-// The surface, cut fill and cover fill settings each Create and Modify pair shares (#2220): the
-// schema fragment ends the item schema of both commands, and the function writes the given keys
-// into the element and its mask (the Create commands discard the mask). Returns an error text,
-// before anything is written, when a given surface or fill attribute does not exist.
-extern const char* ColumnSurfaceAndFillSchemaProperties;
-extern const char* BeamSurfaceAndFillSchemaProperties;
-extern const char* SlabSurfaceAndFillSchemaProperties;
-
+// Apply surface, cut fill and cover fill settings to the element and its mask.
+// Creation discards the mask. A missing attribute returns an error before any write.
 GS::Optional<GS::UniString> ApplyColumnSurfaceAndFillSettings (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed);
 // Names zoneRel of a column (starting with a space) when details gives it and the stored column
 // does not have the wanted value (#3693); empty otherwise.
