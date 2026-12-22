@@ -123,10 +123,15 @@ public:
     // on that thread; false when it could not be fetched. ApplyFetchedCatalogue, on the main thread: keeps it as the
     // cached catalogue and marks the installed scripts that have an update, as opening the window does; the palette
     // shows "(update available)" after their names once it lists its scripts again. Nothing happens when the
-    // catalogue cannot be read.
+    // catalogue cannot be read. url: the address it was fetched from.
     static GS::UniString CatalogueUrl ();
     static bool          FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue);
-    static void          ApplyFetchedCatalogue (const std::vector<char>& catalogue);
+    static void          ApplyFetchedCatalogue (const std::vector<char>& catalogue, const GS::UniString& url);
+    // The slugs of the catalogue at url as far as Tapir knows it without going online, on the main thread (#3040: the
+    // palette holds back the installed marketplace scripts an office catalogue does not list): the one read last from
+    // that address, else a catalogue on a file server read from disk, else the cached copy of that address. readAgain
+    // reads the file or the cached copy again first. False when none of them is known.
+    static bool          KnownCatalogueSlugs (const GS::UniString& url, bool readAgain, std::vector<GS::UniString>& slugs);
 
 private:
     enum class Tab {

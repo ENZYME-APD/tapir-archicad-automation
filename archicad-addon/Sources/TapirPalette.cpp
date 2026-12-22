@@ -1021,11 +1021,12 @@ void TapirPalette::SetFavouriteButtonIcon ()
 }
 
 // A repository's script is replaced when it updates, so only the user's own scripts (custom-scripts, added files,
-// configured local folders) can be edited, as in the Script Manager.
+// configured local folders) can be edited, as in the Script Manager. Not one of an office policy's folder source
+// (#3040): that file is the office's, on a shared folder, so one person's edit would change it for everyone.
 void TapirPalette::SetEditButtonState ()
 {
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    if (selectedScript != nullptr && selectedScript->repo == nullptr) {
+    if (selectedScript != nullptr && selectedScript->repo == nullptr && !OfficePolicy::Current ().IsInPolicyFolder (selectedScript->fileLocation)) {
         editButton.Enable ();
     } else {
         editButton.Disable ();
@@ -1091,6 +1092,13 @@ bool TapirPalette::IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, 
         if (policy.marketplaceHidden) {
             return false;
         }
+        // An office catalogue offers only the scripts it lists, also those installed before the policy came; while it
+        // has not been read, none.
+        if (!policy.catalogueUrl.IsEmpty () &&
+            (!officeCatalogueKnown || std::find (officeCatalogueSlugs.begin (), officeCatalogueSlugs.end (), popUpItemData.marketplaceSlug) == officeCatalogueSlugs.end ()))
+        {
+            return false;
+        }
         if (!policy.hasAllowedScripts) {
             return true;
         }
@@ -1104,8 +1112,16 @@ bool TapirPalette::IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, 
     return policy.personalScripts;
 }
 
+void TapirPalette::ReadOfficeCatalogue (bool readAgain)
+{
+    officeCatalogueSlugs.clear ();
+    const GS::UniString& url = OfficePolicy::Current ().catalogueUrl;
+    officeCatalogueKnown = !url.IsEmpty () && ScriptManager::KnownCatalogueSlugs (url, readAgain, officeCatalogueSlugs);
+}
+
 void TapirPalette::ApplyOfficePolicy ()
 {
+    ReadOfficeCatalogue (false);
     heldByPolicyCount = 0;
     for (ScriptList* list : { &addedScripts, &customScripts, &listedScripts, &marketplaceScripts }) {
         for (GS::Ref<PopUpItemData>& popUpItemData : *list) {
@@ -1211,12 +1227,30 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
         const ScriptList custom = getSectionScripts (customScripts, false);
         ScriptList own;
         ScriptList builtIn;
+        // The scripts of the office policy's folder sources (#3040), each under the source's name: they are the
+        // office's, not the user's own.
+        std::vector<std::pair<GS::UniString, ScriptList>> officeFolders;
+        const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
         for (const GS::Ref<PopUpItemData>& popUpItemData : getSectionScripts (listedScripts, false)) {
+            const OfficePolicy::FolderSource* officeFolder = popUpItemData->repo == nullptr ? officePolicy.FindFolder (popUpItemData->fileLocation) : nullptr;
             if (popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
                 builtIn.Push (popUpItemData);
+            } else if (officeFolder != nullptr) {
+                const GS::UniString heading = officeFolder->name.IsEmpty () ? popUpItemData->sourceName : officeFolder->name;
+                auto group = std::find_if (officeFolders.begin (), officeFolders.end (),
+                    [&] (const std::pair<GS::UniString, ScriptList>& entry) { return entry.first == heading; });
+                if (group == officeFolders.end ()) {
+                    officeFolders.emplace_back (heading, ScriptList ());
+                    group = officeFolders.end () - 1;
+                }
+                group->second.Push (popUpItemData);
             } else {
                 own.Push (popUpItemData);
             }
+        }
+        for (const std::pair<GS::UniString, ScriptList>& officeFolder : officeFolders) {
+            pushHeading (officeFolder.first);
+            pushScripts (officeFolder.second);
         }
         if (!added.IsEmpty () || !custom.IsEmpty () || !own.IsEmpty ()) {
             pushHeading (PaletteText (ID_PALETTE_STRINGS_MY_SCRIPTS));
@@ -3743,13 +3777,14 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
             const std::vector<RepositoryDownload> downloads;
             const DeferredReports reports;
             const std::vector<char> catalogue;   // empty: not fetched
+            const GS::UniString catalogueUrl;    // where it was fetched from
             const bool catalogueWanted;          // it was to be fetched (a marketplace script is installed)
             const RepositoryDownloadCounts counts;
             const bool hadEarlierDownload;
             const double startMilliseconds;
         public:
-            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue, bool _catalogueWanted, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
-                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue)), catalogueWanted (_catalogueWanted), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
+            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue, const GS::UniString& _catalogueUrl, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
+                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue)), catalogueUrl (_catalogueUrl), catalogueWanted (!_catalogueUrl.IsEmpty ()), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
             {
             }
             virtual void Run () override
@@ -3766,7 +3801,7 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
                 const std::chrono::steady_clock::time_point writeStart = std::chrono::steady_clock::now ();
                 const bool allListed = WriteRepositoryDownloads (GetTapirTemporaryFolder (), downloads, filesWritten);
                 if (!catalogue.empty ()) {
-                    ScriptManager::ApplyFetchedCatalogue (catalogue);
+                    ScriptManager::ApplyFetchedCatalogue (catalogue, catalogueUrl);
                 }
                 // "daily" waits a day after a download that got everything, not after one that failed.
                 if (allListed && (!catalogueWanted || !catalogue.empty ())) {
@@ -3812,7 +3847,7 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
             // sees quitting: a task posted while Archicad is closing would only run after the add-on is unloaded.
             std::lock_guard<std::mutex> lock (postedTasksMutex);
             if (!quitting) {
-                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue), !catalogueUrl.IsEmpty (), counts, hadEarlierDownload, startMilliseconds);
+                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue), catalogueUrl, counts, hadEarlierDownload, startMilliseconds);
                 finishedTasks.clear ();
                 postedTasks.push_back (task);
                 GS::MessageLoopExecutor ().Execute (task);
@@ -4256,7 +4291,13 @@ void TapirPalette::LoadScriptsToPopUp ()
 
     // The office policy is read again whenever every source is listed again: at the start, by Reload scripts... and
     // after a download. RebuildScriptPopUp applies it.
-    OfficePolicy::Reload ();
+    const OfficePolicy::Policy& policy = OfficePolicy::Reload ();
+    // Its catalogue too, which may have changed on the file server; reported when it is not known yet, as the
+    // installed marketplace scripts are held back until it is.
+    ReadOfficeCatalogue (true);
+    if (!policy.catalogueUrl.IsEmpty () && !policy.marketplaceHidden && !officeCatalogueKnown && !MarketplaceInstalls::Load ().scripts.empty ()) {
+        ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN, ACAPI_GetOwnResModule ()), false, policy.catalogueUrl.ToPrintf ());
+    }
 
     AddScriptsFromCustomScriptsFolder ();
     AddScriptsFromPreferences ();

@@ -30,13 +30,15 @@
 //      "updates": "auto" | "manual"}
 //
 // The sources are where the office's scripts come from; what no source lists is not offered. A source with "folder" is
-// a folder, listed in the palette as config.json's localFolders are (no config.json needs it), and every script in it
-// is offered; one with "builtIn": true is the built-in scripts (and the kept copies of them, #3047); any other source
-// is the marketplace: its "catalogue" replaces the official catalogue (left out: the official one), and its "scripts"
-// offers only the slugs it names (left out: all of them), of a pinned one only that version. Without a marketplace
-// source the marketplace is hidden and the installed marketplace scripts are held back. Without a "sources" key, where
-// scripts come from is not limited. "personalScripts" (default true) offers the person's own scripts too: the
-// custom-scripts folder, Add scripts, and the localFolders and repositories of config.json.
+// a folder, listed in the palette as config.json's localFolders are (no config.json needs it) under the source's name,
+// and every script in it is offered but not edited in place (the office's file); one with "builtIn": true is the
+// built-in scripts (and the kept copies of them, #3047); any other source is the marketplace: its "catalogue" replaces
+// the official catalogue (left out: the official one), and an installed script it does not list is held back (all of
+// them while it has not been read); its "scripts" offers only the slugs it names (left out: all of them), of a pinned
+// one only that version. Without a marketplace source the marketplace is hidden and the installed marketplace scripts
+// are held back. Without a "sources" key, where scripts come from is not limited. "personalScripts" (default true)
+// offers the person's own scripts too: the custom-scripts folder, Add scripts, and the localFolders and repositories of
+// config.json; false also turns off what makes them (New script..., Add scripts..., Make my own copy).
 namespace OfficePolicy {
 
 struct AllowedScript {
@@ -75,6 +77,8 @@ struct Policy {
     const AllowedScript* FindAllowed (const GS::UniString& id) const;
     // The version of a marketplace script the policy pins; empty when it pins none.
     GS::UniString PinnedVersion (const GS::UniString& slug) const;
+    // The folder source a file is in; nullptr when it is in none.
+    const FolderSource* FindFolder (const IO::Location& file) const;
     bool IsInPolicyFolder (const IO::Location& file) const;
 };
 

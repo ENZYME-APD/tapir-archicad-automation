@@ -410,6 +410,12 @@ private:
     void ApplyOfficePolicy ();
     bool IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, const ScriptList& list) const;
     UInt32 heldByPolicyCount = 0;
+    // The slugs of the office policy's marketplace catalogue (ScriptManager::KnownCatalogueSlugs); readAgain reads a
+    // catalogue on a file server, or the cached copy, again. officeCatalogueKnown: false while it is not known, when
+    // the installed marketplace scripts are held back.
+    void ReadOfficeCatalogue (bool readAgain);
+    std::vector<GS::UniString> officeCatalogueSlugs;
+    bool officeCatalogueKnown = false;
     static GS::UniString GetScriptWebUrl (const PopUpItemData& popUpItemData);   // its page on GitHub; empty for a local file
     bool IsSelectedScriptFromGitHub () const;
     void RefreshScriptListShortcutLabels ();   // appends "  [Shortcut N]" to scripts assigned to a slot

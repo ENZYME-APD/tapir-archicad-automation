@@ -143,14 +143,19 @@ GS::UniString Policy::PinnedVersion (const GS::UniString& slug) const
     return allowed != nullptr ? allowed->version : GS::EmptyUniString;
 }
 
-bool Policy::IsInPolicyFolder (const IO::Location& file) const
+const FolderSource* Policy::FindFolder (const IO::Location& file) const
 {
     for (const FolderSource& folder : folders) {
         if (!folder.path.IsEmpty () && !RelativePath (file, IO::Location (folder.path)).IsEmpty ()) {
-            return true;
+            return &folder;
         }
     }
-    return false;
+    return nullptr;
+}
+
+bool Policy::IsInPolicyFolder (const IO::Location& file) const
+{
+    return FindFolder (file) != nullptr;
 }
 
 static IO::Location TapirDocumentsFolder ()
