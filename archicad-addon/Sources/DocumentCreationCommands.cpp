@@ -631,43 +631,7 @@ GS::Optional<GS::UniString> CreateLayoutCommand::GetInputParametersSchema () con
         "properties": {
             "layoutsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "masterLayoutName":      { "type": "string", "minLength": 1 },
-                        "masterNavigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "layoutName":            { "type": "string", "minLength": 1 },
-                        "parentNavigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "previousNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The sibling after which the new layout is placed, as in MoveNavigatorItem. It must be a child of parentNavigatorItemId (or of the Layout Book root when that is omitted). Cannot be combined with position."
-                        },
-                        "position": {
-                            "$ref": "#/LayoutInsertionPosition",
-                            "description": "Archicad inserts new layouts at the first place, which renumbers the sheets after them; \"last\" appends it after the existing children instead. Cannot be combined with previousNavigatorItemId."
-                        },
-                        "paperWidth":            { "type": "number", "description": "Optional paper width in mm, used together with paperHeight. Sets the size of the new layout, and of the master layout when this command creates it from masterLayoutName: a new master starts with the template's default size, which layoutParameters cannot change. An existing master keeps its size. Wins over layoutParameters.horizontalSize." },
-                        "paperHeight":           { "type": "number", "description": "Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize." },
-                        "layoutParameters": {
-                            "type": "object",
-                            "properties": {
-                                "horizontalSize":           { "type": "number" },
-                                "verticalSize":             { "type": "number" },
-                                "leftMargin":               { "type": "number" },
-                                "topMargin":                { "type": "number" },
-                                "rightMargin":              { "type": "number" },
-                                "bottomMargin":             { "type": "number" },
-                                "customLayoutNumber":       { "type": "string", "description": "The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out." },
-                                "customLayoutNumbering":    { "type": "boolean", "description": "Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering." },
-                                "doNotIncludeInNumbering":  { "type": "boolean", "description": "Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change." },
-                                "displayMasterLayoutBelow": { "type": "boolean" }
-                            },
-                            "additionalProperties": false
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["layoutName"]
-                }
+                "items": { "$ref": "#/LayoutCreationData" }
             }
         },
         "additionalProperties": false,
@@ -933,26 +897,7 @@ GS::Optional<GS::UniString> CreateLayoutSubsetCommand::GetInputParametersSchema 
         "properties": {
             "subsetsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name":                  { "type": "string", "minLength": 1 },
-                        "parentNavigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "ownPrefix":             { "type": "string" },
-                        "customNumber":          { "type": "string" },
-                        "numberingStyle":        {
-                            "$ref": "#/NumberingStyle"
-                        },
-                        "startAt":               { "type": "integer" },
-                        "continueNumbering":     { "type": "boolean" },
-                        "useUpperPrefix":        { "type": "boolean" },
-                        "includeToIDSequence":   { "type": "boolean" },
-                        "customNumbering":       { "type": "boolean" },
-                        "addOwnPrefix":          { "type": "boolean" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name"]
-                }
+                "items": { "$ref": "#/LayoutSubsetCreationData" }
             }
         },
         "additionalProperties": false,
@@ -1396,59 +1341,7 @@ GS::Optional<GS::UniString> CreateDrawingsCommand::GetInputParametersSchema () c
         "properties": {
             "drawingsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "layoutDatabaseId": { "$ref": "#/DatabaseId" },
-                        "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "Custom title name of the new Drawing. Giving a name implies nameType CustomName unless nameType is set explicitly."
-                        },
-                        "nameType": {
-                            "$ref": "#/DrawingNameType",
-                            "description": "Defaults to CustomName when name is given, otherwise to the Drawing tool's current default."
-                        },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "Where the Drawing is placed on the layout, in meters; this becomes its pos. Without clipPolygon it is the lower left corner of the Drawing (before rotation). With clipPolygon it is the point where the origin of the source view lands (on a floor plan the project origin), also when the source view stores its zoom: a model point (x, y) appears at position + scale * drawing scale * (x, y), rotated by angle, and the clipPolygon chooses which part is shown."
-                        },
-                        "scale": {
-                            "type": "number",
-                            "minimum": 0.0, "not": {"enum": [0.0]},
-                            "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "Rotation angle of the drawing in radians. Defaults to the Drawing tool's current default."
-                        },
-                        "drawingScale": {
-                            "type": "number",
-                            "description": "Ignored: Archicad takes the scale from the source view (API_DrawingType::drawingScale is output only). GetDetailsOfElements returns the scale the Drawing got."
-                        },
-                        "modelOffset": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "Offset of the model origin within the drawing, in model meters. Archicad uses it only with clipPolygon and then adds modelOffset * drawing scale (times scale, rotated by angle) to the new Drawing's pos; without clipPolygon it is ignored. Defaults to the Drawing tool's current default."
-                        },
-                        "anchorPoint": {
-                            "$ref": "#/DrawingAnchorPoint",
-                            "description": "The node of the drawing's bounding box the drawing is placed by. Used only when useOwnOriginAsAnchor is false; giving anchorPoint makes useOwnOriginAsAnchor default to false. Defaults to Center."
-                        },
-                        "useOwnOriginAsAnchor": {
-                            "type": "boolean",
-                            "description": "Whether the drawing is placed by its own origin instead of anchorPoint. Defaults to false when anchorPoint is given, otherwise to the Drawing tool's current default."
-                        },
-                        "clipPolygon": {
-                            "type": "array",
-                            "items": { "$ref": "#/Coordinate2D" },
-                            "minItems": 3,
-                            "description": "Optional polygon to clip the drawing with, in layout coordinates (meters on the layout, the same coordinate system as position) - not the coordinates of the source view's model. Stored as given: position, angle, scale and modelOffset are not applied to it, and it does not move the content (see position)."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "position"]
-                }
+                "items": { "$ref": "#/DrawingCreationData" }
             }
         },
         "additionalProperties": false,
@@ -2403,47 +2296,7 @@ GS::Optional<GS::UniString> SetLayoutSettingsCommand::GetInputParametersSchema (
         "properties": {
             "layoutsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "layoutDatabaseId":         { "$ref": "#/DatabaseId" },
-                        "layoutNavigatorItemId":    { "$ref": "#/NavigatorItemId" },
-                        "layoutName": {
-                            "type": "string",
-                            "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
-                        },
-                        "horizontalSize":           { "type": "number" },
-                        "verticalSize":             { "type": "number" },
-                        "leftMargin":               { "type": "number" },
-                        "topMargin":                { "type": "number" },
-                        "rightMargin":              { "type": "number" },
-                        "bottomMargin":             { "type": "number" },
-                        "customLayoutNumber":       { "type": "string" },
-                        "customLayoutNumbering":    { "type": "boolean" },
-                        "doNotIncludeInNumbering":  { "type": "boolean" },
-                        "showMasterBelow":          { "type": "boolean" },
-                        "masterNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The master layout to assign to the layout, as its Layout Book navigator item. Only layouts can be given a master layout, master layouts cannot."
-                        },
-                        "masterLayoutDatabaseId": {
-                            "$ref": "#/DatabaseId",
-                            "description": "The master layout to assign to the layout, as its database. Used when masterNavigatorItemId is not given."
-                        },
-                        "masterLayoutName": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "The master layout to assign to the layout, by name. Used when neither masterNavigatorItemId nor masterLayoutDatabaseId is given."
-                        },
-                        "customData": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/LayoutCustomDataToSet"
-                            }
-                        }
-                    },
-                    "additionalProperties": false
-                }
+                "items": { "$ref": "#/LayoutSettingsModificationData" }
             }
         },
         "additionalProperties": false,
