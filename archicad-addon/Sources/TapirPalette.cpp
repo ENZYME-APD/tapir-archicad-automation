@@ -766,6 +766,8 @@ void TapirPalette::Show ()
 {
     isHiddenByArchicad = false;
     DG::Palette::Show ();
+    // Shown again from the menu it gets no PanelOpened, and Archicad may give it its kept size again (#4417).
+    FitPaletteToItemsForAWhile ();
     SetMenuItemCheckedState (true);
 }
 
@@ -800,6 +802,8 @@ void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool*
 
 void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
 {
+    // First the window fits what is in it, whatever size Archicad kept for it (#4417), then the saved width.
+    FitPaletteToItemsForAWhile ();
     // Only now: a palette that opens docked gets the width it is made with.
     if (paletteState.Width () > 0) {
         SetPaletteWidth (paletteState.Width ());
@@ -1593,12 +1597,24 @@ static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::
 }
 
 // Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
-// are the user's own; a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace;
-// any other repository or local folder is shown by its name, as in the dropdown.
-static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn)
+// are the user's own, My scripts, except that a script of a subfolder of the custom-scripts folder is shown by the
+// subfolder's name, as the dropdown's heading (#4380); a script of this repository's builtin-scripts or marketplace
+// folder is Built-in or Marketplace; any other repository or local folder is shown by its name, as in the dropdown.
+static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName)
 {
     if (isUsersOwn) {
-        return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+        const GS::UniString myScripts = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+        if (customFolderName.IsEmpty ()) {
+            return myScripts;
+        }
+        // A subfolder named like one of the first sources would fall into its filter: it stays My scripts.
+        const GS::UniString reserved[] = { myScripts, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE) };
+        for (const GS::UniString& name : reserved) {
+            if (customFolderName.Compare (name, CaseInsensitive) == GS::UniString::Equal) {
+                return myScripts;
+            }
+        }
+        return customFolderName;
     }
     if (repo == nullptr) {
         return sourceName;
@@ -1642,7 +1658,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
             script.source = list.first != &marketplaceScripts
-                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second)
+                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName)
                 : LocalScriptText (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
@@ -1796,17 +1812,11 @@ bool TapirPalette::ConfirmScriptRequirements (const PopUpItemData& popUpItemData
                 scriptName.ToPrintf (), info.minTapirVersion.ToPrintf ());
             break;
         case ScriptRequirements::MinTapirVersionResult::TooOld:
-            {
-                const short response = DGAlert (DG_WARNING, title,
-                    GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_TAPIR_TOO_OLD_TEXT),
-                        scriptName.ToPrintf (), info.minTapirVersion.ToPrintf (), ADDON_VERSION),
-                    GS::EmptyUniString,
-                    PaletteText (ID_PALETTE_STRINGS_CHECK_FOR_UPDATES),
-                    PaletteText (ID_PALETTE_STRINGS_CANCEL));
-                if (response == DG_OK) {
-                    CheckForUpdates ();
-                }
-            }
+            // The update dialog with the reason when a Tapir that is enough is known, else what stands in the way
+            // (#4426). It does not run without the update, so this is shown whatever the update reminders are.
+            OfferUpdateForScript (info.minTapirVersion,
+                GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_TAPIR_TOO_OLD_TEXT),
+                    scriptName.ToPrintf (), info.minTapirVersion.ToPrintf (), ADDON_VERSION));
             return false;
         default:
             break;
@@ -4177,6 +4187,15 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
             return;
         }
 
+        // A script's README, <script name>.md next to it, which the Script Manager shows (#4424), is no script.
+#ifdef ServerMainVers_3000
+        if (name.GetExtension ().GetLowerCased () == "md") {
+#else
+        if (name.GetExtension ().ToLowerCase () == "md") {
+#endif
+            return;
+        }
+
         hasCustomScript = true;
 
         // Each one goes first, as when they were inserted at the top of the dropdown.
@@ -4363,22 +4382,35 @@ void TapirPalette::ApplyUpdateMenuItemState ()
 
 // Asked for by CheckForUpdates while the lookup ran: it tells the result once the lookup is done.
 static bool updateResultRequested = false;
+// The lookup was started by Archicad's start (StartUpdateCheckAtStart), not by Check for Updates.
+static bool updateLookupAtStart = false;
 
 // On the main thread, once the lookup of the latest release is done.
 static void UpdateLookupCompleted ()
 {
     VersionChecker::Release release;
-    if (VersionChecker::GetLookupResult (release)) {
+    const bool answered = VersionChecker::GetLookupResult (release);
+    if (answered) {
         OnlineChecks::RecordUpdateCheck (release);
     }
     TapirPalette::ApplyUpdateMenuItemState ();
+    // The Script Manager's details offer the update a script needs (#4426)
+    if (ScriptManager::HasInstance ()) {
+        ScriptManager::Instance ().TapirUpdateStateChanged ();
+    }
     if (TapirPalette::HasInstance ()) {
         TapirPalette::Instance ().SetRunButtonIcon ();
         if (updateResultRequested) {
             updateResultRequested = false;
             TapirPalette::Instance ().CheckForUpdates ();
+        } else if (updateLookupAtStart && answered && Config::Instance ().AskUpdatingAddOnAtStart () &&
+                   !VersionChecker::IsUsingLatestVersion ()) {
+            // "Ask when Archicad starts" (Tapir > Settings...): one dialog, once the start's online check found the
+            // update. UpdateAddOn asks nothing while an update already waits for Archicad to close.
+            TapirPalette::Instance ().UpdateAddOn ();
         }
     }
+    updateLookupAtStart = false;
 }
 
 void TapirPalette::StartUpdateLookup (bool showResult)
@@ -4401,6 +4433,7 @@ void TapirPalette::StartUpdateCheckAtStart ()
     atStart.updateCheckOnline = due;
     atStart.updateCheckUsedEarlierResult = hasEarlier && !due;
     if (due) {
+        updateLookupAtStart = true;
         StartUpdateLookup (false);
     } else {
         ApplyUpdateMenuItemState ();
@@ -4443,6 +4476,71 @@ void TapirPalette::CheckForUpdates ()
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_TEXT), ADDON_VERSION),
             GS::EmptyUniString,
             UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_BUTTON));
+    }
+}
+
+TapirPalette::ScriptUpdateOffer TapirPalette::GetScriptUpdateOffer (const GS::UniString& minTapirVersion, GS::UniString& version)
+{
+    const std::string minVersion (minTapirVersion.ToCStr (CC_UTF8).Get ());
+    const auto isEnough = [&minVersion] (const GS::UniString& candidate) {
+        return ScriptRequirements::CheckMinTapirVersion (minVersion, candidate.ToCStr (CC_UTF8).Get ()) !=
+            ScriptRequirements::MinTapirVersionResult::TooOld;
+    };
+    // An update that waits for Archicad to close: no second one.
+    GS::UniString pendingVersion;
+    if (GetPendingAddOnUpdate (pendingVersion)) {
+        version = pendingVersion;
+        return isEnough (pendingVersion) ? ScriptUpdateOffer::Pending : ScriptUpdateOffer::NotEnough;
+    }
+    version = VersionChecker::LatestVersion ();
+    if (version.IsEmpty ()) {
+        return ScriptUpdateOffer::Unknown;
+    }
+    if (!isEnough (version)) {
+        return ScriptUpdateOffer::NotEnough;
+    }
+    if (VersionChecker::IsNewerVersionWithoutAddOn ()) {
+        return ScriptUpdateOffer::NotForThisArchicad;
+    }
+    // The latest is enough, so it is newer than this Tapir, which is not: only an empty download can stop it.
+    return VersionChecker::IsUsingLatestVersion () ? ScriptUpdateOffer::NotEnough : ScriptUpdateOffer::Update;
+}
+
+void TapirPalette::OfferUpdateForScript (const GS::UniString& minTapirVersion, const GS::UniString& reason)
+{
+    GS::UniString version;
+    switch (GetScriptUpdateOffer (minTapirVersion, version)) {
+        case ScriptUpdateOffer::Update:
+            UpdateAddOn (reason);
+            break;
+        case ScriptUpdateOffer::Pending:
+            DGAlert (DG_INFORMATION, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), version.ToPrintf ()),
+                UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+            break;
+        case ScriptUpdateOffer::NotEnough:
+            DGAlert (DG_WARNING, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH), version.ToPrintf ()),
+                UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+            break;
+        case ScriptUpdateOffer::NotForThisArchicad:
+            DGAlert (DG_WARNING, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NOT_YET_FOR_AC_TEXT1),
+                    version.ToPrintf (), static_cast<int> (VersionChecker::ArchicadMainVersion ())),
+                UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+            break;
+        case ScriptUpdateOffer::Unknown:
+        default:
+            {
+                const short response = DGAlert (DG_WARNING, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                    GS::EmptyUniString,
+                    PaletteText (ID_PALETTE_STRINGS_CHECK_FOR_UPDATES),
+                    PaletteText (ID_PALETTE_STRINGS_CANCEL));
+                if (response == DG_OK) {
+                    CheckForUpdates ();
+                }
+            }
+            break;
     }
 }
 
@@ -5241,7 +5339,7 @@ static bool SaveOrSendBeforeQuit ()
     return true;
 }
 
-bool TapirPalette::UpdateAddOn ()
+bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
 {
     // A second call during the download (e.g. from the menu) returns true, so the callers do not run a script
     if (isUpdatingAddOn) {
@@ -5262,12 +5360,15 @@ bool TapirPalette::UpdateAddOn ()
     }
 
     // "Update when Archicad closes" is the first, default button. The second one is the dialog's cancel button,
-    // so it is "Continue with this version": closing the dialog never quits Archicad.
+    // so it is "Continue with this version": closing the dialog never quits Archicad. With a reason (a script that
+    // needs a newer Tapir, #4426) the reason comes first and the versions follow it.
+    const GS::UniString versionsText = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT1),
+        ADDON_VERSION, VersionChecker::LatestVersion ().ToPrintf ());
     const short response = DGAlert (DG_WARNING,
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
-        GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT1),
-            ADDON_VERSION, VersionChecker::LatestVersion ().ToPrintf ()),
-        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2),
+        reason.IsEmpty () ? versionsText : reason,
+        reason.IsEmpty () ? UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2) :
+            versionsText + " " + UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2),
         UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON),
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON2),
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON1));
@@ -5382,6 +5483,9 @@ bool TapirPalette::UpdateAddOn ()
     if (updateWhenArchicadCloses) {
         SetPendingUpdateCache (true, VersionChecker::LatestVersion ());
         SetRunButtonIcon ();
+        if (ScriptManager::HasInstance ()) {
+            ScriptManager::Instance ().TapirUpdateStateChanged ();
+        }
         DGAlert (DG_INFORMATION,
             UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT), VersionChecker::LatestVersion ().ToPrintf ()),

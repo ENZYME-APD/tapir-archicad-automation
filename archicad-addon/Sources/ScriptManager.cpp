@@ -23,6 +23,11 @@
 #include "DGCommandDescriptor.hpp"
 #include "DGCommandEvent.hpp"
 #include "MigrationHelper.hpp"
+#include "Base64Converter.hpp"
+#ifdef ServerMainVers_2900
+#include "AppearanceManager/DGAppearanceManager.hpp"
+#include "AppearanceManager/DGColorCatalog.hpp"
+#endif
 
 #include <algorithm>
 #include <cctype>
@@ -95,11 +100,28 @@ static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
 static constexpr short MinHeight = 520;
 
+// What a dragged width keeps (#4399): the details column and the script list at least, and the list's name column and
+// its other columns.
+static constexpr short MinDetailsWidth = 220;
+static constexpr short MinListWidth = 200;
+static constexpr short MinNameColumnWidth = 80;
+static constexpr short MinColumnWidth = 40;
+
 // The details column of the wide layout: 45 % of what the filters leave, at least 290 and at most 460 pixels (#3480).
-static short GetDetailsWidth (short clientWidth)
+static short GetAutoDetailsWidth (short clientWidth)
 {
     const short width = static_cast<short> ((clientWidth - 230) * 45 / 100);
     return width < 290 ? static_cast<short> (290) : width > 460 ? static_cast<short> (460) : width;
+}
+
+// A dragged details width, kept between MinDetailsWidth and what leaves the list MinListWidth (the filters take 240).
+static short ClampDetailsWidth (short width, short clientWidth)
+{
+    const short most = static_cast<short> (clientWidth - 240 - MinListWidth);
+    if (width > most) {
+        width = most;
+    }
+    return width < MinDetailsWidth ? MinDetailsWidth : width;
 }
 
 // The height What is new takes: the lines its text needs at about 6 pixels a character, at most 8, 15 pixels each.
@@ -205,7 +227,8 @@ enum LocalMenuCommand : ULong {
     AddFileCommand,
     AddFolderCommand,
     AddRepositoryCommand,
-    OpenScriptsFolderCommand
+    OpenScriptsFolderCommand,
+    ResetColumnsCommand   // the list's right-click menu on either tab (#4399)
 };
 
 static void OpenWebpage (const GS::UniString& webpage)
@@ -648,18 +671,96 @@ static GS::UniString FormatCatalogueTime (std::time_t time)
     return GS::UniString (buffer);
 }
 
-// "28, 29, 30": the catalogue's versions (std::vector<int>) or a header's (GS::Array<Int32>).
+// "26–30" for consecutive versions, "25, 27–30" otherwise (#4426): the catalogue's versions (std::vector<int>) or a
+// header's (GS::Array<Int32>).
 template <typename Versions>
 static GS::UniString JoinArchicadVersions (const Versions& versions)
 {
-    GS::UniString text;
+    std::vector<int> sorted;
     for (const auto version : versions) {
+        sorted.push_back (static_cast<int> (version));
+    }
+    std::sort (sorted.begin (), sorted.end ());
+    sorted.erase (std::unique (sorted.begin (), sorted.end ()), sorted.end ());
+    const GS::UniString enDash ("\xE2\x80\x93", CC_UTF8);
+    GS::UniString text;
+    for (size_t first = 0; first < sorted.size ();) {
+        size_t last = first;
+        while (last + 1 < sorted.size () && sorted[last + 1] == sorted[last] + 1) {
+            ++last;
+        }
         if (!text.IsEmpty ()) {
             text += ", ";
         }
-        text += GS::UniString::Printf ("%d", static_cast<int> (version));
+        text += GS::UniString::Printf ("%d", sorted[first]);
+        if (last > first) {
+            text += enDash + GS::UniString::Printf ("%d", sorted[last]);
+        }
+        first = last + 1;
     }
     return text;
+}
+
+// The colours of the details (#4426): a link in Archicad's link colour, a requirement this machine does not meet in a
+// warning colour, each readable in Archicad's dark mode too.
+static Gfx::Color LinkTextColor ()
+{
+#ifdef ServerMainVers_2900
+    return DG::ColorCatalog::GetColor (DG::ColorId::LinkColor);
+#else
+    return Gfx::Color (0, 102, 204);
+#endif
+}
+
+static Gfx::Color WarningTextColor ()
+{
+#ifdef ServerMainVers_2900
+    if (DG::IsDarkMode ()) {
+        return Gfx::Color (255, 120, 80);
+    }
+#endif
+    return Gfx::Color (200, 50, 0);
+}
+
+static void SetLinkStyle (DG::LeftText& text, bool isLink)
+{
+    if (isLink) {
+        text.SetTextColor (LinkTextColor ());
+        text.SetFontStyle (DG::Font::Underline);
+    } else {
+        text.ResetDefaultTextColor ();
+        text.SetFontStyle (DG::Font::Plain);
+    }
+}
+
+static void SetWarningStyle (DG::LeftText& text, bool isWarning)
+{
+    if (isWarning) {
+        text.SetTextColor (WarningTextColor ());
+    } else {
+        text.ResetDefaultTextColor ();
+    }
+}
+
+// The page of a licence: opensource.org's for an SPDX identifier (MIT: https://opensource.org/license/mit, Apache-2.0:
+// .../apache-2-0); empty for any other licence text, which gets no link.
+static GS::UniString GetLicenceUrl (const GS::UniString& license)
+{
+    const std::string id (license.ToCStr (CC_UTF8).Get ());
+    if (id.empty () || id.size () > 64 || id.compare (0, 11, "LicenseRef-") == 0) {
+        return GS::EmptyUniString;
+    }
+    std::string page;
+    for (char c : id) {
+        if (std::isalnum (static_cast<unsigned char> (c))) {
+            page += static_cast<char> (std::tolower (static_cast<unsigned char> (c)));
+        } else if (c == '.' || c == '-') {
+            page += '-';
+        } else {
+            return GS::EmptyUniString;
+        }
+    }
+    return GS::UniString (("https://opensource.org/license/" + page).c_str (), CC_UTF8);
 }
 
 // The badge of the catalogue's changes key, as the palette shows it; empty when the header has none.
@@ -809,9 +910,32 @@ static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& ve
 // elements, and leaves out its first heading, the name the window already shows above it, and its images, as the
 // screenshots follow it. Every text from the catalogue and the README reaches the page as an escaped string and is
 // shown with textContent or as an image address, never as HTML; a link shows its text only.
+// A script on disk's README (#4424) shows its own images where they are written: readmeImages holds them, read from
+// disk by the add-on as data: addresses, keyed by the text between the parentheses of ![...](...). It is null for a
+// marketplace README, whose images are left out.
 static const char* const ReadmeRenderer = R"JS(
+var readmeImages = null;
+function imageSource (token) {
+  if (readmeImages === null) {
+    return null;
+  }
+  var key = token.substring (token.indexOf ('](') + 2, token.length - 1);
+  return Object.prototype.hasOwnProperty.call (readmeImages, key) ? readmeImages[key] : null;
+}
+function addImage (parent, token) {
+  var source = imageSource (token);
+  if (source === null) {
+    return;
+  }
+  var image = document.createElement ('img');
+  image.alt = token.substring (2, token.indexOf (']('));
+  image.src = source;
+  parent.appendChild (image);
+}
 function addInline (parent, text) {
-  var pattern = /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
+  var pattern = readmeImages !== null ?
+    /!\[[^\]]*\]\([^)]*\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g :
+    /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
   var last = 0;
   var match;
   while ((match = pattern.exec (text)) !== null) {
@@ -820,7 +944,11 @@ function addInline (parent, text) {
     }
     var token = match[0];
     var element;
-    if (token.charAt (0) === '[') {
+    if (token.charAt (0) === '!') {
+      addImage (parent, token);
+      last = pattern.lastIndex;
+      continue;
+    } else if (token.charAt (0) === '[') {
       element = document.createElement ('span');
       addInline (element, token.substring (1, token.indexOf ('](')));
     } else if (token.charAt (0) === '`') {
@@ -892,7 +1020,14 @@ function renderReadme (target, markdown) {
       target.appendChild (headingElement);
       continue;
     }
-    if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test (line)) {
+    if (/^\s*(!\[[^\]]*\]\([^)]*\)\s*)+$/.test (line)) {
+      if (readmeImages !== null) {
+        closeBlocks ();
+        var images = line.match (/!\[[^\]]*\]\([^)]*\)/g);
+        for (var m = 0; m < images.length; ++m) {
+          addImage (target, images[m]);
+        }
+      }
       continue;
     }
     if (/^\s*\|/.test (line)) {
@@ -956,6 +1091,28 @@ function renderReadme (target, markdown) {
 }
 )JS";
 
+// The start of a README page, up to its body: the styles of the formatted README. Images are scaled to the details'
+// width, so a large one never makes the page scroll sideways.
+static const char* const ReadmePageHead =
+    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+    "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
+    "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
+    "p,blockquote{margin:0 0 8px 0;}"
+    "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
+    "h3{margin:12px 0 4px 0;font-size:13px;}"
+    "h4{margin:10px 0 4px 0;font-size:12px;}"
+    "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
+    "li ul,li ol{margin:2px 0 0 0;}"
+    "li{margin:0 0 2px 0;}"
+    "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
+    "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
+    "table{border-collapse:collapse;margin:0 0 8px 0;}"
+    "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
+    "th{background:#eceff1;}"
+    "#readme{word-wrap:break-word;}"
+    "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
+    "</style></head>";
+
 static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
 {
     // The same folder on the other host (MirrorUrl, which needs a file's address), where the page reads the README and
@@ -975,24 +1132,8 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
     shots += "]";
 
     std::string page =
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-        "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-        "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
-        "p,blockquote{margin:0 0 8px 0;}"
-        "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
-        "h3{margin:12px 0 4px 0;font-size:13px;}"
-        "h4{margin:10px 0 4px 0;font-size:12px;}"
-        "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
-        "li ul,li ol{margin:2px 0 0 0;}"
-        "li{margin:0 0 2px 0;}"
-        "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
-        "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
-        "table{border-collapse:collapse;margin:0 0 8px 0;}"
-        "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
-        "th{background:#eceff1;}"
-        "#readme{word-wrap:break-word;}"
-        "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
-        "</style></head><body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
+        std::string (ReadmePageHead) +
+        "<body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
         + std::string (ReadmeRenderer) +
         "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
@@ -1031,6 +1172,159 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         "  image.src = folder + '/screenshots/' + encodeURIComponent (screenshots[i]);"
         "  shotsElement.appendChild (image);"
         "}"
+        "}) ();</script></body></html>";
+    return GS::UniString (page.c_str (), CC_UTF8);
+}
+
+// The image file that a README's ![...](<path>) names, relative to the README's folder (#4424): the path up to a
+// title, without <>, with %XX decoded, and its type from its extension. False for an address (http:, data:, a drive
+// letter), an absolute path or a file that is not an image.
+static bool ResolveReadmeImage (const IO::Location& readmeFolder, const std::string& raw, IO::Location& image, std::string& mimeType)
+{
+    std::string path = raw;
+    const size_t first = path.find_first_not_of (" \t");
+    if (first == std::string::npos) {
+        return false;
+    }
+    path.erase (0, first);
+    if (path[0] == '<') {
+        const size_t close = path.find ('>');
+        if (close == std::string::npos) {
+            return false;
+        }
+        path = path.substr (1, close - 1);
+    } else {
+        const size_t space = path.find_first_of (" \t");
+        if (space != std::string::npos) {
+            path.erase (space);
+        }
+    }
+    if (path.empty () || path.find (':') != std::string::npos || path[0] == '/' || path[0] == '\\') {
+        return false;
+    }
+    std::string decoded;
+    for (size_t i = 0; i < path.size (); ++i) {
+        if (path[i] == '%' && i + 2 < path.size () && std::isxdigit (static_cast<unsigned char> (path[i + 1])) &&
+            std::isxdigit (static_cast<unsigned char> (path[i + 2])))
+        {
+            decoded += static_cast<char> (std::strtol (path.substr (i + 1, 2).c_str (), nullptr, 16));
+            i += 2;
+        } else {
+            decoded += path[i];
+        }
+    }
+
+    const size_t dot = decoded.find_last_of ('.');
+    std::string extension = dot == std::string::npos ? std::string () : decoded.substr (dot + 1);
+    std::transform (extension.begin (), extension.end (), extension.begin (), [] (unsigned char c) { return static_cast<char> (std::tolower (c)); });
+    static const std::pair<const char*, const char*> ImageTypes[] = {
+        { "png", "image/png" }, { "jpg", "image/jpeg" }, { "jpeg", "image/jpeg" }, { "gif", "image/gif" },
+        { "webp", "image/webp" }, { "bmp", "image/bmp" }, { "svg", "image/svg+xml" }
+    };
+    mimeType.clear ();
+    for (const auto& imageType : ImageTypes) {
+        if (extension == imageType.first) {
+            mimeType = imageType.second;
+        }
+    }
+    if (mimeType.empty ()) {
+        return false;
+    }
+
+    image = readmeFolder;
+    size_t start = 0;
+    while (start <= decoded.size ()) {
+        size_t end = decoded.find_first_of ("/\\", start);
+        if (end == std::string::npos) {
+            end = decoded.size ();
+        }
+        const std::string part = decoded.substr (start, end - start);
+        start = end + 1;
+        if (part.empty () || part == ".") {
+            continue;
+        }
+        if (part == "..") {
+            if (image.DeleteLastLocalName () != NoError) {
+                return false;
+            }
+            continue;
+        }
+        if (image.AppendToLocal (IO::Name (GS::UniString (part.c_str (), CC_UTF8))) != NoError) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The page of the README of a script on disk (#4424): <script name>.md next to the script, formatted by the same
+// ReadmeRenderer as a marketplace README, with its own images where they are written. The images are read from disk
+// here, each once, and handed to the page as data: addresses, so the page reads nothing itself; an image that is
+// missing or cannot be read is left out. There is no limit on their number or size, as nothing is downloaded.
+static GS::UniString BuildLocalReadmePage (const IO::Location& readmeLocation, const std::vector<char>& markdownBytes)
+{
+    size_t skip = 0;
+    if (markdownBytes.size () >= 3 && static_cast<unsigned char> (markdownBytes[0]) == 0xEF &&
+        static_cast<unsigned char> (markdownBytes[1]) == 0xBB && static_cast<unsigned char> (markdownBytes[2]) == 0xBF)
+    {
+        skip = 3;   // the byte order mark some editors write
+    }
+    const std::string markdown (markdownBytes.begin () + skip, markdownBytes.end ());
+    IO::Location readmeFolder = readmeLocation;
+    readmeFolder.DeleteLastLocalName ();
+
+    // Every ![...](...) of the text, as ReadmeRenderer finds them: the key is the text between the parentheses.
+    std::vector<std::string> keys;
+    std::string images = "[";
+    size_t position = 0;
+    while ((position = markdown.find ("![", position)) != std::string::npos) {
+        const size_t altEnd = markdown.find (']', position + 2);
+        if (altEnd == std::string::npos) {
+            break;
+        }
+        if (altEnd + 1 >= markdown.size () || markdown[altEnd + 1] != '(' || markdown.find ('\n', position) < altEnd) {
+            position += 2;
+            continue;
+        }
+        const size_t close = markdown.find (')', altEnd + 2);
+        if (close == std::string::npos) {
+            break;
+        }
+        const std::string key = markdown.substr (altEnd + 2, close - altEnd - 2);
+        position = close + 1;
+        if (std::find (keys.begin (), keys.end (), key) != keys.end ()) {
+            continue;
+        }
+        keys.push_back (key);
+        IO::Location imageLocation;
+        std::string mimeType;
+        std::vector<char> imageBytes;
+        if (!ResolveReadmeImage (readmeFolder, key, imageLocation, mimeType) || !MarketplaceInstalls::ReadFileBytes (imageLocation, imageBytes)) {
+            continue;
+        }
+        // Encode breaks its text into lines; a line break inside the quoted JS string would stop the whole page script.
+        std::string base64 (Base64Converter::Encode (imageBytes.data (), static_cast<GS::USize> (imageBytes.size ())).ToCStr (CC_UTF8).Get ());
+        base64.erase (std::remove_if (base64.begin (), base64.end (), [] (char c) {
+            return c == '\n' || c == '\r' || c == ' ' || c == '\t';
+        }), base64.end ());
+        if (images.size () > 1) {
+            images += ",";
+        }
+        images += "[" + ToJavaScriptString (GS::UniString (key.c_str (), CC_UTF8)) + ",\"data:" + mimeType + ";base64," +
+            base64 + "\"]";
+    }
+    images += "]";
+
+    std::string page =
+        std::string (ReadmePageHead) +
+        "<body><div id=\"readme\"></div><script>"
+        + std::string (ReadmeRenderer) +
+        "(function () {"
+        "var pairs = " + images + ";"
+        "readmeImages = Object.create (null);"
+        "for (var i = 0; i < pairs.length; ++i) { readmeImages[pairs[i][0]] = pairs[i][1]; }"
+        "var markdown = " + ToJavaScriptString (GS::UniString (markdown.c_str (), CC_UTF8)) + ";"
+        "var readme = document.getElementById ('readme');"
+        "try { renderReadme (readme, markdown); } catch (error) { readme.textContent = markdown; }"
         "}) ();</script></body></html>";
     return GS::UniString (page.c_str (), CC_UTF8);
 }
@@ -1407,6 +1701,10 @@ ScriptManager::ScriptManager ()
     , followCheckBox (GetReference (), ID_SCRIPT_MANAGER_FOLLOW)
     , applyButton (GetReference (), ID_SCRIPT_MANAGER_APPLY)
     , discardButton (GetReference (), ID_SCRIPT_MANAGER_DISCARD)
+    , categoryLabel (GetReference (), ID_SCRIPT_MANAGER_CATEGORY_LABEL)
+    , categoryValue (GetReference (), ID_SCRIPT_MANAGER_CATEGORY_VALUE)
+    , versionStateText (GetReference (), ID_SCRIPT_MANAGER_VERSION_STATE)
+    , detailsSplitter (GetReference (), DG::Rect (0, 0, 6, 100), DG::Splitter::Vertical)   // LayoutItems places it
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -1447,6 +1745,13 @@ ScriptManager::ScriptManager ()
     scriptList.SetHelpStyle (DG::ListBox::HSForItem);   // a tooltip for each row: its summary
     // The scripts of the Tapir Palette are listed first, and the installed ones even when no catalogue can be loaded.
     localActions = TapirPalette::Instance ().GetLocalScriptActions ();
+    // The widths the user dragged in an earlier session (#4399).
+    if (localActions.paletteState != nullptr) {
+        const PaletteState& state = localActions.paletteState ();
+        savedDetailsWidth = state.ManagerDetailsWidth ();
+        savedSecondWidth = state.ManagerSecondWidth ();
+        savedStatusWidth = state.ManagerStatusWidth ();
+    }
     LoadLocalScripts ();
     LoadInstalls ();
     LayoutItems ();
@@ -1488,6 +1793,11 @@ ScriptManager::ScriptManager ()
     followCheckBox.Attach (*this);
     applyButton.Attach (*this);
     discardButton.Attach (*this);
+    // The links of the details (#4426)
+    bylineText.Attach (*this);
+    categoryValue.Attach (*this);
+    licenceValue.Attach (*this);
+    detailsSplitter.Attach (*this);
 
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
@@ -1535,6 +1845,10 @@ ScriptManager::~ScriptManager ()
     followCheckBox.Detach (*this);
     applyButton.Detach (*this);
     discardButton.Detach (*this);
+    bylineText.Detach (*this);
+    categoryValue.Detach (*this);
+    licenceValue.Detach (*this);
+    detailsSplitter.Detach (*this);
     EndEventProcessing ();
 }
 
@@ -2409,12 +2723,23 @@ void ScriptManager::SetupScriptListColumns ()
     scriptList.SetHeaderSynchronState (false);
     scriptList.SetHeaderItemCount (ScriptColumnCount);
     scriptList.SetHeaderPushableButtons (true);   // a click on a column's header sorts by it (#3480)
+    // The name, second and status columns' borders can be dragged in the header (#4399); the tick box and the star
+    // keep their width.
+    scriptList.SetHeaderItemSizeableFlag (ScriptTickTab, false);
+    scriptList.SetHeaderItemSizeableFlag (ScriptStarTab, false);
+    scriptList.SetHeaderItemSizeableFlag (ScriptNameTab, true);
+    scriptList.SetHeaderItemSizeableFlag (ScriptSecondTab, true);
+    scriptList.SetHeaderItemSizeableFlag (ScriptThirdTab, true);
+    scriptList.SetHeaderItemMinSize (ScriptNameTab, MinNameColumnWidth);
+    scriptList.SetHeaderItemMinSize (ScriptSecondTab, MinColumnWidth);
+    scriptList.SetHeaderItemMinSize (ScriptThirdTab, MinColumnWidth);
     LayoutScriptListColumns ();
 }
 
 // The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
-// Kept, Hidden, Installed or New. The name takes what the others leave.
+// Kept, Hidden, Installed or New. The name takes what the others leave. The second and status columns have the
+// widths the user dragged (#4399), made smaller together when the list leaves the name less than its least.
 void ScriptManager::LayoutScriptListColumns ()
 {
     const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
@@ -2430,11 +2755,22 @@ void ScriptManager::LayoutScriptListColumns ()
             default:                 secondText = ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN; secondWidth = 170; break;
         }
     }
-    if (secondWidth + statusWidth > width * 2 / 3) {
+    const short mostForOthers = static_cast<short> (width - MinNameColumnWidth);
+    if (savedSecondWidth > 0 && savedStatusWidth > 0 && mostForOthers >= 2 * MinColumnWidth) {
+        secondWidth = savedSecondWidth;
+        statusWidth = savedStatusWidth;
+        if (secondWidth + statusWidth > mostForOthers) {
+            secondWidth = static_cast<short> (static_cast<Int32> (mostForOthers) * secondWidth / (secondWidth + statusWidth));
+            statusWidth = static_cast<short> (mostForOthers - secondWidth);
+        }
+    } else if (secondWidth + statusWidth > width * 2 / 3) {
         secondWidth = static_cast<short> (width / 3);
         statusWidth = static_cast<short> (width / 4);
     }
     const short nameWidth = static_cast<short> (width - secondWidth - statusWidth);
+    shownNameWidth = nameWidth;
+    shownSecondWidth = secondWidth;
+    shownStatusWidth = statusWidth;
     const short nameStart = static_cast<short> (starStart + StarColumnWidth);
     const short secondStart = static_cast<short> (nameStart + nameWidth);
     const short statusStart = static_cast<short> (secondStart + secondWidth);
@@ -2597,7 +2933,7 @@ void ScriptManager::ApplyNarrowVisibility ()
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle,
         &changelogText, &catalogueTimeText, &versionLabel, &versionPopUp, &keepCheckBox, &copyButton, &removeButton,
         &folderButton, &reportButton, &enabledCheckBox, &undoText, &undoButton, &updateAllButton, &shareButton,
-        &scriptsPageButton, &creatorList
+        &scriptsPageButton, &creatorList, &categoryLabel, &categoryValue, &versionStateText
     };
     for (DG::Item* item : wideOnlyItems) {
         item->SetVisibility (false);
@@ -2681,6 +3017,12 @@ const ScriptManager::ScriptVersion* ScriptManager::GetChosenVersion (const Scrip
     return &script.versions[static_cast<size_t> (value - 1)];
 }
 
+static bool NeedsNewerTapir (const ScriptManager::ScriptVersion& version)
+{
+    return ScriptRequirements::CheckMinTapirVersion (version.minTapirVersion.ToCStr (CC_UTF8).Get (), ADDON_VERSION) ==
+        ScriptRequirements::MinTapirVersionResult::TooOld;
+}
+
 // Install on Get scripts, the Update button on My scripts: Install, Install <version>, Update to <version> or Go back
 // to <version>, for the version chosen in the Version pop-up. My scripts leaves it out while the installed version
 // is chosen.
@@ -2696,8 +3038,25 @@ void ScriptManager::RefreshVersionButton (const Script* script)
         button.Disable ();
         return;
     }
+    // A version that needs a newer Tapir does not run here, so it is not installed (#4426): the button updates Tapir
+    // when a Tapir that is enough is known, looks for the latest Tapir when it is not known, else it is disabled and
+    // the Tapir row and the tooltip say why. One not made for this Archicad can be installed: that list only says
+    // where its author tested it.
+    const bool installedChosen = installed != nullptr && installed->version == chosen->version;
+    if (!installedChosen && NeedsNewerTapir (*chosen)) {
+        GS::UniString version;
+        const TapirPalette::ScriptUpdateOffer offer = TapirPalette::GetScriptUpdateOffer (chosen->minTapirVersion, version);
+        if (offer == TapirPalette::ScriptUpdateOffer::Update || offer == TapirPalette::ScriptUpdateOffer::Unknown) {
+            button.SetText (offer == TapirPalette::ScriptUpdateOffer::Update ?
+                GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_TAPIR_TO), version.ToPrintf ()) :
+                ManagerText (ID_SCRIPT_MANAGER_STRINGS_CHECK_TAPIR_UPDATES));
+            button.Enable ();
+            button.SetVisibility (true);
+            return;
+        }
+    }
     GS::UniString text;
-    bool enabled = !chosen->url.IsEmpty () && !chosen->sha256.IsEmpty ();
+    bool enabled = !chosen->url.IsEmpty () && !chosen->sha256.IsEmpty () && !NeedsNewerTapir (*chosen);
     if (installed == nullptr) {
         text = (chosen == &script->versions.front ()) ? installLabelText :
             GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_INSTALL_VERSION), chosen->version.ToPrintf ());
@@ -2738,13 +3097,18 @@ void ScriptManager::RefreshGetDetails ()
         item->SetVisibility (false);
     }
     licenceLabel.SetText (licenceLabelText);
+    ClearLinks ();
     const Script* script = GetSelectedScript ();
     DG::Item* const detailItems[] = {
-        &nameText, &bylineText, &summaryText, &changesLabel, &changesValue, &archicadLabel, &archicadValue,
-        &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &installButton, &reportButton
+        &nameText, &bylineText, &versionStateText, &summaryText, &changesLabel, &changesValue, &archicadLabel,
+        &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &installButton, &reportButton
     };
     for (DG::Item* item : detailItems) {
         item->SetVisibility (script != nullptr);
+    }
+    if (script == nullptr) {
+        categoryLabel.SetVisibility (false);
+        categoryValue.SetVisibility (false);
     }
     followCheckBox.SetVisibility (script != nullptr && !script->authorName.IsEmpty ());
     RefreshReadme (script);
@@ -2756,24 +3120,10 @@ void ScriptManager::RefreshGetDetails ()
     selectedSlug = script->slug;
     followCheckBox.SetState (IsFollowing (*script));
 
-    const MarketplaceInstalls::InstalledScript* installed = GetInstalled (*script);
-    const ScriptVersion& newest = script->versions.front ();
+    // The name as the title, the author as a link, then the versions under it (#4426)
     nameText.SetText (script->name);
-    const GS::UniString pinnedVersion = OfficePolicy::Current ().PinnedVersion (script->slug);
-    if (installed != nullptr && !pinnedVersion.IsEmpty () && installed->version == pinnedVersion) {
-        // The version the office policy pins (#3040), not necessarily the latest one, as the Version pop-up says.
-        bylineText.SetText (GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_BYLINE_PINNED, ACAPI_GetOwnResModule ()),
-            script->authorName.ToPrintf (), installed->version.ToPrintf ()));
-    } else if (installed != nullptr && installed->version == newest.version) {
-        bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_LATEST),
-            script->authorName.ToPrintf (), installed->version.ToPrintf ()));
-    } else if (installed != nullptr) {
-        bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_INSTALLED),
-            script->authorName.ToPrintf (), installed->version.ToPrintf (), newest.version.ToPrintf ()));
-    } else {
-        bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE),
-            script->authorName.ToPrintf (), newest.version.ToPrintf ()));
-    }
+    ShowAuthorLink (*script);
+    ShowVersionState (*script);
     // What it does; for a script that does not fit (listed greyed out with Compatible scripts only off), why first.
     GS::UniString reason;
     if (!FitsThisArchicad (*script, reason)) {
@@ -2787,11 +3137,171 @@ void ScriptManager::RefreshGetDetails ()
     changesLabel.SetVisibility (!badge.IsEmpty ());
     changesValue.SetVisibility (!badge.IsEmpty ());
     changesValue.SetText (badge);
+    ShowCategory (script->category, false);
 
-    archicadValue.SetText (JoinArchicadVersions (newest.archicadVersions));
-    tapirValue.SetText (newest.minTapirVersion.IsEmpty () ? GS::EmptyUniString :
-        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_OR_NEWER), newest.minTapirVersion.ToPrintf ()));
-    licenceValue.SetText (script->license);
+    // The requirements of the version chosen in the Version pop-up, checked against this Archicad and Tapir.
+    const ScriptVersion* chosen = GetChosenVersion (*script);
+    const ScriptVersion& shown = chosen != nullptr ? *chosen : script->versions.front ();
+    ShowRequirements (shown.archicadVersions, shown.minTapirVersion);
+    ShowLicence (script->license);
+}
+
+void ScriptManager::ClearLinks ()
+{
+    linkedCreator = GS::EmptyUniString;
+    linkedCategory = -1;
+    linkedLicenceUrl = GS::EmptyUniString;
+    SetLinkStyle (bylineText, false);
+    SetLinkStyle (categoryValue, false);
+    SetLinkStyle (licenceValue, false);
+    SetWarningStyle (archicadValue, false);
+    SetWarningStyle (tapirValue, false);
+}
+
+// "by Parikshit Wadhwa (3 scripts)": the scripts of the catalogue shown that have the same creator; a click shows only
+// them on Get scripts.
+void ScriptManager::ShowAuthorLink (const Script& script)
+{
+    const GS::UniString key = AuthorKey (script);
+    int count = 0;
+    for (const Script& other : scripts) {
+        if (other.inCatalogue && AuthorKey (other) == key) {
+            ++count;
+        }
+    }
+    const GS::UniString author = script.authorName.IsEmpty () ? script.authorGithub : script.authorName;
+    bylineText.SetText (count == 1 ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR_ONE), author.ToPrintf ()) :
+        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR), author.ToPrintf (), count));
+    linkedCreator = script.inCatalogue && count > 0 ? key : GS::EmptyUniString;
+    SetLinkStyle (bylineText, !linkedCreator.IsEmpty ());
+}
+
+// "1.2.0 available", "1.0.0 installed - 1.2.0 available" or "1.2.0 installed (latest)"
+void ScriptManager::ShowVersionState (const Script& script)
+{
+    const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+    const ScriptVersion& newest = script.versions.front ();
+    const GS::UniString pinnedVersion = OfficePolicy::Current ().PinnedVersion (script.slug);
+    if (installed != nullptr && !pinnedVersion.IsEmpty () && installed->version == pinnedVersion) {
+        // The version the office policy pins (#3040), not necessarily the latest one, as the Version pop-up says.
+        versionStateText.SetText (GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_STATE_PINNED, ACAPI_GetOwnResModule ()),
+            installed->version.ToPrintf ()));
+    } else if (installed != nullptr && installed->version == newest.version) {
+        versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST), installed->version.ToPrintf ()));
+    } else if (installed != nullptr) {
+        versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_INSTALLED),
+            installed->version.ToPrintf (), newest.version.ToPrintf ()));
+    } else {
+        versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_AVAILABLE), newest.version.ToPrintf ()));
+    }
+    versionStateText.SetVisibility (true);
+}
+
+// "Category: Documentation / layouts (5 scripts)": on Get scripts the catalogue's scripts of the category, on My
+// scripts the scripts of the palette with it, so the number is what a click on it lists. A category the add-on does not
+// know is shown as it is, without a link; none leaves the row out.
+void ScriptManager::ShowCategory (const GS::UniString& category, bool onMine)
+{
+    const short order = category.IsEmpty () ? CategoryCount : CategoryOrder (category);
+    categoryLabel.SetVisibility (!category.IsEmpty ());
+    categoryValue.SetVisibility (!category.IsEmpty ());
+    if (category.IsEmpty ()) {
+        return;
+    }
+    if (order >= CategoryCount) {
+        categoryValue.SetText (category);
+        SetLinkStyle (categoryValue, false);
+        return;
+    }
+    int count = 0;
+    if (onMine) {
+        for (const LocalScript& local : localScripts) {
+            if (local.info.category == category) {
+                ++count;
+            }
+        }
+    } else {
+        for (const Script& other : scripts) {
+            if (other.inCatalogue && other.category == category) {
+                ++count;
+            }
+        }
+    }
+    const GS::UniString name = ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + order);
+    categoryValue.SetText (count == 1 ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT_ONE), name.ToPrintf ()) :
+        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT), name.ToPrintf (), count));
+    linkedCategory = count > 0 ? order : static_cast<short> (-1);
+    SetLinkStyle (categoryValue, linkedCategory >= 0);
+}
+
+// "26–30 ✓ (this is Archicad 27)" and "1.8.0 or newer ✗ (this is 1.7.2): Tapir 3.2.0 has it" (or why no update can
+// help, TapirPalette::GetScriptUpdateOffer), in the warning colour when this machine does not meet it; a row without a
+// value is left out.
+void ScriptManager::ShowRequirements (const std::vector<int>& archicadVersions, const GS::UniString& minTapirVersion)
+{
+    const GS::UniString met ("\xE2\x9C\x93", CC_UTF8);
+    const GS::UniString notMet ("\xE2\x9C\x97", CC_UTF8);
+
+    const int archicadVersion = static_cast<int> (VersionChecker::ArchicadMainVersion ());
+    const bool hasArchicad = !archicadVersions.empty ();
+    archicadLabel.SetVisibility (hasArchicad);
+    archicadValue.SetVisibility (hasArchicad);
+    if (hasArchicad) {
+        const bool listed = ScriptRequirements::IsArchicadVersionListed (archicadVersions, archicadVersion);
+        archicadValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ARCHICAD_CHECK),
+            JoinArchicadVersions (archicadVersions).ToPrintf (), (listed ? met : notMet).ToPrintf (), archicadVersion));
+        SetWarningStyle (archicadValue, !listed);
+    }
+
+    const bool hasTapir = !minTapirVersion.IsEmpty ();
+    tapirLabel.SetVisibility (hasTapir);
+    tapirValue.SetVisibility (hasTapir);
+    if (hasTapir) {
+        const bool tooOld = ScriptRequirements::CheckMinTapirVersion (minTapirVersion.ToCStr (CC_UTF8).Get (), ADDON_VERSION) ==
+            ScriptRequirements::MinTapirVersionResult::TooOld;
+        const GS::UniString needed = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_OR_NEWER), minTapirVersion.ToPrintf ());
+        const GS::UniString installed (ADDON_VERSION);
+        if (!tooOld) {
+            tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK),
+                needed.ToPrintf (), met.ToPrintf (), installed.ToPrintf ()));
+        } else {
+            // What the update offers for it (#4426): the Install or Update button does it.
+            GS::UniString version;
+            switch (TapirPalette::GetScriptUpdateOffer (minTapirVersion, version)) {
+                case TapirPalette::ScriptUpdateOffer::Update:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_UPDATE_AVAILABLE),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf ()));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::NotEnough:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_ENOUGH),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf ()));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::NotForThisArchicad:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_FOR_AC),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf (), archicadVersion));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::Pending:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_PENDING),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf ()));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::Unknown:
+                default:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK_UPDATE),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf ()));
+                    break;
+            }
+        }
+        SetWarningStyle (tapirValue, tooOld);
+    }
+}
+
+// The licence, a link to its text on opensource.org for an SPDX identifier.
+void ScriptManager::ShowLicence (const GS::UniString& license)
+{
+    licenceLabel.SetText (licenceLabelText);
+    licenceValue.SetText (license);
+    linkedLicenceUrl = GetLicenceUrl (license);
+    SetLinkStyle (licenceValue, !linkedLicenceUrl.IsEmpty ());
 }
 
 void ScriptManager::RefreshReadme (const Script* script)
@@ -3171,6 +3681,24 @@ void ScriptManager::LocalScriptsChanged ()
     RefreshAll ();
 }
 
+void ScriptManager::TapirUpdateStateChanged ()
+{
+    if (!IsVisible ()) {
+        return;   // Show fills the details again
+    }
+    // As a change of the Version pop-up: the chosen version stays chosen.
+    const Script* script = GetDetailsScript ();
+    const ScriptVersion* chosen = script != nullptr ? GetChosenVersion (*script) : nullptr;
+    if (chosen != nullptr) {
+        RefreshVersionButton (script);
+        ShowRequirements (chosen->archicadVersions, chosen->minTapirVersion);
+        ApplyNarrowVisibility ();
+        LayoutDetails ();
+    } else {
+        RefreshDetails ();
+    }
+}
+
 const LocalScript* ScriptManager::GetLocalScriptOfRow (short row) const
 {
     if (row <= 0 || row > scriptList.GetItemCount ()) {
@@ -3345,6 +3873,7 @@ void ScriptManager::RefreshLocalDetails ()
     // The controls of Get scripts
     installButton.SetVisibility (false);
     followCheckBox.SetVisibility (false);
+    ClearLinks ();
 
     DG::Item* const detailItems[] = {
         &nameText, &bylineText, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &copyButton, &folderButton,
@@ -3356,7 +3885,8 @@ void ScriptManager::RefreshLocalDetails ()
     if (script == nullptr) {
         DG::Item* const optionalItems[] = {
             &summaryText, &changesLabel, &changesValue, &archicadLabel, &archicadValue, &tapirLabel, &tapirValue,
-            &keepCheckBox, &removeButton, &updateButton, &reportButton, &versionLabel, &versionPopUp, &readmeBrowser
+            &keepCheckBox, &removeButton, &updateButton, &reportButton, &versionLabel, &versionPopUp, &readmeBrowser,
+            &categoryLabel, &categoryValue, &versionStateText
         };
         for (DG::Item* item : optionalItems) {
             item->SetVisibility (false);
@@ -3390,25 +3920,31 @@ void ScriptManager::RefreshLocalDetails ()
             byline += GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_VERSION), script->info.version.ToPrintf ());
         }
     }
-    bylineText.SetText (byline);
+    // A marketplace script has the details of Get scripts (#4426): the author as a link and the versions under it.
+    versionStateText.SetVisibility (false);
+    if (hasCatalogueEntry) {
+        ShowAuthorLink (*marketplaceScript);
+        ShowVersionState (*marketplaceScript);
+    } else {
+        bylineText.SetText (byline);
+    }
 
-    // What it changes, and the Archicad and Tapir versions it names; a row without a value is left out.
+    // What it changes and its category; a row without a value is left out. The category of the script's own header,
+    // which My scripts' filters go by, else the catalogue's.
     const GS::UniString badge = GetChangesBadge (script->info.changes);
     changesLabel.SetVisibility (!badge.IsEmpty ());
     changesValue.SetVisibility (!badge.IsEmpty ());
     changesValue.SetText (badge);
-    const bool hasArchicad = !script->info.archicadVersions.IsEmpty ();
-    archicadLabel.SetVisibility (hasArchicad);
-    archicadValue.SetVisibility (hasArchicad);
-    archicadValue.SetText (JoinArchicadVersions (script->info.archicadVersions));
-    const bool hasTapir = !script->info.minTapirVersion.IsEmpty ();
-    tapirLabel.SetVisibility (hasTapir);
-    tapirValue.SetVisibility (hasTapir);
-    tapirValue.SetText (hasTapir ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_OR_NEWER), script->info.minTapirVersion.ToPrintf ()) : GS::EmptyUniString);
+    ShowCategory (!script->info.category.IsEmpty () ? script->info.category :
+        hasCatalogueEntry ? marketplaceScript->category : GS::EmptyUniString, true);
 
-    // Where it comes from; then what is new in its update, or its file.
-    licenceLabel.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL));
-    licenceValue.SetText (script->source);
+    // A marketplace script's licence; any other's source. Then what is new in its update, or its file.
+    if (hasCatalogueEntry) {
+        ShowLicence (marketplaceScript->license);
+    } else {
+        licenceLabel.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL));
+        licenceValue.SetText (script->source);
+    }
     const ScriptVersion* update = marketplaceScript != nullptr ? GetUpdate (*marketplaceScript) : nullptr;
     if (update != nullptr) {
         GS::UniString changelog;
@@ -3439,20 +3975,56 @@ void ScriptManager::RefreshLocalDetails ()
         GS::UniString filePath;
         script->fileLocation.ToPath (&filePath);
         const GS::UniString pageKey = "local:" + filePath;
-        readmeBrowser.SetVisibility (!script->info.summary.IsEmpty ());
+        // The page is only made again for another script (the details are refreshed on every key typed in the
+        // search), so the README is read from disk when the script is selected: one edited on a share shows the next
+        // time it is selected, without Reload scripts.
         if (pageKey != shownReadmeFolder) {
             shownReadmeFolder = pageKey;
-            readmeBrowser.LoadHTML (GS::UniString (
-                "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-                "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-                "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
-                "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
-                "</style></head><body><p>") + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+            // Its README (#4424): <script name>.md next to the script. Without one, its docstring as before; when the
+            // README is there but cannot be read (a share that cannot be reached), the details say so first.
+            IO::Location readmeLocation = script->fileLocation;
+            const GS::UniString readmeName = StemOf (script->fileName) + ".md";
+            readmeLocation.SetLastLocalName (IO::Name (readmeName));
+            bool readmeExists = false;
+            const bool canTell = IO::fileSystem.Contains (readmeLocation, &readmeExists) == NoError;
+            std::vector<char> markdown;
+            if (canTell && readmeExists && MarketplaceInstalls::ReadFileBytes (readmeLocation, markdown, true)) {
+                shownLocalPageHasText = true;
+                readmeBrowser.LoadHTML (BuildLocalReadmePage (readmeLocation, markdown));
+            } else {
+                const bool readFailed = !canTell || readmeExists;
+                shownLocalPageHasText = readFailed || !script->info.summary.IsEmpty ();
+                GS::UniString note;
+                if (readFailed) {
+                    note = "<p class=\"note\">" + HtmlEscaped (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_READ_FAILED), readmeName.ToPrintf ())) + "</p>";
+                }
+                readmeBrowser.LoadHTML (GS::UniString (
+                    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+                    "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
+                    "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
+                    "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
+                    ".note{margin:0 0 8px 0;color:#546e7a;font-style:italic;}"
+                    "</style></head><body>") + note + "<p>" + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+            }
         }
+        readmeBrowser.SetVisibility (shownLocalPageHasText);
     }
     RefreshVersionButton (hasCatalogueEntry ? marketplaceScript : nullptr);
     if (!hasCatalogueEntry) {
         updateButton.SetVisibility (false);
+    }
+
+    // The Archicad and Tapir versions it needs, checked against this Archicad and Tapir: of the version chosen in the
+    // Version pop-up for a marketplace script, else of its header.
+    const ScriptVersion* chosen = hasCatalogueEntry ? GetChosenVersion (*marketplaceScript) : nullptr;
+    if (chosen != nullptr) {
+        ShowRequirements (chosen->archicadVersions, chosen->minTapirVersion);
+    } else {
+        std::vector<int> archicadVersions;
+        for (const Int32 version : script->info.archicadVersions) {
+            archicadVersions.push_back (static_cast<int> (version));
+        }
+        ShowRequirements (archicadVersions, script->info.minTapirVersion);
     }
 
     // Keep this version: a marketplace script, a built-in script (a copy is kept) and a kept copy of one.
@@ -3591,9 +4163,21 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 }
 
 // Right-click on My scripts' list: the menu of the script under the mouse. On the filter list: Remove from the list
-// for an added folder or repository.
+// for an added folder or repository. On Get scripts' list, or below My scripts' rows: Reset columns (#4399).
 void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed)
 {
+    if (ev.GetSource () == &scriptList && (GetCurrentTab () == Tab::Get || GetLocalScriptOfRow (ev.GetItem ()) == nullptr)) {
+        const std::vector<std::pair<ULong, GS::UniString>> items = {
+            { ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS) }
+        };
+        if (ShowMenuAtMouse (items) == ResetColumnsCommand) {
+            ResetColumns ();
+        }
+        if (processed != nullptr) {
+            *processed = true;
+        }
+        return;
+    }
     if (GetCurrentTab () != Tab::Mine) {
         return;
     }
@@ -3700,6 +4284,8 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         items.emplace_back (0, GS::EmptyUniString);
         items.emplace_back (RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), script.source.ToPrintf ()));
     }
+    items.emplace_back (0, GS::EmptyUniString);
+    items.emplace_back (ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS));
 
     switch (ShowMenuAtMouse (items)) {
         case RunCommand:            localActions.run (script.fileLocation); break;
@@ -3714,6 +4300,7 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         case ReportCommand:         ReportProblem (&script, marketplaceScript); break;
         case RemoveCommand:         RemoveLocalScript (script); return;
         case RemoveSourceCommand:   RemoveSource (script); return;
+        case ResetColumnsCommand:   ResetColumns (); return;
         default:                    break;
     }
     ShowRunResult ();
@@ -4145,9 +4732,12 @@ void ScriptManager::LayoutItems ()
         const short categoriesHeight = onMine ? filtersHeight : static_cast<short> ((filtersHeight - 8) * 62 / 100);
         PlaceItem (categoryList, 10, 44, 200, categoriesHeight);
         PlaceItem (creatorList, 10, static_cast<short> (44 + categoriesHeight + 8), 200, static_cast<short> (filtersHeight - categoriesHeight - 8));
-        const short detailsWidth = GetDetailsWidth (width);
+        const short detailsWidth = GetDetailsWidth ();
         const short listWidth = static_cast<short> (width - 240 - detailsWidth);
         PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
+        // In the gap between the list and the details, from the top of the details to their bottom row (#4399).
+        PlaceItem (detailsSplitter, static_cast<short> (width - 18 - detailsWidth), 44, 6, static_cast<short> (height - 94));
+        detailsSplitter.SetVisibility (true);
         // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
         if (sortWidth < 90) {
@@ -4209,6 +4799,7 @@ void ScriptManager::LayoutItems ()
         categoryList.SetVisibility (false);
         categoryPopUp.SetVisibility (true);
         creatorList.SetVisibility (false);
+        detailsSplitter.SetVisibility (false);   // the details are under the list
         sortPopUp.SetVisibility (!onMine);
 
         // The bottom rows: how the last run ended or Compatible scripts only, Run or Install, and the window's buttons.
@@ -4277,7 +4868,8 @@ void ScriptManager::LayoutItems ()
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
         &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
-        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton
+        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton, &categoryLabel,
+        &categoryValue, &versionStateText, &detailsSplitter
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
@@ -4337,16 +4929,26 @@ void ScriptManager::LayoutDetails ()
         return;
     }
     const short height = GetClientHeight ();
-    const short w = GetDetailsWidth (GetClientWidth ());
+    const short w = GetDetailsWidth ();
     const short x = static_cast<short> (GetClientWidth () - 10 - w);
     const short valueX = static_cast<short> (x + 105);
     const short valueWidth = static_cast<short> (w - 105);
+    // The name as the title, the author line with Follow beside it, the version line (#4426)
     short y = 44;
-    PlaceItem (nameText, x, y, w, 20);
-    y = static_cast<short> (y + 22);
-    PlaceItem (bylineText, x, y, static_cast<short> (followCheckBox.IsVisible () ? w - 80 : w), 32);
+    PlaceItem (nameText, x, y, w, 22);
+    y = static_cast<short> (y + 24);
+    PlaceItem (bylineText, x, y, static_cast<short> (followCheckBox.IsVisible () ? w - 80 : w), 18);
     PlaceItem (followCheckBox, static_cast<short> (x + w - 76), y, 76, 18);
-    y = static_cast<short> (y + 34);
+    y = static_cast<short> (y + 20);
+    if (versionStateText.IsVisible ()) {
+        PlaceItem (versionStateText, x, y, w, 16);
+        y = static_cast<short> (y + 18);
+    } else if (!bylineText.GetText ().IsEmpty () && GetChangelogHeight (bylineText.GetText (), w) > 18) {
+        // A script on disk's author line that needs two lines
+        PlaceItem (bylineText, x, static_cast<short> (y - 20), w, 32);
+        y = static_cast<short> (y + 14);
+    }
+    y = static_cast<short> (y + 2);
     if (summaryText.IsVisible ()) {
         PlaceItem (summaryText, x, y, w, 48);
         y = static_cast<short> (y + 50);
@@ -4361,13 +4963,18 @@ void ScriptManager::LayoutDetails ()
         y = static_cast<short> (y + 22);
     }
     const std::pair<DG::Item*, DG::Item*> rows[] = {
-        { &changesLabel, &changesValue }, { &archicadLabel, &archicadValue }, { &tapirLabel, &tapirValue }, { &licenceLabel, &licenceValue }
+        { &changesLabel, &changesValue }, { &categoryLabel, &categoryValue }, { &archicadLabel, &archicadValue },
+        { &tapirLabel, &tapirValue }, { &licenceLabel, &licenceValue }
     };
     for (const auto& row : rows) {
         if (row.first->IsVisible ()) {
+            // A requirement that is not met says what to do, on two lines when one is too short for it.
+            const GS::UniString text = row.second == &tapirValue ? tapirValue.GetText () : row.second == &archicadValue ? archicadValue.GetText () : GS::EmptyUniString;
+            const short textHeight = text.IsEmpty () ? 18 : GetChangelogHeight (text, valueWidth);
+            const short rowHeight = textHeight > 33 ? 46 : textHeight > 18 ? 32 : 18;
             PlaceItem (*row.first, x, y, 100, 18);
-            PlaceItem (*row.second, valueX, y, valueWidth, 18);
-            y = static_cast<short> (y + 20);
+            PlaceItem (*row.second, valueX, y, valueWidth, rowHeight);
+            y = static_cast<short> (y + rowHeight + 2);
         }
     }
     if (whatIsNewTitle.IsVisible ()) {
@@ -4388,6 +4995,9 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     }
     if (ev.GetSource () == &refreshButton) {
         LoadCatalogue ();
+        // The files added to the custom-scripts folder or moved within it, and those of the added folders, are read
+        // again too (#4380); the repositories are not downloaded, as "Reload scripts..." does.
+        localActions.reload (false);   // refills the palette's list, and with it this one
     } else if (ev.GetSource () == &shareButton) {
         // The selected script of the user's own, else asked for
         const LocalScript* local = GetSelectedLocalScript ();
@@ -4435,6 +5045,23 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
             return;
         }
         const ScriptVersion version = *chosen;
+        // A version that needs a newer Tapir: the button updates Tapir, as Check for Updates... does, or looks for the
+        // latest Tapir first (#4426).
+        const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+        if ((installed == nullptr || installed->version != version.version) && NeedsNewerTapir (version)) {
+            if (!TapirPalette::HasInstance ()) {
+                return;
+            }
+            GS::UniString latest;
+            if (TapirPalette::GetScriptUpdateOffer (version.minTapirVersion, latest) == TapirPalette::ScriptUpdateOffer::Unknown) {
+                TapirPalette::Instance ().CheckForUpdates ();
+            } else {
+                TapirPalette::Instance ().OfferUpdateForScript (version.minTapirVersion,
+                    GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR), version.minTapirVersion.ToPrintf ()));
+            }
+            TapirUpdateStateChanged ();
+            return;
+        }
         if (Install (script, version)) {
             LoadInstalls ();
             NotifyPalette ();
@@ -4652,6 +5279,94 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
     RefreshScriptList ();
 }
 
+short ScriptManager::GetDetailsWidth () const
+{
+    const short clientWidth = GetClientWidth ();
+    return savedDetailsWidth > 0 ? ClampDetailsWidth (savedDetailsWidth, clientWidth) : GetAutoDetailsWidth (clientWidth);
+}
+
+void ScriptManager::SaveWidths ()
+{
+    if (localActions.paletteState == nullptr || localActions.savePaletteState == nullptr) {
+        return;
+    }
+    PaletteState& state = localActions.paletteState ();
+    state.SetManagerDetailsWidth (savedDetailsWidth);
+    state.SetManagerColumnWidths (savedSecondWidth, savedStatusWidth);
+    localActions.savePaletteState ();
+}
+
+void ScriptManager::ResetColumns ()
+{
+    savedDetailsWidth = 0;
+    savedSecondWidth = 0;
+    savedStatusWidth = 0;
+    SaveWidths ();
+    LayoutItems ();
+}
+
+// The border dragged is the right one of the column: the name's moves the border between the name and the second
+// column, the second's the border between the second and the status, and the status' the list's end, so the name takes
+// the difference. The header gives the column's new width; when it does not, the change the event reports.
+short ScriptManager::ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemResizeEvent& ev)
+{
+    if (ev.GetSource () != &scriptList) {
+        return 0;
+    }
+    const short column = ev.GetHeaderItem ();
+    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab) {
+        return 0;
+    }
+    const short oldWidth = column == ScriptNameTab ? shownNameWidth : column == ScriptSecondTab ? shownSecondWidth : shownStatusWidth;
+    short newWidth = scriptList.GetHeaderItemSize (column);
+    if (newWidth == oldWidth) {
+        newWidth = static_cast<short> (oldWidth + ev.GetChange ());
+    }
+    const short change = static_cast<short> (newWidth - oldWidth);
+    if (change == 0) {
+        return 0;
+    }
+    short second = shownSecondWidth;
+    short status = shownStatusWidth;
+    if (column == ScriptNameTab) {
+        second = static_cast<short> (second - change);
+    } else if (column == ScriptSecondTab) {
+        second = static_cast<short> (second + change);
+        status = static_cast<short> (status - change);
+    } else {
+        status = static_cast<short> (status + change);
+    }
+    savedSecondWidth = second < MinColumnWidth ? MinColumnWidth : second;
+    savedStatusWidth = status < MinColumnWidth ? MinColumnWidth : status;
+    SaveWidths ();
+    LayoutScriptListColumns ();
+    scriptList.Invalidate ();
+    return 0;
+}
+
+// The splitter between the list and the details was let go: the details take from there to the window's right margin.
+void ScriptManager::SplitterDragExited (const DG::SplitterDragEvent& ev)
+{
+    if (ev.GetSource () != &detailsSplitter || isNarrow) {
+        return;
+    }
+    const short clientWidth = GetClientWidth ();
+    savedDetailsWidth = ClampDetailsWidth (static_cast<short> (clientWidth - 15 - ev.GetPosition ()), clientWidth);
+    SaveWidths ();
+    LayoutItems ();
+}
+
+// A double-click on the splitter gives the details their automatic width again; the list's columns stay.
+void ScriptManager::SplitterDoubleClicked (const DG::SplitterDoubleClickEvent& ev)
+{
+    if (ev.GetSource () != &detailsSplitter || savedDetailsWidth == 0) {
+        return;
+    }
+    savedDetailsWidth = 0;
+    SaveWidths ();
+    LayoutItems ();
+}
+
 // A marketplace script is a favourite of the palette by its slug, installed or not; an installed one also by its path,
 // as it was named before #3480, which its LocalScript says.
 bool ScriptManager::IsFavourite (const Script& script) const
@@ -4770,7 +5485,15 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
     }
     if (ev.GetSource () == &versionPopUp) {
         if (!isFillingVersions) {
-            RefreshVersionButton (GetDetailsScript ());
+            const Script* script = GetDetailsScript ();
+            RefreshVersionButton (script);
+            // The Archicad and Tapir rows follow the chosen version (#4426).
+            const ScriptVersion* chosen = script != nullptr ? GetChosenVersion (*script) : nullptr;
+            if (chosen != nullptr) {
+                ShowRequirements (chosen->archicadVersions, chosen->minTapirVersion);
+                ApplyNarrowVisibility ();
+                LayoutDetails ();
+            }
         }
         return;
     }
@@ -4829,12 +5552,72 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
         const Script* script = GetDetailsScript ();
         const ScriptVersion* chosen = script != nullptr ? GetChosenVersion (*script) : nullptr;
         const MarketplaceInstalls::InstalledScript* installed = script != nullptr ? GetInstalled (*script) : nullptr;
+        GS::UniString reason;
         if (chosen != nullptr && installed != nullptr && installed->version == chosen->version) {
             *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALLED);
+        } else if (chosen != nullptr && NeedsNewerTapir (*chosen) && !FitsThisArchicad (*chosen, reason)) {
+            *toolTipText = reason;   // "needs Tapir 1.8.0, this is 1.7.2" (#4426)
         } else if (chosen != nullptr) {
             *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_NO_DOWNLOAD);
         }
+        return;
     }
+    // The links of the details (#4426)
+    if (ev.GetSource () == &bylineText && !linkedCreator.IsEmpty ()) {
+        const Script* script = GetDetailsScript ();
+        if (script != nullptr) {
+            const GS::UniString author = script->authorName.IsEmpty () ? script->authorGithub : script->authorName;
+            *toolTipText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_AUTHOR), author.ToPrintf ());
+        }
+    } else if (ev.GetSource () == &categoryValue && linkedCategory >= 0) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_CATEGORY);
+    } else if (ev.GetSource () == &licenceValue && !linkedLicenceUrl.IsEmpty ()) {
+        *toolTipText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_LICENCE), licenceValue.GetText ().ToPrintf (),
+            linkedLicenceUrl.ToPrintf ());
+    }
+}
+
+void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
+{
+    if (ev.GetSource () == &bylineText && !linkedCreator.IsEmpty ()) {
+        const Script* script = GetDetailsScript ();
+        ShowScriptsOfCreator (linkedCreator, script != nullptr ? script->slug : GS::EmptyUniString);
+    } else if (ev.GetSource () == &categoryValue && linkedCategory >= 0) {
+        ShowScriptsOfCategory (linkedCategory);
+    } else if (ev.GetSource () == &licenceValue && !linkedLicenceUrl.IsEmpty ()) {
+        OpenUrl (linkedLicenceUrl);
+    }
+}
+
+// Only the creator's scripts on Get scripts, every category; from My scripts the window goes to Get scripts, with the
+// script selected there.
+void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug)
+{
+    // Copies: the links are cleared when the details are shown again.
+    const GS::UniString key = creator;
+    const GS::UniString scriptSlug = slug;
+    if (GetCurrentTab () == Tab::Mine) {
+        availableTab.Select ();
+        shownFilters.clear ();   // each tab has its own filters
+        LayoutItems ();
+    }
+    if (!scriptSlug.IsEmpty ()) {
+        selectedSlug = scriptSlug;
+    }
+    selectedCreator = key;
+    SelectFilter (FilterAll);
+    RefreshAll ();
+}
+
+// Only the category's scripts on this tab; on Get scripts of every creator.
+void ScriptManager::ShowScriptsOfCategory (short category)
+{
+    if (GetCurrentTab () == Tab::Get) {
+        selectedCreator = GS::EmptyUniString;
+    }
+    SelectFilter (FilterCategoryFirst + category);
+    RefreshFilterList ();
+    RefreshScriptList ();
 }
 
 GSErrCode ScriptManager::PaletteControlCallBack (Int32, API_PaletteMessageID messageID, GS::IntPtr param)

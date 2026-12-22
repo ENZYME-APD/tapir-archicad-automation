@@ -23,6 +23,7 @@
 #include "VersionChecker.hpp"
 #include "OnlineChecks.hpp"
 #include "ShareDialog.hpp"
+#include "SettingsDialog.hpp"
 
 #include "ApplicationCommands.hpp"
 #include "AppCommandCommands.hpp"
@@ -144,16 +145,10 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                     break;
             }
             break;
-        case ID_ADDON_MENU_FOR_ONLINE_CHECKS:
+        case ID_ADDON_MENU_FOR_SETTINGS:
             switch (menuParams->menuItemRef.itemIndex) {
-                case ID_ADDON_MENU_ONLINE_EVERY_START:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::EveryStart);
-                    break;
-                case ID_ADDON_MENU_ONLINE_DAILY:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::Daily);
-                    break;
-                case ID_ADDON_MENU_ONLINE_ON_REQUEST:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::OnRequest);
+                case ID_ADDON_MENU_SETTINGS:
+                    SettingsDialog::Open ();
                     break;
             }
             break;
@@ -210,7 +205,7 @@ GSErrCode RegisterInterface (void)
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_UPDATE, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU, 0, MenuCode_UserDef, MenuFlag_Default);
-    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_ONLINE_CHECKS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
+    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SETTINGS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHARE, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_MY_SHARES, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHORTCUTS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
@@ -237,7 +232,7 @@ GSErrCode Initialize (void)
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_UPDATE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU, MenuCommandHandler);
-    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_ONLINE_CHECKS, MenuCommandHandler);
+    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SETTINGS, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHARE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_MY_SHARES, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHORTCUTS, MenuCommandHandler);
@@ -932,6 +927,10 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<Get3DModelCountsCommand> (
             elementCommands, "1.8.0",
             "Gets the number of components of each type (bodies, polygons, polygon edges, edges, vertices, normal vectors, materials and lights) in the 3D model Archicad currently holds. Bodies, materials and lights are counted with ACAPI_ModelAccess_GetNum; the polygons, polygon edges, edges, vertices and normal vectors, which that function refuses to count, are summed over the bodies. A type that cannot be counted gets an error item. Available from Archicad 27."
+        );
+        err |= RegisterCommand<Get3DModelBodiesOfElementsCommand> (
+            elementCommands, "3.1.1",
+            "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an element that does not exist gets an error item. An element behind another one still has its bodies. Also gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a cutaway or section plane cannot be read from the model."
         );
         err |= RegisterCommand<DeleteUserDataOfElementsCommand> (
             elementCommands, "2.0.0",
@@ -3949,10 +3948,9 @@ GSErrCode Initialize (void)
     // starts or opens a project (#798). Once the result is in, the palette shows the "run with update" icon and
     // the "update available" icon with "Update to <version>" as its tooltip on its update button, and the menu item
     // reads "Update Tapir to <version>...".
-    // The onlineChecks setting of config.json (Tapir menu, OnlineChecks.hpp) leaves the lookup out of the starts
-    // after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last lookup
-    // saved is shown instead, and Check for Updates looks up the latest release.
-    OnlineChecks::ApplyMenuItemStates ();
+    // The onlineChecks setting of config.json (Tapir > Settings..., OnlineChecks.hpp) leaves the lookup out of the
+    // starts after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last
+    // lookup saved is shown instead, and Check for Updates looks up the latest release.
     TapirPalette::StartUpdateCheckAtStart ();
 
     // Loading the palette singleton applies the custom shortcut menu labels and the enabled state

@@ -29,12 +29,9 @@
 /* [  1] */        "Check for Updates...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
 }
 
-'STR#' ID_ADDON_MENU_FOR_ONLINE_CHECKS "Add-On Menu" {
+'STR#' ID_ADDON_MENU_FOR_SETTINGS "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [   ] */        "Online Checks"
-/* [  1] */        "Check Online at Every Start^E3^ES^EE^EI^ED^EL^EW^ET^EM"
-/* [  2] */        "Check Online Once a Day^E3^ES^EE^EI^ED^EL^EW^ET^EM"
-/* [  3] */        "Check Online Only When I Ask^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Settings...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_FOR_SHORTCUTS "Add-On Menu" {
@@ -126,6 +123,7 @@
 /* [ 41] */ "Favourites"
 /* [ 42] */ "My scripts"
 /* [ 43] */ "Choose a script to run"
+/* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 }
 
 'STR#' ID_OFFICE_POLICY_STRINGS "Tapir Office Policy Strings" {
@@ -141,7 +139,7 @@
 /* [ 10] */ "Office policy: \"%T\" in %T is not a key this Tapir knows, so it is ignored."
 /* [ 11] */ "%T (set by your office policy)"
 /* [ 12] */ "Office policy: the marketplace is turned off, as %T lists no marketplace source. The Script Manager shows only the installed scripts."
-/* [ 13] */ "by %T - %T installed (set by your office policy)"
+/* [ 13] */ "%T installed (set by your office policy)"
 /* [ 14] */ "Office policy: the marketplace catalogue %T has not been read yet, so the installed marketplace scripts are held back until it is."
 /* [ 15] */ "%T (installed, set by your office policy)"
 }
@@ -426,6 +424,27 @@
 /* [141] */ "To uninstall"
 /* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 /* [143] */ "Built-in before Tapir 2.2"
+/* [144] */ "Reset columns"
+/* [145] */ "by %T (%d scripts)"
+/* [146] */ "by %T (1 script)"
+/* [147] */ "%T available"
+/* [148] */ "%T installed - %T available"
+/* [149] */ "%T installed (latest)"
+/* [150] */ "%T (%d scripts)"
+/* [151] */ "%T (1 script)"
+/* [152] */ "%T %T (this is Archicad %d)"
+/* [153] */ "%T %T (this is %T)"
+/* [154] */ "%T %T (this is %T): check for a newer Tapir"
+/* [155] */ "Show only the scripts of %T"
+/* [156] */ "Show only the scripts of this category"
+/* [157] */ "Open the %T licence: %T"
+/* [158] */ "%T %T (this is %T): Tapir %T has it"
+/* [159] */ "%T %T (this is %T): the latest Tapir, %T, is not new enough yet"
+/* [160] */ "%T %T (this is %T): Tapir %T is not yet for Archicad %d"
+/* [161] */ "%T %T (this is %T): Tapir %T is installed when you close Archicad"
+/* [162] */ "Update Tapir to %T"
+/* [163] */ "Check for Tapir updates"
+/* [164] */ "This version needs Tapir %T or newer. Update Tapir first, then install it."
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -433,7 +452,7 @@
 /* [  2] */ "Tapir found an outdated 'uv' at: %T (Version: %T). Ignoring."
 /* [  3] */ "Tapir could not find a 'uv' installation with version 0.7.0 or newer."
 /* [  4] */ "Configured 'uv' Executable Invalid"
-/* [  5] */ "'uv' executable path configured in Tapir settings is invalid or points to an outdated version:\n\n%T\n\nTapir will attempt to find a valid 'uv' installation automatically."
+/* [  5] */ "'uv' executable path set in Tapir > Settings... is invalid or points to an outdated version:\n\n%T\n\nTapir will attempt to find a valid 'uv' installation automatically."
 /* [  6] */ "OK"
 /* [  7] */ "Dependency Missing: 'uv'"
 /* [  8] */ "'uv' (version 0.7.0 or newer) is required to run Python scripts but it was not found on your system."
@@ -442,7 +461,7 @@
 /* [ 11] */ "Open Instructions"
 /* [ 12] */ "Cancel"
 /* [ 13] */ "Configured Python Interpreter Not Found"
-/* [ 14] */ "The Python interpreter path configured in Tapir settings does not exist:\n\n%T\n\n'uv' will select a Python interpreter automatically."
+/* [ 14] */ "The Python interpreter path set in Tapir > Settings... does not exist:\n\n%T\n\n'uv' will select a Python interpreter automatically."
 /* [ 15] */ "Tapir runs Python scripts with the configured interpreter: %T"
 /* [ 16] */ "Attempting to run the official uv installer script of uv %s..."
 /* [ 17] */ "uv installer script finished successfully."
@@ -454,7 +473,7 @@
 /* [ 23] */ "Installation Failed"
 /* [ 24] */ "The automatic installation failed. Please check the Report window for details.\n\nYou can try installing it manually from the official website."
 /* [ 25] */ "Go to uv website"
-/* [ 26] */ "'uv' aborted (exit code 134). If the output above says \"macOS ... or later required\", this 'uv' build needs a newer macOS than the one running. Install a uv version that runs on this macOS, e.g.\ncurl -LsSf https://astral.sh/uv/%s/install.sh | sh\nand point Tapir to it with \"uvLocation\" in Documents/Tapir/config.json, e.g.\n{ \"uvLocation\": \"/Users/<you>/.local/bin/uv\" }"
+/* [ 26] */ "'uv' aborted (exit code 134). If the output above says \"macOS ... or later required\", this 'uv' build needs a newer macOS than the one running. Install a uv version that runs on this macOS, e.g.\ncurl -LsSf https://astral.sh/uv/%s/install.sh | sh\nand point Tapir to it with uv location in Tapir > Settings..., e.g. /Users/<you>/.local/bin/uv"
 }
 
 'STR#' ID_REPORT_STRINGS "Tapir Report Window Strings" {
@@ -535,9 +554,9 @@
 /* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
-/* [ 12] */ LeftText                 640 100 290  64    LargePlain  ""
+/* [ 12] */ LeftText                 640 100 290  64    SmallPlain  ""
 /* [ 13] */ LeftText                 640 152 100  18    SmallPlain  vCenter  "What it changes"
-/* [ 14] */ LeftText                 745 152 185  18    LargeBold   vCenter  ""
+/* [ 14] */ LeftText                 745 152 185  18    SmallBold   vCenter  ""
 /* [ 15] */ LeftText                 640 172 100  18    SmallPlain  vCenter  "Archicad"
 /* [ 16] */ LeftText                 745 172 185  18    SmallPlain  vCenter  ""
 /* [ 17] */ LeftText                 640 192 100  18    SmallPlain  vCenter  "Tapir needed"
@@ -577,6 +596,9 @@
 /* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
 /* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
 /* [ 53] */ Button                   432 500  80  24    LargePlain  "Discard"
+/* [ 54] */ LeftText                 640 132 100  18    SmallPlain  vCenter  "Category"
+/* [ 55] */ LeftText                 745 132 185  18    SmallPlain  vCenter  ""
+/* [ 56] */ LeftText                 640  84 290  16    SmallPlain  vCenter  ""
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -585,7 +607,7 @@
 3    ""                                CopyButton
 4    "No update is offered for this version" KeepCheckBox
 5    ""                                CatalogueTimeText
-6    "Fetch the catalogue again"       RefreshButton
+6    "Fetch the catalogue and read the script folders again"       RefreshButton
 7    ""                                CategoryList
 8    "Only list the scripts made for this Archicad and Tapir" FitsCheckBox
 9    ""                                ScriptList
@@ -633,6 +655,9 @@
 51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
 52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
 53   "Set the tick boxes back to what is installed"   DiscardButton
+54   ""                                CategoryLabel
+55   ""                                CategoryValue
+56   ""                                VersionStateText
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {
@@ -737,7 +762,54 @@
 12   "The adapted script still does what I meant"        ConfirmButton
 }
 
-'GDLG' ID_SHORTCUTS_DIALOG Modal | noGrow    80   80  640  270  "Script Shortcuts" {
+/* Tapir > Settings... (SettingsDialog.cpp): the settings of Documents/Tapir/config.json. */
+'GDLG' ID_SETTINGS_DIALOG Modal | noGrow    80   80  560  256  "Tapir Settings" {
+/* [  1] */ Button       370  222   85   24    LargePlain  "OK"
+/* [  2] */ Button       465  222   85   24    LargePlain  "Cancel"
+/* [  3] */ LeftText      10   14  140   20    LargePlain  vCenter  "Online checks:"
+/* [  4] */ PopupControl 160   13  300   22    80  3
+/* [  5] */ CheckBox     180   88  370   18    LargePlain  "Ask before each script runs"
+/* [  6] */ LeftText      10  124  140   20    LargePlain  vCenter  "uv location:"
+/* [  7] */ TextEdit     160  123  290   22    LargePlain  1024
+/* [  8] */ Button       460  122   90   24    LargePlain  "Browse..."
+/* [  9] */ LeftText      10  156  140   20    LargePlain  vCenter  "Python location:"
+/* [ 10] */ TextEdit     160  155  290   22    LargePlain  1024
+/* [ 11] */ Button       460  154   90   24    LargePlain  "Browse..."
+/* [ 12] */ LeftText     160  184  390   32    SmallPlain  "Leave a location empty to use the default. Python also takes a version, such as 3.12."
+/* [ 13] */ LeftText     160   44  390   18    LargePlain  vCenter  "When a Tapir update is found:"
+/* [ 14] */ CheckBox     180   66  370   18    LargePlain  "Ask when Archicad starts"
+}
+
+'DLGH' ID_SETTINGS_DIALOG Tapir_Settings_Dialog {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        OnlineChecksLabel
+4    "When Tapir looks for updates and downloads your script repositories by itself. Check for Updates, Reload scripts and the Script Manager always go online."        OnlineChecksPopUp
+5    "Before a palette script runs, ask whether to update Tapir when an online check found a newer release. Not available while Online checks is Only when I ask."        AskUpdateCheckBox
+6    ""        UvLocationLabel
+7    "The uv program the palette runs scripts with; empty: Tapir finds or installs it"        UvLocationEdit
+8    ""        UvBrowseButton
+9    ""        PythonLocationLabel
+10   "The Python interpreter uv runs scripts with; empty: uv chooses"        PythonLocationEdit
+11   ""        PythonBrowseButton
+12   ""        LocationsHint
+13   ""        UpdateFoundLabel
+14   "Ask once whether to update Tapir when the online check of Archicad's start finds a newer release. The palette's update button and the Update Tapir menu item show it in any case."        AskUpdateAtStartCheckBox
+}
+
+'STR#' ID_SETTINGS_STRINGS "Settings Dialog Strings" {
+/* [  1] */        "At every Archicad start"
+/* [  2] */        "Once a day"
+/* [  3] */        "Only when I ask"
+/* [  4] */        "Select the uv program"
+/* [  5] */        "Select the Python interpreter"
+/* [  6] */        "Select"
+/* [  7] */        "Tapir Settings"
+/* [  8] */        "The settings could not be saved: %T could not be read or written. Check that it is valid JSON and not read-only."
+/* [  9] */        "OK"
+}
+
+'GDLG' ID_SHORTCUTS_DIALOG Modal | noGrow   80   80  640  270  "Script Shortcuts" {
 /* [  1] */ LeftText     110    6  210   16    SmallPlain  vCenter  "Script"
 /* [  2] */ LeftText     330    6  150   16    SmallPlain  vCenter  "Menu name (optional)"
 /* [  3] */ LeftText      10   32   90   18    SmallPlain  vCenter  "Shortcut 1:"

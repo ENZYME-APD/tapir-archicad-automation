@@ -118,14 +118,37 @@
 #define ID_ADDON_MENU_FOR_MY_SHARES          32134
 #define ID_ADDON_MENU_MY_SHARES                   1
 
-// When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
-// A menu resource with more than one item puts them in a submenu whose title is the string after the menu's
-// ("Online Checks"); without it the first item became the title, showing its ^E codes, and the items were
-// counted from the second, so each pick set the setting of the item above it.
-#define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
-#define ID_ADDON_MENU_ONLINE_EVERY_START          1
-#define ID_ADDON_MENU_ONLINE_DAILY                2
-#define ID_ADDON_MENU_ONLINE_ON_REQUEST           3
+// Tapir > Settings... (SettingsDialog): the settings of config.json a user sets by hand. It replaces the Online
+// Checks submenu, whose menu id 32136 is not used again.
+#define ID_SETTINGS_DIALOG                   32137
+#define ID_SETTINGS_DIALOG_OK_BUTTON              1
+#define ID_SETTINGS_DIALOG_CANCEL_BUTTON          2
+#define ID_SETTINGS_DIALOG_ONLINE_LABEL           3
+#define ID_SETTINGS_DIALOG_ONLINE_POPUP           4
+#define ID_SETTINGS_DIALOG_ASK_UPDATE_CHECK       5
+#define ID_SETTINGS_DIALOG_UV_LABEL               6
+#define ID_SETTINGS_DIALOG_UV_EDIT                7
+#define ID_SETTINGS_DIALOG_UV_BROWSE_BUTTON       8
+#define ID_SETTINGS_DIALOG_PYTHON_LABEL           9
+#define ID_SETTINGS_DIALOG_PYTHON_EDIT           10
+#define ID_SETTINGS_DIALOG_PYTHON_BROWSE_BUTTON  11
+#define ID_SETTINGS_DIALOG_LOCATIONS_HINT        12
+#define ID_SETTINGS_DIALOG_UPDATE_FOUND_LABEL    13
+#define ID_SETTINGS_DIALOG_ASK_UPDATE_START_CHECK 14
+
+#define ID_ADDON_MENU_FOR_SETTINGS           32138
+#define ID_ADDON_MENU_SETTINGS                    1
+
+#define ID_SETTINGS_STRINGS                  32139
+#define ID_SETTINGS_STRINGS_ONLINE_EVERY_START    1
+#define ID_SETTINGS_STRINGS_ONLINE_DAILY          2
+#define ID_SETTINGS_STRINGS_ONLINE_ON_REQUEST     3
+#define ID_SETTINGS_STRINGS_SELECT_UV_TITLE       4
+#define ID_SETTINGS_STRINGS_SELECT_PYTHON_TITLE   5
+#define ID_SETTINGS_STRINGS_SELECT_BUTTON         6
+#define ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE     7
+#define ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT      8
+#define ID_SETTINGS_STRINGS_OK                    9
 
 // The texts of the office policy (OfficePolicy.hpp, #3040): the palette's notes, the Script Manager's and the Report window's
 #define ID_OFFICE_POLICY_STRINGS             32137
@@ -141,7 +164,7 @@
 #define ID_OFFICE_POLICY_STRINGS_REPORT_UNKNOWN_KEY 10
 #define ID_OFFICE_POLICY_STRINGS_VERSION_PINNED   11
 #define ID_OFFICE_POLICY_STRINGS_REPORT_MARKETPLACE_OFF 12
-#define ID_OFFICE_POLICY_STRINGS_BYLINE_PINNED    13
+#define ID_OFFICE_POLICY_STRINGS_STATE_PINNED     13
 #define ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN 14
 #define ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED 15
 
@@ -189,6 +212,8 @@
 #define ID_PALETTE_STRINGS_FAVOURITES            41
 #define ID_PALETTE_STRINGS_MY_SCRIPTS            42
 #define ID_PALETTE_STRINGS_CHOOSE_SCRIPT         43
+// A script that needs a newer Tapir than the latest one (#4426)
+#define ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH     44
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
@@ -394,6 +419,9 @@
 #define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
 #define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs the ticked scripts, uninstalls the unticked
 #define ID_SCRIPT_MANAGER_DISCARD                53   // the tick boxes back to what is installed
+#define ID_SCRIPT_MANAGER_CATEGORY_LABEL         54   // the details' Category row (#4426)
+#define ID_SCRIPT_MANAGER_CATEGORY_VALUE         55   // a link: selects the category in the filters
+#define ID_SCRIPT_MANAGER_VERSION_STATE          56   // under the author: the version available, installed
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -539,6 +567,32 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
 // Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
+#define ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS  144   // the script list's right-click menu: the automatic widths (#4399)
+// The details (#4426): the author and the category as links with their number of scripts, the version under the author,
+// the requirements checked against this Archicad and Tapir, and the links' tooltips. BYLINE, BYLINE_INSTALLED and
+// BYLINE_LATEST are no longer used: the author line and the version line took their place.
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR      145
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR_ONE  146
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_AVAILABLE 147
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_INSTALLED 148
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST   149
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT 150
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT_ONE 151
+#define ID_SCRIPT_MANAGER_STRINGS_ARCHICAD_CHECK 152
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK    153
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK_UPDATE 154
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_AUTHOR     155
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_CATEGORY   156
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_LICENCE    157
+// A version that needs a newer Tapir (#4426): the Tapir row says what the update offers (TAPIR_CHECK_UPDATE: the latest
+// Tapir is not known), and the Install or Update button updates Tapir or looks for its latest version.
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_UPDATE_AVAILABLE 158
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_ENOUGH   159
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_FOR_AC   160
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_PENDING      161
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_TAPIR_TO    162
+#define ID_SCRIPT_MANAGER_STRINGS_CHECK_TAPIR_UPDATES 163
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR   164
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

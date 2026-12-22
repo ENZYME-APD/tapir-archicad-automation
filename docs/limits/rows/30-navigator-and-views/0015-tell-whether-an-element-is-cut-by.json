@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Tell whether an element is cut by the 3D window's cutaway or a section plane",
+    "de": "Erkennen, ob ein Element vom 3D-Schnitt des 3D-Fensters oder einer Schnittebene geschnitten wird",
+    "es": "Saber si un elemento está cortado por el corte 3D de la ventana 3D o por un plano de sección",
+    "fr": "Savoir si un élément est coupé par la coupe 3D de la fenêtre 3D ou par un plan de coupe",
+    "hi": "पता करना कि कोई एलिमेंट 3D विंडो के कटअवे या किसी सेक्शन प्लेन से कटा है या नहीं",
+    "it": "Sapere se un elemento è tagliato dal taglio 3D della finestra 3D o da un piano di sezione",
+    "ja": "要素が3Dウィンドウの3D切断や断面平面で切られているかを知る",
+    "zh": "判断一个构件是否被 3D 窗口的剖切或剖面平面切割"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.",
+    "de": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> sagt, ob ein Element überhaupt Körper im 3D-Modell hat; ein geschnittenes Element, das einen Körper behält, gilt als vorhanden.",
+    "es": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> indica si un elemento tiene cuerpos en el modelo 3D; un elemento cortado que conserva un cuerpo aparece como presente.",
+    "fr": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> indique si un élément a des corps dans le modèle 3D ; un élément coupé qui garde un corps est listé comme présent.",
+    "hi": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> बताता है कि किसी एलिमेंट की 3D मॉडल में बॉडी है या नहीं; कटा हुआ एलिमेंट जिसकी बॉडी बची है, मौजूद दिखाया जाता है।",
+    "it": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> dice se un elemento ha corpi nel modello 3D; un elemento tagliato che conserva un corpo risulta presente.",
+    "ja": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> は要素が3Dモデルにボディを持つかどうかを返します。切断されてもボディが残る要素は「存在する」と示されます。",
+    "zh": "<a href=\"../archicad-addon/#Get3DModelBodiesOfElements\">Get3DModelBodiesOfElements</a> 可判断构件在 3D 模型中是否有实体；被切割但仍保留实体的构件显示为存在。"
+  },
+  "evidence": "<code>API_BodyType</code> in <code>APIdefs_3D.h</code> carries only the status flags <code>APIBody_MulRtxt</code>, <code>APIBody_MulColor</code>, <code>APIBody_MulMater</code>, <code>APIBody_Closed</code> and <code>APIBody_Curved</code>, with the parent element and the bounding box; none of them says the body was cut. Checked in the DevKits of Archicad 25 to 30.",
+  "issues": [
+    4389
+  ]
+}

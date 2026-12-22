@@ -47,7 +47,9 @@
 //
 // The details end with the script's README, formatted, and its screenshots, in one scrollable browser control. The
 // page fetches them itself from the folder of the newest version's url (jsDelivr's CDN at its pinned commit), so
-// selecting a script never keeps Archicad waiting for the network.
+// selecting a script never keeps Archicad waiting for the network. A script on disk shows <script name>.md next to it,
+// formatted the same way, with its own images where they are written (#4424), read from disk when it is selected;
+// without one, its docstring.
 class ScriptManager final : public DG::Palette,
     public DG::PanelObserver,
     public DG::ButtonItemObserver,
@@ -55,7 +57,9 @@ class ScriptManager final : public DG::Palette,
     public DG::TextEditBaseObserver,
     public DG::CheckItemObserver,
     public DG::RadioItemObserver,
-    public DG::PopUpObserver
+    public DG::PopUpObserver,
+    public DG::StaticTextObserver,
+    public DG::SplitterObserver
 {
 public:
     // A version of a script, as in the catalogue. commit, url and sha256 are empty for a version that was never the
@@ -111,6 +115,9 @@ public:
     // The Tapir Palette's list of scripts changed (Add, Remove, Reload scripts, a script shown or hidden): My
     // scripts reads it again.
     void LocalScriptsChanged ();
+    // The latest Tapir became known, or an update now waits for Archicad to close: the details show again what a
+    // script that needs a newer Tapir is offered (#4426).
+    void TapirUpdateStateChanged ();
 
     // Tears the window and its browser control down. Called from FreeData, while Archicad's browser subsystem is
     // still alive (see ScriptUIPalette::Release).
@@ -192,6 +199,22 @@ private:
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
     DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
     DG::Button           discardButton;  // the tick boxes back to what is installed
+    DG::LeftText         categoryLabel;
+    DG::LeftText         categoryValue;     // a link to the category's scripts (#4426)
+    DG::LeftText         versionStateText;  // under the author: the version available, or installed
+    // Between the list and the details (wide layout): dragging it sets the details' width, a double-click gives it back
+    // to the automatic layout (#4399). Made here, not in the resource, so the translations need no new item.
+    DG::Splitter         detailsSplitter;
+
+    // The widths the user dragged (#4399), kept in palette.json (PaletteState): the details column, and the list's
+    // second and status columns (the name takes what they leave); 0: the automatic layout. Reset columns sets them to 0.
+    short                savedDetailsWidth = 0;
+    short                savedSecondWidth = 0;
+    short                savedStatusWidth = 0;
+    // The widths LayoutScriptListColumns gave the name, second and status columns last, which a header drag changes.
+    short                shownNameWidth = 0;
+    short                shownSecondWidth = 0;
+    short                shownStatusWidth = 0;
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -201,6 +224,7 @@ private:
     bool                hiddenByArchicad = false;
     MarketplaceInstalls::State installs;     // installed.json
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
+    bool                shownLocalPageHasText = false;   // My scripts: the page of a script on disk has a README, a docstring or a note
 
     // My scripts
     LocalScriptActions       localActions;
@@ -210,6 +234,11 @@ private:
     GS::UniString            installLabelText;  // Install, the Install button's own text
     GS::UniString            keepLabelText;     // Keep this version, the check box's own text
     bool                     isNarrow = false;   // the window is too narrow for three columns: the single column layout
+    // The links of the details (#4426): the author's key (AuthorKey) the author line filters by, the category's index
+    // into CategoryKeys the Category row selects, and the page the licence opens; empty or -1 when it is no link.
+    GS::UniString            linkedCreator;
+    short                    linkedCategory = -1;
+    GS::UniString            linkedLicenceUrl;
     // The sources of localScripts, in the order of the filters (see CollectLocalSources).
     GS::Array<GS::UniString> localSources;
 
@@ -350,6 +379,19 @@ private:
     void RefreshVersions (const Script* script);
     const ScriptVersion* GetChosenVersion (const Script& script) const;
     void RefreshVersionButton (const Script* script);
+    // The details' rows shared by both tabs (#4426): the author line as a link with the creator's number of scripts
+    // and the version line under it, the Category row, the Archicad and Tapir rows checked against this Archicad and
+    // Tapir (in the warning colour when not met), and the licence as a link to its text.
+    void ShowAuthorLink (const Script& script);
+    void ShowVersionState (const Script& script);
+    void ShowCategory (const GS::UniString& category, bool onMine);
+    void ShowRequirements (const std::vector<int>& archicadVersions, const GS::UniString& minTapirVersion);
+    void ShowLicence (const GS::UniString& license);
+    void ClearLinks ();
+    // What a click on a link of the details does: only the creator's scripts on Get scripts (from My scripts too), or
+    // only the category's scripts on this tab.
+    void ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug);
+    void ShowScriptsOfCategory (short category);
     // Shows the README and screenshots of the script in the browser; hides it when the catalogue gives no url.
     void RefreshReadme (const Script* script);
     void SetupScriptListColumns ();
@@ -358,6 +400,13 @@ private:
     // The rank of the script's status in the Status order: an update, New, kept, installed, then the others.
     int GetStatusRank (const Script& script) const;
     void LayoutScriptListColumns ();
+    // The details column's width in the wide layout: the one the user dragged, kept inside what the window leaves, else
+    // the automatic one.
+    short GetDetailsWidth () const;
+    // Writes the dragged widths to palette.json.
+    void SaveWidths ();
+    // Reset columns: the automatic widths of the list's columns and of the details again.
+    void ResetColumns ();
 
     const Script* GetSelectedScript () const;
     // The catalogue's script the details show: the selected one on Get scripts, a marketplace script's on My scripts.
@@ -365,8 +414,8 @@ private:
 
     // My scripts
     void LoadLocalScripts ();
-    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the added folders and
-    // repositories in the order of the list.
+    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the subfolders of the
+    // custom-scripts folder, the added folders and repositories in the order of the list.
     void CollectLocalSources ();
     void RefreshLocalScriptList ();
     void RefreshLocalDetails ();
@@ -399,6 +448,10 @@ private:
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
     virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
     virtual void ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev) override;
+    // A column's border dragged in the list's header: the widths are kept (#4399).
+    virtual short ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemResizeEvent& ev) override;
+    virtual void SplitterDragExited (const DG::SplitterDragEvent& ev) override;
+    virtual void SplitterDoubleClicked (const DG::SplitterDoubleClickEvent& ev) override;
     // Both overloads of ListBoxDragEntered, so that whichever DG calls accepts the files.
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour) override;
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour,
@@ -410,6 +463,7 @@ private:
     virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
     virtual void RadioItemChanged (const DG::RadioItemChangeEvent& ev) override;
     virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
+    virtual void StaticTextClicked (const DG::StaticTextClickEvent& ev) override;
     // A row's whole summary, the versions Compatible scripts only checks, and why a greyed out button is (#3480).
     virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 
