@@ -873,42 +873,13 @@ GS::String CreateChangeMarkersCommand::GetName () const
 
 GS::Optional<GS::UniString> CreateChangeMarkersCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "changeMarkersData": {
                 "type": "array",
                 "description": "The Change Markers to create, in the database of the active window (the floor plan story, a section, a detail, a worksheet or a layout).",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "polygon": {
-                            "type": "array",
-                            "description": "The outline of the cloud: at least 3 points, straight edges only. A closing point that repeats the first one may be given. Needed for every marker component: a head-only marker keeps it as the area it marks, as Archicad's own example does.",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            },
-                            "minItems": 3
-                        },)") + ChangeMarkerSettingsSchemaProperties + R"(
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box. Archicad does not keep it when it creates a marker with a cloud polygon, so it is written once more after the creation and read back; a given position Archicad still does not keep fails the item, the marker is deleted again, and the error says whether a Change made with createChange stays in the project."
-                        },
-                        "markerPosition": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The position of the marker head. Default: position."
-                        },
-                        "layerIndex": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "Optional layer attribute index to place the marker on. It must be an existing, unlocked layer. When omitted the marker gets the layer of the Change Marker tool defaults."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "polygon"
-                    ]
-                }
+                "items": { "$ref": "#/ChangeMarkerCreationData" }
             }
         },
         "additionalProperties": false,

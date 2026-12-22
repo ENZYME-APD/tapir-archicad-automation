@@ -314,7 +314,7 @@
    "name": "GetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.",
+   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -357,7 +357,7 @@
    "name": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
+   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -815,61 +815,6 @@
     "code": "\"\"\"Lists the direct children of every add-on viewpoint root with GetAddOnViewpointChildren.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nroots = aclib.RunTapirCommand ('GetAddOnViewpointRoots')['viewpointIds']\nif not roots:\n    raise SystemExit ('No add-on viewpoint in the project.')\n\nfor root in roots:\n    aclib.PrintJson (aclib.RunTapirCommand ('GetAddOnViewpointChildren', {'viewpointId': root['viewpointId']}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpointChildren"
-  },
-  {
-   "name": "GetAddOnViewpoints",
-   "group": "Navigator Commands",
-   "version": "1.8.0",
-   "description": "Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded). The output is aligned with the input array; an item that cannot be read gets an error. Available from Archicad 27.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "viewpointIds": {
-      "type": "array",
-      "items": {
-       "$ref": "#/AddOnViewpointIdArrayItem"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "viewpointIds"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "viewpoints": {
-      "type": "array",
-      "description": "The details of each given add-on viewpoint item, in the order of the input, or an error for an item that cannot be read.",
-      "items": {
-       "type": "object",
-       "oneOf": [
-        {
-         "$ref": "#/AddOnViewpointDetails"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "viewpoints"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetAddOnViewpointsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Navigator/GetAddOnViewpoints.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpoints.py",
-    "description": "Prints the type, ID, name and data of the add-on viewpoint roots with GetAddOnViewpoints. Requires Archicad 27 or later.",
-    "code": "\"\"\"Prints the type, ID, name and data of the add-on viewpoint roots with GetAddOnViewpoints.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nroots = aclib.RunTapirCommand ('GetAddOnViewpointRoots')['viewpointIds']\nif not roots:\n    raise SystemExit ('No add-on viewpoint in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAddOnViewpoints', {'viewpointIds': roots}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpoints"
   }
  ],
  "schemaDefinitions": {
@@ -937,47 +882,6 @@
     "guid"
    ]
   },
-  "AddOnViewpointDetails": {
-   "type": "object",
-   "properties": {
-    "viewpointId": {
-     "$ref": "#/AddOnViewpointId",
-     "description": "The identifier of the add-on viewpoint item."
-    },
-    "parentViewpointId": {
-     "$ref": "#/AddOnViewpointId",
-     "description": "The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root."
-    },
-    "itemType": {
-     "$ref": "#/AddOnViewpointTypeOrUndefined"
-    },
-    "displayId": {
-     "type": "string",
-     "description": "The ID shown for the item in the Project Map."
-    },
-    "displayName": {
-     "type": "string",
-     "description": "The name shown for the item in the Project Map."
-    },
-    "viewSettingsFlags": {
-     "type": "integer",
-     "description": "The view settings flags of the item, as Archicad stores them (a bit field)."
-    },
-    "data": {
-     "type": "string",
-     "description": "The data the add-on attached to the item, base64 encoded. Empty when there is none."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "viewpointId",
-    "itemType",
-    "displayId",
-    "displayName",
-    "viewSettingsFlags",
-    "data"
-   ]
-  },
   "AddOnViewpointId": {
    "type": "object",
    "description": "The identifier of an add-on viewpoint item.",
@@ -1004,16 +908,6 @@
     "viewpointId"
    ],
    "description": "A wrapper containing an add-on viewpoint identifier."
-  },
-  "AddOnViewpointTypeOrUndefined": {
-   "type": "string",
-   "description": "Whether the item is a root, a group or a leaf node.",
-   "enum": [
-    "Root",
-    "Group",
-    "Leaf",
-    "Undefined"
-   ]
   },
   "ScheduleSummary": {
    "type": "object",
@@ -1683,6 +1577,43 @@
      "type": "boolean",
      "description": "Apply fills to uncut surfaces displayed in the distant area."
     },
+    "distantAreaShadowFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill attribute of the shadow polygons in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back."
+    },
+    "distantAreaShadowFillPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the shadow fill in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back."
+    },
+    "distantAreaShadowFillBackgroundPenIndex": {
+     "type": "integer",
+     "description": "Background pen index of the shadow fill in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back."
+    },
+    "distantAreaUncutSurfaceFillType": {
+     "type": "string",
+     "enum": [
+      "PenColor",
+      "MaterialColorShaded",
+      "MaterialColorNonShaded"
+     ],
+     "description": "Method for displaying fills of uncut surfaces in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back."
+    },
+    "solidOperationsOnZones": {
+     "type": "boolean",
+     "description": "Use the solid operations on zones. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back."
+    },
+    "excludeViewBlockingWalls": {
+     "type": "boolean",
+     "description": "Exclude the walls that block the view. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back."
+    },
+    "showCutElements": {
+     "type": "boolean",
+     "description": "Show the cut elements. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back."
+    },
+    "detectByLimitLinesOnly": {
+     "type": "boolean",
+     "description": "Detect the elements the segment shows by its limit lines only. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back."
+    },
     "storyHandleAppearance": {
      "type": "string",
      "enum": [
@@ -1769,6 +1700,14 @@
      "$ref": "#/AttributeId",
      "description": "Line type attribute of the boundary contour."
     },
+    "isActive": {
+     "type": "boolean",
+     "description": "Whether the segment is turned off or active (API_SectionSegment::active). Archicad keeps no value written through the API: the item fails and the element is put back."
+    },
+    "isInDrawingMode": {
+     "type": "boolean",
+     "description": "Whether the section is in drawing mode (API_SectionSegment::drawingModeON). Archicad keeps no value written through the API (intendedPlanConnectivity Drawing makes a static drawing): the item fails and the element is put back."
+    },
     "showOnStories": {
      "type": "string",
      "enum": [
@@ -1802,14 +1741,14 @@
     },
     "markerReference": {
      "$ref": "#/SectionMarkerReference",
-     "description": "The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make source markers and take only referToDrawing here; SetSectionsAndElevationsDetails also makes a marker an unlinked one, and fails the item when Archicad does not keep the change. A link to a viewpoint, view or drawing is only read: Archicad does not keep one written through its API, so it is refused. Not a setting of an Interior Elevation segment."
+     "description": "The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make source markers and take only referToDrawing here; SetSectionsAndElevationsDetails also makes a marker an unlinked one or links an unlinked or a linked one to a Project Map viewpoint, reads it back and fails the item, putting the element back, when Archicad does not keep the change (a link to a view). A link to a drawing is not taken. Not a setting of an Interior Elevation segment."
     }
    },
    "additionalProperties": false
   },
   "SectionMarkerReference": {
    "type": "object",
-   "description": "The marker reference of a Section or an Elevation (API_CutPlaneType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
+   "description": "The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
    "properties": {
     "markerType": {
      "type": "string",
@@ -1818,7 +1757,7 @@
       "Linked",
       "Unlinked"
      ],
-     "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. Read only: a marker cannot be made a linked one or linked to something else, as Archicad does not keep that link (it is set in the marker's settings dialog); a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+     "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
     },
     "referToDrawing": {
      "type": "boolean",
@@ -1832,11 +1771,11 @@
       "View",
       "Drawing"
      ],
-     "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Read only, like markerType Linked: a write that would change it is refused."
+     "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
     },
     "referredId": {
      "$ref": "#/ElementId",
-     "description": "The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Read only, like referringLevel."
+     "description": "The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Written with markerType Linked; a guid that is not a viewpoint (referringLevel Viewpoint) or a view (View) is refused before anything is written."
     }
    },
    "additionalProperties": false
@@ -2163,31 +2102,31 @@
     },
     "solidOperationsOnZones": {
      "type": "boolean",
-     "description": "Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "excludeViewBlockingWalls": {
      "type": "boolean",
-     "description": "Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "showCutElements": {
      "type": "boolean",
-     "description": "Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "detectByLimitLinesOnly": {
      "type": "boolean",
-     "description": "Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "distantAreaShadowFillId": {
      "$ref": "#/AttributeId",
-     "description": "Read-only: fill attribute for shadow polygons in the distant area. Confirmed live on Archicad 27: this always mirrors shadowFillId and cannot be set independently through the API (ACAPI_Element_CreateExt/ACAPI_Element_Change silently ignore an explicit value here and copy it from shadowFillId instead)."
+     "description": "Fill attribute for shadow polygons in the distant area. It mirrors shadowFillId: Archicad 27 and 30 keep no value of its own written through the API (SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse it)."
     },
     "distantAreaShadowFillPenIndex": {
      "type": "integer",
-     "description": "Read-only: fill pen index for shadow polygons in the distant area. Confirmed live on Archicad 27: always mirrors shadowFillPenIndex, cannot be set independently (see distantAreaShadowFillId)."
+     "description": "Fill pen index for shadow polygons in the distant area. It mirrors shadowFillPenIndex, and a value of its own is refused (see distantAreaShadowFillId)."
     },
     "distantAreaShadowFillBackgroundPenIndex": {
      "type": "integer",
-     "description": "Read-only: fill background pen index for shadow polygons in the distant area. Confirmed live on Archicad 27: always mirrors shadowFillBackgroundPenIndex, cannot be set independently (see distantAreaShadowFillId)."
+     "description": "Fill background pen index for shadow polygons in the distant area. A value of its own is refused (see distantAreaShadowFillId)."
     },
     "distantAreaUncutSurfaceFillType": {
      "type": "string",
@@ -2196,7 +2135,7 @@
       "MaterialColorShaded",
       "MaterialColorNonShaded"
      ],
-     "description": "Read-only: method for displaying fills of uncut surfaces in the distant area. Confirmed live on Archicad 27: cannot be set independently through the API, always reads back as PenColor regardless of the value written (see distantAreaShadowFillId)."
+     "description": "Method for displaying fills of uncut surfaces in the distant area. It reads back PenColor whatever is written (Archicad 27 and 30), so a write is refused (see distantAreaShadowFillId)."
     },
     "markerReference": {
      "$ref": "#/SectionMarkerReference",
@@ -2217,7 +2156,7 @@
     },
     "isActive": {
      "type": "boolean",
-     "description": "Read-only: whether the segment is turned off or active."
+     "description": "Whether the segment is turned off or active. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep."
     },
     "isSourceMarker": {
      "type": "boolean",
@@ -2225,7 +2164,11 @@
     },
     "isInDrawingMode": {
      "type": "boolean",
-     "description": "Read-only: whether the section is in drawing mode."
+     "description": "Whether the section is in drawing mode. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep."
+    },
+    "databaseId": {
+     "$ref": "#/DatabaseId",
+     "description": "Read-only: the database of the viewpoint this Section, Elevation or Interior Elevation segment made, under the same id GetDatabases returns. Pass it to ChangeWindow, GetSectionElements or the databaseId of a creation command to work in its window. Left out when Archicad keeps no database for the segment."
     },
     "beginMarkerElementId": {
      "$ref": "#/ElementIdArrayItem",

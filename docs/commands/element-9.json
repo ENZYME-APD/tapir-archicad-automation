@@ -214,6 +214,10 @@
          "type": "boolean",
          "description": "Whether the flights and the landings share one draining setting."
         },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings",
+         "description": "The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back."
+        },
         "structureVisibility": {
          "type": "boolean",
          "description": "Whether the structure of the stair is shown."
@@ -1788,7 +1792,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,

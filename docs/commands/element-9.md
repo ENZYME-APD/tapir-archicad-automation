@@ -49,6 +49,7 @@ Parameters:
   - `uniformFinish` (boolean): Whether the flights and the landings share one finish setting.
   - `uniformMonolithAttributes` (boolean): Whether the monolithic structures of the flights and the landings share one set of attributes.
   - `uniformDrainings` (boolean): Whether the flights and the landings share one draining setting.
+  - `linkToSettings` (LinkToSettings): The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back.
   - `structureVisibility` (boolean): Whether the structure of the stair is shown.
   - `stairDisplayType` (StairDisplayTypeInput)
   - `floorPlanLayout` (StairLayoutSettings): The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout.
@@ -516,7 +517,7 @@ object: Orientation and distortion parameters of a fill. When modifying an eleme
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 

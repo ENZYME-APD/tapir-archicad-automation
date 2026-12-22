@@ -23,6 +23,7 @@
 #include "VersionChecker.hpp"
 #include "OnlineChecks.hpp"
 #include "ShareDialog.hpp"
+#include "SettingsDialog.hpp"
 
 #include "ApplicationCommands.hpp"
 #include "AppCommandCommands.hpp"
@@ -144,16 +145,10 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                     break;
             }
             break;
-        case ID_ADDON_MENU_FOR_ONLINE_CHECKS:
+        case ID_ADDON_MENU_FOR_SETTINGS:
             switch (menuParams->menuItemRef.itemIndex) {
-                case ID_ADDON_MENU_ONLINE_EVERY_START:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::EveryStart);
-                    break;
-                case ID_ADDON_MENU_ONLINE_DAILY:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::Daily);
-                    break;
-                case ID_ADDON_MENU_ONLINE_ON_REQUEST:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::OnRequest);
+                case ID_ADDON_MENU_SETTINGS:
+                    SettingsDialog::Open ();
                     break;
             }
             break;
@@ -210,7 +205,7 @@ GSErrCode RegisterInterface (void)
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_UPDATE, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU, 0, MenuCode_UserDef, MenuFlag_Default);
-    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_ONLINE_CHECKS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
+    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SETTINGS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHARE, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_MY_SHARES, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHORTCUTS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
@@ -237,7 +232,7 @@ GSErrCode Initialize (void)
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_UPDATE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU, MenuCommandHandler);
-    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_ONLINE_CHECKS, MenuCommandHandler);
+    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SETTINGS, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHARE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_MY_SHARES, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHORTCUTS, MenuCommandHandler);
@@ -932,6 +927,10 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<Get3DModelCountsCommand> (
             elementCommands, "1.8.0",
             "Gets the number of components of each type (bodies, polygons, polygon edges, edges, vertices, normal vectors, materials and lights) in the 3D model Archicad currently holds. Bodies, materials and lights are counted with ACAPI_ModelAccess_GetNum; the polygons, polygon edges, edges, vertices and normal vectors, which that function refuses to count, are summed over the bodies. A type that cannot be counted gets an error item. Available from Archicad 27."
+        );
+        err |= RegisterCommand<Get3DModelBodiesOfElementsCommand> (
+            elementCommands, "3.1.1",
+            "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an element that does not exist gets an error item. An element behind another one still has its bodies. Also gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a cutaway or section plane cannot be read from the model."
         );
         err |= RegisterCommand<DeleteUserDataOfElementsCommand> (
             elementCommands, "2.0.0",
@@ -1662,11 +1661,11 @@ GSErrCode Initialize (void)
             "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch."
         );
         err |= RegisterCommand<GetRenovationStatusOfElementsCommand> (
-            elementCommands, "3.0.1",
+            elementCommands, "3.1.0",
             "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included. The status is given by its language-independent name as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it. An element that is not found gets an error item."
         );
         err |= RegisterCommand<SetRenovationStatusOfElementsCommand> (
-            elementCommands, "3.0.1",
+            elementCommands, "3.1.0",
             "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does. So it works for every element type, including those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success. An element that is not found gets a failed execution result too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue)."
         );
         AddCommandGroup (elementCommands);
@@ -3949,10 +3948,9 @@ GSErrCode Initialize (void)
     // starts or opens a project (#798). Once the result is in, the palette shows the "run with update" icon and
     // the "update available" icon with "Update to <version>" as its tooltip on its update button, and the menu item
     // reads "Update Tapir to <version>...".
-    // The onlineChecks setting of config.json (Tapir menu, OnlineChecks.hpp) leaves the lookup out of the starts
-    // after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last lookup
-    // saved is shown instead, and Check for Updates looks up the latest release.
-    OnlineChecks::ApplyMenuItemStates ();
+    // The onlineChecks setting of config.json (Tapir > Settings..., OnlineChecks.hpp) leaves the lookup out of the
+    // starts after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last
+    // lookup saved is shown instead, and Check for Updates looks up the latest release.
     TapirPalette::StartUpdateCheckAtStart ();
 
     // Loading the palette singleton applies the custom shortcut menu labels and the enabled state

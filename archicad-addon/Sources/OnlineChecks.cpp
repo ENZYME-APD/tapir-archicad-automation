@@ -178,51 +178,6 @@ OnlineChecksSetting Setting ()
     return ReadOnlineChecksSetting (Config::Instance ().OnlineChecksValue ().ToCStr (CC_UTF8).Get ());
 }
 
-static bool ReadFileText (const IO::Location& fileLoc, std::string& text)
-{
-    IO::File file (fileLoc, IO::File::OnNotFound::Fail);
-    UInt64 length = 0;
-    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError ||
-        file.GetDataLength (&length) != NoError || length > 16ull * 1024 * 1024) {
-        return false;
-    }
-    text.assign (static_cast<size_t> (length), '\0');
-    USize read = 0;
-    if (length > 0 && (file.ReadBin (&text[0], static_cast<USize> (length), &read) != NoError || read != length)) {
-        return false;
-    }
-    return file.Close () == NoError;
-}
-
-static bool WriteFileText (const IO::Location& fileLoc, const std::string& text)
-{
-    IO::File file (fileLoc, IO::File::OnNotFound::Create);
-    if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
-        return false;
-    }
-    if (!text.empty () && file.WriteBin (text.data (), static_cast<USize> (text.size ())) != NoError) {
-        return false;
-    }
-    return file.Close () == NoError;
-}
-
-bool SetSetting (OnlineChecksSetting setting)
-{
-    Config& config = Config::Instance ();   // writes config.json with the defaults when there is none yet
-    const IO::Location configLoc = Config::GetConfigFileLocation ();
-    std::string text;
-    std::string changed;
-    if (!ReadFileText (configLoc, text) ||
-        !SetTopLevelJsonString (text, "onlineChecks", OnlineChecksSettingName (setting), changed) ||
-        !WriteFileText (configLoc, changed)) {
-        ApplyMenuItemStates ();
-        return false;
-    }
-    config.Reload ();
-    ApplyMenuItemStates ();
-    return true;
-}
-
 double LastSucceeded (Check check)
 {
     const State state = ReadState ();
@@ -263,29 +218,6 @@ bool LastUpdateCheck (VersionChecker::Release& release)
     }
     release = found->second.release;
     return true;
-}
-
-void ApplyMenuItemStates ()
-{
-    const OnlineChecksSetting setting = Setting ();
-    const struct { short itemIndex; OnlineChecksSetting setting; } items[] = {
-        { ID_ADDON_MENU_ONLINE_EVERY_START, OnlineChecksSetting::EveryStart },
-        { ID_ADDON_MENU_ONLINE_DAILY,       OnlineChecksSetting::Daily },
-        { ID_ADDON_MENU_ONLINE_ON_REQUEST,  OnlineChecksSetting::OnRequest }
-    };
-    for (const auto& item : items) {
-        API_MenuItemRef itemRef = {};
-        itemRef.menuResID = ID_ADDON_MENU_FOR_ONLINE_CHECKS;
-        itemRef.itemIndex = item.itemIndex;
-        GSFlags itemFlags = {};
-        ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
-        if (item.setting == setting) {
-            itemFlags |= API_MenuItemChecked;
-        } else {
-            itemFlags &= ~API_MenuItemChecked;
-        }
-        ACAPI_MenuItem_SetMenuItemFlags (&itemRef, &itemFlags);
-    }
 }
 
 StartDecisions& AtStart ()

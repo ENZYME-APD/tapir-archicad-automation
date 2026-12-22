@@ -28,14 +28,14 @@ Example: [archicad-addon/Examples/Element/GetQuantitiesOfElements.py](https://gi
 
 ### TriangulatePolygonsOfElements
 
-Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons instead, given by the 3D coordinates of their vertices. The output is aligned with the input array of elements; an element of another type gets an error item.
+Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons instead, given by the 3D coordinates of their vertices, curved faces included; a face that cannot be decomposed is listed in leftOutFaces with the reason. The output is aligned with the input array of elements; an element of another type gets an error item.
 
 Group: Element Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#TriangulatePolygonsOfElements
 
 Parameters:
 
 - `elements` (Elements, required)
-- `convex` (boolean): Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. Default value is false.
+- `convex` (boolean): Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. An element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item that says why; when only some faces could not be decomposed, the answer lists them in leftOutFaces. Default value is false.
 
 Returns:
 
@@ -259,7 +259,7 @@ Example: [archicad-addon/Examples/Element/GetElementFields.py](https://github.co
 
 ### SetElementFields
 
-Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.
+Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#SetElementFields
 
@@ -488,7 +488,7 @@ Guid: Archicad's identifier of the symbol the component is drawn with (symbID of
 
 ### RailingComponentLibPart
 
-LibPartDetails: The library part the component is placed from: its name and unique IDs. Left out when Archicad reports no library part for the component or the library part is not in the loaded libraries.
+LibPartDetails: The library part the component is placed from: its name and unique IDs, found by the unique ID Archicad reports for the component, or else by its symbolId (Archicad reports none for a placed post or top rail). Left out when neither is a loaded library part.
 
 ### RailingVerticalPosition
 
@@ -833,7 +833,17 @@ object
 ### ElementConvexPolygons
 
 object
-- `convexPolygons` (array of ConvexPolygon, required): With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).
+- `convexPolygons` (array of ConvexPolygon, required): With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Never empty: an element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item instead that says why. The bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead.
+- `leftOutFaces` (array of LeftOutFace): Only when some faces or bodies of the element's 3D model could not be decomposed: each of them, with why. Their faces are missing from convexPolygons, so a shape built from convexPolygons is incomplete.
+
+### LeftOutFace
+
+object: A face (or a whole body) of an element's 3D model that TriangulatePolygonsOfElements with convex: true could not decompose into convex polygons.
+- `bodyIndex` (integer, required): The 0-based index of the body among all bodies of the element's own 3D model, in Archicad's order.
+- `faceIndex` (integer): The 0-based index of the face within its body, in Archicad's order. Missing when the whole body could not be read.
+- `curved` (boolean): Whether Archicad marks the face as part of a curved surface. Missing when the face could not be read.
+- `vertexCount` (integer): The number of vertices of the face's outer contour as Archicad lists them. Missing when the face could not be read.
+- `reason` (string, required): Why the face or body was left out.
 
 ### Model3DCount
 

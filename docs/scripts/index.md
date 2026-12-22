@@ -76,12 +76,18 @@ Every script shared so far, by category. Open one to see what it does, its scree
 
 ### Quality assurance
 
+- [Department Adjacency and Travel Check](https://archicad-api.com/scripts/?s=department-adjacency-check) Checks a hospital or school plan against its brief: required and avoided adjacencies, daily walking between departments, and swaps that shorten it.
 - [Electrical and Plumbing Check](https://archicad-api.com/scripts/?s=electrical-plumbing-check) Lists electrical symbols with an empty circuit, board or number, devices not on a circuit, empty circuits and sanitary objects outside every zone.
+- [Escape Travel Distances](https://archicad-api.com/scripts/?s=escape-travel-distances) Finds the shortest walking route from the farthest point of every room to the nearest exit, draws it with its length and flags rooms over your limit.
+- [Evacuation Simulation (JuPedSim)](https://archicad-api.com/scripts/?s=evacuation-simulation) Simulates every person of a story walking to the nearest exit with JuPedSim: evacuation time, flow per door and a map of where crowds form.
 - [Label Finder](https://archicad-api.com/scripts/?s=label-finder) Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.
+- [Structural Scheme Check](https://archicad-api.com/scripts/?s=structural-scheme-check) Scheme-stage column loads from Voronoi tributary areas down to the foundation, and each story's centres of mass and rigidity with the EC8 plan check.
 - [Wall Clearance](https://archicad-api.com/scripts/?s=wall-clearance) Finds doors, windows and objects too close to a wall, column or curtain wall and moves them just enough to keep the margin.
+- [Wheelchair Turning Circle](https://archicad-api.com/scripts/?s=wheelchair-turning-circle) Checks whether a free wheelchair turning circle fits in accessible WCs and bathrooms, between fixtures and door swings, and draws the largest one.
 
 ### Quantities and scheduling
 
+- [Cut and Fill](https://archicad-api.com/scripts/?s=cut-and-fill) Cut, fill and net volumes between the existing terrain and the proposed surface, per zone or area, drawn on the plan and saved to Excel or CSV.
 - [Distribution Board Schedule](https://archicad-api.com/scripts/?s=distribution-board-schedule) Lists the circuits of every distribution board with their loads and phase balance, flags overloads, and saves the schedule as CSV or Excel.
 - [Material Take-Off](https://archicad-api.com/scripts/?s=material-take-off) Totals the volume and projected area of every building material of walls, columns, beams, slabs, roofs and shells, per story, for Excel or CSV.
 - [Object Counter](https://archicad-api.com/scripts/?s=object-counter) Counts placed objects, lamps, doors, windows and electrical devices by library part, per story and zone, and saves the table as CSV or Excel.
@@ -91,37 +97,49 @@ Every script shared so far, by category. Open one to see what it does, its scree
 ### Documentation and layouts
 
 - [Drawing Status Report](https://archicad-api.com/scripts/?s=drawing-status-report) Lists every drawing on the layouts and master layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.
+- [Drawing Title Unifier](https://archicad-api.com/scripts/?s=drawing-title-unifier) Finds the drawings on your layouts whose titles look different and gives them all the title style of the drawing you pick, in one Undo step.
 - [Find and Replace in Texts](https://archicad-api.com/scripts/?s=text-find-replace) Finds a word in the Texts and text Labels and replaces it in the matches you check, keeping the styles and autotexts of the rest of the text.
+- [Flattened PDF Publisher](https://archicad-api.com/scripts/?s=flattened-pdf-publisher) Publishes a Publisher Set and turns its PDFs into flattened (Print as Image) PDFs that open fast, with the same page sizes.
+- [PDF per Folder](https://archicad-api.com/scripts/?s=pdf-per-folder) Publishes the layouts of the Publisher Set folders you check and combines each folder's layouts into one PDF named after it.
 - [Relink Drawing, Keep Placement](https://archicad-api.com/scripts/?s=relink-drawing-keep-placement) Relinks a Drawing on a layout to another view and keeps it exactly where it was: same displayed scale, orientation and frame.
 - [Sheet Index Export](https://archicad-api.com/scripts/?s=sheet-index-export) Lists every layout of the Layout Book with its subset, number, name, paper size and current revision, and saves it as Excel or CSV.
 - [Symbol Legend](https://archicad-api.com/scripts/?s=symbol-legend) Draws a legend of the objects and lamps placed on a story in a new worksheet: one symbol each, with its name or description and optionally its count.
 
 ### Zones and areas
 
+- [Room Acoustics (RT60, C50, D50)](https://archicad-api.com/scripts/?s=room-acoustics) Reverberation time by Sabine, Eyring and a pyroomacoustics simulation, and C50 and D50, per room from the surfaces around each zone.
+- [Room Heat Load (EN 12831-1)](https://archicad-api.com/scripts/?s=room-heat-load) Works out the design heat load of every heated room from the zones and the elements around them, asking only for what the model cannot tell.
+- [Visibility Graph Analysis](https://archicad-api.com/scripts/?s=visibility-graph-analysis) Space syntax VGA of a story: connectivity, visual integration, mean depth and clustering per point, drawn as a colour map and listed per zone.
 - [Zone Area Check](https://archicad-api.com/scripts/?s=zone-area-check) Compares the area of every zone with a target area property within a tolerance, and highlights the zones over, under and on target.
 - [Zone Area Dashboard](https://archicad-api.com/scripts/?s=zone-area-dashboard) Zone areas grouped by name, category, story, property or classification as cards, a table and charts; highlights groups in Archicad, exports to Excel or CSV.
 
 ### Element data and properties
 
 - [Copy Settings to Selection](https://archicad-api.com/scripts/?s=copy-settings-to-selection) Copies the settings of one element to the selected elements of the same type, keeping their geometry, ID and the sizes you choose.
+- [Curtain Wall Panel Numbering](https://archicad-api.com/scripts/?s=curtain-wall-panel-numbering) Numbers curtain wall panels by row and column on the facade, writes the IDs, labels the panels and lists them with size, area and class.
 - [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone) Gives every door and window an ID built from its zone, such as 1.04-D1, numbered clockwise within each zone, in the Element ID or a property.
+- [Door and Window Numbering by Zone and Position](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone-and-position) Numbers doors and windows from the zone they open into, separately or together, filtered by Position and layers; repeats get a letter.
 - [Electrical and Plumbing Symbol Numbering](https://archicad-api.com/scripts/?s=symbol-numbering-by-circuit-and-zone) Numbers electrical and plumbing symbols by board, circuit and zone, such as DB1.3-04, writes the numbers to the Element ID or a parameter and can label them.
+- [Pen Standard](https://archicad-api.com/scripts/?s=pen-standard) Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.
 
 ### Modeling and geometry
 
 - [Assign Home Story](https://archicad-api.com/scripts/?s=assign-home-story) Gives the selected elements the home story they sit on in 3D, by the centre, bottom or most of their height, and keeps them in place.
 - [ContourMesh](https://archicad-api.com/scripts/?s=contour-mesh) Creates one Archicad terrain mesh from a DXF file with 3D contour lines, with every contour as a ridge line of the mesh.
 - [Hatch to 3D](https://archicad-api.com/scripts/?s=hatch-to-3d) Turns selected floor plan hatches into Morph volumes, with each height taken from the hatch's foreground fill pen or its Element ID.
+- [Place Header Over Doors and Windows](https://archicad-api.com/scripts/?s=header-placement) Places a header beam over each selected door and window, with the Beam tool settings, a gap above, end extensions and a set distance from the wall face.
 - [Place Symbols in Rooms](https://archicad-api.com/scripts/?s=place-symbols-in-rooms) Places an object or lamp in the chosen zones, along the boundary (sockets) or in a grid (lights), with a preview before anything is placed.
 - [Reduce Polyline Points](https://archicad-api.com/scripts/?s=reduce-polyline-points) Reduces the number of points of the selected polylines, e.g. contour lines, with a live preview; can smooth them and turn them into splines.
 - [Room Finishes from Zones](https://archicad-api.com/scripts/?s=room-finishes-from-zones) Adds the floor finish, the ceiling with an optional cove and the wall finishes of the selected zones from favorites or materials; a re-run replaces them.
 - [Story Level, Keep Model](https://archicad-api.com/scripts/?s=story-level-keep-model) Changes the level of one story and keeps the 3D model where it was: its elements are moved back and story-linked tops keep their height.
+- [Wall Cladding Auto-Place](https://archicad-api.com/scripts/?s=wall-cladding-auto-place) Places a cladding object along the outer face of the selected walls, with mitred or butt-jointed corners and the cladding opened around windows and doors.
 - [Zones to Walls and Slabs](https://archicad-api.com/scripts/?s=zones-to-walls-and-slabs) Turns selected zones into walls and slabs: partitions on shared edges, external walls elsewhere, a slab per story, terrace balustrades and doors between rooms.
 
 ### Classifications and attributes
 
 - [Building Material Property Audit](https://archicad-api.com/scripts/?s=building-material-property-audit) Lists a custom property of every Building Material so the empty values stand out, exports the list and fills in a value for the materials you choose.
 - [Classification Overview](https://archicad-api.com/scripts/?s=classification-overview) Counts the elements classified with each item of a classification system, shows the unclassified ones, highlights or selects them and exports the counts.
+- [Template Alignment](https://archicad-api.com/scripts/?s=template-alignment) Compares an upgraded project's attributes with a new template, then imports, replaces, deletes or renames them as you decide, in one go, with a report.
 
 ### Navigator and views
 

@@ -394,27 +394,7 @@ GS::Optional<GS::UniString> CreateKeynoteFoldersCommand::GetInputParametersSchem
             "foldersData": {
                 "type": "array",
                 "description": "Array of data to create keynote folders.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "parentFolderId": {
-                            "$ref": "#/KeynoteFolderId",
-                            "description": "The parent folder. Optional; defaults to the root folder."
-                        },
-                        "key": {
-                            "type": "string",
-                            "minLength": 1
-                        },
-                        "title": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "key",
-                        "title"
-                    ]
-                }
+                "items": { "$ref": "#/KeynoteFolderCreationData" }
             }
         },
         "additionalProperties": false,
@@ -480,32 +460,7 @@ GS::Optional<GS::UniString> CreateKeynoteItemsCommand::GetInputParametersSchema 
             "itemsData": {
                 "type": "array",
                 "description": "Array of data to create keynote items.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "parentFolderId": {
-                            "$ref": "#/KeynoteFolderId",
-                            "description": "The parent folder. Optional; defaults to the root folder."
-                        },
-                        "key": {
-                            "type": "string",
-                            "minLength": 1
-                        },
-                        "title": {
-                            "type": "string"
-                        },
-                        "description": {
-                            "type": "string"
-                        },
-                        "reference": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "key"
-                    ]
-                }
+                "items": { "$ref": "#/KeynoteItemCreationData" }
             }
         },
         "additionalProperties": false,
@@ -1013,32 +968,7 @@ GS::Optional<GS::UniString> CreateKeynoteLabelsCommand::GetInputParametersSchema
             "labelsData": {
                 "type": "array",
                 "description": "Array of data to create keynote labels.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "keynoteItemId": {
-                            "$ref": "#/KeynoteItemId"
-                        },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The reference point of the label."
-                        },
-                        "contentFields": {
-                            "type": "array",
-                            "description": "The keynote fields to include in the label text as autotext. Optional; defaults to all fields.",
-                            "items": {
-                                "type": "string",
-                                "enum": ["Key", "Title", "Description", "Reference"]
-                            },
-                            "minItems": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "keynoteItemId",
-                        "position"
-                    ]
-                }
+                "items": { "$ref": "#/KeynoteLabelCreationData" }
             }
         },
         "additionalProperties": false,

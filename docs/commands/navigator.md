@@ -35,7 +35,7 @@ The 92 commands of this group, one line each. Their parameters, results and exam
 
 - **GetModelViewOptionDetails** (since 2.0.0): Gets the settings stored in model view option combinations (Document > Model View > Model View Options), all of them or the ones given by id or by name: the model view options in the fields of GetViewOptions, and the options library parts add to the combination (gdlOptions) with their GDL parameter values.
 - **GetViewOptions** (since 1.8.0): Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies.
-- **SetViewOptions** (since 1.8.0): Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options.
+- **SetViewOptions** (since 1.8.0): Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.
 - **GetViewSettings** (since 1.1.4): Gets the view settings of navigator items, including a view's own (custom) layer states
 - **SetViewSettings** (since 1.1.4): Sets the view settings of navigator items
 - **GetActiveGraphicalOverrideCombination** (since 1.7.2): Gets the graphic override combination applied to the current window, with its id and name.
@@ -56,12 +56,12 @@ The 92 commands of this group, one line each. Their parameters, results and exam
 - **Get3DStyleDetails** (since 1.7.3): Gets the settings of 3D styles by name (an empty name or no names means the current 3D style): rendering engine, model type, monochrome and background colors, contours, shadows and hatching.
 - **Create3DStyles** (since 1.7.3): Creates 3D styles.
 - **Change3DStyles** (since 1.7.3): Changes the given fields of existing 3D styles, identified by name.
-- **Get3DProjectionSettings** (since 1.7.2): Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).
 
 ## Part 3: [commands/navigator-3.md](https://archicad-api.com/commands/navigator-3.md) ([JSON](https://archicad-api.com/commands/navigator-3.json))
 
+- **Get3DProjectionSettings** (since 1.7.2): Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).
 - **Set3DProjectionSettings** (since 1.7.2): Sets a perspective or an axonometric projection for the 3D window.
-- **GetCameras** (since 2.0.0): Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.
+- **GetCameras** (since 2.0.0): Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.
 - **CreateCameraSets** (since 2.0.1): Creates empty Camera Sets (camera paths) with the given names, and makes one the active Camera Set when isActive is true.
 - **ModifyCameraSets** (since 2.0.1): Renames Camera Sets (camera paths) and makes one of them the active Camera Set (isActive true); the set active before is then no longer active.
 - **CreateCameras** (since 2.0.1): Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads.
@@ -91,8 +91,8 @@ The 92 commands of this group, one line each. Their parameters, results and exam
 - **ModifySections** (since 2.0.0): Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets).
 - **CreateInteriorElevations** (since 1.5.8): Creates Interior Elevation elements on the floor plan.
 - **CreateElevations** (since 2.0.0): Creates Elevation elements on the floor plan.
-- **GetSectionsAndElevationsDetails** (since 2.0.0): Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.
-- **SetSectionsAndElevationsDetails** (since 2.0.0): Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item).
+- **GetSectionsAndElevationsDetails** (since 2.0.0): Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.
+- **SetSectionsAndElevationsDetails** (since 2.0.0): Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item).
 - **SetInteriorElevationsDetails** (since 2.0.1): Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails.
 - **MoveNavigatorItem** (since 1.1.7): Moves a navigator item to a new parent in the navigator tree, or to a new position within its current parent.
 - **RenameNavigatorItem** (since 1.1.7): Renames a navigator item or changes its ID.
@@ -103,10 +103,10 @@ The 92 commands of this group, one line each. Their parameters, results and exam
 - **SetMasterLayoutContext** (since 1.8.0): Sets which layout's context the master layout of the current window is drawn in: its autotexts then show the values of the given layout.
 - **GetAddOnViewpointRoots** (since 1.8.0): Returns the roots of the add-on viewpoints: the Project Map items created through the Archicad API by an add-on, as Archicad lists them to Tapir.
 - **GetAddOnViewpointChildren** (since 1.8.0): Returns the direct children of an add-on viewpoint root or group.
-- **GetAddOnViewpoints** (since 1.8.0): Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).
 
 ## Part 5: [commands/navigator-5.md](https://archicad-api.com/commands/navigator-5.md) ([JSON](https://archicad-api.com/commands/navigator-5.json))
 
+- **GetAddOnViewpoints** (since 1.8.0): Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).
 - **CreateAddOnViewpoints** (since 1.8.0): Creates add-on viewpoint roots, groups and leaf nodes in the Project Map, with their ID, name, view settings flags (leaf nodes only) and attached data (base64 encoded).
 - **ChangeAddOnViewpoints** (since 1.8.0): Changes the ID, name, view settings flags or attached data (base64 encoded) of the given add-on viewpoint items; only the given fields are changed.
 - **ReorderNavigatorItems** (since 2.0.0): Reorders the children of a navigator item to match the given order.

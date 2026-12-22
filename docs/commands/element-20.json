@@ -150,6 +150,10 @@
          "type": "boolean",
          "description": "Whether the flights and the landings share one draining setting."
         },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings",
+         "description": "The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back."
+        },
         "structureVisibility": {
          "type": "boolean",
          "description": "Whether the structure of the stair is shown."
@@ -595,71 +599,6 @@
     "code": "\"\"\"Creates two walls and a window in the first one, then moves the window into the second wall with RecreateWindows.\n\nArchicad does not move a window into another wall through ModifyWindows (ACAPI_Element_Change keeps\nits owner), so RecreateWindows creates it again in ownerWallId, at centerOffset along it (or at its old\ncenterOffset), with the old window's settings, library part and GDL parameters, and deletes the old one.\nThe result gives the new window and lists what could not be carried over (labels, dimensions, group);\nthe new window keeps the Element ID, classifications and property values.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [\n    {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 6.0, 'y': 0.0}, 'height': 3.0},\n    {'begCoordinate': {'x': 0.0, 'y': 5.0}, 'endCoordinate': {'x': 6.0, 'y': 5.0}, 'height': 3.0}\n]})['elements']\n\nwindow = aclib.RunTapirCommand ('CreateWindows', {'windowsData': [{\n    'ownerWallId': walls[0]['elementId'],\n    'centerOffset': 2.0,\n    'width': 1.2,\n    'height': 1.4,\n    'sillHeight': 0.9,\n    'id': 'WIN-01'\n}]})['elements'][0]\n\nresult = aclib.RunTapirCommand ('RecreateWindows', {'windows': [{\n    'elementId': window['elementId'],\n    'ownerWallId': walls[1]['elementId'],\n    'centerOffset': 3.0\n}]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [{'elementId': result['results'][0]['elementId']}], 'fields': ['details']}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateWindows"
-  },
-  {
-   "name": "RecreateDoors",
-   "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new door is created as CreateDoors creates one, from the Door tool defaults with the tool's marker, with the old door's settings (size, sill, anchor, reveal, sides, pens, line types, surfaces and the rest of API_DoorType), library part and GDL parameters, layer and renovation status; its marker gets the old marker's parameters when both are of the same marker library part. It also gets the old door's Element ID, classifications, element categories and property values, and the old door is then deleted. Each door is recreated in its own undo step, and when any step fails nothing is changed for that door. The new door has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old door, group).",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "doors": {
-      "type": "array",
-      "description": "The doors to recreate in another wall.",
-      "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId",
-         "description": "The door to recreate."
-        },
-        "ownerWallId": {
-         "$ref": "#/ElementId",
-         "description": "The wall to place the new door in, as CreateDoors takes it: a wall that is not polygonal. It may also be the door's own wall."
-        },
-        "centerOffset": {
-         "type": "number",
-         "minimum": 0.0,
-         "description": "Optional position of the center of the new door along the wall, from the wall's beginning (API_WindowType::objLoc), as CreateDoors and ModifyDoors take it and GetDetailsOfElements returns it. When omitted, the old door's centerOffset is kept."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId",
-        "ownerWallId"
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "doors"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "results": {
-      "$ref": "#/RecreatedElementsOrErrors",
-      "description": "One item per input door: the new door, or an error. After an error nothing was changed for that door. Labels of the old door are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "results"
-    ]
-   },
-   "grasshopperComponents": [
-    "RecreateDoorsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/RecreateDoors.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateDoors.py",
-    "description": "Creates two walls and a door in the first one, then moves the door into the second wall with RecreateDoors, keeping its position along the wall. Archicad does not move a door into another wall through ModifyDoors (ACAPI_Element_Change keeps its owner), so RecreateDoors creates it again in ownerWallId with the old door's settings, library part and GDL parameters, and deletes the old one. Without centerOffset the door keeps its old position along the wall. The result gives the new door and lists what could not be carried over (labels, dimensions, group).",
-    "code": "\"\"\"Creates two walls and a door in the first one, then moves the door into the second wall with RecreateDoors, keeping its position along the wall.\n\nArchicad does not move a door into another wall through ModifyDoors (ACAPI_Element_Change keeps its\nowner), so RecreateDoors creates it again in ownerWallId with the old door's settings, library part and\nGDL parameters, and deletes the old one. Without centerOffset the door keeps its old position along the\nwall. The result gives the new door and lists what could not be carried over (labels, dimensions, group).\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [\n    {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 6.0, 'y': 0.0}, 'height': 3.0},\n    {'begCoordinate': {'x': 0.0, 'y': 5.0}, 'endCoordinate': {'x': 6.0, 'y': 5.0}, 'height': 3.0}\n]})['elements']\n\ndoor = aclib.RunTapirCommand ('CreateDoors', {'doorsData': [{\n    'ownerWallId': walls[0]['elementId'],\n    'centerOffset': 4.0,\n    'width': 0.9,\n    'height': 2.1,\n    'id': 'DOOR-01'\n}]})['elements'][0]\n\nresult = aclib.RunTapirCommand ('RecreateDoors', {'doors': [{\n    'elementId': door['elementId'],\n    'ownerWallId': walls[1]['elementId']\n}]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [{'elementId': result['results'][0]['elementId']}], 'fields': ['details']}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateDoors"
   }
  ],
  "schemaDefinitions": {
@@ -694,6 +633,21 @@
    "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
   },
   "PolyArc": {
    "type": "object",
@@ -1748,7 +1702,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,

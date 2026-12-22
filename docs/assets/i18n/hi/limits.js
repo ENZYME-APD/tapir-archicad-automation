@@ -278,6 +278,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigator और views',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
+        'पता करना कि कोई एलिमेंट 3D विंडो के कटअवे या किसी सेक्शन प्लेन से कटा है या नहीं',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> बताता है कि किसी एलिमेंट की 3D मॉडल में बॉडी है या नहीं; कटा हुआ एलिमेंट जिसकी बॉडी बची है, मौजूद दिखाया जाता है।',
     'Add an item to a publisher set': 'किसी publisher set में item जोड़ना',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Archicad के Organizer में items जोड़ें, फिर <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से set को publish करें।',

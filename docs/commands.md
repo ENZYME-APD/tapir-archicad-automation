@@ -2,7 +2,7 @@
 
 # Tapir commands
 
-All 846 commands Tapir adds to Archicad, by group, one line each. The file of each group has their parameters, results, Grasshopper components and examples; its JSON copy has the full schemas and the example code.
+All 848 commands Tapir adds to Archicad, by group, one line each. The file of each group has their parameters, results, Grasshopper components and examples; its JSON copy has the full schemas and the example code.
 
 ## How a Tapir command is sent
 
@@ -27,7 +27,7 @@ lists (for example [commands/element.md](https://archicad-api.com/commands/eleme
 - [Application Commands](https://archicad-api.com/commands/application.md) ([JSON](https://archicad-api.com/commands/application.json)): 45 commands, in 2 files
 - [Project Commands](https://archicad-api.com/commands/project.md) ([JSON](https://archicad-api.com/commands/project.json)): 70 commands, in 3 files
 - [Custom Data Commands](https://archicad-api.com/commands/custom-data.md) ([JSON](https://archicad-api.com/commands/custom-data.json)): 2 commands
-- [Element Commands](https://archicad-api.com/commands/element.md) ([JSON](https://archicad-api.com/commands/element.json)): 206 commands, in 22 files
+- [Element Commands](https://archicad-api.com/commands/element.md) ([JSON](https://archicad-api.com/commands/element.json)): 208 commands, in 22 files
 - [Element grouping Commands](https://archicad-api.com/commands/element-grouping.md) ([JSON](https://archicad-api.com/commands/element-grouping.json)): 15 commands
 - [Favorites Commands](https://archicad-api.com/commands/favorites.md) ([JSON](https://archicad-api.com/commands/favorites.json)): 27 commands, in 2 files
 - [Property Commands](https://archicad-api.com/commands/property.md) ([JSON](https://archicad-api.com/commands/property.json)): 32 commands, in 2 files
@@ -176,8 +176,8 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **SetGeoLocation** (since 1.2.9): Sets the project location details: the project location, and the survey point's position, geo-referencing parameters, visibility and lock state (the lock from Archicad 26).
 - **SetPlaceSettings** (since 1.8.0): Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, north in radians), date, time, summer time and time zone.
 - **FindDimensionStandard** (since 1.8.0): Finds a dimension standard (Options > Project Preferences > Dimensions) by its name and returns its index, name and guid.
-- **GetProjectNotes** (since 1.7.3): Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.
-- **SetProjectNotes** (since 1.7.3): Changes the Project Notes of the project (File > Info > Project Notes).
+- **GetProjectNotes** (since 1.7.3): Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.
+- **SetProjectNotes** (since 1.7.3): Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write.
 - **GetSunSettings** (since 1.8.0): Gets the project's date and time (Options > Project Preferences > Location Settings), the sun position Archicad calculates for them at the project location, and the sun and ambient light settings.
 - **CalculateSunPosition** (since 1.8.0): Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not clockwise like a compass bearing, and turned by the location's north) for a date and time, at the project location unless another one is given, without changing the project.
 - **GetCoordinateOrigins** (since 2.0.0): Gets the offset of the virtual coordinate system origin from the world origin, and the user origin of the current database.
@@ -264,7 +264,7 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **GetHierarchicalElementOwners** (since 1.7.3): Gets the owner of each given element in its hierarchical element: the root (e.g. the Curtain Wall, Stair or Railing of a frame, tread or post) or the immediate parent.
 - **GetElementFieldDefinitions** (since 2.0.1): Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason.
 - **GetElementFields** (since 2.0.1): Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones.
-- **SetElementFields** (since 2.0.1): Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command.
+- **SetElementFields** (since 2.0.1): Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command.
 
 [commands/element-6.md](https://archicad-api.com/commands/element-6.md) ([JSON](https://archicad-api.com/commands/element-6.json)):
 
@@ -392,7 +392,7 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **CreateObjects** (since 1.5.7): Creates Object elements based on the given parameters.
 - **CreateLamps** (since 1.5.7): Creates Lamp elements based on the given parameters.
 - **GetGridElementDefaults** (since 1.7.2): Returns the Grid Tool defaults: library part, size and GDL parameters of a new grid element.
-- **GetGridElements** (since 1.7.2): Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters.
+- **GetGridElements** (since 1.7.2): Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters.
 - **CreateGridElements** (since 1.7.2): Creates grid elements, the elements the Grid Tool places, from begin and end coordinates, with optional story, layer and GDL parameters.
 - **CreateMeshes** (since 1.2.0): Creates Mesh elements based on the given parameters.
 - **CreateLabels** (since 1.2.5): Creates Label elements based on the given parameters, optionally on a given layer.
@@ -421,7 +421,7 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 
 - **ModifyMorphs** (since 1.4.0): Modifies Morph elements based on the given parameters.
 - **ModifyRoofs** (since 1.4.0): Modifies single-plane and multi-plane Roof elements based on the given parameters.
-- **ModifyShells** (since 1.8.0): Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.
+- **ModifyShells** (since 1.8.0): Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.
 - **ModifyMeshes** (since 1.5.4): Modifies the attributes of Mesh elements based on the given parameters.
 
 [commands/element-18.md](https://archicad-api.com/commands/element-18.md) ([JSON](https://archicad-api.com/commands/element-18.json)):
@@ -447,10 +447,10 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **RecreateRailings** (since 2.0.1): Recreates Railing elements on a new reference line - with more or fewer nodes and segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as CreateRailingsFromPolyline takes it - because the Archicad API cannot change the reference line of an existing railing.
 - **RecreateStairs** (since 2.0.1): Recreates Stair elements on a new baseline (with its landings, winders and curved edges, as CreateStairs takes it), because the Archicad API cannot change the baseline of an existing stair.
 - **RecreateWindows** (since 2.0.1): Recreates Window elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a window into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
-- **RecreateDoors** (since 2.0.1): Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
 
 [commands/element-21.md](https://archicad-api.com/commands/element-21.md) ([JSON](https://archicad-api.com/commands/element-21.json)):
 
+- **RecreateDoors** (since 2.0.1): Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
 - **RecreateSkylights** (since 2.0.1): Recreates Skylight elements on another roof or shell (ownerId, optionally at a new anchorPosition on it), because Archicad does not move a skylight onto another roof or shell through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
 - **RecreateZones** (since 2.0.1): Recreates automatic Zone elements as manual zones (makeManual), because Archicad does not turn an automatic zone into a manual one through ACAPI_Element_Change (seen in Archicad 29).
 - **RecreateAngleDimensions** (since 2.0.1): Recreates Angle Dimension elements on new lines with a new arc position (firstLine, secondLine and arcPosition, as CreateAngleDimensions takes them), because Archicad does not move the lines or the arc of an angle dimension through ACAPI_Element_Change (seen in Archicad 29).
@@ -464,11 +464,13 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **RemoveElementNotificationClient** (since 1.2.8): Removes an element notification client.
 - **RegularizePolygons** (since 1.7.3): Regularizes polygons with Archicad's own polygon regularization, before they are used to create slabs, zones or fills: removes duplicate points, fixes the orientation, resolves self-intersections and touching holes.
 - **RegularizePolylines** (since 1.7.3): Regularizes polylines with Archicad's own polyline regularization: removes repeated consecutive points.
-- **GetSplineMaxDistances** (since 2.0.0): Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.
 
 [commands/element-22.md](https://archicad-api.com/commands/element-22.md) ([JSON](https://archicad-api.com/commands/element-22.json)):
 
+- **GetSplineMaxDistances** (since 2.0.0): Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.
 - **GetProfileValuesOfElements** (since 2.0.1): Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column).
+- **GetRenovationStatusOfElements** (since 3.1.0): Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included.
+- **SetRenovationStatusOfElements** (since 3.1.0): Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does.
 
 ## Element grouping Commands
 
@@ -743,10 +745,10 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **GetLibraryPartOriginalLocations** (since 1.8.0): Gets the original location of the given library parts, the file they came from, e.g. before they were embedded into the project.
 - **IsUsableGDLString** (since 1.8.0): Checks whether each of the given strings is usable in GDL, e.g. before writing it into a GDL parameter or script.
 - **GetGDLDate** (since 2.0.0): Gets the date GDL scripts see: year, month, day, hour, minute and second.
-- **SetGDLDate** (since 2.0.0): Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.
 
 [commands/library-2.md](https://archicad-api.com/commands/library-2.md) ([JSON](https://archicad-api.com/commands/library-2.json)):
 
+- **SetGDLDate** (since 2.0.0): Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.
 - **CheckLibraries** (since 1.8.0): Checks the loaded libraries with the Archicad API's library check.
 - **ResetLibraries** (since 1.8.0): Resets the loaded libraries with the Archicad API's library reset.
 - **SetLibraryPartScripts** (since 1.7.3): Sets and deletes the master, parameter, 2D, 3D, properties, interface and forward and backward migration scripts of loaded library parts.
@@ -769,10 +771,10 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **GetLastValidEmbeddedLibraryPartName** (since 2.0.0): Gets the file path of the last valid library part of the embedded library with the given name, or an error when the embedded library has none of that name.
 - **SearchLibraryParts** (since 2.0.0): Finds the loaded library parts derived from an ancestor library part (by its unique ID) whose name matches a pattern with * wildcards.
 - **OpenLibraryPartInEditor** (since 1.8.0): Opens a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, in Archicad's library part editor.
-- **CreateLibraryPartFromElements** (since 2.0.0): Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.
 
 [commands/library-3.md](https://archicad-api.com/commands/library-3.md) ([JSON](https://archicad-api.com/commands/library-3.json)):
 
+- **CreateLibraryPartFromElements** (since 2.0.0): Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.
 - **InterpretGDLScript3D** (since 2.0.0): Runs a GDL 3D script, given as text or as the master and 3D scripts of a loaded library part with its default parameters, with the settings of the GDL editor, and returns whether it ran without a GDL error, how many 3D model elements it generated and their bounding box.
 - **GetGDLUserGlobals** (since 2.0.0): Returns the current GDL global variables the GDL interpreter gets, with their names, types and values.
 
@@ -834,7 +836,7 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 
 - **GetModelViewOptionDetails** (since 2.0.0): Gets the settings stored in model view option combinations (Document > Model View > Model View Options), all of them or the ones given by id or by name: the model view options in the fields of GetViewOptions, and the options library parts add to the combination (gdlOptions) with their GDL parameter values.
 - **GetViewOptions** (since 1.8.0): Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies.
-- **SetViewOptions** (since 1.8.0): Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options.
+- **SetViewOptions** (since 1.8.0): Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.
 - **GetViewSettings** (since 1.1.4): Gets the view settings of navigator items, including a view's own (custom) layer states
 - **SetViewSettings** (since 1.1.4): Sets the view settings of navigator items
 - **GetActiveGraphicalOverrideCombination** (since 1.7.2): Gets the graphic override combination applied to the current window, with its id and name.
@@ -855,12 +857,12 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **Get3DStyleDetails** (since 1.7.3): Gets the settings of 3D styles by name (an empty name or no names means the current 3D style): rendering engine, model type, monochrome and background colors, contours, shadows and hatching.
 - **Create3DStyles** (since 1.7.3): Creates 3D styles.
 - **Change3DStyles** (since 1.7.3): Changes the given fields of existing 3D styles, identified by name.
-- **Get3DProjectionSettings** (since 1.7.2): Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).
 
 [commands/navigator-3.md](https://archicad-api.com/commands/navigator-3.md) ([JSON](https://archicad-api.com/commands/navigator-3.json)):
 
+- **Get3DProjectionSettings** (since 1.7.2): Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).
 - **Set3DProjectionSettings** (since 1.7.2): Sets a perspective or an axonometric projection for the 3D window.
-- **GetCameras** (since 2.0.0): Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.
+- **GetCameras** (since 2.0.0): Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.
 - **CreateCameraSets** (since 2.0.1): Creates empty Camera Sets (camera paths) with the given names, and makes one the active Camera Set when isActive is true.
 - **ModifyCameraSets** (since 2.0.1): Renames Camera Sets (camera paths) and makes one of them the active Camera Set (isActive true); the set active before is then no longer active.
 - **CreateCameras** (since 2.0.1): Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads.
@@ -890,8 +892,8 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **ModifySections** (since 2.0.0): Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets).
 - **CreateInteriorElevations** (since 1.5.8): Creates Interior Elevation elements on the floor plan.
 - **CreateElevations** (since 2.0.0): Creates Elevation elements on the floor plan.
-- **GetSectionsAndElevationsDetails** (since 2.0.0): Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.
-- **SetSectionsAndElevationsDetails** (since 2.0.0): Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item).
+- **GetSectionsAndElevationsDetails** (since 2.0.0): Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.
+- **SetSectionsAndElevationsDetails** (since 2.0.0): Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item).
 - **SetInteriorElevationsDetails** (since 2.0.1): Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails.
 - **MoveNavigatorItem** (since 1.1.7): Moves a navigator item to a new parent in the navigator tree, or to a new position within its current parent.
 - **RenameNavigatorItem** (since 1.1.7): Renames a navigator item or changes its ID.
@@ -902,10 +904,10 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **SetMasterLayoutContext** (since 1.8.0): Sets which layout's context the master layout of the current window is drawn in: its autotexts then show the values of the given layout.
 - **GetAddOnViewpointRoots** (since 1.8.0): Returns the roots of the add-on viewpoints: the Project Map items created through the Archicad API by an add-on, as Archicad lists them to Tapir.
 - **GetAddOnViewpointChildren** (since 1.8.0): Returns the direct children of an add-on viewpoint root or group.
-- **GetAddOnViewpoints** (since 1.8.0): Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).
 
 [commands/navigator-5.md](https://archicad-api.com/commands/navigator-5.md) ([JSON](https://archicad-api.com/commands/navigator-5.json)):
 
+- **GetAddOnViewpoints** (since 1.8.0): Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).
 - **CreateAddOnViewpoints** (since 1.8.0): Creates add-on viewpoint roots, groups and leaf nodes in the Project Map, with their ID, name, view settings flags (leaf nodes only) and attached data (base64 encoded).
 - **ChangeAddOnViewpoints** (since 1.8.0): Changes the ID, name, view settings flags or attached data (base64 encoded) of the given add-on viewpoint items; only the given fields are changed.
 - **ReorderNavigatorItems** (since 2.0.0): Reorders the children of a navigator item to match the given order.
@@ -1035,7 +1037,7 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 
 [commands/mep-2.md](https://archicad-api.com/commands/mep-2.md) ([JSON](https://archicad-api.com/commands/mep-2.json)):
 
-- **ModifyMEPPreferenceTables** (since 1.8.0): Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29).
+- **ModifyMEPPreferenceTables** (since 1.8.0): Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to the reference set (first, so a new circular segment table has their rows) and deletes them from it, and adds and deletes angles of the angle set (from Archicad 29).
 - **GetMEPSystemGroups** (since 1.7.2): Gets the MEP system groups of the project with their physical systems: name, editable flag, root element and MEP system.
 - **CreateMEPSystemGroups** (since 1.7.2): Creates MEP system groups.
 - **CreateMEPPhysicalSystems** (since 1.7.2): Creates physical systems in MEP system groups, optionally with a root element and an MEP system as their category.

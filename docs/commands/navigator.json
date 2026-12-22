@@ -76,8 +76,7 @@
     "Get3DCutPlanes",
     "Get3DStyleDetails",
     "Create3DStyles",
-    "Change3DStyles",
-    "Get3DProjectionSettings"
+    "Change3DStyles"
    ]
   },
   {
@@ -85,6 +84,7 @@
    "json": "https://archicad-api.com/commands/navigator-3.json",
    "markdown": "https://archicad-api.com/commands/navigator-3.md",
    "commands": [
+    "Get3DProjectionSettings",
     "Set3DProjectionSettings",
     "GetCameras",
     "CreateCameraSets",
@@ -131,8 +131,7 @@
     "GetNavigatorParentItems",
     "SetMasterLayoutContext",
     "GetAddOnViewpointRoots",
-    "GetAddOnViewpointChildren",
-    "GetAddOnViewpoints"
+    "GetAddOnViewpointChildren"
    ]
   },
   {
@@ -140,6 +139,7 @@
    "json": "https://archicad-api.com/commands/navigator-5.json",
    "markdown": "https://archicad-api.com/commands/navigator-5.md",
    "commands": [
+    "GetAddOnViewpoints",
     "CreateAddOnViewpoints",
     "ChangeAddOnViewpoints",
     "ReorderNavigatorItems"
@@ -333,7 +333,7 @@
    "name": "SetViewOptions",
    "group": "Navigator Commands",
    "version": "1.8.0",
-   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options.",
+   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.",
    "part": 2
   },
   {
@@ -481,7 +481,7 @@
    "group": "Navigator Commands",
    "version": "1.7.2",
    "description": "Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).",
-   "part": 2
+   "part": 3
   },
   {
    "name": "Set3DProjectionSettings",
@@ -494,7 +494,7 @@
    "name": "GetCameras",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.",
+   "description": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.",
    "part": 3
   },
   {
@@ -683,14 +683,14 @@
    "name": "GetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.",
+   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.",
    "part": 4
   },
   {
    "name": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item).",
+   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item).",
    "part": 4
   },
   {
@@ -768,7 +768,7 @@
    "group": "Navigator Commands",
    "version": "1.8.0",
    "description": "Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).",
-   "part": 4
+   "part": 5
   },
   {
    "name": "CreateAddOnViewpoints",

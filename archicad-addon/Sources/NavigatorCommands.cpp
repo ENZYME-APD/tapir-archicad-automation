@@ -3885,7 +3885,7 @@ GS::ObjectState ResetZoomCommand::Execute (const GS::ObjectState& parameters, GS
 }
 
 CloneProjectMapItemToViewMapCommand::CloneProjectMapItemToViewMapCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {}
 
 GS::String CloneProjectMapItemToViewMapCommand::GetName () const
@@ -3901,21 +3901,7 @@ GS::Optional<GS::UniString> CloneProjectMapItemToViewMapCommand::GetInputParamet
             "viewsData": {
                 "type": "array",
                 "description": "Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view)."
-                        },
-                        "parentNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "parentNavigatorItemId"]
-                }
+                "items": { "$ref": "#/ViewCloneData" }
             }
         },
         "additionalProperties": false,
@@ -4022,7 +4008,7 @@ GS::ObjectState CloneProjectMapItemToViewMapCommand::Execute (const GS::ObjectSt
 }
 
 CreateViewsInViewMapCommand::CreateViewsInViewMapCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {}
 
 GS::String CreateViewsInViewMapCommand::GetName () const
@@ -4038,25 +4024,7 @@ GS::Optional<GS::UniString> CreateViewsInViewMapCommand::GetInputParametersSchem
             "viewsData": {
                 "type": "array",
                 "description": "Array of views to create as independent (non-clone) items in the View Map.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "Source navigator item whose database and settings are copied: a Project Map item, or a View Map view (e.g. a story view). A View Map view is created from its Project Map source (sourceNavigatorItemId in GetNavigatorItemTree), then gets the view's own view settings, name and ID."
-                        },
-                        "parentNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "View Map folder to place the new view in. Required - the underlying Archicad API used to create the item leaves it undeletable and unmovable afterwards when it is attached directly to the View Map root, so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name for the new view. Optional; defaults to the source item name."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "parentNavigatorItemId"]
-                }
+                "items": { "$ref": "#/ViewCreationData" }
             }
         },
         "additionalProperties": false,
@@ -6517,38 +6485,7 @@ GS::Optional<GS::UniString> CreateAddOnViewpointsCommand::GetInputParametersSche
             "viewpoints": {
                 "type": "array",
                 "description": "The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "itemType": {
-                            "$ref": "#/AddOnViewpointType"
-                        },
-                        "parentViewpointId": {
-                            "$ref": "#/AddOnViewpointId",
-                            "description": "The root or group to create the item in. Required for a group or a leaf node, ignored for a root."
-                        },
-                        "displayId": {
-                            "type": "string",
-                            "description": "The ID shown for the item in the Project Map."
-                        },
-                        "displayName": {
-                            "type": "string",
-                            "description": "The name shown for the item in the Project Map."
-                        },
-                        "viewSettingsFlags": {
-                            "type": "integer",
-                            "description": "The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.",
-                            "minimum": 0,
-                            "maximum": 4294967295
-                        },
-                        "data": {
-                            "type": "string",
-                            "description": "Data to attach to the item, base64 encoded."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["itemType"]
-                }
+                "items": { "$ref": "#/AddOnViewpointCreationData" }
             }
         },
         "additionalProperties": false,

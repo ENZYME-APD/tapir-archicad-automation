@@ -23,7 +23,7 @@ MEP Commands:
 
 ## Part 2: [commands/mep-2.md](https://archicad-api.com/commands/mep-2.md) ([JSON](https://archicad-api.com/commands/mep-2.json))
 
-- **ModifyMEPPreferenceTables** (since 1.8.0): Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29).
+- **ModifyMEPPreferenceTables** (since 1.8.0): Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to the reference set (first, so a new circular segment table has their rows) and deletes them from it, and adds and deletes angles of the angle set (from Archicad 29).
 - **GetMEPSystemGroups** (since 1.7.2): Gets the MEP system groups of the project with their physical systems: name, editable flag, root element and MEP system.
 - **CreateMEPSystemGroups** (since 1.7.2): Creates MEP system groups.
 - **CreateMEPPhysicalSystems** (since 1.7.2): Creates physical systems in MEP system groups, optionally with a root element and an MEP system as their category.
