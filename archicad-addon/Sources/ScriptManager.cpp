@@ -22,6 +22,7 @@
 #include "DGCommandDescriptor.hpp"
 #include "DGCommandEvent.hpp"
 #include "MigrationHelper.hpp"
+#include "Base64Converter.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -726,9 +727,32 @@ static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& ve
 // elements, and leaves out its first heading, the name the window already shows above it, and its images, as the
 // screenshots follow it. Every text from the catalogue and the README reaches the page as an escaped string and is
 // shown with textContent or as an image address, never as HTML; a link shows its text only.
+// A script on disk's README (#4424) shows its own images where they are written: readmeImages holds them, read from
+// disk by the add-on as data: addresses, keyed by the text between the parentheses of ![...](...). It is null for a
+// marketplace README, whose images are left out.
 static const char* const ReadmeRenderer = R"JS(
+var readmeImages = null;
+function imageSource (token) {
+  if (readmeImages === null) {
+    return null;
+  }
+  var key = token.substring (token.indexOf ('](') + 2, token.length - 1);
+  return Object.prototype.hasOwnProperty.call (readmeImages, key) ? readmeImages[key] : null;
+}
+function addImage (parent, token) {
+  var source = imageSource (token);
+  if (source === null) {
+    return;
+  }
+  var image = document.createElement ('img');
+  image.alt = token.substring (2, token.indexOf (']('));
+  image.src = source;
+  parent.appendChild (image);
+}
 function addInline (parent, text) {
-  var pattern = /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
+  var pattern = readmeImages !== null ?
+    /!\[[^\]]*\]\([^)]*\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g :
+    /\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]*\)/g;
   var last = 0;
   var match;
   while ((match = pattern.exec (text)) !== null) {
@@ -737,7 +761,11 @@ function addInline (parent, text) {
     }
     var token = match[0];
     var element;
-    if (token.charAt (0) === '[') {
+    if (token.charAt (0) === '!') {
+      addImage (parent, token);
+      last = pattern.lastIndex;
+      continue;
+    } else if (token.charAt (0) === '[') {
       element = document.createElement ('span');
       addInline (element, token.substring (1, token.indexOf ('](')));
     } else if (token.charAt (0) === '`') {
@@ -809,7 +837,14 @@ function renderReadme (target, markdown) {
       target.appendChild (headingElement);
       continue;
     }
-    if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test (line)) {
+    if (/^\s*(!\[[^\]]*\]\([^)]*\)\s*)+$/.test (line)) {
+      if (readmeImages !== null) {
+        closeBlocks ();
+        var images = line.match (/!\[[^\]]*\]\([^)]*\)/g);
+        for (var m = 0; m < images.length; ++m) {
+          addImage (target, images[m]);
+        }
+      }
       continue;
     }
     if (/^\s*\|/.test (line)) {
@@ -873,6 +908,28 @@ function renderReadme (target, markdown) {
 }
 )JS";
 
+// The start of a README page, up to its body: the styles of the formatted README. Images are scaled to the details'
+// width, so a large one never makes the page scroll sideways.
+static const char* const ReadmePageHead =
+    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+    "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
+    "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
+    "p,blockquote{margin:0 0 8px 0;}"
+    "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
+    "h3{margin:12px 0 4px 0;font-size:13px;}"
+    "h4{margin:10px 0 4px 0;font-size:12px;}"
+    "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
+    "li ul,li ol{margin:2px 0 0 0;}"
+    "li{margin:0 0 2px 0;}"
+    "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
+    "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
+    "table{border-collapse:collapse;margin:0 0 8px 0;}"
+    "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
+    "th{background:#eceff1;}"
+    "#readme{word-wrap:break-word;}"
+    "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
+    "</style></head>";
+
 static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
 {
     // The same folder on the other host (MirrorUrl, which needs a file's address), where the page reads the README and
@@ -892,24 +949,8 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
     shots += "]";
 
     std::string page =
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-        "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-        "body{font:12px/1.45 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px 8px;}"
-        "p,blockquote{margin:0 0 8px 0;}"
-        "blockquote{padding-left:8px;border-left:3px solid #cfd8dc;color:#546e7a;}"
-        "h3{margin:12px 0 4px 0;font-size:13px;}"
-        "h4{margin:10px 0 4px 0;font-size:12px;}"
-        "ul,ol{margin:0 0 8px 0;padding-left:18px;}"
-        "li ul,li ol{margin:2px 0 0 0;}"
-        "li{margin:0 0 2px 0;}"
-        "code{font:11px Consolas,Menlo,monospace;background:#eceff1;padding:0 2px;border-radius:2px;}"
-        "pre{white-space:pre-wrap;word-wrap:break-word;font:11px Consolas,Menlo,monospace;background:#eceff1;padding:6px;margin:0 0 8px 0;}"
-        "table{border-collapse:collapse;margin:0 0 8px 0;}"
-        "th,td{border:1px solid #cfd8dc;padding:2px 4px;text-align:left;vertical-align:top;}"
-        "th{background:#eceff1;}"
-        "#readme{word-wrap:break-word;}"
-        "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
-        "</style></head><body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
+        std::string (ReadmePageHead) +
+        "<body><div id=\"readme\"></div><div id=\"shots\"></div><script>"
         + std::string (ReadmeRenderer) +
         "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
@@ -948,6 +989,155 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         "  image.src = folder + '/screenshots/' + encodeURIComponent (screenshots[i]);"
         "  shotsElement.appendChild (image);"
         "}"
+        "}) ();</script></body></html>";
+    return GS::UniString (page.c_str (), CC_UTF8);
+}
+
+// The image file that a README's ![...](<path>) names, relative to the README's folder (#4424): the path up to a
+// title, without <>, with %XX decoded, and its type from its extension. False for an address (http:, data:, a drive
+// letter), an absolute path or a file that is not an image.
+static bool ResolveReadmeImage (const IO::Location& readmeFolder, const std::string& raw, IO::Location& image, std::string& mimeType)
+{
+    std::string path = raw;
+    const size_t first = path.find_first_not_of (" \t");
+    if (first == std::string::npos) {
+        return false;
+    }
+    path.erase (0, first);
+    if (path[0] == '<') {
+        const size_t close = path.find ('>');
+        if (close == std::string::npos) {
+            return false;
+        }
+        path = path.substr (1, close - 1);
+    } else {
+        const size_t space = path.find_first_of (" \t");
+        if (space != std::string::npos) {
+            path.erase (space);
+        }
+    }
+    if (path.empty () || path.find (':') != std::string::npos || path[0] == '/' || path[0] == '\\') {
+        return false;
+    }
+    std::string decoded;
+    for (size_t i = 0; i < path.size (); ++i) {
+        if (path[i] == '%' && i + 2 < path.size () && std::isxdigit (static_cast<unsigned char> (path[i + 1])) &&
+            std::isxdigit (static_cast<unsigned char> (path[i + 2])))
+        {
+            decoded += static_cast<char> (std::strtol (path.substr (i + 1, 2).c_str (), nullptr, 16));
+            i += 2;
+        } else {
+            decoded += path[i];
+        }
+    }
+
+    const size_t dot = decoded.find_last_of ('.');
+    std::string extension = dot == std::string::npos ? std::string () : decoded.substr (dot + 1);
+    std::transform (extension.begin (), extension.end (), extension.begin (), [] (unsigned char c) { return static_cast<char> (std::tolower (c)); });
+    static const std::pair<const char*, const char*> ImageTypes[] = {
+        { "png", "image/png" }, { "jpg", "image/jpeg" }, { "jpeg", "image/jpeg" }, { "gif", "image/gif" },
+        { "webp", "image/webp" }, { "bmp", "image/bmp" }, { "svg", "image/svg+xml" }
+    };
+    mimeType.clear ();
+    for (const auto& imageType : ImageTypes) {
+        if (extension == imageType.first) {
+            mimeType = imageType.second;
+        }
+    }
+    if (mimeType.empty ()) {
+        return false;
+    }
+
+    image = readmeFolder;
+    size_t start = 0;
+    while (start <= decoded.size ()) {
+        size_t end = decoded.find_first_of ("/\\", start);
+        if (end == std::string::npos) {
+            end = decoded.size ();
+        }
+        const std::string part = decoded.substr (start, end - start);
+        start = end + 1;
+        if (part.empty () || part == ".") {
+            continue;
+        }
+        if (part == "..") {
+            if (image.DeleteLastLocalName () != NoError) {
+                return false;
+            }
+            continue;
+        }
+        if (image.AppendToLocal (IO::Name (GS::UniString (part.c_str (), CC_UTF8))) != NoError) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The page of the README of a script on disk (#4424): <script name>.md next to the script, formatted by the same
+// ReadmeRenderer as a marketplace README, with its own images where they are written. The images are read from disk
+// here, each once, and handed to the page as data: addresses, so the page reads nothing itself; an image that is
+// missing or cannot be read is left out. There is no limit on their number or size, as nothing is downloaded.
+static GS::UniString BuildLocalReadmePage (const IO::Location& readmeLocation, const std::vector<char>& markdownBytes)
+{
+    size_t skip = 0;
+    if (markdownBytes.size () >= 3 && static_cast<unsigned char> (markdownBytes[0]) == 0xEF &&
+        static_cast<unsigned char> (markdownBytes[1]) == 0xBB && static_cast<unsigned char> (markdownBytes[2]) == 0xBF)
+    {
+        skip = 3;   // the byte order mark some editors write
+    }
+    const std::string markdown (markdownBytes.begin () + skip, markdownBytes.end ());
+    IO::Location readmeFolder = readmeLocation;
+    readmeFolder.DeleteLastLocalName ();
+
+    // Every ![...](...) of the text, as ReadmeRenderer finds them: the key is the text between the parentheses.
+    std::vector<std::string> keys;
+    std::string images = "[";
+    size_t position = 0;
+    while ((position = markdown.find ("![", position)) != std::string::npos) {
+        const size_t altEnd = markdown.find (']', position + 2);
+        if (altEnd == std::string::npos) {
+            break;
+        }
+        if (altEnd + 1 >= markdown.size () || markdown[altEnd + 1] != '(' || markdown.find ('\n', position) < altEnd) {
+            position += 2;
+            continue;
+        }
+        const size_t close = markdown.find (')', altEnd + 2);
+        if (close == std::string::npos) {
+            break;
+        }
+        const std::string key = markdown.substr (altEnd + 2, close - altEnd - 2);
+        position = close + 1;
+        if (std::find (keys.begin (), keys.end (), key) != keys.end ()) {
+            continue;
+        }
+        keys.push_back (key);
+        IO::Location imageLocation;
+        std::string mimeType;
+        std::vector<char> imageBytes;
+        if (!ResolveReadmeImage (readmeFolder, key, imageLocation, mimeType) || !MarketplaceInstalls::ReadFileBytes (imageLocation, imageBytes)) {
+            continue;
+        }
+        const GS::UniString base64 = Base64Converter::Encode (imageBytes.data (), static_cast<GS::USize> (imageBytes.size ()));
+        if (images.size () > 1) {
+            images += ",";
+        }
+        images += "[" + ToJavaScriptString (GS::UniString (key.c_str (), CC_UTF8)) + ",\"data:" + mimeType + ";base64," +
+            std::string (base64.ToCStr (CC_UTF8).Get ()) + "\"]";
+    }
+    images += "]";
+
+    std::string page =
+        std::string (ReadmePageHead) +
+        "<body><div id=\"readme\"></div><script>"
+        + std::string (ReadmeRenderer) +
+        "(function () {"
+        "var pairs = " + images + ";"
+        "readmeImages = Object.create (null);"
+        "for (var i = 0; i < pairs.length; ++i) { readmeImages[pairs[i][0]] = pairs[i][1]; }"
+        "var markdown = " + ToJavaScriptString (GS::UniString (markdown.c_str (), CC_UTF8)) + ";"
+        "var readme = document.getElementById ('readme');"
+        "try { renderReadme (readme, markdown); } catch (error) { readme.textContent = markdown; }"
         "}) ();</script></body></html>";
     return GS::UniString (page.c_str (), CC_UTF8);
 }
@@ -3255,16 +3445,39 @@ void ScriptManager::RefreshLocalDetails ()
         GS::UniString filePath;
         script->fileLocation.ToPath (&filePath);
         const GS::UniString pageKey = "local:" + filePath;
-        readmeBrowser.SetVisibility (!script->info.summary.IsEmpty ());
+        // The page is only made again for another script (the details are refreshed on every key typed in the
+        // search), so the README is read from disk when the script is selected: one edited on a share shows the next
+        // time it is selected, without Reload scripts.
         if (pageKey != shownReadmeFolder) {
             shownReadmeFolder = pageKey;
-            readmeBrowser.LoadHTML (GS::UniString (
-                "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-                "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
-                "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
-                "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
-                "</style></head><body><p>") + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+            // Its README (#4424): <script name>.md next to the script. Without one, its docstring as before; when the
+            // README is there but cannot be read (a share that cannot be reached), the details say so first.
+            IO::Location readmeLocation = script->fileLocation;
+            const GS::UniString readmeName = StemOf (script->fileName) + ".md";
+            readmeLocation.SetLastLocalName (IO::Name (readmeName));
+            bool readmeExists = false;
+            const bool canTell = IO::fileSystem.Contains (readmeLocation, &readmeExists) == NoError;
+            std::vector<char> markdown;
+            if (canTell && readmeExists && MarketplaceInstalls::ReadFileBytes (readmeLocation, markdown, true)) {
+                shownLocalPageHasText = true;
+                readmeBrowser.LoadHTML (BuildLocalReadmePage (readmeLocation, markdown));
+            } else {
+                const bool readFailed = !canTell || readmeExists;
+                shownLocalPageHasText = readFailed || !script->info.summary.IsEmpty ();
+                GS::UniString note;
+                if (readFailed) {
+                    note = "<p class=\"note\">" + HtmlEscaped (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_READ_FAILED), readmeName.ToPrintf ())) + "</p>";
+                }
+                readmeBrowser.LoadHTML (GS::UniString (
+                    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+                    "html,body{margin:0;padding:0;background:#fff;color:#263238;}"
+                    "body{font:12px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;padding:6px;}"
+                    "p{margin:0;white-space:pre-wrap;word-wrap:break-word;}"
+                    ".note{margin:0 0 8px 0;color:#546e7a;font-style:italic;}"
+                    "</style></head><body>") + note + "<p>" + HtmlEscaped (script->info.summary) + GS::UniString ("</p></body></html>"));
+            }
         }
+        readmeBrowser.SetVisibility (shownLocalPageHasText);
     }
     RefreshVersionButton (hasCatalogueEntry ? marketplaceScript : nullptr);
     if (!hasCatalogueEntry) {

@@ -46,7 +46,9 @@
 //
 // The details end with the script's README, formatted, and its screenshots, in one scrollable browser control. The
 // page fetches them itself from the folder of the newest version's url (jsDelivr's CDN at its pinned commit), so
-// selecting a script never keeps Archicad waiting for the network.
+// selecting a script never keeps Archicad waiting for the network. A script on disk shows <script name>.md next to it,
+// formatted the same way, with its own images where they are written (#4424), read from disk when it is selected;
+// without one, its docstring.
 class ScriptManager final : public DG::Palette,
     public DG::PanelObserver,
     public DG::ButtonItemObserver,
@@ -195,6 +197,7 @@ private:
     bool                hiddenByArchicad = false;
     MarketplaceInstalls::State installs;     // installed.json
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
+    bool                shownLocalPageHasText = false;   // My scripts: the page of a script on disk has a README, a docstring or a note
 
     // My scripts
     LocalScriptActions       localActions;

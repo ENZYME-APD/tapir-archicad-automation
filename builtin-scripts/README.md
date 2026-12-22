@@ -193,6 +193,24 @@ these parts, in this order:
 The script imports `utilities` and `aclib` from the folder it is in, so it must stay next to the
 `utilities/` and `aclib/` folders.
 
+### A README for a script on disk
+
+The Script Manager's *My scripts* tab shows a formatted README for a script in `custom-scripts`, in a
+folder of `localFolders` or added with *Add scripts...*, as it does for a marketplace script: put
+`<script name>.md` next to `<script name>.py` in the same folder (`Numbering.md` next to
+`Numbering.py`). Without one it shows the script's docstring. It is written in Markdown, as a
+marketplace README: headings, lists, tables and code are formatted, a link shows its text only, and
+the text is never shown as HTML. Its first `#` heading is left out, as the script's name is shown
+above it.
+
+Images are written in the text, with a path relative to the README, and are shown where they are
+written: `![The numbered doors](images/numbering-1.png)`. PNG, JPG, GIF, WebP, BMP and SVG files can
+be shown, with no limit on their number or size, scaled to the width of the details. The images of
+several scripts can share one folder, such as `images/`; a folder without a `.py` file is not listed
+in the palette. The README and its images are read when the script is selected, so a README edited
+on a shared folder shows the next time the script is selected; when the folder cannot be reached,
+the details say so and show the docstring.
+
 ## Testing your script
 
 Add a local folder to `localFolders` in `Documents/Tapir/config.json`, keeping the existing
