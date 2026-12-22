@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 752 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-22 14:35 UTC.
+Updated 2026-12-22 17:06 UTC.
 
 | | Status |
 |---|---|
@@ -251,8 +251,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetZoneReductions` 🟢 1/1 parameters – `GetZoneReductionsComponent`
 - ✅ `GetPropertyObjectsOfElements` 🟢 1/1 parameters – `GetPropertyObjectsOfElementsComponent`
 - ✅ `GetDescriptorsOfElements` 🟢 1/1 parameters – `GetDescriptorsOfElementsComponent`
-- ✅ `GetLinkedPropertyObjectsOfElements` 🟢 3/3 parameters – `GetLinkedPropertyObjectsOfElementsComponent`
-- ✅ `SetLinkedPropertyObjectsOfElements` 🟢 5/5 parameters – `SetLinkedPropertyObjectsOfElementsComponent`
+- ✅ `GetLinkedPropertyObjectsOfElements` 🟢 1/1 parameters – `GetLinkedPropertyObjectsOfElementsComponent`
+- ✅ `SetLinkedPropertyObjectsOfElements` 🟢 1/1 parameters – `SetLinkedPropertyObjectsOfElementsComponent`
 - ✅ `UpdateZones` 🟢 4/4 parameters – `UpdateZonesComponent`
 - ✅ `SetZoneLabelingSettings` 🟢 2/2 parameters – `SetZoneLabelingSettingsComponent`
 - ✅ `GetZoneLabelingSettings` 🟢 0/0 parameters – `GetZoneLabelingSettingsComponent`
@@ -492,7 +492,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `UpdateClassificationItems` 🟢 1/1 parameters – `UpdateClassificationItemsComponent`
 - ✅ `GetClassificationItemParents` 🟢 1/1 parameters – `GetClassificationItemParentsComponent`
 - ✅ `ImportClassificationsXml` 🟢 3/3 parameters – `ImportClassificationsXmlComponent`
-- ✅ `GetClassificationItemVisibility` 🟢 5/5 parameters – `GetClassificationItemVisibilityComponent`
+- ✅ `GetClassificationItemVisibility` 🟢 2/2 parameters – `GetClassificationItemVisibilityComponent`
 
 ## Attribute Commands
 
@@ -628,7 +628,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLibraryPart2DPrimitives` 🟢 3/3 parameters – `GetLibraryPart2DPrimitivesComponent`
 - ✅ `SetLibraryPartPictureImages` 🟢 5/5 parameters – `SetLibraryPartPictureImagesComponent`
 - ✅ `SetLibraryPartParameters` 🟢 1/1 parameters – `SetLibraryPartParametersComponent`
-- ✅ `GetLibraryPartScripts` 🟢 5/5 parameters – `GetLibraryPartScriptsComponent`
+- ✅ `GetLibraryPartScripts` 🟢 3/3 parameters – `GetLibraryPartScriptsComponent`
 - ✅ `GetLibraryPartFileInfo` 🟠 3/4 parameters – `GetLibraryPartFileInfoComponent`<br><sub>no input: `includeParameters`</sub>
 - ✅ `CopyLibraryParts` 🟢 1/1 parameters – `CopyLibraryPartsComponent`
 - ✅ `GetLibraryPartIdentities` 🟢 1/1 parameters – `GetLibraryPartIdentitiesComponent`
@@ -810,7 +810,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `DeleteDesignOptions` 🟢 1/1 parameters – `DeleteDesignOptionsComponent`
 - ✅ `DeleteDesignOptionSets` 🟢 1/1 parameters – `DeleteDesignOptionSetsComponent`
 - ✅ `DeleteDesignOptionCombinations` 🟢 1/1 parameters – `DeleteDesignOptionCombinationsComponent`
-- ✅ `GetHotlinkDesignOptionTables` 🟢 3/3 parameters – `GetHotlinkDesignOptionTablesComponent`
+- ✅ `GetHotlinkDesignOptionTables` 🟢 1/1 parameters – `GetHotlinkDesignOptionTablesComponent`
 - ✅ `SetHotlinkDesignOptionTables` 🟢 1/1 parameters – `SetHotlinkDesignOptionTablesComponent`
 - ✅ `SetDefaultDesignOption` 🟢 1/1 parameters – `SetDefaultDesignOptionComponent`
 - ✅ `GetDefaultDesignOption` 🟢 0/0 parameters – `GetDefaultDesignOptionComponent`

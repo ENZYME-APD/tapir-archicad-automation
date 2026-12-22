@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22 14:35 UTC",
+ "generatedAt": "2026-12-22 17:06 UTC",
  "versions": [
   25,
   26,
@@ -9713,16 +9713,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4423,
-     "title": "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands"
-    },
-    {
-     "number": 4414,
-     "title": "Script Manager: an eye per script on My scripts, for several selected scripts at once"
-    },
-    {
-     "number": 4397,
-     "title": "Office policy: let an office choose which scripts Tapir offers (phase 1)"
+     "number": 4448,
+     "title": "Office policy phase 2: addOn.updates and addOn.version control Tapir's updates"
     },
     {
      "number": 4242,
@@ -13292,12 +13284,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4423,
-     "title": "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13316,12 +13303,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4423,
-     "title": "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20321,8 +20303,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4397,
-     "title": "Office policy: let an office choose which scripts Tapir offers (phase 1)"
+     "number": 4448,
+     "title": "Office policy phase 2: addOn.updates and addOn.version control Tapir's updates"
     }
    ],
    "issues": []

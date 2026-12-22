@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22 14:35 UTC",
+ "generatedAt": "2026-12-22 17:06 UTC",
  "counts": {
   "done": 840,
   "open": 5,
@@ -4551,11 +4551,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elements",
-    "elements.elementId",
-    "elements.elementType"
+    "elements"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -4575,13 +4573,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithLinkedPropertyObjects",
-    "elementsWithLinkedPropertyObjects.elementId",
-    "elementsWithLinkedPropertyObjects.elementType",
-    "elementsWithLinkedPropertyObjects.individualLibraryPartIndex",
-    "elementsWithLinkedPropertyObjects.linkByCriteria"
+    "elementsWithLinkedPropertyObjects"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -11758,13 +11752,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 2,
    "coveredParameters": [
     "classificationItemIds",
-    "targets",
-    "targets.attributeId",
-    "targets.elementId",
-    "targets.elementType"
+    "targets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14834,11 +14825,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 3,
    "coveredParameters": [
     "libraryParts",
-    "libraryParts.elementId",
-    "libraryParts.libraryPartName",
     "password",
     "scripts"
    ],
@@ -18707,11 +18696,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinks",
-    "hotlinks.elementId",
-    "hotlinks.hotlinkNodeId"
+    "hotlinks"
    ],
    "missingParameters": [],
    "pullRequests": [],

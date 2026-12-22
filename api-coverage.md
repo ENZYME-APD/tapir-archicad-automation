@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 68 | 67 | 1 |  |  |  | 7 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1448 | 1447 |  |  |  | 1 | 10 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-22 14:35 UTC.
+Archicad 25–30 DevKits; updated 2026-12-22 17:06 UTC.
 
 | | Status |
 |---|---|
@@ -522,7 +522,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_GetExtensionInstance` – Returns the HINSTANCE of the add-on's DLL. *(add-on infrastructure: it serves the add-on's own code (its file location, resources, token, undo scope, staying loaded), not the project, so it has no result a script could ask for; Tapir calls the ones it needs inside its own commands)*
 - ➖ `ACAPI_GetMainWindow` – Returns the application's main window where the add-on works. *(user interface: the native handle of Archicad's main window, which means something only inside the Archicad process)*
 - ✅ `ACAPI_GetOwnLocation` – Returns the location of the add-on in the file system.
-- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4423](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4423 "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands"), [#4414](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4414 "Script Manager: an eye per script on My scripts, for several selected scripts at once"), [#4397](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4397 "Office policy: let an office choose which scripts Tapir offers (phase 1)"), [#4242](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4242 "ShowQuickPick: let a script ask the user to choose from a searchable list")
+- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4448](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4448 "Office policy phase 2: addOn.updates and addOn.version control Tapir's updates"), [#4242](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4242 "ShowQuickPick: let a script ask the user to choose from a searchable list")
 - ✅ `ACAPI_GetPreferences` – Returns the stored preferences of the add-on.
 - ✅ `ACAPI_GetReleaseNumber`
 - ✅ `ACAPI_GetToken` <sub>AC26–30</sub> – Returns the token associated with the AddOn.
@@ -534,7 +534,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_SetPreferences` – Saves custom preferences data into the preferences file.
 - ➖ `ACAPI_UnregisterModelessWindow` – Ends the registration of an add-on's modeless palette with the API. *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
-- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window. — [#4397](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4397 "Office policy: let an office choose which scripts Tapir offers (phase 1)")
+- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window. — [#4448](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4448 "Office policy phase 2: addOn.updates and addOn.version control Tapir's updates")
 - ✅ `ACAPI_Automate` <sub>AC25–26</sub> — [#4377](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4377 "Open a never-opened worksheet or detail on Archicad 25 and 26 too"), [#4363](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4363 "Open a never-opened worksheet or detail on Archicad 25 and 26 too"), [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too")
 - ✅ `ACAPI_Database` <sub>AC25–26</sub>
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>
@@ -1147,8 +1147,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_MenuItem_AddMenuItemText` – Sets the text of a specified menu item that will appear in the Work Environment dialog. <sub>(was `APIIo_AddMenuItemTextID`)</sub> *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ✅ `ACAPI_MenuItem_GetMenuItemFlags` – Returns the flag values of the specified menu item mounted by an API tool add-on. <sub>(was `APIIo_GetMenuItemFlagsID`)</sub>
 - ➖ `ACAPI_MenuItem_GetMenuItemText` – Returns the text of the specified menu item. <sub>(was `APIIo_GetMenuItemTextID`)</sub> *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
-- ✅ `ACAPI_MenuItem_InstallMenuHandler` <sub>AC27–30</sub> – Installs a callback procedure for handling the add-on's menu commands. — [#4423](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4423 "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands")
-- ✅ `ACAPI_MenuItem_RegisterMenu` <sub>AC27–30</sub> – Registers the menu items of the add-on. — [#4423](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4423 "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands")
+- ✅ `ACAPI_MenuItem_InstallMenuHandler` <sub>AC27–30</sub> – Installs a callback procedure for handling the add-on's menu commands.
+- ✅ `ACAPI_MenuItem_RegisterMenu` <sub>AC27–30</sub> – Registers the menu items of the add-on.
 - ✅ `ACAPI_MenuItem_SetMenuItemFlags` – Sets the flag values of the specified menu item. <sub>(was `APIIo_SetMenuItemFlagsID`)</sub>
 - ✅ `ACAPI_MenuItem_SetMenuItemText` – Sets the text of the specified menu item. <sub>(was `APIIo_SetMenuItemTextID`)</sub>
 
