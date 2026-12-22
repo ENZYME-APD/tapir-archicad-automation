@@ -5574,7 +5574,7 @@ void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS
         selectedSlug = scriptSlug;
     }
     selectedCreators = { key };
-    SelectFilter (FilterAll);
+    SetSelectedFilters ({});   // every category and status
     RefreshAll ();
 }
 
