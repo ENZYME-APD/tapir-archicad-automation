@@ -376,6 +376,9 @@
 #define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
 #define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs the ticked scripts, uninstalls the unticked
 #define ID_SCRIPT_MANAGER_DISCARD                53   // the tick boxes back to what is installed
+#define ID_SCRIPT_MANAGER_CATEGORY_LABEL         54   // the details' Category row (#4426)
+#define ID_SCRIPT_MANAGER_CATEGORY_VALUE         55   // a link: selects the category in the filters
+#define ID_SCRIPT_MANAGER_VERSION_STATE          56   // under the author: the version available, installed
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -521,6 +524,22 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
 // Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
+// The details (#4426): the author and the category as links with their number of scripts, the version under the author,
+// the requirements checked against this Archicad and Tapir, and the links' tooltips. BYLINE, BYLINE_INSTALLED and
+// BYLINE_LATEST are no longer used: the author line and the version line took their place.
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR      144
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR_ONE  145
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_AVAILABLE 146
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_INSTALLED 147
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST   148
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT 149
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT_ONE 150
+#define ID_SCRIPT_MANAGER_STRINGS_ARCHICAD_CHECK 151
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK    152
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK_UPDATE 153
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_AUTHOR     154
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_CATEGORY   155
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_LICENCE    156
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

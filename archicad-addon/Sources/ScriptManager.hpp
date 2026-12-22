@@ -54,7 +54,8 @@ class ScriptManager final : public DG::Palette,
     public DG::TextEditBaseObserver,
     public DG::CheckItemObserver,
     public DG::RadioItemObserver,
-    public DG::PopUpObserver
+    public DG::PopUpObserver,
+    public DG::StaticTextObserver
 {
 public:
     // A version of a script, as in the catalogue. commit, url and sha256 are empty for a version that was never the
@@ -186,6 +187,9 @@ private:
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
     DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
     DG::Button           discardButton;  // the tick boxes back to what is installed
+    DG::LeftText         categoryLabel;
+    DG::LeftText         categoryValue;     // a link to the category's scripts (#4426)
+    DG::LeftText         versionStateText;  // under the author: the version available, or installed
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -204,6 +208,11 @@ private:
     GS::UniString            installLabelText;  // Install, the Install button's own text
     GS::UniString            keepLabelText;     // Keep this version, the check box's own text
     bool                     isNarrow = false;   // the window is too narrow for three columns: the single column layout
+    // The links of the details (#4426): the author's key (AuthorKey) the author line filters by, the category's index
+    // into CategoryKeys the Category row selects, and the page the licence opens; empty or -1 when it is no link.
+    GS::UniString            linkedCreator;
+    short                    linkedCategory = -1;
+    GS::UniString            linkedLicenceUrl;
     // The sources of localScripts, in the order of the filters (see CollectLocalSources).
     GS::Array<GS::UniString> localSources;
 
@@ -344,6 +353,19 @@ private:
     void RefreshVersions (const Script* script);
     const ScriptVersion* GetChosenVersion (const Script& script) const;
     void RefreshVersionButton (const Script* script);
+    // The details' rows shared by both tabs (#4426): the author line as a link with the creator's number of scripts
+    // and the version line under it, the Category row, the Archicad and Tapir rows checked against this Archicad and
+    // Tapir (in the warning colour when not met), and the licence as a link to its text.
+    void ShowAuthorLink (const Script& script);
+    void ShowVersionState (const Script& script);
+    void ShowCategory (const GS::UniString& category, bool onMine);
+    void ShowRequirements (const std::vector<int>& archicadVersions, const GS::UniString& minTapirVersion);
+    void ShowLicence (const GS::UniString& license);
+    void ClearLinks ();
+    // What a click on a link of the details does: only the creator's scripts on Get scripts (from My scripts too), or
+    // only the category's scripts on this tab.
+    void ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug);
+    void ShowScriptsOfCategory (short category);
     // Shows the README and screenshots of the script in the browser; hides it when the catalogue gives no url.
     void RefreshReadme (const Script* script);
     void SetupScriptListColumns ();
@@ -404,6 +426,7 @@ private:
     virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
     virtual void RadioItemChanged (const DG::RadioItemChangeEvent& ev) override;
     virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
+    virtual void StaticTextClicked (const DG::StaticTextClickEvent& ev) override;
     // A row's whole summary, the versions Compatible scripts only checks, and why a greyed out button is (#3480).
     virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 

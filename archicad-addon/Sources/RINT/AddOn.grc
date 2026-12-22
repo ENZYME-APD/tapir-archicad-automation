@@ -408,6 +408,19 @@
 /* [141] */ "To uninstall"
 /* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 /* [143] */ "Built-in before Tapir 2.2"
+/* [144] */ "by %T (%d scripts)"
+/* [145] */ "by %T (1 script)"
+/* [146] */ "%T available"
+/* [147] */ "%T installed - %T available"
+/* [148] */ "%T installed (latest)"
+/* [149] */ "%T (%d scripts)"
+/* [150] */ "%T (1 script)"
+/* [151] */ "%T %T (this is Archicad %d)"
+/* [152] */ "%T %T (this is %T)"
+/* [153] */ "%T %T (this is %T): update Tapir with Check for Updates..."
+/* [154] */ "Show only the scripts of %T"
+/* [155] */ "Show only the scripts of this category"
+/* [156] */ "Open the %T licence: %T"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -517,9 +530,9 @@
 /* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
-/* [ 12] */ LeftText                 640 100 290  64    LargePlain  ""
+/* [ 12] */ LeftText                 640 100 290  64    SmallPlain  ""
 /* [ 13] */ LeftText                 640 152 100  18    SmallPlain  vCenter  "What it changes"
-/* [ 14] */ LeftText                 745 152 185  18    LargeBold   vCenter  ""
+/* [ 14] */ LeftText                 745 152 185  18    SmallBold   vCenter  ""
 /* [ 15] */ LeftText                 640 172 100  18    SmallPlain  vCenter  "Archicad"
 /* [ 16] */ LeftText                 745 172 185  18    SmallPlain  vCenter  ""
 /* [ 17] */ LeftText                 640 192 100  18    SmallPlain  vCenter  "Tapir needed"
@@ -559,6 +572,9 @@
 /* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
 /* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
 /* [ 53] */ Button                   432 500  80  24    LargePlain  "Discard"
+/* [ 54] */ LeftText                 640 132 100  18    SmallPlain  vCenter  "Category"
+/* [ 55] */ LeftText                 745 132 185  18    SmallPlain  vCenter  ""
+/* [ 56] */ LeftText                 640  84 290  16    SmallPlain  vCenter  ""
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -615,6 +631,9 @@
 51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
 52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
 53   "Set the tick boxes back to what is installed"   DiscardButton
+54   ""                                CategoryLabel
+55   ""                                CategoryValue
+56   ""                                VersionStateText
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {
