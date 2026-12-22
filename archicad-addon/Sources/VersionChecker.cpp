@@ -81,6 +81,7 @@ static bool IsVersionNotNewerThan (const std::string& version, const std::string
 // like the UIUpdaterThread of the palette does for the script output.
 class VersionChecker::CheckTask : public GS::Runnable {
     GS::UInt16              acMainVersion;
+    GS::UniString           pinnedVersion;
     std::shared_ptr<Result> result;
     std::function<void ()>  onCompleted;
 
@@ -97,8 +98,9 @@ class VersionChecker::CheckTask : public GS::Runnable {
     };
 
 public:
-    CheckTask (GS::UInt16 acMainVersionIn, const std::shared_ptr<Result>& resultIn, const std::function<void ()>& onCompletedIn)
+    CheckTask (GS::UInt16 acMainVersionIn, const GS::UniString& pinnedVersionIn, const std::shared_ptr<Result>& resultIn, const std::function<void ()>& onCompletedIn)
         : acMainVersion (acMainVersionIn)
+        , pinnedVersion (pinnedVersionIn)
         , result (resultIn)
         , onCompleted (onCompletedIn)
     {
@@ -106,7 +108,7 @@ public:
 
     virtual void Run () override
     {
-        GetVersionFromGithub (acMainVersion, *result);
+        GetVersionFromGithub (acMainVersion, pinnedVersion, *result);
         result->completed.store (true, std::memory_order_release);
         if (onCompleted) {
             std::lock_guard<std::mutex> lock (completedTaskMutex);
@@ -131,12 +133,32 @@ void VersionChecker::StartCheck (const std::function<void ()>& onCompleted)
     Intance->checkStarted = true;
 
     try {
-        Intance->checkerThread = GS::Thread (new CheckTask (Intance->acMainVersion, Intance->result, onCompleted), "TapirVersionCheck");
+        Intance->checkerThread = GS::Thread (new CheckTask (Intance->acMainVersion, Intance->pinnedVersion, Intance->result, onCompleted), "TapirVersionCheck");
         Intance->checkerThread.Start ();
     } catch (...) {
         // Without the thread there is no lookup: the empty result counts as "no newer version", like a failed query.
         Intance->result->completed.store (true, std::memory_order_release);
     }
+}
+
+void VersionChecker::SetPinnedVersion (const GS::UniString& version)
+{
+    if (Intance && !Intance->checkStarted) {
+        Intance->pinnedVersion = version;
+    }
+}
+
+const GS::UniString& VersionChecker::PinnedVersion ()
+{
+    return Intance ? Intance->pinnedVersion : GS::EmptyUniString;
+}
+
+int VersionChecker::CompareWithInstalled (const GS::UniString& version)
+{
+    const std::string versionText (version.ToCStr (CC_UTF8).Get ());
+    const bool notNewer = IsVersionNotNewerThan (versionText, ADDON_VERSION);
+    const bool notOlder = IsVersionNotNewerThan (ADDON_VERSION, versionText);
+    return notNewer == notOlder ? 0 : (notNewer ? -1 : 1);
 }
 
 void VersionChecker::StopOnQuit ()
@@ -283,24 +305,40 @@ VersionChecker::VersionChecker (GS::UInt16 acMainVersionIn)
 {
 }
 
-void VersionChecker::GetVersionFromGithub (GS::UInt16 acMainVersion, Result& result)
+void VersionChecker::GetVersionFromGithub (GS::UInt16 acMainVersion, const GS::UniString& pinnedVersion, Result& result)
 {
     GS::UniString namePostfix = "AC" + GS::ValueToUniString (acMainVersion);
 #if defined (WINDOWS)
     namePostfix += "_Win";
-    const GS::UniString installerName ("TapirInstaller_Win.exe");
+    GS::UniString installerName ("TapirInstaller_Win.exe");
+    const GS::UniString versionedInstallerFormat ("TapirInstaller_Win_%s.exe");
 #else
     namePostfix += "_Mac";
-    const GS::UniString installerName ("TapirInstaller_Mac.zip");
+    GS::UniString installerName ("TapirInstaller_Mac.zip");
+    const GS::UniString versionedInstallerFormat ("TapirInstaller_Mac_%s.zip");
 #endif
 
+    // The latest release, or the one an office policy names (its tag is the version, as the weekly release names it;
+    // "v<version>" too) with its versioned installer (#1646).
+    std::vector<GS::UniString> requestPaths;
+    const GS::UniString releasesPath ("/repos/ENZYME-APD/tapir-archicad-automation/releases/");
+    if (pinnedVersion.IsEmpty ()) {
+        requestPaths.push_back (releasesPath + "latest");
+    } else {
+        requestPaths.push_back (releasesPath + "tags/" + pinnedVersion);
+        requestPaths.push_back (releasesPath + "tags/v" + pinnedVersion);
+        installerName = versionedInstallerFormat;
+        installerName.ReplaceAll ("%s", pinnedVersion);
+    }
+
+    for (const GS::UniString& requestPath : requestPaths) {
     try {
         IO::URI::URI connectionUrl ("https://api.github.com");
         HTTP::Client::ClientConnection clientConnection (connectionUrl);
         clientConnection.SetTimeout (VersionCheckTimeoutMs);
         clientConnection.Connect ();
 
-        HTTP::Client::Request request (HTTP::MessageHeader::Method::Get, "/repos/ENZYME-APD/tapir-archicad-automation/releases/latest");
+        HTTP::Client::Request request (HTTP::MessageHeader::Method::Get, "/repos/ENZYME-APD/tapir-archicad-automation/requestPath);
         request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::UserAgent,
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36");
         clientConnection.Send (request);
@@ -340,5 +378,9 @@ void VersionChecker::GetVersionFromGithub (GS::UInt16 acMainVersion, Result& res
         clientConnection.Close (false);
     } catch (...) {
         // A failed or timed out query leaves the result empty, which counts as "no newer version".
+    }
+    if (!result.latestVersion.IsEmpty ()) {
+        break;
+    }
     }
 }

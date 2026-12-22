@@ -267,7 +267,7 @@ static bool ReadLastCopy (const GS::UniString& source, GS::ObjectState& policyOS
 // The Report window names each key of the policy this Tapir does not know, as it does nothing.
 static void ReportUnknownKeys (const GS::ObjectState& os, const GS::UniString& path)
 {
-    static const char* const knownKeys[] = { "sources", "personalScripts", "updates", "policyPath", "policyVersion" };
+    static const char* const knownKeys[] = { "sources", "personalScripts", "updates", "addOn", "policyPath", "policyVersion" };
     os.EnumerateFields ([&] (const GS::String& key) {
         for (const char* knownKey : knownKeys) {
             if (key == knownKey) {
@@ -321,6 +321,89 @@ static void ApplySources (const GS::Array<GS::ObjectState>& sourcesOS, Policy& p
     }
 }
 
+GS::UniString FillPromptText (const GS::UniString& text, const GS::UniString& target, const GS::UniString& installed)
+{
+    GS::UniString filled = text;
+    filled.ReplaceAll ("{target}", target);
+    filled.ReplaceAll ("{installed}", installed);
+    return filled;
+}
+
+// A release number such as 3.1.0 (a leading "v" is dropped); empty when text is none.
+static GS::UniString ReleaseNumber (const GS::UniString& text)
+{
+    GS::UniString number = text;
+    number.Trim ();
+    if (number.BeginsWith ('v') || number.BeginsWith ('V')) {
+        number = GS::UniString (number.GetSubstring (1, number.GetLength () - 1));
+    }
+    bool hasDigit = false;
+    for (GS::UIndex i = 0; i < number.GetLength (); ++i) {
+        const GS::UniChar c = number[i];
+        if (c >= GS::UniChar ('0') && c <= GS::UniChar ('9')) {
+            hasDigit = true;
+        } else if (c != GS::UniChar ('.')) {
+            return GS::EmptyUniString;
+        }
+    }
+    return hasDigit ? number : GS::EmptyUniString;
+}
+
+// The "addOn" key (#4398): what Tapir does about its own updates.
+static void ApplyAddOn (const GS::ObjectState& os, Policy& policy)
+{
+    if (!os.Contains ("addOn")) {
+        return;
+    }
+    const GS::ObjectState* addOnOS = os.Get ("addOn");
+    if (addOnOS == nullptr) {
+        return;
+    }
+
+    GS::UniString version;
+    addOnOS->Get ("version", version);
+    version.Trim ();
+    if (!version.IsEmpty ()) {
+        policy.addOnVersion = ReleaseNumber (version);
+        if (policy.addOnVersion.IsEmpty ()) {
+            ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_VERSION_INVALID), false, version.ToPrintf ());
+        }
+    }
+
+    GS::UniString updates;
+    addOnOS->Get ("updates", updates);
+    updates.Trim ();
+    const GS::UniString lowerUpdates = LowerCased (updates);
+    if (updates.IsEmpty () || lowerUpdates == "offer") {
+        policy.addOnUpdates = AddOnUpdates::Offer;
+    } else if (lowerUpdates == "onrequest") {
+        policy.addOnUpdates = AddOnUpdates::OnRequest;
+    } else if (lowerUpdates == "office") {
+        policy.addOnUpdates = AddOnUpdates::Office;
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_ADDON_OFFICE), false);
+    } else if (lowerUpdates == "prompt") {
+        policy.addOnUpdates = AddOnUpdates::Prompt;
+        if (policy.addOnVersion.IsEmpty ()) {
+            // Without a version every new release would ask the whole office before anyone tested it.
+            policy.addOnUpdates = AddOnUpdates::OnRequest;
+            ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_PROMPT_NO_VERSION), false);
+        }
+    } else {
+        // A value this Tapir does not know narrows rather than widens.
+        policy.addOnUpdates = AddOnUpdates::OnRequest;
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_ADDON_UPDATES_UNKNOWN), false, updates.ToPrintf ());
+    }
+
+    if (addOnOS->Contains ("prompt")) {
+        const GS::ObjectState* promptOS = addOnOS->Get ("prompt");
+        if (promptOS != nullptr) {
+            promptOS->Get ("title", policy.promptTitle);
+            promptOS->Get ("message", policy.promptMessage);
+            promptOS->Get ("allowRestartNow", policy.promptAllowRestartNow);
+        }
+    }
+}
+
 static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Policy& policy)
 {
     ReportUnknownKeys (os, path);
@@ -341,6 +424,8 @@ static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Pol
     os.Get ("updates", updates);
     // A value other than "auto" narrows rather than widens.
     policy.manualUpdates = !updates.IsEmpty () && LowerCased (updates) != "auto";
+
+    ApplyAddOn (os, policy);
 }
 
 // The policy that applies when there is one but it cannot be read: {"sources": [{"builtIn": true}],

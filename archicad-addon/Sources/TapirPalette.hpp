@@ -65,6 +65,10 @@ public:
     // Archicad to close, else updates when a newer version exists, otherwise tells why there is nothing to update to.
     // Also offered when a script needs a newer Tapir.
     void CheckForUpdates ();
+    // The office policy's "addOn.updates": "prompt" (#4398): at an Archicad start where this Tapir is older than the
+    // policy's version, once the pinned release is looked up, the office's dialog; an update that waits for Archicad to
+    // close is only reminded of.
+    void ShowAddOnUpdatePrompt ();
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
     static void ApplyUpdateMenuItemState ();

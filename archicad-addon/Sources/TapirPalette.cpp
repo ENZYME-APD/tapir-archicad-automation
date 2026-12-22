@@ -4384,6 +4384,24 @@ void TapirPalette::ApplyUpdateMenuItemState ()
 static bool updateResultRequested = false;
 // The lookup was started by Archicad's start (StartUpdateCheckAtStart), not by Check for Updates.
 static bool updateLookupAtStart = false;
+// The lookup of the policy's release was started for the office's update dialog ("addOn.updates": "prompt").
+static bool updatePromptAtStart = false;
+
+// The Report window says when this Tapir is not the version the office policy names (#4398).
+static void ReportAddOnVersion (const OfficePolicy::Policy& policy)
+{
+    if (policy.addOnVersion.IsEmpty ()) {
+        return;
+    }
+    const int comparison = VersionChecker::CompareWithInstalled (policy.addOnVersion);
+    if (comparison > 0) {
+        ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_VERSION_DIFFERS, ACAPI_GetOwnResModule ()), false,
+            policy.addOnVersion.ToPrintf (), GS::UniString (ADDON_VERSION).ToPrintf ());
+    } else if (comparison < 0) {
+        ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_VERSION_NEWER, ACAPI_GetOwnResModule ()), false,
+            policy.addOnVersion.ToPrintf (), GS::UniString (ADDON_VERSION).ToPrintf ());
+    }
+}
 
 // On the main thread, once the lookup of the latest release is done.
 static void UpdateLookupCompleted ()
@@ -4408,9 +4426,17 @@ static void UpdateLookupCompleted ()
             // "Ask when Archicad starts" (Tapir > Settings...): one dialog, once the start's online check found the
             // update. UpdateAddOn asks nothing while an update already waits for Archicad to close.
             TapirPalette::Instance ().UpdateAddOn ();
+        } else if (updatePromptAtStart) {
+            if (answered) {
+                TapirPalette::Instance ().ShowAddOnUpdatePrompt ();
+            } else {
+                ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_RELEASE_NOT_FOUND, ACAPI_GetOwnResModule ()), false,
+                    VersionChecker::PinnedVersion ().ToPrintf ());
+            }
         }
     }
     updateLookupAtStart = false;
+    updatePromptAtStart = false;
 }
 
 void TapirPalette::StartUpdateLookup (bool showResult)
@@ -4421,27 +4447,68 @@ void TapirPalette::StartUpdateLookup (bool showResult)
 
 void TapirPalette::StartUpdateCheckAtStart ()
 {
-    // What the last lookup found, shown until this start's lookup (if any) is done.
+    // The office policy's "addOn" key (#4398): the release it names, and what Tapir does about updates.
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    const GS::UniString& pinnedVersion = policy.addOnVersion;
+    VersionChecker::SetPinnedVersion (pinnedVersion);
+    ReportAddOnVersion (policy);
+    OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
+    if (policy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        // The office installs Tapir: no lookup and nothing offered, so no earlier result either.
+        atStart.decided = true;
+        ApplyUpdateMenuItemState ();
+        return;
+    }
+
+    // What the last lookup found, shown until this start's lookup (if any) is done; of the policy's release, when it
+    // names one.
     VersionChecker::Release earlier;
-    const bool hasEarlier = OnlineChecks::LastUpdateCheck (earlier);
+    const bool hasEarlier = OnlineChecks::LastUpdateCheck (earlier) && (pinnedVersion.IsEmpty () || earlier.latestVersion == pinnedVersion);
     if (hasEarlier) {
         VersionChecker::UseEarlierResult (earlier);
     }
     const bool due = OnlineChecks::IsDue (OnlineChecks::Check::UpdateCheck);
-    OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
+    // "prompt" asks at each start while this Tapir is older than the policy's version, so it looks that release up.
+    const bool prompt = policy.addOnUpdates == OfficePolicy::AddOnUpdates::Prompt && !pinnedVersion.IsEmpty () &&
+        VersionChecker::CompareWithInstalled (pinnedVersion) > 0;
     atStart.decided = true;
-    atStart.updateCheckOnline = due;
-    atStart.updateCheckUsedEarlierResult = hasEarlier && !due;
-    if (due) {
-        updateLookupAtStart = true;
+    atStart.updateCheckOnline = due || prompt;
+    atStart.updateCheckUsedEarlierResult = hasEarlier && !due && !prompt;
+    if (due || prompt) {
+        updateLookupAtStart = due;
+        updatePromptAtStart = prompt;
         StartUpdateLookup (false);
     } else {
         ApplyUpdateMenuItemState ();
     }
 }
 
+void TapirPalette::ShowAddOnUpdatePrompt ()
+{
+    GS::UniString pendingVersion;
+    if (GetPendingAddOnUpdate (pendingVersion)) {
+        // Not offered again: only a reminder to close Archicad
+        const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+        DGAlert (DG_INFORMATION,
+            policy.promptTitle.IsEmpty () ? RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_PROMPT_TITLE, ACAPI_GetOwnResModule ()) : policy.promptTitle,
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_PROMPT_PENDING, ACAPI_GetOwnResModule ()), pendingVersion.ToPrintf ()),
+            GS::EmptyUniString, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        return;
+    }
+    UpdateAddOn ();
+}
+
 void TapirPalette::CheckForUpdates ()
 {
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        // The office installs Tapir (#4398): nothing is looked up.
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
+            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()),
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        return;
+    }
     GS::UniString pendingVersion;
     if (GetPendingAddOnUpdate (pendingVersion)) {
         // An update waits for Archicad to close: no second download
@@ -4470,6 +4537,19 @@ void TapirPalette::CheckForUpdates ()
                 VersionChecker::LatestVersion ().ToPrintf (), static_cast<int> (VersionChecker::ArchicadMainVersion ())),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NOT_YET_FOR_AC_TEXT2), ADDON_VERSION),
             UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+    } else if (!VersionChecker::PinnedVersion ().IsEmpty () && VersionChecker::LatestVersion ().IsEmpty ()) {
+        // The release the office policy names could not be looked up
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_RELEASE_NOT_FOUND, ACAPI_GetOwnResModule ()),
+                VersionChecker::PinnedVersion ().ToPrintf ()),
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+    } else if (!VersionChecker::PinnedVersion ().IsEmpty () && VersionChecker::CompareWithInstalled (VersionChecker::PinnedVersion ()) < 0) {
+        // This Tapir is newer than the office's: it is not changed back
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_VERSION_NEWER, ACAPI_GetOwnResModule ()),
+                VersionChecker::PinnedVersion ().ToPrintf (), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            GS::EmptyUniString, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
     } else {
         DGAlert (DG_INFORMATION,
             UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_TITLE),
@@ -5345,6 +5425,11 @@ bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
     if (isUpdatingAddOn) {
         return true;
     }
+    // The office installs Tapir (#4398): nothing is offered, whoever asks (also askUpdatingAddOnBeforeEachExecution)
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        return false;
+    }
     isUpdatingAddOn = true;
     const GS::OnExit resetIsUpdatingAddOn ([] () { isUpdatingAddOn = false; });
 
@@ -5364,14 +5449,33 @@ bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
     // needs a newer Tapir, #4426) the reason comes first and the versions follow it.
     const GS::UniString versionsText = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT1),
         ADDON_VERSION, VersionChecker::LatestVersion ().ToPrintf ());
-    const short response = DGAlert (DG_WARNING,
-        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
-        reason.IsEmpty () ? versionsText : reason,
-        reason.IsEmpty () ? UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2) :
-            versionsText + " " + UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2),
-        UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON),
-        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON2),
-        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON1));
+    // With "addOn.updates": "prompt" the office's own text and buttons: "Update when Archicad closes", "Later" and,
+    // only when the policy allows it, "Update and Restart Archicad" (#4398).
+    const bool officePrompt = officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Prompt;
+    GS::UniString dialogTitle = UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE);
+    GS::UniString dialogText = reason.IsEmpty () ? versionsText : reason;
+    GS::UniString dialogSubText = reason.IsEmpty () ? UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2) :
+        versionsText + " " + UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2);
+    GS::UniString laterButton = UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON2);
+    GS::UniString restartButton = UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON1);
+    if (officePrompt) {
+        const GS::UniString installed (ADDON_VERSION);
+        dialogTitle = officePolicy.promptTitle.IsEmpty () ?
+            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_PROMPT_TITLE, ACAPI_GetOwnResModule ()) : officePolicy.promptTitle;
+        dialogText = OfficePolicy::FillPromptText (officePolicy.promptMessage.IsEmpty () ?
+            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_PROMPT_MESSAGE, ACAPI_GetOwnResModule ()) : officePolicy.promptMessage,
+            officePolicy.addOnVersion, installed);
+        if (!reason.IsEmpty ()) {
+            dialogText = reason + "\n\n" + dialogText;
+        }
+        dialogSubText = GS::EmptyUniString;
+        laterButton = RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_PROMPT_LATER, ACAPI_GetOwnResModule ());
+        if (!officePolicy.promptAllowRestartNow) {
+            restartButton = GS::EmptyUniString;
+        }
+    }
+    const short response = DGAlert (DG_WARNING, dialogTitle, dialogText, dialogSubText,
+        UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON), laterButton, restartButton);
 
     if (response != DG_OK && response != DG_THIRD) {
         return false;
