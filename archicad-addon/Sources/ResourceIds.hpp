@@ -171,6 +171,8 @@
 #define ID_PALETTE_STRINGS_FAVOURITES            41
 #define ID_PALETTE_STRINGS_MY_SCRIPTS            42
 #define ID_PALETTE_STRINGS_CHOOSE_SCRIPT         43
+// A script that needs a newer Tapir than the latest one (#4426)
+#define ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH     44
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
@@ -540,6 +542,15 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_AUTHOR     154
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_CATEGORY   155
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_LICENCE    156
+// A version that needs a newer Tapir (#4426): the Tapir row says what the update offers (TAPIR_CHECK_UPDATE: the latest
+// Tapir is not known), and the Install or Update button updates Tapir or looks for its latest version.
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_UPDATE_AVAILABLE 157
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_ENOUGH   158
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_FOR_AC   159
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_PENDING      160
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_TAPIR_TO    161
+#define ID_SCRIPT_MANAGER_STRINGS_CHECK_TAPIR_UPDATES 162
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR   163
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

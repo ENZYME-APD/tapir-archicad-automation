@@ -111,6 +111,9 @@ public:
     // The Tapir Palette's list of scripts changed (Add, Remove, Reload scripts, a script shown or hidden): My
     // scripts reads it again.
     void LocalScriptsChanged ();
+    // The latest Tapir became known, or an update now waits for Archicad to close: the details show again what a
+    // script that needs a newer Tapir is offered (#4426).
+    void TapirUpdateStateChanged ();
 
     // Tears the window and its browser control down. Called from FreeData, while Archicad's browser subsystem is
     // still alive (see ScriptUIPalette::Release).

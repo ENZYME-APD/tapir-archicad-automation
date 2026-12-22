@@ -2628,9 +2628,24 @@ void ScriptManager::RefreshVersionButton (const Script* script)
         button.Disable ();
         return;
     }
+    // A version that needs a newer Tapir does not run here, so it is not installed (#4426): the button updates Tapir
+    // when a Tapir that is enough is known, looks for the latest Tapir when it is not known, else it is disabled and
+    // the Tapir row and the tooltip say why. One not made for this Archicad can be installed: that list only says
+    // where its author tested it.
+    const bool installedChosen = installed != nullptr && installed->version == chosen->version;
+    if (!installedChosen && NeedsNewerTapir (*chosen)) {
+        GS::UniString version;
+        const TapirPalette::ScriptUpdateOffer offer = TapirPalette::GetScriptUpdateOffer (chosen->minTapirVersion, version);
+        if (offer == TapirPalette::ScriptUpdateOffer::Update || offer == TapirPalette::ScriptUpdateOffer::Unknown) {
+            button.SetText (offer == TapirPalette::ScriptUpdateOffer::Update ?
+                GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_TAPIR_TO), version.ToPrintf ()) :
+                ManagerText (ID_SCRIPT_MANAGER_STRINGS_CHECK_TAPIR_UPDATES));
+            button.Enable ();
+            button.SetVisibility (true);
+            return;
+        }
+    }
     GS::UniString text;
-    // A version that needs a newer Tapir does not run here, so it is not installed (#4426); the tooltip says why. One
-    // not made for this Archicad can be: that list only says where its author tested it.
     bool enabled = !chosen->url.IsEmpty () && !chosen->sha256.IsEmpty () && !NeedsNewerTapir (*chosen);
     if (installed == nullptr) {
         text = (chosen == &script->versions.front ()) ? installLabelText :
@@ -2804,8 +2819,9 @@ void ScriptManager::ShowCategory (const GS::UniString& category, bool onMine)
     SetLinkStyle (categoryValue, linkedCategory >= 0);
 }
 
-// "26–30 ✓ (this is Archicad 27)" and "1.8.0 or newer ✗ (this is 1.7.2): update Tapir with Check for Updates...", in
-// the warning colour when this machine does not meet it; a row without a value is left out.
+// "26–30 ✓ (this is Archicad 27)" and "1.8.0 or newer ✗ (this is 1.7.2): Tapir 3.2.0 has it" (or why no update can
+// help, TapirPalette::GetScriptUpdateOffer), in the warning colour when this machine does not meet it; a row without a
+// value is left out.
 void ScriptManager::ShowRequirements (const std::vector<int>& archicadVersions, const GS::UniString& minTapirVersion)
 {
     const GS::UniString met ("\xE2\x9C\x93", CC_UTF8);
@@ -2829,8 +2845,37 @@ void ScriptManager::ShowRequirements (const std::vector<int>& archicadVersions, 
         const bool tooOld = ScriptRequirements::CheckMinTapirVersion (minTapirVersion.ToCStr (CC_UTF8).Get (), ADDON_VERSION) ==
             ScriptRequirements::MinTapirVersionResult::TooOld;
         const GS::UniString needed = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_OR_NEWER), minTapirVersion.ToPrintf ());
-        tapirValue.SetText (GS::UniString::Printf (ManagerText (tooOld ? ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK_UPDATE : ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK),
-            needed.ToPrintf (), (tooOld ? notMet : met).ToPrintf (), GS::UniString (ADDON_VERSION).ToPrintf ()));
+        const GS::UniString installed (ADDON_VERSION);
+        if (!tooOld) {
+            tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK),
+                needed.ToPrintf (), met.ToPrintf (), installed.ToPrintf ()));
+        } else {
+            // What the update offers for it (#4426): the Install or Update button does it.
+            GS::UniString version;
+            switch (TapirPalette::GetScriptUpdateOffer (minTapirVersion, version)) {
+                case TapirPalette::ScriptUpdateOffer::Update:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_UPDATE_AVAILABLE),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf ()));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::NotEnough:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_ENOUGH),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf ()));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::NotForThisArchicad:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_FOR_AC),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf (), archicadVersion));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::Pending:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_PENDING),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf (), version.ToPrintf ()));
+                    break;
+                case TapirPalette::ScriptUpdateOffer::Unknown:
+                default:
+                    tapirValue.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK_UPDATE),
+                        needed.ToPrintf (), notMet.ToPrintf (), installed.ToPrintf ()));
+                    break;
+            }
+        }
         SetWarningStyle (tapirValue, tooOld);
     }
 }
@@ -3219,6 +3264,24 @@ void ScriptManager::LocalScriptsChanged ()
     }
     LoadLocalScripts ();
     RefreshAll ();
+}
+
+void ScriptManager::TapirUpdateStateChanged ()
+{
+    if (!IsVisible ()) {
+        return;   // Show fills the details again
+    }
+    // As a change of the Version pop-up: the chosen version stays chosen.
+    const Script* script = GetDetailsScript ();
+    const ScriptVersion* chosen = script != nullptr ? GetChosenVersion (*script) : nullptr;
+    if (chosen != nullptr) {
+        RefreshVersionButton (script);
+        ShowRequirements (chosen->archicadVersions, chosen->minTapirVersion);
+        ApplyNarrowVisibility ();
+        LayoutDetails ();
+    } else {
+        RefreshDetails ();
+    }
 }
 
 const LocalScript* ScriptManager::GetLocalScriptOfRow (short row) const
@@ -4414,7 +4477,8 @@ void ScriptManager::LayoutDetails ()
         if (row.first->IsVisible ()) {
             // A requirement that is not met says what to do, on two lines when one is too short for it.
             const GS::UniString text = row.second == &tapirValue ? tapirValue.GetText () : row.second == &archicadValue ? archicadValue.GetText () : GS::EmptyUniString;
-            const short rowHeight = (!text.IsEmpty () && GetChangelogHeight (text, valueWidth) > 18) ? 32 : 18;
+            const short textHeight = text.IsEmpty () ? 18 : GetChangelogHeight (text, valueWidth);
+            const short rowHeight = textHeight > 33 ? 46 : textHeight > 18 ? 32 : 18;
             PlaceItem (*row.first, x, y, 100, 18);
             PlaceItem (*row.second, valueX, y, valueWidth, rowHeight);
             y = static_cast<short> (y + rowHeight + 2);
@@ -4481,6 +4545,23 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
             return;
         }
         const ScriptVersion version = *chosen;
+        // A version that needs a newer Tapir: the button updates Tapir, as Check for Updates... does, or looks for the
+        // latest Tapir first (#4426).
+        const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
+        if ((installed == nullptr || installed->version != version.version) && NeedsNewerTapir (version)) {
+            if (!TapirPalette::HasInstance ()) {
+                return;
+            }
+            GS::UniString latest;
+            if (TapirPalette::GetScriptUpdateOffer (version.minTapirVersion, latest) == TapirPalette::ScriptUpdateOffer::Unknown) {
+                TapirPalette::Instance ().CheckForUpdates ();
+            } else {
+                TapirPalette::Instance ().OfferUpdateForScript (version.minTapirVersion,
+                    GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR), version.minTapirVersion.ToPrintf ()));
+            }
+            TapirUpdateStateChanged ();
+            return;
+        }
         if (Install (script, version)) {
             LoadInstalls ();
             NotifyPalette ();

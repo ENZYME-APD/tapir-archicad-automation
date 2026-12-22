@@ -126,6 +126,7 @@
 /* [ 41] */ "Favourites"
 /* [ 42] */ "My scripts"
 /* [ 43] */ "Choose a script to run"
+/* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
@@ -417,10 +418,17 @@
 /* [150] */ "%T (1 script)"
 /* [151] */ "%T %T (this is Archicad %d)"
 /* [152] */ "%T %T (this is %T)"
-/* [153] */ "%T %T (this is %T): update Tapir with Check for Updates..."
+/* [153] */ "%T %T (this is %T): check for a newer Tapir"
 /* [154] */ "Show only the scripts of %T"
 /* [155] */ "Show only the scripts of this category"
 /* [156] */ "Open the %T licence: %T"
+/* [157] */ "%T %T (this is %T): Tapir %T has it"
+/* [158] */ "%T %T (this is %T): the latest Tapir, %T, is not new enough yet"
+/* [159] */ "%T %T (this is %T): Tapir %T is not yet for Archicad %d"
+/* [160] */ "%T %T (this is %T): Tapir %T is installed when you close Archicad"
+/* [161] */ "Update Tapir to %T"
+/* [162] */ "Check for Tapir updates"
+/* [163] */ "This version needs Tapir %T or newer. Update Tapir first, then install it."
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
