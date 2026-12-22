@@ -237,19 +237,7 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetInputParametersSchema () const
         "cameraSets": {
             "type": "array",
             "description": "The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId"
-                ]
-            },
+            "items": { "$ref": "#/CameraSetIdArrayItem" },
             "minItems": 1
         }
     },
