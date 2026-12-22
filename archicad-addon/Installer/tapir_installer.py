@@ -4142,8 +4142,9 @@ def RunGuiInstaller (args):
                 uiScale[0] = max (1.0, self.winfo_fpixels ('1i') / 96.0)
             self.title (GetText ('installerTitle'))
             self.configure (bg = COLORS['window'])
-            self.minsize (Px (560), 0)
-            self.resizable (True, False)
+            self.minsize (Px (560), 0 if isUpdateMode else Px (400))
+            if isUpdateMode:
+                self.resizable (True, False)
             self.rows = []
             self.releaseInfo = None
             self.isWorking = False
@@ -4267,6 +4268,7 @@ def RunGuiInstaller (args):
             threading.Thread (target = self.InitializeInBackground, daemon = True).start ()
 
         def CreateScrollableList (self, parent):
+            self.preferredListHeight = self.winfo_screenheight ()
             canvas = tkinter.Canvas (parent, bg = COLORS['window'], highlightthickness = 0, width = 1, height = 1)
             scrollbar = tkinter.Scrollbar (parent, command = canvas.yview)
             canvas.pack (side = 'left', fill = 'both', expand = True)
@@ -4274,7 +4276,8 @@ def RunGuiInstaller (args):
             window = canvas.create_window (0, 0, window = rows, anchor = 'nw')
 
             def OnRowsChanged (event):
-                canvas.configure (width = rows.winfo_reqwidth (), height = rows.winfo_reqheight (), scrollregion = canvas.bbox (window))
+                height = min (rows.winfo_reqheight (), self.preferredListHeight)
+                canvas.configure (width = rows.winfo_reqwidth (), height = height, scrollregion = canvas.bbox (window))
 
             def OnScroll (first, last):
                 scrollbar.set (first, last)
@@ -4402,9 +4405,13 @@ def RunGuiInstaller (args):
                 available = screenHeight - margin - max (self.winfo_rooty (), margin)
                 if available < self.winfo_reqheight () + Px (90):
                     # Move up only if even a single card would barely fit.
-                    self.geometry ('+{0}+0'.format (self.winfo_x ()))
+                    if self.state () == 'normal':
+                        self.geometry ('+{0}+0'.format (self.winfo_x ()))
                     available = screenHeight - 2 * margin
-                self.maxsize (self.maxsize ()[0], available)
+                # Limit only the list's requested height. A window maximum
+                # would also constrain manual resizing and OS maximization.
+                fixedHeight = self.winfo_reqheight () - self.listFrame.winfo_reqheight ()
+                self.preferredListHeight = max (Px (90), available - fixedHeight)
             for installation in installations:
                 self.rows.append (InstallationRow (self, self.rowsFrame, installation))
             self.UpdateButtonStates ()
