@@ -4062,6 +4062,7 @@
         "description": "MainModelOnly: the view shows only the main model, no design option. Standard: the view shows a design option combination. Custom: the view shows a set of design options modified by the user, without a name. Missing: the combination of the view was deleted."
     },
     "HotlinkDesignOptionsByNode": {
+        "type": "object",
         "properties": {
             "hotlinkNodeId": {
                 "$ref": "#/HotlinkNodeId"
@@ -4073,6 +4074,7 @@
         ]
     },
     "HotlinkDesignOptionsByElement": {
+        "type": "object",
         "properties": {
             "elementId": {
                 "$ref": "#/ElementId"
@@ -13663,6 +13665,7 @@
         }
     },
     "PropertyValuesArrayItem": {
+        "type": "object",
         "description": "A wrapper containing the property values.",
         "properties": {
             "propertyValues": {
@@ -15246,6 +15249,7 @@
         }
     },
     "ElementClassificationItemArray": {
+        "type": "object",
         "description": "A wrapper containing a list of element classification identifiers or errors.",
         "properties": {
             "classificationIds": {
@@ -16697,6 +16701,7 @@
         ]
     },
     "LibPartDetails": {
+        "type": "object",
         "properties": {
             "name": {
                 "type": "string"
@@ -41756,6 +41761,7 @@
         ]
     },
     "LibraryPartTypeDetails": {
+        "type": "object",
         "properties": {
             "index": {
                 "type": "integer",
@@ -41814,6 +41820,7 @@
         ]
     },
     "LibraryPartSubtypeCheck": {
+        "type": "object",
         "properties": {
             "unId": {
                 "type": "string",
