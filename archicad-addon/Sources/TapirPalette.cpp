@@ -1080,13 +1080,16 @@ bool TapirPalette::IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, 
     if (!policy.IsSet ()) {
         return true;
     }
-    const GS::UniString pathInTrustedFolder = policy.PathInTrustedFolder (popUpItemData.fileLocation);
-    if (!pathInTrustedFolder.IsEmpty ()) {
+    // A script of a folder source of the policy.
+    if (policy.IsInPolicyFolder (popUpItemData.fileLocation)) {
         return true;
     }
     if (&list == &marketplaceScripts) {
         if (!popUpItemData.keptBuiltInEntry.IsEmpty ()) {
             return policy.allowBuiltIn;
+        }
+        if (policy.marketplaceHidden) {
+            return false;
         }
         if (!policy.hasAllowedScripts) {
             return true;
@@ -1097,22 +1100,8 @@ bool TapirPalette::IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, 
     if (popUpItemData.repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData.repo)) {
         return policy.allowBuiltIn;
     }
-    if (policy.allowUserLocalScripts) {
-        return true;
-    }
-    // Named in allowedScripts by its path within its folder or repository; a script added with Add scripts by its
-    // full path.
-    GS::UniString path;
-    if (&list == &addedScripts) {
-        path = GetScriptPath (popUpItemData);
-    } else if (&list == &customScripts) {
-        path = OfficePolicy::RelativePath (popUpItemData.fileLocation, GetCustomScriptsFolder ());
-    } else if (popUpItemData.repo != nullptr) {
-        path = popUpItemData.repoRelLoc;
-    } else if (!popUpItemData.localFolderPath.IsEmpty ()) {
-        path = OfficePolicy::RelativePath (popUpItemData.fileLocation, IO::Location (popUpItemData.localFolderPath));
-    }
-    return policy.IsPathAllowed (path);
+    // The person's own scripts: the custom-scripts folder, Add scripts, and config.json's localFolders and repositories.
+    return policy.personalScripts;
 }
 
 void TapirPalette::ApplyOfficePolicy ()
@@ -4060,7 +4049,17 @@ void TapirPalette::AddScriptsFromRepositories ()
 void TapirPalette::AddScriptsFromLocalFolders ()
 {
     // A copy: Config::Instance () reads config.json again when it changed, which rebuilds its list.
-    const std::vector<Config::LocalFolder> localFolders = Config::Instance ().LocalFolders ();
+    std::vector<Config::LocalFolder> localFolders = Config::Instance ().LocalFolders ();
+    // The office policy's folder sources (#3040) are listed as these are, unless config.json lists the same folder.
+    for (const OfficePolicy::FolderSource& policyFolder : OfficePolicy::Current ().folders) {
+        bool listed = false;
+        for (const Config::LocalFolder& localFolder : localFolders) {
+            listed = listed || OfficePolicy::LocationOf (localFolder.path) == IO::Location (policyFolder.path);
+        }
+        if (!listed) {
+            localFolders.push_back (Config::LocalFolder (policyFolder.name, policyFolder.path));
+        }
+    }
     for (auto& localFolder : localFolders) {
         if (localFolder.path.IsEmpty ()) {
             continue;

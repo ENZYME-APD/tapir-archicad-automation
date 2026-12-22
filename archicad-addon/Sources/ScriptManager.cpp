@@ -38,7 +38,7 @@ const GS::Guid          ScriptManager::paletteGuid ("{8C1F4E27-5B3A-4D96-A0E2-7F
 GS::Ref<ScriptManager>  ScriptManager::instance;
 
 // The catalogue tools/generate_catalogue.py writes, read from the site-data branch on raw.githubusercontent.com,
-// never through GitHub's API. The office policy's marketplace.catalogueUrl overrides it (#3040), else
+// never through GitHub's API. The catalogue of the office policy's marketplace source overrides it (#3040), else
 // Documents/Tapir/config.json's marketplaceCatalogueUrl; either may be a web address, a path or a file:// address.
 static const char* const DefaultCatalogueUrl = "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/catalogue.json";
 static const char* const ScriptsPageUrl = "https://archicad-api.com/scripts/";
@@ -556,7 +556,7 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
         if (script.name.IsEmpty ()) {
             script.name = script.slug;
         }
-        // The office policy's allowedScripts (#3040): only the scripts it names are offered, and of a pinned one only
+        // The "scripts" of the office policy's marketplace source (#3040): only the scripts it names are offered, and of a pinned one only
         // that version, so it is the one installed and the one an update leads to (FindUpdate).
         const OfficePolicy::Policy& policy = OfficePolicy::Current ();
         if (policy.hasAllowedScripts) {
@@ -2533,6 +2533,7 @@ void ScriptManager::RefreshVersions (const Script* script)
         short updateItem = 0;
         short installedItem = 0;
         short newestFittingItem = 0;
+        const GS::UniString pinnedVersion = OfficePolicy::Current ().PinnedVersion (script->slug);
         for (size_t i = 0; i < script->versions.size (); ++i) {
             const ScriptVersion& version = script->versions[i];
             const bool isInstalled = installed != nullptr && installed->version == version.version;
@@ -2543,6 +2544,9 @@ void ScriptManager::RefreshVersions (const Script* script)
                 GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_ITEM), version.version.ToPrintf (), version.date.ToPrintf ());
             if (isInstalled) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_INSTALLED), text.ToPrintf ());
+            } else if (!pinnedVersion.IsEmpty () && version.version == pinnedVersion) {
+                // The only version offered, as the office policy pins it (#3040): not the newest one.
+                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
             } else if (i == 0) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_NEWEST), text.ToPrintf ());
             }

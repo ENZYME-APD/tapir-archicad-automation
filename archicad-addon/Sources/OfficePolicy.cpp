@@ -137,37 +137,20 @@ const AllowedScript* Policy::FindAllowed (const GS::UniString& id) const
     return nullptr;
 }
 
-bool Policy::IsPathAllowed (const GS::UniString& path) const
+GS::UniString Policy::PinnedVersion (const GS::UniString& slug) const
 {
-    if (path.IsEmpty ()) {
-        return false;
-    }
-    const GS::UniString wanted = LowerCased (WithForwardSlashes (path));
-    for (const AllowedScript& allowed : allowedScripts) {
-        if (LowerCased (WithForwardSlashes (allowed.id)) == wanted) {
+    const AllowedScript* allowed = hasAllowedScripts ? FindAllowed (slug) : nullptr;
+    return allowed != nullptr ? allowed->version : GS::EmptyUniString;
+}
+
+bool Policy::IsInPolicyFolder (const IO::Location& file) const
+{
+    for (const FolderSource& folder : folders) {
+        if (!folder.path.IsEmpty () && !RelativePath (file, IO::Location (folder.path)).IsEmpty ()) {
             return true;
         }
     }
     return false;
-}
-
-GS::UniString Policy::PathInTrustedFolder (const IO::Location& file) const
-{
-    for (const GS::UniString& folder : trustedFolders) {
-        if (folder.IsEmpty ()) {
-            continue;
-        }
-        const GS::UniString relative = RelativePath (file, LocationOf (folder));
-        if (!relative.IsEmpty ()) {
-            return relative;
-        }
-    }
-    return GS::EmptyUniString;
-}
-
-bool Policy::IsInTrustedFolder (const IO::Location& file) const
-{
-    return !PathInTrustedFolder (file).IsEmpty ();
 }
 
 static IO::Location TapirDocumentsFolder ()
@@ -228,8 +211,8 @@ static GS::UniString PathText (const IO::Location& location)
     return path;
 }
 
-// A JSON object from the file; false when it cannot be read or is not one. A UTF-8 byte order mark, as Notepad
-// writes it, is skipped.
+// A JSON object from the file, also an empty one ({}); false when it cannot be read or is not one. A UTF-8 byte order
+// mark, as Notepad writes it, is skipped.
 static bool ReadJsonFile (const IO::Location& location, GS::ObjectState& os)
 {
     std::vector<char> bytes;
@@ -245,7 +228,10 @@ static bool ReadJsonFile (const IO::Location& location, GS::ObjectState& os)
     }
     const GS::UniString text (bytes.data () + start, static_cast<GS::USize> (bytes.size () - start), CC_UTF8);
     os = GS::ObjectState ();
-    return JSON::ConvertToObjectState (text, os) == NoError && !os.IsEmpty ();
+    // Only text that is a JSON object: ConvertToObjectState also reads other JSON values, which leave os empty.
+    GS::UniString trimmed = text;
+    trimmed.Trim ();
+    return trimmed.BeginsWith ('{') && JSON::ConvertToObjectState (text, os) == NoError;
 }
 
 // {"source": <policyPath>, "policy": <the policy read from it>}
@@ -270,66 +256,98 @@ static bool ReadLastCopy (const GS::UniString& source, GS::ObjectState& policyOS
     GS::UniString copySource;
     return ReadJsonFile (LastCopyLocation (), os) &&
         os.Get ("source", copySource) && copySource == source &&
-        os.Get ("policy", policyOS) && !policyOS.IsEmpty ();
+        os.Contains ("policy") && os.Get ("policy", policyOS);
 }
 
-static void ApplyKeys (const GS::ObjectState& os, Policy& policy)
+// The Report window names each key of the policy this Tapir does not know, as it does nothing.
+static void ReportUnknownKeys (const GS::ObjectState& os, const GS::UniString& path)
 {
-    GS::ObjectState marketplaceOS;
-    if (os.Get ("marketplace", marketplaceOS)) {
-        GS::UniString visibility;
-        marketplaceOS.Get ("visibility", visibility);
-        // Only "visible" shows it: a value this Tapir does not know ("readOnly") narrows rather than widens.
-        policy.marketplaceHidden = !visibility.IsEmpty () && LowerCased (visibility) != "visible";
-        marketplaceOS.Get ("catalogueUrl", policy.catalogueUrl);
-    }
-
-    GS::ObjectState executionOS;
-    if (os.Get ("execution", executionOS)) {
-        if (executionOS.Contains ("allowBuiltIn")) {
-            executionOS.Get ("allowBuiltIn", policy.allowBuiltIn);
-        }
-        if (executionOS.Contains ("allowUserLocalScripts")) {
-            executionOS.Get ("allowUserLocalScripts", policy.allowUserLocalScripts);
-        }
-        GS::Array<GS::UniString> trustedFolders;
-        executionOS.Get ("trustedFolders", trustedFolders);
-        for (const GS::UniString& folder : trustedFolders) {
-            if (!folder.IsEmpty ()) {
-                policy.trustedFolders.push_back (folder);
+    static const char* const knownKeys[] = { "sources", "personalScripts", "updates", "policyPath", "policyVersion" };
+    os.EnumerateFields ([&] (const GS::String& key) {
+        for (const char* knownKey : knownKeys) {
+            if (key == knownKey) {
+                return;
             }
         }
-        if (executionOS.Contains ("allowedScripts")) {
-            policy.hasAllowedScripts = true;
-            GS::Array<GS::ObjectState> allowedOS;
-            executionOS.Get ("allowedScripts", allowedOS);
-            for (const GS::ObjectState& entryOS : allowedOS) {
-                AllowedScript allowed;
-                entryOS.Get ("id", allowed.id);
-                entryOS.Get ("version", allowed.version);
-                if (!allowed.id.IsEmpty ()) {
-                    policy.allowedScripts.push_back (allowed);
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_UNKNOWN_KEY), false, GS::UniString (key.ToCStr ()).ToPrintf (), path.ToPrintf ());
+    });
+}
+
+static void ApplySources (const GS::Array<GS::ObjectState>& sourcesOS, Policy& policy)
+{
+    policy.hasSources = true;
+    policy.allowBuiltIn = false;
+    policy.marketplaceHidden = true;
+    for (const GS::ObjectState& sourceOS : sourcesOS) {
+        if (sourceOS.Contains ("folder")) {
+            FolderSource folder;
+            GS::UniString folderText;
+            sourceOS.Get ("folder", folderText);
+            sourceOS.Get ("name", folder.name);
+            if (!folderText.IsEmpty () && LocationOf (folderText).ToPath (&folder.path) == NoError && !folder.path.IsEmpty ()) {
+                policy.folders.push_back (folder);
+            }
+        } else if (sourceOS.Contains ("builtIn")) {
+            bool builtIn = false;
+            sourceOS.Get ("builtIn", builtIn);
+            policy.allowBuiltIn = policy.allowBuiltIn || builtIn;
+        } else {
+            // The marketplace. Two of them add up: the last catalogue named, and the scripts of both.
+            policy.marketplaceHidden = false;
+            GS::UniString catalogue;
+            sourceOS.Get ("catalogue", catalogue);
+            if (!catalogue.IsEmpty ()) {
+                policy.catalogueUrl = catalogue;
+            }
+            if (sourceOS.Contains ("scripts")) {
+                policy.hasAllowedScripts = true;
+                GS::Array<GS::ObjectState> scriptsOS;
+                sourceOS.Get ("scripts", scriptsOS);
+                for (const GS::ObjectState& entryOS : scriptsOS) {
+                    AllowedScript allowed;
+                    entryOS.Get ("id", allowed.id);
+                    entryOS.Get ("version", allowed.version);
+                    if (!allowed.id.IsEmpty ()) {
+                        policy.allowedScripts.push_back (allowed);
+                    }
                 }
             }
         }
     }
+}
+
+static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Policy& policy)
+{
+    ReportUnknownKeys (os, path);
+
+    if (os.Contains ("sources")) {
+        GS::Array<GS::ObjectState> sourcesOS;
+        os.Get ("sources", sourcesOS);
+        ApplySources (sourcesOS, policy);
+    }
+    if (os.Contains ("personalScripts")) {
+        os.Get ("personalScripts", policy.personalScripts);
+    }
 
     GS::UniString updates;
     os.Get ("updates", updates);
-    // As for the visibility: a value other than "auto" narrows.
+    // A value other than "auto" narrows rather than widens.
     policy.manualUpdates = !updates.IsEmpty () && LowerCased (updates) != "auto";
 }
 
-// The policy that applies when there is one but it cannot be read: the built-in scripts only, no marketplace.
+// The policy that applies when there is one but it cannot be read: {"sources": [{"builtIn": true}],
+// "personalScripts": false}, the built-in scripts only and no marketplace.
 static void ApplyStrictest (Policy& policy)
 {
     policy.source = Source::Unreadable;
-    policy.marketplaceHidden = true;
+    policy.hasSources = true;
+    policy.folders.clear ();
     policy.allowBuiltIn = true;
-    policy.allowUserLocalScripts = false;
-    policy.hasAllowedScripts = true;
+    policy.marketplaceHidden = true;
+    policy.catalogueUrl.Clear ();
+    policy.hasAllowedScripts = false;
     policy.allowedScripts.clear ();
-    policy.trustedFolders.clear ();
+    policy.personalScripts = false;
     policy.manualUpdates = true;
 }
 
@@ -357,20 +375,24 @@ static Policy Read ()
 
     os.Get ("policyPath", policy.sharedPath);
     if (policy.sharedPath.IsEmpty ()) {
-        ApplyKeys (os, policy);
-        policy.source = Source::File;
         ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_READ), false, policy.filePath.ToPrintf ());
+        ApplyKeys (os, policy.filePath, policy);
+        policy.source = Source::File;
         return policy;
+    }
+    // The file holds either the whole policy or only policyPath: the keys next to it do nothing, which it says.
+    if (os.GetFieldCount () > 1) {
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_KEYS_IGNORED), false, policy.filePath.ToPrintf (), policy.sharedPath.ToPrintf ());
     }
 
     GS::ObjectState sharedOS;
     if (ReadJsonFile (LocationOf (policy.sharedPath), sharedOS)) {
         WriteLastCopy (policy.sharedPath, sharedOS);
-        ApplyKeys (sharedOS, policy);
-        policy.source = Source::File;
         ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_READ), false, policy.sharedPath.ToPrintf ());
+        ApplyKeys (sharedOS, policy.sharedPath, policy);
+        policy.source = Source::File;
     } else if (ReadLastCopy (policy.sharedPath, sharedOS)) {
-        ApplyKeys (sharedOS, policy);
+        ApplyKeys (sharedOS, policy.sharedPath, policy);
         policy.source = Source::LastCopy;
         ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_LAST_COPY), false, policy.sharedPath.ToPrintf ());
     } else {
