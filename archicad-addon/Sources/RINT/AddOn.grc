@@ -414,15 +414,15 @@
 /* [131] */ "This version is installed: choose another one above to update or go back"
 /* [132] */ "The catalogue has no download for this version"
 /* [133] */ "by %T - %T installed (latest)"
-/* [134] */ "Apply changes"
-/* [135] */ "Apply changes (%d)"
-/* [136] */ "Install %d and uninstall %d scripts?"
-/* [137] */ "Install: %T"
-/* [138] */ "Uninstall: %T"
-/* [139] */ "Apply"
-/* [140] */ "To install"
-/* [141] */ "To uninstall"
-/* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
+/* [134] */ "Install / Update"
+/* [135] */ "Install %d"
+/* [136] */ "Update %d"
+/* [137] */ "Install %d and update %d"
+/* [138] */ "Uninstall %d"
+/* [139] */ "Uninstall %d scripts?"
+/* [140] */ "- %T"
+/* [141] */ "Select scripts that are not installed, or that have an update, to install or update them"
+/* [142] */ "Select installed scripts to uninstall them"
 /* [143] */ "Built-in before Tapir 2.2"
 /* [144] */ "Reset columns"
 /* [145] */ "by %T (%d scripts)"
@@ -556,7 +556,7 @@
 /* [  6] */ Button                   830   9 100  24    LargePlain  "Refresh"
 /* [  7] */ MultiSelList              10  44 200 446    LargePlain  PartialItems  18
 /* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Compatible scripts only"
-/* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
+/* [  9] */ MultiSelList             220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
 /* [ 12] */ LeftText                 640 100 290  64    SmallPlain  ""
@@ -599,8 +599,8 @@
 /* [ 49] */ MultiSelList              10 330 200 160    LargePlain  PartialItems  18
 /* [ 50] */ PopupControl              180 456 170  22    80  3
 /* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
-/* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
-/* [ 53] */ Button                   432 500  80  24    LargePlain  "Discard"
+/* [ 52] */ Button                   496 500 170  24    LargePlain  "Install / Update"
+/* [ 53] */ Button                   402 500  90  24    LargePlain  "Uninstall"
 /* [ 54] */ LeftText                 640 132 100  18    SmallPlain  vCenter  "Category"
 /* [ 55] */ LeftText                 745 132 185  18    SmallPlain  vCenter  ""
 /* [ 56] */ LeftText                 640  84 290  16    SmallPlain  vCenter  ""
@@ -662,8 +662,8 @@
 49   "Show the scripts of one creator, or of several with Ctrl-click (Cmd-click on a Mac); the creators you follow come first"   CreatorList
 50   "Show the scripts of one creator"   CreatorPopUp
 51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
-52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
-53   "Set the tick boxes back to what is installed"   DiscardButton
+52   "Install the newest version of the selected scripts that are not installed, and update those that have an update"   ApplyButton
+53   "Uninstall the selected scripts that are installed"   DiscardButton
 54   ""                                CategoryLabel
 55   ""                                CategoryValue
 56   ""                                VersionStateText
