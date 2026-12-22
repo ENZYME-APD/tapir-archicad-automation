@@ -213,14 +213,18 @@ private:
     DG::Splitter         detailsSplitter;
 
     // The widths the user dragged (#4399), kept in palette.json (PaletteState): the details column, and the list's
-    // second and status columns (the name takes what they leave); 0: the automatic layout. Reset columns sets them to 0.
+    // second and status columns, and My scripts' shortcut column (#4416) (the name takes what they leave); 0: the
+    // automatic layout. Reset columns sets them to 0.
     short                savedDetailsWidth = 0;
     short                savedSecondWidth = 0;
     short                savedStatusWidth = 0;
-    // The widths LayoutScriptListColumns gave the name, second and status columns last, which a header drag changes.
+    short                savedShortcutWidth = 0;
+    // The widths LayoutScriptListColumns gave the name, second, status and shortcut columns last (the shortcut's 0 on
+    // Get scripts), which a header drag changes.
     short                shownNameWidth = 0;
     short                shownSecondWidth = 0;
     short                shownStatusWidth = 0;
+    short                shownShortcutWidth = 0;
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;

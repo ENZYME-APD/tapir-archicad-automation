@@ -1679,6 +1679,7 @@ ScriptManager::ScriptManager ()
         savedDetailsWidth = state.ManagerDetailsWidth ();
         savedSecondWidth = state.ManagerSecondWidth ();
         savedStatusWidth = state.ManagerStatusWidth ();
+        savedShortcutWidth = state.ManagerShortcutWidth ();
     }
     LoadLocalScripts ();
     LoadInstalls ();
@@ -2579,8 +2580,8 @@ void ScriptManager::SetupScriptListColumns ()
     scriptList.SetHeaderSynchronState (false);
     scriptList.SetHeaderItemCount (ScriptColumnCount);
     scriptList.SetHeaderPushableButtons (true);   // a click on a column's header sorts by it (#3480)
-    // The name, second and status columns' borders can be dragged in the header (#4399); the tick box and the star
-    // keep their width.
+    // The name, second and status columns' borders can be dragged in the header (#4399), and on My scripts the
+    // shortcut's (LayoutScriptListColumns, #4416); the tick box and the star keep their width.
     scriptList.SetHeaderItemSizeableFlag (ScriptTickTab, false);
     scriptList.SetHeaderItemSizeableFlag (ScriptStarTab, false);
     scriptList.SetHeaderItemSizeableFlag (ScriptNameTab, true);
@@ -2596,8 +2597,8 @@ void ScriptManager::SetupScriptListColumns ()
 // The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
 // Kept, Hidden, Installed or New; on My scripts last the shortcut slot and its keys (#4416). The name takes what the
-// others leave. The second and status columns have the widths the user dragged (#4399), made smaller together when the
-// list leaves the name less than its least.
+// others leave. The second, status and shortcut columns have the widths the user dragged (#4399, #4416), made smaller
+// together when the list leaves the name less than its least.
 void ScriptManager::LayoutScriptListColumns ()
 {
     const bool onMine = GetCurrentTab () == Tab::Mine;
@@ -2606,7 +2607,14 @@ void ScriptManager::LayoutScriptListColumns ()
     const short width = static_cast<short> (scriptList.GetItemWidth () - tickWidth - StarColumnWidth);
     short secondWidth = 150;
     short statusWidth = 110;
-    short shortcutWidth = onMine ? static_cast<short> (110) : static_cast<short> (0);   // Get scripts has none
+    // Get scripts has no shortcut column; on My scripts it is 110 wide, a fifth of the list at most, until it is dragged.
+    short shortcutWidth = 0;
+    if (onMine) {
+        shortcutWidth = savedShortcutWidth > 0 ? savedShortcutWidth : static_cast<short> (110);
+        if (savedShortcutWidth <= 0 && shortcutWidth > width / 5) {
+            shortcutWidth = static_cast<short> (width / 5);
+        }
+    }
     Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
     if (!onMine) {
         switch (sortOrder) {
@@ -2615,27 +2623,34 @@ void ScriptManager::LayoutScriptListColumns ()
             default:                 secondText = ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN; secondWidth = 170; break;
         }
     }
-    // The shortcut column keeps its width (a fifth of the list at most); the others share what it leaves.
-    if (shortcutWidth > width / 5) {
-        shortcutWidth = static_cast<short> (width / 5);
-    }
-    const short restWidth = static_cast<short> (width - shortcutWidth);
-    const short mostForOthers = static_cast<short> (restWidth - MinNameColumnWidth);
-    if (savedSecondWidth > 0 && savedStatusWidth > 0 && mostForOthers >= 2 * MinColumnWidth) {
+    // The dragged widths, all made smaller in proportion when the name would get less than its least.
+    const short mostForOthers = static_cast<short> (width - MinNameColumnWidth);
+    const short othersLeast = static_cast<short> ((onMine ? 3 : 2) * MinColumnWidth);
+    if (savedSecondWidth > 0 && savedStatusWidth > 0 && mostForOthers >= othersLeast) {
         secondWidth = savedSecondWidth;
         statusWidth = savedStatusWidth;
-        if (secondWidth + statusWidth > mostForOthers) {
-            secondWidth = static_cast<short> (static_cast<Int32> (mostForOthers) * secondWidth / (secondWidth + statusWidth));
-            statusWidth = static_cast<short> (mostForOthers - secondWidth);
+        const Int32 othersWidth = static_cast<Int32> (secondWidth) + statusWidth + shortcutWidth;
+        if (othersWidth > mostForOthers) {
+            secondWidth = static_cast<short> (static_cast<Int32> (mostForOthers) * secondWidth / othersWidth);
+            shortcutWidth = static_cast<short> (static_cast<Int32> (mostForOthers) * shortcutWidth / othersWidth);
+            statusWidth = static_cast<short> (mostForOthers - secondWidth - shortcutWidth);
         }
-    } else if (secondWidth + statusWidth > restWidth * 2 / 3) {
-        secondWidth = static_cast<short> (restWidth / 3);
-        statusWidth = static_cast<short> (restWidth / 4);
+    } else {
+        // The automatic layout: the shortcut column a fifth of the list at most, the others share what it leaves.
+        if (shortcutWidth > width / 5) {
+            shortcutWidth = static_cast<short> (width / 5);
+        }
+        const short restWidth = static_cast<short> (width - shortcutWidth);
+        if (secondWidth + statusWidth > restWidth * 2 / 3) {
+            secondWidth = static_cast<short> (restWidth / 3);
+            statusWidth = static_cast<short> (restWidth / 4);
+        }
     }
-    const short nameWidth = static_cast<short> (restWidth - secondWidth - statusWidth);
+    const short nameWidth = static_cast<short> (width - shortcutWidth - secondWidth - statusWidth);
     shownNameWidth = nameWidth;
     shownSecondWidth = secondWidth;
     shownStatusWidth = statusWidth;
+    shownShortcutWidth = shortcutWidth;
     const short nameStart = static_cast<short> (starStart + StarColumnWidth);
     const short secondStart = static_cast<short> (nameStart + nameWidth);
     const short statusStart = static_cast<short> (secondStart + secondWidth);
@@ -2658,6 +2673,9 @@ void ScriptManager::LayoutScriptListColumns ()
     scriptList.SetHeaderItemText (ScriptShortcutTab, onMine ? ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN) : GS::EmptyUniString);
     scriptList.SetTabFieldProperties (ScriptShortcutTab, shortcutStart, static_cast<short> (nameStart + width), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptShortcutTab, shortcutWidth);
+    // Its border can be dragged on My scripts only (#4416).
+    scriptList.SetHeaderItemSizeableFlag (ScriptShortcutTab, onMine);
+    scriptList.SetHeaderItemMinSize (ScriptShortcutTab, onMine ? MinColumnWidth : static_cast<short> (0));
 
     // The arrow on the column the list is ordered by: up from A to Z (and for Recently updated, which starts with the
     // newest), down when reversed.
@@ -5202,7 +5220,7 @@ void ScriptManager::SaveWidths ()
     }
     PaletteState& state = localActions.paletteState ();
     state.SetManagerDetailsWidth (savedDetailsWidth);
-    state.SetManagerColumnWidths (savedSecondWidth, savedStatusWidth);
+    state.SetManagerColumnWidths (savedSecondWidth, savedStatusWidth, savedShortcutWidth);
     localActions.savePaletteState ();
 }
 
@@ -5211,23 +5229,28 @@ void ScriptManager::ResetColumns ()
     savedDetailsWidth = 0;
     savedSecondWidth = 0;
     savedStatusWidth = 0;
+    savedShortcutWidth = 0;
     SaveWidths ();
     LayoutItems ();
 }
 
 // The border dragged is the right one of the column: the name's moves the border between the name and the second
-// column, the second's the border between the second and the status, and the status' the list's end, so the name takes
+// column, the second's the border between the second and the status, the status' the border between the status and the
+// shortcut on My scripts (#4416) and the list's end on Get scripts, and the shortcut's the list's end, so the name takes
 // the difference. The header gives the column's new width; when it does not, the change the event reports.
 short ScriptManager::ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemResizeEvent& ev)
 {
     if (ev.GetSource () != &scriptList) {
         return 0;
     }
+    const bool onMine = GetCurrentTab () == Tab::Mine;
     const short column = ev.GetHeaderItem ();
-    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab) {
+    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab &&
+        !(onMine && column == ScriptShortcutTab)) {
         return 0;
     }
-    const short oldWidth = column == ScriptNameTab ? shownNameWidth : column == ScriptSecondTab ? shownSecondWidth : shownStatusWidth;
+    const short oldWidth = column == ScriptNameTab ? shownNameWidth : column == ScriptSecondTab ? shownSecondWidth :
+                           column == ScriptThirdTab ? shownStatusWidth : shownShortcutWidth;
     short newWidth = scriptList.GetHeaderItemSize (column);
     if (newWidth == oldWidth) {
         newWidth = static_cast<short> (oldWidth + ev.GetChange ());
@@ -5238,16 +5261,25 @@ short ScriptManager::ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemR
     }
     short second = shownSecondWidth;
     short status = shownStatusWidth;
+    short shortcut = shownShortcutWidth;
     if (column == ScriptNameTab) {
         second = static_cast<short> (second - change);
     } else if (column == ScriptSecondTab) {
         second = static_cast<short> (second + change);
         status = static_cast<short> (status - change);
-    } else {
+    } else if (column == ScriptThirdTab) {
         status = static_cast<short> (status + change);
+        if (onMine) {
+            shortcut = static_cast<short> (shortcut - change);
+        }
+    } else {
+        shortcut = static_cast<short> (shortcut + change);
     }
     savedSecondWidth = second < MinColumnWidth ? MinColumnWidth : second;
     savedStatusWidth = status < MinColumnWidth ? MinColumnWidth : status;
+    if (onMine) {   // Get scripts has no shortcut column and keeps My scripts' width
+        savedShortcutWidth = shortcut < MinColumnWidth ? MinColumnWidth : shortcut;
+    }
     SaveWidths ();
     LayoutScriptListColumns ();
     scriptList.Invalidate ();
