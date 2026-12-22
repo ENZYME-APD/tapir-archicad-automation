@@ -123,6 +123,7 @@
 /* [ 41] */ "Favourites"
 /* [ 42] */ "My scripts"
 /* [ 43] */ "Choose a script to run"
+/* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
@@ -406,7 +407,27 @@
 /* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 /* [143] */ "Built-in before Tapir 2.2"
 /* [144] */ "Reset columns"
-/* [145] */ "All statuses"
+/* [145] */ "by %T (%d scripts)"
+/* [146] */ "by %T (1 script)"
+/* [147] */ "%T available"
+/* [148] */ "%T installed - %T available"
+/* [149] */ "%T installed (latest)"
+/* [150] */ "%T (%d scripts)"
+/* [151] */ "%T (1 script)"
+/* [152] */ "%T %T (this is Archicad %d)"
+/* [153] */ "%T %T (this is %T)"
+/* [154] */ "%T %T (this is %T): check for a newer Tapir"
+/* [155] */ "Show only the scripts of %T"
+/* [156] */ "Show only the scripts of this category"
+/* [157] */ "Open the %T licence: %T"
+/* [158] */ "%T %T (this is %T): Tapir %T has it"
+/* [159] */ "%T %T (this is %T): the latest Tapir, %T, is not new enough yet"
+/* [160] */ "%T %T (this is %T): Tapir %T is not yet for Archicad %d"
+/* [161] */ "%T %T (this is %T): Tapir %T is installed when you close Archicad"
+/* [162] */ "Update Tapir to %T"
+/* [163] */ "Check for Tapir updates"
+/* [164] */ "This version needs Tapir %T or newer. Update Tapir first, then install it."
+/* [165] */ "All statuses"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -516,9 +537,9 @@
 /* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
-/* [ 12] */ LeftText                 640 100 290  64    LargePlain  ""
+/* [ 12] */ LeftText                 640 100 290  64    SmallPlain  ""
 /* [ 13] */ LeftText                 640 152 100  18    SmallPlain  vCenter  "What it changes"
-/* [ 14] */ LeftText                 745 152 185  18    LargeBold   vCenter  ""
+/* [ 14] */ LeftText                 745 152 185  18    SmallBold   vCenter  ""
 /* [ 15] */ LeftText                 640 172 100  18    SmallPlain  vCenter  "Archicad"
 /* [ 16] */ LeftText                 745 172 185  18    SmallPlain  vCenter  ""
 /* [ 17] */ LeftText                 640 192 100  18    SmallPlain  vCenter  "Tapir needed"
@@ -558,6 +579,9 @@
 /* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
 /* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
 /* [ 53] */ Button                   432 500  80  24    LargePlain  "Discard"
+/* [ 54] */ LeftText                 640 132 100  18    SmallPlain  vCenter  "Category"
+/* [ 55] */ LeftText                 745 132 185  18    SmallPlain  vCenter  ""
+/* [ 56] */ LeftText                 640  84 290  16    SmallPlain  vCenter  ""
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -566,7 +590,7 @@
 3    ""                                CopyButton
 4    "No update is offered for this version" KeepCheckBox
 5    ""                                CatalogueTimeText
-6    "Fetch the catalogue again"       RefreshButton
+6    "Fetch the catalogue and read the script folders again"       RefreshButton
 7    "Ctrl-click (Cmd-click on a Mac) to add or remove a filter, Shift-click for a range within a group"   CategoryList
 8    "Only list the scripts made for this Archicad and Tapir" FitsCheckBox
 9    ""                                ScriptList
@@ -614,6 +638,9 @@
 51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
 52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
 53   "Set the tick boxes back to what is installed"   DiscardButton
+54   ""                                CategoryLabel
+55   ""                                CategoryValue
+56   ""                                VersionStateText
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {
