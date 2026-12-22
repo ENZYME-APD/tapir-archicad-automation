@@ -656,24 +656,7 @@ GS::Optional<GS::UniString> CreateCameraSetsCommand::GetInputParametersSchema ()
         "cameraSets": {
             "type": "array",
             "description": "The Camera Sets (camera paths) to create, each empty: cameras are added to them later.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the new Camera Set, as the navigator shows it.",
-                        "minLength": 1
-                    },
-                    "isActive": {
-                        "type": "boolean",
-                        "description": "If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
-            },
+            "items": { "$ref": "#/CameraSetCreationData" },
             "minItems": 1
         }
     },
@@ -1028,57 +1011,7 @@ GS::Optional<GS::UniString> CreateCamerasCommand::GetInputParametersSchema () co
         "cameras": {
             "type": "array",
             "description": "The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it."
-                    },
-                    "cameraPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The position of the camera; z is its height."
-                    },
-                    "targetPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
-                    },
-                    "viewCone": {
-                        "type": "number",
-                        "description": "The view cone angle of the camera, in the units GetCameras returns it."
-                    },
-                    "rollAngle": {
-                        "type": "number",
-                        "description": "The roll angle of the camera, in the units GetCameras returns it."
-                    },
-                    "isTwoPointPersp": {
-                        "type": "boolean",
-                        "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created."
-                    },
-                    "sun": {
-                        "$ref": "#/ProjectionSunSettings",
-                        "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "description": "The pen index of the camera's symbol on the floor plan.",
-                        "minimum": 1,
-                        "maximum": 255
-                    },
-                    "waitFrames": {
-                        "type": "integer",
-                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
-                        "minimum": 0,
-                        "maximum": 32767
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId",
-                    "cameraPosition",
-                    "targetPosition"
-                ]
-            },
+            "items": { "$ref": "#/CameraCreationData" },
             "minItems": 1
         }
     },
