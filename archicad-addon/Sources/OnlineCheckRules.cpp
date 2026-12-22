@@ -128,7 +128,10 @@ std::string JsonString (const std::string& value)
 
 }
 
-bool SetTopLevelJsonString (const std::string& text, const std::string& key, const std::string& value, std::string& result)
+namespace {
+
+// valueJson: the member's new value, already written as JSON.
+bool SetTopLevelJsonMember (const std::string& text, const std::string& key, const std::string& valueJson, std::string& result)
 {
     size_t pos = 0;
     if (text.compare (0, 3, "\xEF\xBB\xBF") == 0) {
@@ -140,7 +143,7 @@ bool SetTopLevelJsonString (const std::string& text, const std::string& key, con
     }
     const size_t afterBrace = pos + 1;
     const std::string quotedKey = JsonString (key);
-    const std::string member = quotedKey + ": " + JsonString (value);
+    const std::string member = quotedKey + ": " + valueJson;
 
     size_t valueStart = std::string::npos;
     size_t valueEnd = std::string::npos;
@@ -192,7 +195,7 @@ bool SetTopLevelJsonString (const std::string& text, const std::string& key, con
     }
 
     if (valueStart != std::string::npos) {
-        result = text.substr (0, valueStart) + JsonString (value) + text.substr (valueEnd);
+        result = text.substr (0, valueStart) + valueJson + text.substr (valueEnd);
         return true;
     }
     if (firstMember == std::string::npos) {
@@ -207,4 +210,16 @@ bool SetTopLevelJsonString (const std::string& text, const std::string& key, con
         result = text.substr (0, afterBrace) + "\n" + space.substr (lastNewline + 1) + member + "," + text.substr (afterBrace);
     }
     return true;
+}
+
+}
+
+bool SetTopLevelJsonString (const std::string& text, const std::string& key, const std::string& value, std::string& result)
+{
+    return SetTopLevelJsonMember (text, key, JsonString (value), result);
+}
+
+bool SetTopLevelJsonBool (const std::string& text, const std::string& key, bool value, std::string& result)
+{
+    return SetTopLevelJsonMember (text, key, value ? "true" : "false", result);
 }
