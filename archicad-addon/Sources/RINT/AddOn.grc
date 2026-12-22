@@ -126,6 +126,24 @@
 /* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 }
 
+'STR#' ID_OFFICE_POLICY_STRINGS "Tapir Office Policy Strings" {
+/* [  1] */ "Some scripts are held back by your office policy"
+/* [  2] */ "Office policy: the shared copy cannot be reached, the last copy read applies"
+/* [  3] */ "Office policy could not be read: only the built-in scripts are listed"
+/* [  4] */ "The marketplace is turned off by your office policy."
+/* [  5] */ "Office policy read from %T"
+/* [  6] */ "Office policy: %T could not be read, so the copy read from it last time applies."
+/* [  7] */ "Office policy: %T could not be read and no earlier copy of it exists. Until it can be read, only the built-in scripts are listed and the marketplace is hidden."
+/* [  8] */ "Office policy: the script repositories are not downloaded by themselves (\"updates\": \"manual\"). Reload scripts... downloads them."
+/* [  9] */ "Office policy: the keys next to policyPath in %T are ignored; the policy is read from %T."
+/* [ 10] */ "Office policy: \"%T\" in %T is not a key this Tapir knows, so it is ignored."
+/* [ 11] */ "%T (set by your office policy)"
+/* [ 12] */ "Office policy: the marketplace is turned off, as %T lists no marketplace source. The Script Manager shows only the installed scripts."
+/* [ 13] */ "%T installed (set by your office policy)"
+/* [ 14] */ "Office policy: the marketplace catalogue %T has not been read yet, so the installed marketplace scripts are held back until it is."
+/* [ 15] */ "%T (installed, set by your office policy)"
+}
+
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
 /* [  1] */ "Share a script"
 /* [  2] */ "Select a Python Script to Share"
