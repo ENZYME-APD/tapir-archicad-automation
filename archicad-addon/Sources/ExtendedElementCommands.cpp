@@ -2195,6 +2195,7 @@ struct WitnessPointText {
     API_Coord leaderBegin = {};                // the note's begC
     API_Coord leaderMiddle = {};               // the note's midC
     API_Coord leaderEnd = {};                  // the note's endC
+    GS::Optional<bool> anchorAtTextEnd;        // the leader line attached to the text's end (#4410)
 };
 
 // The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
@@ -2291,6 +2292,10 @@ static GS::Optional<GS::ObjectState> ParseWitnessPointTexts (const GS::ObjectSta
         if (item.Get ("useLeaderLine", useLeaderLine)) {
             text.useLeaderLine = useLeaderLine;
         }
+        bool anchorAtTextEnd = false;
+        if (item.Get ("anchorAtTextEnd", anchorAtTextEnd)) {
+            text.anchorAtTextEnd = anchorAtTextEnd;
+        }
         const GS::ObjectState* leaderLine = item.Get ("leaderLine");
         if (leaderLine != nullptr) {
             const GS::ObjectState* begin = leaderLine->Get ("begin");
@@ -2327,7 +2332,7 @@ static GS::Optional<GS::ObjectState> ParseWitnessPointTexts (const GS::ObjectSta
         }
 
         if (!text.contentType.HasValue () && !text.customText.HasValue () && !text.superscript.HasValue () && !text.resetTextPosition && !text.textPosition.HasValue () &&
-            !text.useLeaderLine.HasValue () && !text.hasLeaderLine) {
+            !text.useLeaderLine.HasValue () && !text.hasLeaderLine && !text.anchorAtTextEnd.HasValue ()) {
             return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The item of 'witnessPointTexts' with index %d changes nothing.", text.index));
         }
         result.Push (text);
@@ -2377,6 +2382,11 @@ static bool ApplyWitnessPointTexts (const GS::Array<WitnessPointText>& texts, co
         }
         if (text.useLeaderLine.HasValue ()) {
             note.useLeaderLine = text.useLeaderLine.Get ();
+        }
+        // Written whether or not the text has a leader line: the read-back reports it when
+        // Archicad does not keep it (#3852).
+        if (text.anchorAtTextEnd.HasValue ()) {
+            note.anchorAtTextEnd = text.anchorAtTextEnd.Get ();
         }
         if (!note.useLeaderLine) {
             continue;
@@ -2484,6 +2494,9 @@ static void CheckWitnessPointTexts (const GS::Array<WitnessPointText>& texts, co
         }
         if (text.hasLeaderLine && (!note.useLeaderLine || differs (note.begC, text.leaderBegin) || differs (note.midC, text.leaderMiddle) || differs (note.endC, text.leaderEnd))) {
             notApplied += prefix + "leaderLine";
+        }
+        if (text.anchorAtTextEnd.HasValue () && note.anchorAtTextEnd != text.anchorAtTextEnd.Get ()) {
+            notApplied += prefix + "anchorAtTextEnd";
         }
         if (text.textPosition.HasValue ()) {
             const API_Coord& wanted = text.textPosition.Get ();
@@ -2767,6 +2780,8 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
                 witnessPointText.Add ("useLeaderLine", note.useLeaderLine);
                 if (note.useLeaderLine) {
                     witnessPointText.Add ("leaderLine", CreateDimensionTextLeaderLineObjectState (note));
+                    // Only with the leader line, as Archicad keeps it on no other text (#3852, #4410).
+                    witnessPointText.Add ("anchorAtTextEnd", note.anchorAtTextEnd);
                 } else if (note.fixPos) {
                     witnessPointText.Add ("textPosition", Create2DCoordinateObjectState (note.pos));
                 }
@@ -29661,6 +29676,7 @@ GS::ObjectState GetDimensionDataCommand::Execute (const GS::ObjectState& paramet
                 if (dimElem.note.useLeaderLine) {
                     witnessPoint.Add ("leaderLine", CreateDimensionTextLeaderLineObjectState (dimElem.note));
                 }
+                witnessPoint.Add ("anchorAtTextEnd", dimElem.note.anchorAtTextEnd);
 
                 // The witness parameters, as CreateAssociativeDimensions takes them, so a dimension
                 // placed by hand can be read back to learn what an element type needs (#633).
