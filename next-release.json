@@ -2,12 +2,30 @@
  "version": 1,
  "since": "3.1.0",
  "next": {
-  "version": "3.1.1",
-  "kind": "patch"
+  "version": "3.2.0",
+  "kind": "minor"
  },
  "date": "2026-12-28",
- "groups": [],
+ "groups": [
+  {
+   "key": "commands",
+   "lines": [
+    {
+     "text": "Get3DModelBodiesOfElements lists which elements have bodies in the current 3D window and how many faces, edges and surfaces each has, and says why a listed element is missing (a hidden layer, the renovation filter, the 3D filter), without rebuilding the 3D view.",
+     "highlight": false
+    }
+   ],
+   "count": 1
+  }
+ ],
  "fixes": [],
  "newScripts": [],
- "newCommands": []
+ "newCommands": [
+  {
+   "group": "Element",
+   "names": [
+    "Get3DModelBodiesOfElements"
+   ]
+  }
+ ]
 }
