@@ -339,10 +339,10 @@ static GS::UniString ReleaseNumber (const GS::UniString& text)
     }
     bool hasDigit = false;
     for (GS::UIndex i = 0; i < number.GetLength (); ++i) {
-        const GS::UniChar c = number[i];
-        if (c >= GS::UniChar ('0') && c <= GS::UniChar ('9')) {
+        const GS::UniChar::Layout c = static_cast<GS::UniChar::Layout> (number[i]);
+        if (c >= static_cast<GS::UniChar::Layout> ('0') && c <= static_cast<GS::UniChar::Layout> ('9')) {
             hasDigit = true;
-        } else if (c != GS::UniChar ('.')) {
+        } else if (c != static_cast<GS::UniChar::Layout> ('.')) {
             return GS::EmptyUniString;
         }
     }
