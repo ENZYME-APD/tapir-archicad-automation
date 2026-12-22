@@ -4,14 +4,14 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 845** applicable Tapir commands have a Grasshopper component (99 %): ✅ 840 done, ⬜ 5 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 790 every parameter has an input, 🟡 29 the rest through a JSON input, 🟠 21 some parameters missing.
+Parameters of the 840 used commands: 🟢 808 every parameter has an input, 🟡 18 the rest through a JSON input, 🟠 14 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 95 % | 45 | 43 |  |  |  | 2 |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 68 |  | 2 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 98 % | 209 | 206 |  |  |  | 3 |  |  | 171 | 28 | 7 |
+| Element Commands | 98 % | 209 | 206 |  |  |  | 3 |  |  | 188 | 17 | 1 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
@@ -20,7 +20,7 @@ Parameters of the 840 used commands: 🟢 790 every parameter has an input, 🟡
 | IFC Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Library Commands | 100 % | 51 | 51 |  |  |  |  |  |  | 49 |  | 2 |
 | Teamwork Commands | 100 % | 18 | 18 |  |  |  |  |  |  | 18 |  |  |
-| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 87 |  | 5 |
+| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 88 |  | 4 |
 | Graphic Override Commands | 100 % | 4 | 4 |  |  |  |  |  |  | 4 |  |  |
 | Issue Management Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Revision Management Commands | 100 % | 9 | 9 |  |  |  |  |  |  | 9 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 790 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-22 19:54 UTC.
+Updated 2026-12-22 20:26 UTC.
 
 | | Status |
 |---|---|
@@ -316,19 +316,19 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateAssociativeDimensions` 🟢 1/1 parameters – `CreateAssociativeDimensionsComponent`
 - ✅ `CreateAssociativeDimensionsOnSection` 🟢 1/1 parameters – `CreateAssociativeDimensionsOnSectionComponent`
 - ✅ `CreateWallThicknessDimensions` 🟢 1/1 parameters – `CreateWallThicknessDimensionsComponent`
-- ✅ `ModifyAssociativeDimensions` 🟡 10/28 parameters – `ModifyAssociativeDimensionsComponent`<br><sub>no input: `dimensionsWithDetails.clipDimensionLine`, `dimensionsWithDetails.clipWitnessLine`, `dimensionsWithDetails.elevationMarker`, `dimensionsWithDetails.elevationOrigin`, `dimensionsWithDetails.layeredElementDimensions`, `dimensionsWithDetails.onlyDimensionText`, `dimensionsWithDetails.openingHeightsInChain`, `dimensionsWithDetails.openingHeightsNominal`, `dimensionsWithDetails.staticDimension`, `dimensionsWithDetails.textBox`, `dimensionsWithDetails.textFillOrder`, `dimensionsWithDetails.textPlacement`, `dimensionsWithDetails.textStyle`, `dimensionsWithDetails.witnessExtensionLine`, `dimensionsWithDetails.witnessPointCoordinates`, `dimensionsWithDetails.witnessPointCoordinates.coordinate`, `dimensionsWithDetails.witnessPointCoordinates.index`, `dimensionsWithDetails.witnessPointTexts`</sub>
+- ✅ `ModifyAssociativeDimensions` 🟢 1/1 parameters – `ModifyAssociativeDimensionsComponent`
 - ✅ `GetDimensionData` 🟢 1/1 parameters – `GetDimensionDataComponent`
 - ✅ `GetOpeningTransformations` 🟢 1/1 parameters – `GetOpeningTransformationsComponent`
 - ✅ `CreateZones` 🟢 1/1 parameters – `CreateZonesComponent`, `ZonesComponent`
 - ✅ `CreatePolylines` 🟡 1/2 parameters – `CreatePolylinesComponent`, `PolylinesComponent`<br><sub>no input: `databaseId`</sub>
-- ✅ `ModifyPolylines` 🟠 12/13 parameters – `ModifyPolylinesComponent`<br><sub>no input: `polylinesWithDetails.lineCategory`</sub>
+- ✅ `ModifyPolylines` 🟢 2/2 parameters – `ModifyPolylinesComponent`
 - ✅ `CreateLineElements` 🟡 1/2 parameters – `CreateLineElementsComponent`, `LinesComponent`<br><sub>no input: `databaseId`</sub>
 - ✅ `CreateArcs` 🟡 1/2 parameters – `ArcsComponent`, `CreateArcsComponent`<br><sub>no input: `databaseId`</sub>
 - ✅ `CreateCircles` 🟡 1/2 parameters – `CirclesComponent`, `CreateCirclesComponent`<br><sub>no input: `databaseId`</sub>
 - ✅ `CreateHotspots` 🟡 1/2 parameters – `CreateHotspotsComponent`, `HotspotsComponent`<br><sub>no input: `databaseId`</sub>
 - ✅ `CreatePictures` 🟢 2/2 parameters – `CreatePicturesComponent`
 - ✅ `CreateHatches` 🟡 1/2 parameters – `CreateHatchesComponent`, `FillsComponent`<br><sub>no input: `databaseId`</sub>
-- ✅ `ModifyHatches` 🟠 20/28 parameters – `ModifyHatchesComponent`<br><sub>no input: `hatchesWithDetails.areaTextContent`, `hatchesWithDetails.areaTextLayerId`, `hatchesWithDetails.areaTextLeaderLine`, `hatchesWithDetails.areaTextLeaderPoints`, `hatchesWithDetails.areaTextLeaderPoints.middle`, `hatchesWithDetails.areaTextPen`, `hatchesWithDetails.areaTextSize`, `hatchesWithDetails.contourPenWeight`</sub>
+- ✅ `ModifyHatches` 🟢 2/2 parameters – `ModifyHatchesComponent`
 - ✅ `CreateSplines` 🟡 1/2 parameters – `CreateSplinesComponent`, `SplinesComponent`<br><sub>no input: `databaseId`</sub>
 - ✅ `CreateObjects` 🟢 2/2 parameters – `CreateObjectsComponent`, `ObjectsComponent`
 - ✅ `CreateLamps` 🟢 2/2 parameters – `CreateLampsComponent`, `LampsComponent`
@@ -341,41 +341,41 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateLevelDimensions` 🟡 1/2 parameters – `LevelDimensionsComponent`<br><sub>no input: `databaseId`</sub>
 - ✅ `CreateAngleDimensions` 🟢 2/2 parameters – `CreateAngleDimensionsComponent`
 - ✅ `CreateRadialDimensions` 🟢 2/2 parameters – `CreateRadialDimensionsComponent`
-- ✅ `ModifyRadialDimensions` 🟢 14/14 parameters – `ModifyRadialDimensionsComponent`
-- ✅ `ModifyAngleDimensions` 🟠 13/15 parameters – `ModifyAngleDimensionsComponent`<br><sub>no input: `angleDimensionsWithDetails.customText`, `angleDimensionsWithDetails.textContent`</sub>
+- ✅ `ModifyRadialDimensions` 🟢 1/1 parameters – `ModifyRadialDimensionsComponent`
+- ✅ `ModifyAngleDimensions` 🟢 1/1 parameters – `ModifyAngleDimensionsComponent`
 - ✅ `ModifyLevelDimensions` 🟡 26/27 parameters – `LevelDimensionsComponent`<br><sub>no input: `levelDimensionsWithDetails.staticLevel`</sub>
-- ✅ `ModifyWalls` 🟡 48/50 parameters – `ModifyWallsComponent`, `WallsApiComponent`, `WallsComponent`<br><sub>no input: `wallsWithDetails.connectionPriority`, `wallsWithDetails.endThickness`</sub>
-- ✅ `ModifyBeams` 🟡 26/50 parameters – `BeamsComponent`, `ModifyBeamsComponent`<br><sub>no input: `beamsWithDetails.aboveViewLinePen`, `beamsWithDetails.aboveViewLineTypeId`, `beamsWithDetails.begCut`, `beamsWithDetails.belowViewLinePen`, `beamsWithDetails.belowViewLineTypeId`, `beamsWithDetails.cutContourLinePen`, `beamsWithDetails.cutContourLineTypeId`, `beamsWithDetails.displayOption`, `beamsWithDetails.endCut`, `beamsWithDetails.hiddenLinePen`, `beamsWithDetails.hiddenLineTypeId`, `beamsWithDetails.holeDefaults`, `beamsWithDetails.isAutoOnStoryVisibility`, `beamsWithDetails.junctionSequence`, `beamsWithDetails.linkToSettings`, `beamsWithDetails.overheadProjectionMode`, `beamsWithDetails.referenceLinePen`, `beamsWithDetails.referenceLineTypeId`, `beamsWithDetails.segments`, `beamsWithDetails.showContourLines`, `beamsWithDetails.showReferenceAxis`, `beamsWithDetails.uncutProjectionMode`, `beamsWithDetails.viewDepthLimitation`, `beamsWithDetails.visibility`</sub>
-- ✅ `ModifySlabs` 🟡 18/32 parameters – `ModifySlabsComponent`, `SlabsComponent`<br><sub>no input: `slabsWithDetails.contourLineTypeId`, `slabsWithDetails.contourPen`, `slabsWithDetails.edgeSideMaterials`, `slabsWithDetails.edgeTrim`, `slabsWithDetails.edgeTrims`, `slabsWithDetails.fillVisibility`, `slabsWithDetails.hiddenContourLinePen`, `slabsWithDetails.hiddenContourLineTypeId`, `slabsWithDetails.isAutoOnStoryVisibility`, `slabsWithDetails.linkToSettings`, `slabsWithDetails.materialsChained`, `slabsWithDetails.sectionContourLineTypeId`, `slabsWithDetails.sectionContourPen`, `slabsWithDetails.visibility`</sub>
-- ✅ `ModifyColumns` 🟡 44/49 parameters – `ColumnsComponent`, `ModifyColumnsComponent`<br><sub>no input: `columnsWithDetails.begCut`, `columnsWithDetails.endCut`, `columnsWithDetails.linkToSettings`, `columnsWithDetails.segments`, `columnsWithDetails.zoneRel`</sub>
+- ✅ `ModifyWalls` 🟢 1/1 parameters – `ModifyWallsComponent`, `WallsApiComponent`, `WallsComponent`
+- ✅ `ModifyBeams` 🟢 1/1 parameters – `BeamsComponent`, `ModifyBeamsComponent`
+- ✅ `ModifySlabs` 🟢 1/1 parameters – `ModifySlabsComponent`, `SlabsComponent`
+- ✅ `ModifyColumns` 🟢 1/1 parameters – `ColumnsComponent`, `ModifyColumnsComponent`
 - ✅ `ModifyWindows` 🟢 1/1 parameters – `WindowsComponent`
 - ✅ `ModifyDoors` 🟢 1/1 parameters – `DoorsComponent`
 - ✅ `ModifyOpenings` 🟢 5/5 parameters – `ModifyOpeningsComponent`
-- ✅ `ModifyMorphs` 🟢 37/37 parameters – `ModifyMorphsComponent`, `MorphsComponent`
-- ✅ `ModifyRoofs` 🟡 16/47 parameters – `ModifyRoofsComponent`, `RoofsComponent`<br><sub>no input: `roofsWithDetails.aboveViewLinePen`, `roofsWithDetails.aboveViewLineTypeId`, `roofsWithDetails.bottomMaterial`, `roofsWithDetails.contourLineTypeId`, `roofsWithDetails.contourPen`, `roofsWithDetails.contourPolygon`, `roofsWithDetails.cutBodyType`, `roofsWithDetails.cutFillBackgroundPen`, `roofsWithDetails.cutFillPen`, `roofsWithDetails.displayOption`, `roofsWithDetails.edgeSideMaterials`, `roofsWithDetails.edgeTrim`, `roofsWithDetails.edgeTrims`, `roofsWithDetails.edgeTrims.trimType`, `roofsWithDetails.edgeTypes`, `roofsWithDetails.fillVisibility`, `roofsWithDetails.fitSkylightToCurve`, `roofsWithDetails.floorFill`, `roofsWithDetails.isAutoOnStoryVisibility`, `roofsWithDetails.junctionOrder`, `roofsWithDetails.linkToSettings`, `roofsWithDetails.materialsChained`, `roofsWithDetails.sectionContourLineTypeId`, `roofsWithDetails.sectionContourPen`, `roofsWithDetails.segmentType`, `roofsWithDetails.segmentsByArc`, `roofsWithDetails.segmentsByCircle`, `roofsWithDetails.sideMaterial`, `roofsWithDetails.topMaterial`, `roofsWithDetails.viewDepthLimitation`, `roofsWithDetails.visibility`</sub>
-- ✅ `ModifyShells` 🟡 10/53 parameters – `ModifyShellsComponent`<br><sub>no input: `shellsWithDetails.aboveViewLinePen`, `shellsWithDetails.aboveViewLineTypeId`, `shellsWithDetails.axis`, `shellsWithDetails.beginAngle`, `shellsWithDetails.bottomMaterial`, `shellsWithDetails.contour`, `shellsWithDetails.contourLineTypeId`, `shellsWithDetails.contourPen`, `shellsWithDetails.cutBodyType`, `shellsWithDetails.cutFillBackgroundPen`, `shellsWithDetails.cutFillPen`, `shellsWithDetails.defaultEdgeType`, `shellsWithDetails.displayOption`, `shellsWithDetails.distortionAngle`, `shellsWithDetails.distortionDirection`, `shellsWithDetails.edgeMaterials`, `shellsWithDetails.edgeTrim`, `shellsWithDetails.extrusionLength`, `shellsWithDetails.extrusionVector`, `shellsWithDetails.fillVisibility`, `shellsWithDetails.floorFill`, `shellsWithDetails.isAutoOnStoryVisibility`, `shellsWithDetails.junctionOrder`, `shellsWithDetails.linkToSettings`, `shellsWithDetails.materialsChained`, `shellsWithDetails.morphingRule`, `shellsWithDetails.profile`, `shellsWithDetails.profilePlane`, `shellsWithDetails.removeContour`, `shellsWithDetails.revolutionAngle`, `shellsWithDetails.secondProfile`, `shellsWithDetails.secondProfilePlane`, `shellsWithDetails.sectionContourLineTypeId`, `shellsWithDetails.sectionContourPen`, `shellsWithDetails.segmentType`, `shellsWithDetails.segmentedSurfaces`, `shellsWithDetails.segmentsByArc`, `shellsWithDetails.segmentsByCircle`, `shellsWithDetails.shapeDirection`, `shellsWithDetails.sideMaterial`, `shellsWithDetails.topMaterial`, `shellsWithDetails.viewDepthLimitation`, `shellsWithDetails.visibility`</sub>
-- ✅ `ModifyMeshes` 🟢 3/3 parameters – `MeshesComponent`, `ModifyMeshesComponent`
+- ✅ `ModifyMorphs` 🟢 1/1 parameters – `ModifyMorphsComponent`, `MorphsComponent`
+- ✅ `ModifyRoofs` 🟢 1/1 parameters – `ModifyRoofsComponent`, `RoofsComponent`
+- ✅ `ModifyShells` 🟢 1/1 parameters – `ModifyShellsComponent`
+- ✅ `ModifyMeshes` 🟢 1/1 parameters – `MeshesComponent`, `ModifyMeshesComponent`
 - ✅ `ModifyRailings` 🟡 9/13 parameters – `RailingsComponent`<br><sub>no input: `railingsWithDetails.defaultNode`, `railingsWithDetails.defaultSegment`, `railingsWithDetails.nodes`, `railingsWithDetails.segments`</sub>
-- ✅ `ModifyObjects` 🟢 25/25 parameters – `ModifyObjectsComponent`, `ObjectsComponent`
-- ✅ `ModifyLamps` 🟢 27/27 parameters – `LampsComponent`, `ModifyLampsComponent`
+- ✅ `ModifyObjects` 🟢 1/1 parameters – `ModifyObjectsComponent`, `ObjectsComponent`
+- ✅ `ModifyLamps` 🟢 1/1 parameters – `LampsComponent`, `ModifyLampsComponent`
 - ✅ `ModifyTexts` 🟢 9/9 parameters – `ModifyTextsComponent`, `TextsComponent`
-- ✅ `ModifyPictures` 🟢 11/11 parameters – `ModifyPicturesComponent`
+- ✅ `ModifyPictures` 🟢 2/2 parameters – `ModifyPicturesComponent`
 - ✅ `ModifyLabels` 🟡 10/11 parameters – `LabelsComponent`, `ModifyLabelsComponent`<br><sub>no input: `labelsWithDetails.textWay`</sub>
-- ✅ `ModifyCurtainWalls` 🟡 30/49 parameters – `CurtainWallsComponent`, `ModifyCurtainWallsComponent`<br><sub>no input: `curtainWallsWithDetails.accessoryType`, `curtainWallsWithDetails.boundaryFrame`, `curtainWallsWithDetails.boundaryFrameClass`, `curtainWallsWithDetails.boundaryFramePosition`, `curtainWallsWithDetails.cornerFrame`, `curtainWallsWithDetails.cornerFrameClass`, `curtainWallsWithDetails.cutFillBackgroundPen`, `curtainWallsWithDetails.cutFillPen`, `curtainWallsWithDetails.distanceInside`, `curtainWallsWithDetails.distanceOutside`, `curtainWallsWithDetails.junctionPlacement`, `curtainWallsWithDetails.junctionType`, `curtainWallsWithDetails.linkToSettings`, `curtainWallsWithDetails.segment`, `curtainWallsWithDetails.segment.geometry`, `curtainWallsWithDetails.segment.segmentId`, `curtainWallsWithDetails.segment.settings`, `curtainWallsWithDetails.segmentDefaults`, `curtainWallsWithDetails.zoneRel`</sub>
-- ✅ `ModifyCurtainWallFrames` 🟠 5/8 parameters – `ModifyCurtainWallFramesComponent`<br><sub>no input: `framesWithDetails.classFields`, `framesWithDetails.geometry`, `framesWithDetails.settings`</sub>
-- ✅ `ModifyCurtainWallPanels` 🟠 3/7 parameters – `ModifyCurtainWallPanelsComponent`<br><sub>no input: `panelsWithDetails.centroid`, `panelsWithDetails.className`, `panelsWithDetails.isDefaultSubElement`, `panelsWithDetails.isHidden`</sub>
-- ✅ `ModifyCurtainWallClasses` 🟠 5/11 parameters – `ModifyCurtainWallClassesComponent`<br><sub>no input: `curtainWallsWithClasses.frameClasses.classIndex`, `curtainWallsWithClasses.frameClasses.className`, `curtainWallsWithClasses.frameClasses.frameContour`, `curtainWallsWithClasses.panelClasses.edgeSurfaceId`, `curtainWallsWithClasses.panelClasses.innerSurfaceId`, `curtainWallsWithClasses.panelClasses.outerSurfaceId`</sub>
-- ✅ `ModifyStairs` 🟡 10/40 parameters – `ModifyStairsComponent`<br><sub>no input: `stairsWithDetails.centerWalkingLine`, `stairsWithDetails.customWalkingLine`, `stairsWithDetails.extraBottomTread`, `stairsWithDetails.extraTopTread`, `stairsWithDetails.floorPlanLayout`, `stairsWithDetails.headroom`, `stairsWithDetails.inputDirection`, `stairsWithDetails.leftBoundary`, `stairsWithDetails.linkToSettings`, `stairsWithDetails.monolithStructureSymbols`, `stairsWithDetails.numberingType`, `stairsWithDetails.reflectedCeilingPlanLayout`, `stairsWithDetails.relativeTopStory`, `stairsWithDetails.rightBoundary`, `stairsWithDetails.risers`, `stairsWithDetails.rules`, `stairsWithDetails.stairDisplayType`, `stairsWithDetails.structureSymbols`, `stairsWithDetails.structureVisibility`, `stairsWithDetails.structureVisibilityOnStories`, `stairsWithDetails.structures`, `stairsWithDetails.topOffset`, `stairsWithDetails.treads`, `stairsWithDetails.uniformDrainings`, `stairsWithDetails.uniformFinish`, `stairsWithDetails.uniformMonolithAttributes`, `stairsWithDetails.walkingLine`, `stairsWithDetails.walkingLineOffset`, `stairsWithDetails.walkingLinePosition`, `stairsWithDetails.walkingLineSymbolPosition`</sub>
-- ✅ `RecreateCurtainWalls` 🟢 5/5 parameters – `RecreateCurtainWallsComponent`
-- ✅ `RecreateRailings` 🟢 5/5 parameters – `RecreateRailingsComponent`
-- ✅ `RecreateStairs` 🟡 4/11 parameters – `RecreateStairsComponent`<br><sub>no input: `stairs.baseLineEdges`, `stairs.baseLineVertices`, `stairs.centerWalkingLine`, `stairs.customWalkingLine`, `stairs.leftBoundary`, `stairs.rightBoundary`, `stairs.walkingLine`</sub>
-- ✅ `RecreateWindows` 🟢 4/4 parameters – `RecreateWindowsComponent`
-- ✅ `RecreateDoors` 🟢 4/4 parameters – `RecreateDoorsComponent`
-- ✅ `RecreateSkylights` 🟢 4/4 parameters – `RecreateSkylightsComponent`
-- ✅ `RecreateZones` 🟢 4/4 parameters – `RecreateZonesComponent`
-- ✅ `RecreateAngleDimensions` 🟢 5/5 parameters – `RecreateAngleDimensionsComponent`
+- ✅ `ModifyCurtainWalls` 🟢 1/1 parameters – `CurtainWallsComponent`, `ModifyCurtainWallsComponent`
+- ✅ `ModifyCurtainWallFrames` 🟢 1/1 parameters – `ModifyCurtainWallFramesComponent`
+- ✅ `ModifyCurtainWallPanels` 🟢 1/1 parameters – `ModifyCurtainWallPanelsComponent`
+- ✅ `ModifyCurtainWallClasses` 🟢 1/1 parameters – `ModifyCurtainWallClassesComponent`
+- ✅ `ModifyStairs` 🟢 1/1 parameters – `ModifyStairsComponent`
+- ✅ `RecreateCurtainWalls` 🟢 1/1 parameters – `RecreateCurtainWallsComponent`
+- ✅ `RecreateRailings` 🟢 1/1 parameters – `RecreateRailingsComponent`
+- ✅ `RecreateStairs` 🟢 1/1 parameters – `RecreateStairsComponent`
+- ✅ `RecreateWindows` 🟢 1/1 parameters – `RecreateWindowsComponent`
+- ✅ `RecreateDoors` 🟢 1/1 parameters – `RecreateDoorsComponent`
+- ✅ `RecreateSkylights` 🟢 1/1 parameters – `RecreateSkylightsComponent`
+- ✅ `RecreateZones` 🟢 1/1 parameters – `RecreateZonesComponent`
+- ✅ `RecreateAngleDimensions` 🟢 1/1 parameters – `RecreateAngleDimensionsComponent`
 - ✅ `ChangeTextContent` 🟢 1/1 parameters – `ChangeTextContentComponent`
-- ✅ `ModifyZones` 🟡 17/24 parameters – `ModifyZonesComponent`, `ZonesComponent`<br><sub>no input: `zonesWithDetails.boundaryMethod`, `zonesWithDetails.linkToSettings`, `zonesWithDetails.polygonDisplay`, `zonesWithDetails.reducePercent`, `zonesWithDetails.roomLSize`, `zonesWithDetails.stampPen`, `zonesWithDetails.surface`</sub>
+- ✅ `ModifyZones` 🟢 1/1 parameters – `ModifyZonesComponent`, `ZonesComponent`
 - ✅ `MeasureTexts` 🟢 1/1 parameters – `MeasureTextsComponent`
 - ✅ `GetElementPreviewImage` 🟢 5/5 parameters – `GetElementPreviewImageComponent`
 - ✅ `GetRoomImage` 🟢 7/7 parameters – `GetRoomImageComponent`
@@ -533,7 +533,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `SetLayerOfElementDefaults` 🟢 3/3 parameters – `SetLayerOfElementDefaultsComponent`
 - ✅ `RenameAttributes` 🟢 1/1 parameters – `RenameAttributesComponent`
 - ✅ `DuplicateAttributes` 🟢 1/1 parameters – `DuplicateAttributesComponent`
-- ✅ `ModifyLayers` 🟢 7/7 parameters – `ModifyLayersComponent`
+- ✅ `ModifyLayers` 🟢 1/1 parameters – `ModifyLayersComponent`
 - ✅ `GetLines` 🟢 2/2 parameters – `GetLinesComponent`
 - ✅ `GetFills` 🟢 2/2 parameters – `GetFillsComponent`
 - ✅ `GetZoneCategories` 🟢 2/2 parameters – `GetZoneCategoriesComponent`
@@ -551,11 +551,11 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetGraphicOverrideRules` 🟢 1/1 parameters – `GetGraphicOverrideRulesComponent`
 - ✅ `GetGraphicOverrideRulesByName` 🟢 2/2 parameters – `GetGraphicOverrideRulesByNameComponent`
 - ✅ `CreateGraphicOverrideRules` 🟢 1/1 parameters – `CreateGraphicOverrideRulesComponent`
-- ✅ `ModifyGraphicOverrideRules` 🟢 6/6 parameters – `ModifyGraphicOverrideRulesComponent`
+- ✅ `ModifyGraphicOverrideRules` 🟢 1/1 parameters – `ModifyGraphicOverrideRulesComponent`
 - ✅ `DeleteGraphicOverrideRules` 🟢 1/1 parameters – `DeleteGraphicOverrideRulesComponent`
 - ✅ `GetGraphicOverrideCombinations` 🟢 0/0 parameters – `GetGraphicOverrideCombinationsComponent`
 - ✅ `CreateGraphicOverrideCombinations` 🟢 1/1 parameters – `CreateGraphicOverrideCombinationsComponent`
-- ✅ `ModifyGraphicOverrideCombinations` 🟢 4/4 parameters – `ModifyGraphicOverrideCombinationsComponent`
+- ✅ `ModifyGraphicOverrideCombinations` 🟢 1/1 parameters – `ModifyGraphicOverrideCombinationsComponent`
 - ✅ `DeleteGraphicOverrideCombinations` 🟢 1/1 parameters – `DeleteGraphicOverrideCombinationsComponent`
 - ✅ `CreateGraphicOverrideRuleGroups` 🟢 1/1 parameters – `CreateGraphicOverrideRuleGroupsComponent`
 - ✅ `GetGraphicOverrideRuleGroups` 🟢 0/0 parameters – `GetGraphicOverrideRuleGroupsComponent`
@@ -712,11 +712,11 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `Change3DStyles` 🟢 1/1 parameters – `Change3DStylesComponent`
 - ✅ `Get3DProjectionSettings` 🟢 0/0 parameters – `Get3DProjectionSettingsComponent`
 - ✅ `Set3DProjectionSettings` 🟢 6/6 parameters – `Set3DProjectionSettingsComponent`
-- ✅ `GetCameras` 🟢 2/2 parameters – `GetCamerasComponent`
+- ✅ `GetCameras` 🟢 1/1 parameters – `GetCamerasComponent`
 - ✅ `CreateCameraSets` 🟢 1/1 parameters – `CreateCameraSetsComponent`
-- ✅ `ModifyCameraSets` 🟢 4/4 parameters – `ModifyCameraSetsComponent`
+- ✅ `ModifyCameraSets` 🟢 1/1 parameters – `ModifyCameraSetsComponent`
 - ✅ `CreateCameras` 🟢 1/1 parameters – `CreateCamerasComponent`
-- ✅ `ModifyCameras` 🟠 9/10 parameters – `ModifyCamerasComponent`<br><sub>no input: `cameras.waitFrames`</sub>
+- ✅ `ModifyCameras` 🟢 1/1 parameters – `ModifyCamerasComponent`
 - ✅ `Get3DStyles` 🟢 0/0 parameters – `Get3DStylesComponent`
 - ✅ `SetCurrent3DStyle` 🟢 1/1 parameters – `SetCurrent3DStyleComponent`
 - ✅ `StoreViewSettings` 🟢 1/1 parameters – `StoreViewSettingsComponent`
@@ -780,14 +780,14 @@ A parameter counts as covered when the component's code names it (a static check
 ## Revision Management Commands
 
 - ✅ `GetRevisionIssues` 🟢 0/0 parameters – `GetRevisionIssuesComponent`
-- ✅ `ModifyRevisionIssues` 🟢 5/5 parameters – `ModifyRevisionIssuesComponent`
+- ✅ `ModifyRevisionIssues` 🟢 1/1 parameters – `ModifyRevisionIssuesComponent`
 - ✅ `GetRevisionChanges` 🟢 0/0 parameters – `GetRevisionChangesComponent`
 - ✅ `GetRevisionChangeCustomScheme` 🟢 0/0 parameters – `GetRevisionChangeCustomSchemeComponent`
 - ✅ `GetDocumentRevisions` 🟢 0/0 parameters – `GetDocumentRevisionsComponent`
 - ✅ `GetCurrentRevisionChangesOfLayouts` 🟢 1/1 parameters – `GetCurrentRevisionChangesOfLayoutsComponent`
 - ✅ `GetRevisionChangesOfElements` 🟢 1/1 parameters – `GetRevisionChangesOfElementsComponent`
 - ✅ `CreateChangeMarkers` 🟢 1/1 parameters – `CreateChangeMarkersComponent`
-- ✅ `ModifyChangeMarkers` 🟢 11/11 parameters – `ModifyChangeMarkersComponent`
+- ✅ `ModifyChangeMarkers` 🟢 1/1 parameters – `ModifyChangeMarkersComponent`
 
 ## Design Options Commands
 
@@ -828,8 +828,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetKeynoteAutoTexts` 🟢 1/1 parameters – `GetKeynoteAutoTextsComponent`
 - ✅ `CreateKeynoteFolders` 🟢 1/1 parameters – `CreateKeynoteFoldersComponent`
 - ✅ `CreateKeynoteItems` 🟢 1/1 parameters – `CreateKeynoteItemsComponent`
-- ✅ `ModifyKeynoteFolders` 🟢 5/5 parameters – `ModifyKeynoteFoldersComponent`
-- ✅ `ModifyKeynoteItems` 🟢 6/6 parameters – `ModifyKeynoteItemsComponent`
+- ✅ `ModifyKeynoteFolders` 🟢 1/1 parameters – `ModifyKeynoteFoldersComponent`
+- ✅ `ModifyKeynoteItems` 🟢 1/1 parameters – `ModifyKeynoteItemsComponent`
 - ✅ `DeleteKeynoteFolders` 🟢 1/1 parameters – `DeleteKeynoteFoldersComponent`
 - ✅ `DeleteKeynoteItems` 🟢 1/1 parameters – `DeleteKeynoteItemsComponent`
 - ✅ `CreateKeynoteLabels` 🟢 1/1 parameters – `CreateKeynoteLabelsComponent`
