@@ -19,7 +19,7 @@ enum class LocalScriptKind
     Marketplace    // installed with the Script Manager
 };
 
-// A script of the Tapir Palette's list, as the Script Manager's My scripts tab shows it.
+// A script of the Tapir Palette's list, as the Script Manager's Installed tab shows it.
 struct LocalScript
 {
     IO::Location  fileLocation;

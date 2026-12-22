@@ -397,7 +397,7 @@
 #define ID_SCRIPT_MANAGER_README                 31   // a browser: the README and the screenshots
 // The Scripts tab: its tab, the result of the last run of the selected script, the buttons that run and stop it, and
 // Add script
-#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32   // My scripts
+#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32   // Installed
 #define ID_SCRIPT_MANAGER_RESULT                 33
 #define ID_SCRIPT_MANAGER_RUN                    34
 #define ID_SCRIPT_MANAGER_STOP                   35

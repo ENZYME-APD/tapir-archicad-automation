@@ -14,7 +14,7 @@
 
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
-// My scripts lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders
+// Installed lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders
 // and repositories added to Documents/Tapir/config.json), filtered on the left by source, by category, Updates
 // available and Hidden. The eye in front of each script shows or hides it in the palette's dropdown, and every selected
 // script with it when it is one of several selected, as a layer's eye does in Archicad's Layer Settings (#4412).
@@ -98,7 +98,7 @@ public:
         GS::Array<GS::UniString>   screenshots;
         std::vector<ScriptVersion> versions;
         // False for an installed script the catalogue no longer lists (or no catalogue could be loaded): it is only
-        // on My scripts, with its installed version as its one version.
+        // on Installed, with its installed version as its one version.
         bool                       inCatalogue = true;
         bool                       builtIn = false;   // a kept copy of a built-in script (#3047)
     };
@@ -144,7 +144,7 @@ public:
 
 private:
     enum class Tab {
-        Mine,   // My scripts: every script the Tapir Palette lists
+        Mine,   // Installed: every script the Tapir Palette lists
         Get     // Get scripts: the catalogue's scripts
     };
 
@@ -180,10 +180,10 @@ private:
                                             // stays in the dialog's resource, whose order numbers the items after it
     DG::Button           installButton;     // Get scripts: Install, Update to or Go back to the chosen version
     DG::Button           removeButton;      // Uninstall, Delete or Remove from list
-    DG::Button           updateButton;      // My scripts: Update to or Go back to the chosen version
+    DG::Button           updateButton;      // Installed: Update to or Go back to the chosen version
     DG::Button           updateAllButton;
     DG::Browser          readmeBrowser;
-    DG::RadioButton      scriptsTab;     // My scripts
+    DG::RadioButton      scriptsTab;     // Installed
     DG::LeftText         resultText;     // how the last run of the selected script ended
     DG::Button           runButton;
     DG::Button           stopButton;
@@ -232,9 +232,9 @@ private:
     bool                hiddenByArchicad = false;
     MarketplaceInstalls::State installs;     // installed.json
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
-    bool                shownLocalPageHasText = false;   // My scripts: the page of a script on disk has a README, a docstring or a note
+    bool                shownLocalPageHasText = false;   // Installed: the page of a script on disk has a README, a docstring or a note
 
-    // My scripts
+    // Installed
     LocalScriptActions       localActions;
     GS::Array<LocalScript>   localScripts;      // the Tapir Palette's list, as it was read last
     IO::Location             selectedLocalLocation;   // the script selected last, selected again when the list is rebuilt
@@ -289,7 +289,7 @@ private:
         Favourite   // the star's header: the favourites first, then by name; no item of sortPopUp (#4412)
     };
     SortOrder                sortOrder = SortOrder::Name;
-    // My scripts' order, by the column header clicked last (#3480).
+    // The Installed tab's order, by the column header clicked last (#3480).
     enum class MineSortOrder {
         Name,
         Source,
@@ -374,7 +374,7 @@ private:
     bool IsFavourite (const Script& script) const;
     void ToggleFavourite (short row);
     // The scripts of the current tab and search, Compatible scripts only and on Get scripts the creator included (unless
-    // withCreator is false), before the filter: indexes into localScripts on My scripts, into scripts on Get scripts.
+    // withCreator is false), before the filter: indexes into localScripts on Installed, into scripts on Get scripts.
     std::vector<size_t> GetScriptsOfTabAndSearch (bool withCreator = true) const;
     bool MatchesFilter (size_t index, DGUserData filter) const;
     // Several filters (#4429): within a group (sources, categories, the others) any of them, across groups all of them.
@@ -419,7 +419,7 @@ private:
     void ShowRequirements (const std::vector<int>& archicadVersions, const GS::UniString& minTapirVersion);
     void ShowLicence (const GS::UniString& license);
     void ClearLinks ();
-    // What a click on a link of the details does: only the creator's scripts on Get scripts (from My scripts too), or
+    // What a click on a link of the details does: only the creator's scripts on Get scripts (from Installed too), or
     // only the category's scripts on this tab.
     void ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug);
     void ShowScriptsOfCategory (short category);
@@ -440,10 +440,10 @@ private:
     void ResetColumns ();
 
     const Script* GetSelectedScript () const;
-    // The catalogue's script the details show: the selected one on Get scripts, a marketplace script's on My scripts.
+    // The catalogue's script the details show: the selected one on Get scripts, a marketplace script's on Installed.
     const Script* GetDetailsScript () const;
 
-    // My scripts
+    // Installed
     void LoadLocalScripts ();
     // The sources of localScripts: Built-in, Marketplace and My scripts first, then the subfolders of the
     // custom-scripts folder, the added folders and repositories in the order of the list.
