@@ -37,6 +37,14 @@
     "ScriptManager"
 }
 
+'GICN' ID_SCRIPTMANAGER_EYE_ICON "Eye" {
+    "Eye"
+}
+
+'GICN' ID_SCRIPTMANAGER_EYE_HIDDEN_ICON "EyeHidden" {
+    "EyeHidden"
+}
+
 'GICN' ID_EDIT_BUTTON_ICON "Edit" {
     "Edit"
 }
