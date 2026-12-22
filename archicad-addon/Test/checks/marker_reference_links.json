@@ -1,0 +1,668 @@
+{
+  "title": "The Marker Reference of a Section, an Elevation, a Detail and a Worksheet marker: an unlinked marker is linked to a viewpoint and to another one, then to a view and to another one, a linked or a source marker refers to the drawing or not, each read back; a refused change puts the link to a view back, and a target that is not a viewpoint or a view is refused before anything is written",
+  "minTapir": "3.0.1",
+  "requiresEmpty": ["CutPlane", "Detail", "Worksheet"],
+  "steps": [
+    { "id": "floor plan, story 0", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },
+    {
+      "id": "two worksheet viewpoints to link to",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": { "worksheetsData": [{"name": "TapirCheck link target A", "referenceId": "TCLA"}, {"name": "TapirCheck link target B", "referenceId": "TCLB"}] },
+      "save": { "wsA": "databases[0].navigatorItemId.guid", "wsB": "databases[1].navigatorItemId.guid" },
+      "expect": [{"path": "databases[1].navigatorItemId.guid", "exists": true, "name": "two worksheets made"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "a View Map folder",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "params": { "folderName": "TapirCheck link target views" },
+      "save": { "folder": "navigatorItemId.guid" },
+      "expect": [{"path": "navigatorItemId.guid", "exists": true, "name": "folder made"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "a view to link to",
+      "command": "CreateViewsInViewMap",
+      "creates": false,
+      "params": { "viewsData": [{"navigatorItemId": {"guid": "${wsA}"}, "parentNavigatorItemId": {"guid": "${folder}"}, "name": "TapirCheck link target view"}] },
+      "save": { "view": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [{"path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "view made"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "another view to link to",
+      "command": "CreateViewsInViewMap",
+      "creates": false,
+      "params": { "viewsData": [{"navigatorItemId": {"guid": "${wsB}"}, "parentNavigatorItemId": {"guid": "${folder}"}, "name": "TapirCheck link target view B"}] },
+      "save": { "view2": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [{"path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "second view made"}],
+      "stopOnFail": true
+    },
+    { "id": "floor plan again", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },
+    {
+      "id": "a section",
+      "command": "CreateSections",
+      "params": { "sectionsData": [{"startCoordinate": {"x": 1800.0, "y": 1684.0}, "endCoordinate": {"x": 1800.0, "y": 1692.0}, "depth": 3.0, "name": "TapirCheck link s", "floorIndex": 0}] },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "section created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "an elevation",
+      "command": "CreateElevations",
+      "params": { "elevationsData": [{"startCoordinate": {"x": 1810.0, "y": 1684.0}, "endCoordinate": {"x": 1818.0, "y": 1684.0}, "depth": 3.0, "name": "TapirCheck link e", "floorIndex": 0}] },
+      "save": { "e": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "elevation created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "a detail marker",
+      "command": "CreateDetailMarkers",
+      "params": {
+        "detailMarkersData": [
+          {
+            "clipPolygon": [{"x": 1820.0, "y": 1684.0}, {"x": 1824.0, "y": 1684.0}, {"x": 1824.0, "y": 1687.0}, {"x": 1820.0, "y": 1687.0}],
+            "markerCoordinate": { "x": 1819.0, "y": 1683.0 },
+            "angle": 0.0,
+            "name": "TapirCheck link d",
+            "id": "TCLD",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "detail marker created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "a worksheet marker",
+      "command": "CreateWorksheetMarkers",
+      "params": {
+        "worksheetMarkersData": [
+          {
+            "clipPolygon": [{"x": 1830.0, "y": 1684.0}, {"x": 1834.0, "y": 1684.0}, {"x": 1832.0, "y": 1687.0}],
+            "markerCoordinate": { "x": 1829.0, "y": 1683.0 },
+            "angle": 0.0,
+            "name": "TapirCheck link w",
+            "id": "TCLW",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "worksheet marker created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "source markers: referToDrawing true",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": { "detailMarkersWithDetails": [{"elementId": {"guid": "${d}"}, "markerReference": {"referToDrawing": true}}, {"elementId": {"guid": "${w}"}, "markerReference": {"referToDrawing": true}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: kept"}]
+    },
+    {
+      "id": "source markers read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.sourceMarker", "eq": true, "name": "detail marker: sourceMarker of a source marker" },
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "detail marker: customMarker of a source marker" },
+        { "path": "detailsOfElements[0].details.linkData.referToDrawing", "eq": true, "name": "detail marker: referToDrawing of a source marker" },
+        { "path": "detailsOfElements[1].details.linkData.sourceMarker", "eq": true, "name": "worksheet marker: sourceMarker of a source marker" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": false, "name": "worksheet marker: customMarker of a source marker" },
+        { "path": "detailsOfElements[1].details.linkData.referToDrawing", "eq": true, "name": "worksheet marker: referToDrawing of a source marker" }
+      ],
+      "save": { "dView": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "wView": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid" }
+    },
+    {
+      "id": "sections: unlinked markers",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Unlinked"}}}, {"elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Unlinked"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: kept"}]
+    },
+    {
+      "id": "details: unlinked markers",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": { "detailMarkersWithDetails": [{"elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Unlinked"}}, {"elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Unlinked"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: kept"}]
+    },
+    {
+      "id": "sections: unlinked read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Unlinked", "name": "section: markerType unlinked" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "NotReferred", "name": "section: referringLevel unlinked" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Unlinked", "name": "elevation: markerType unlinked" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "NotReferred", "name": "elevation: referringLevel unlinked" }
+      ]
+    },
+    {
+      "id": "details: unlinked read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.sourceMarker", "eq": false, "name": "detail marker: sourceMarker unlinked" },
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": true, "name": "detail marker: customMarker unlinked" },
+        { "path": "detailsOfElements[1].details.linkData.sourceMarker", "eq": false, "name": "worksheet marker: sourceMarker unlinked" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": true, "name": "worksheet marker: customMarker unlinked" }
+      ]
+    },
+    {
+      "id": "sections: linked to viewpoint A",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsA}"}}} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsA}"}}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: kept"}]
+    },
+    {
+      "id": "details: linked to viewpoint A",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsA}"}} },
+          { "elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsA}"}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: kept"}]
+    },
+    {
+      "id": "sections: link A read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "section: markerType linked A" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "Viewpoint", "name": "section: referringLevel linked A" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${wsA}", "name": "section: referredId linked A" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Linked", "name": "elevation: markerType linked A" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "Viewpoint", "name": "elevation: referringLevel linked A" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${wsA}", "name": "elevation: referredId linked A" }
+      ]
+    },
+    {
+      "id": "details: link A read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.sourceMarker", "eq": false, "name": "detail marker: sourceMarker linked A" },
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "detail marker: customMarker linked A" },
+        { "path": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "eq": "${wsA}", "name": "detail marker: referredPMViewPoint linked A" },
+        { "path": "detailsOfElements[1].details.linkData.sourceMarker", "eq": false, "name": "worksheet marker: sourceMarker linked A" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": false, "name": "worksheet marker: customMarker linked A" },
+        { "path": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid", "eq": "${wsA}", "name": "worksheet marker: referredPMViewPoint linked A" }
+      ]
+    },
+    {
+      "id": "sections: linked to viewpoint B",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}}} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: kept"}]
+    },
+    {
+      "id": "details: linked to viewpoint B",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}} },
+          { "elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: kept"}]
+    },
+    {
+      "id": "sections: link B read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "section: markerType linked B" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "Viewpoint", "name": "section: referringLevel linked B" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${wsB}", "name": "section: referredId linked B" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Linked", "name": "elevation: markerType linked B" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "Viewpoint", "name": "elevation: referringLevel linked B" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${wsB}", "name": "elevation: referredId linked B" }
+      ]
+    },
+    {
+      "id": "details: link B read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "detail marker: referredPMViewPoint linked B" },
+        { "path": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "worksheet marker: referredPMViewPoint linked B" }
+      ]
+    },
+    {
+      "id": "sections: a linked marker refers to the drawing",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${s}"}, "details": {"markerReference": {"referToDrawing": true}}}, {"elementId": {"guid": "${e}"}, "details": {"markerReference": {"referToDrawing": true}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: kept"}]
+    },
+    {
+      "id": "details: a linked marker refers to the drawing",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": { "detailMarkersWithDetails": [{"elementId": {"guid": "${d}"}, "markerReference": {"referToDrawing": true}}, {"elementId": {"guid": "${w}"}, "markerReference": {"referToDrawing": true}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: kept"}]
+    },
+    {
+      "id": "sections: referToDrawing true read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.referToDrawing", "eq": true, "name": "section: referToDrawing true" },
+        { "path": "detailsOfElements[1].markerReference.referToDrawing", "eq": true, "name": "elevation: referToDrawing true" }
+      ]
+    },
+    {
+      "id": "details: referToDrawing true read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.referToDrawing", "eq": true, "name": "detail marker: referToDrawing true" },
+        { "path": "detailsOfElements[1].details.linkData.referToDrawing", "eq": true, "name": "worksheet marker: referToDrawing true" }
+      ]
+    },
+    {
+      "id": "sections: and to the viewpoint again",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${s}"}, "details": {"markerReference": {"referToDrawing": false}}}, {"elementId": {"guid": "${e}"}, "details": {"markerReference": {"referToDrawing": false}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: kept"}]
+    },
+    {
+      "id": "details: and to the viewpoint again",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": { "detailMarkersWithDetails": [{"elementId": {"guid": "${d}"}, "markerReference": {"referToDrawing": false}}, {"elementId": {"guid": "${w}"}, "markerReference": {"referToDrawing": false}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: kept"}]
+    },
+    {
+      "id": "sections: referToDrawing false read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.referToDrawing", "eq": false, "name": "section: referToDrawing false" },
+        { "path": "detailsOfElements[1].markerReference.referToDrawing", "eq": false, "name": "elevation: referToDrawing false" }
+      ]
+    },
+    {
+      "id": "details: referToDrawing false read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.referToDrawing", "eq": false, "name": "detail marker: referToDrawing false" },
+        { "path": "detailsOfElements[1].details.linkData.referToDrawing", "eq": false, "name": "worksheet marker: referToDrawing false" }
+      ]
+    },
+    {
+      "id": "sections: linked to view A",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view}"}}} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view}"}}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: link to view A kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: link to view A kept"}]
+    },
+    {
+      "id": "details: linked to view A",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view}"}} },
+          { "elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view}"}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: link to view A kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: link to view A kept"}]
+    },
+    {
+      "id": "sections: link to view A read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "section: markerType link to view A" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "View", "name": "section: referringLevel link to view A" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${view}", "name": "section: referredId link to view A" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Linked", "name": "elevation: markerType link to view A" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "View", "name": "elevation: referringLevel link to view A" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${view}", "name": "elevation: referredId link to view A" }
+      ]
+    },
+    {
+      "id": "details: link to view A read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "detail marker: customMarker link to view A" },
+        { "path": "detailsOfElements[0].details.linkData.referredView.guid", "eq": "${view}", "name": "detail marker: referredView link to view A" },
+        { "path": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "eq": "${wsA}", "name": "detail marker: referredPMViewPoint link to view A" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": false, "name": "worksheet marker: customMarker link to view A" },
+        { "path": "detailsOfElements[1].details.linkData.referredView.guid", "eq": "${view}", "name": "worksheet marker: referredView link to view A" },
+        { "path": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid", "eq": "${wsA}", "name": "worksheet marker: referredPMViewPoint link to view A" }
+      ]
+    },
+    {
+      "id": "sections: linked to view B",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}}} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: link to view B kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: link to view B kept"}]
+    },
+    {
+      "id": "details: linked to view B",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}} },
+          { "elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: link to view B kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: link to view B kept"}]
+    },
+    {
+      "id": "sections: link to view B read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "section: markerType link to view B" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "View", "name": "section: referringLevel link to view B" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${view2}", "name": "section: referredId link to view B" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Linked", "name": "elevation: markerType link to view B" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "View", "name": "elevation: referringLevel link to view B" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${view2}", "name": "elevation: referredId link to view B" }
+      ]
+    },
+    {
+      "id": "details: link to view B read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "detail marker: customMarker link to view B" },
+        { "path": "detailsOfElements[0].details.linkData.referredView.guid", "eq": "${view2}", "name": "detail marker: referredView link to view B" },
+        { "path": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "detail marker: referredPMViewPoint link to view B" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": false, "name": "worksheet marker: customMarker link to view B" },
+        { "path": "detailsOfElements[1].details.linkData.referredView.guid", "eq": "${view2}", "name": "worksheet marker: referredView link to view B" },
+        { "path": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "worksheet marker: referredPMViewPoint link to view B" }
+      ]
+    },
+    {
+      "id": "sections: unlinked with a refused pen, so the link to the view is put back",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Unlinked"}, "distantAreaShadowFillPenIndex": 77} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Unlinked"}, "distantAreaShadowFillPenIndex": 77} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "section: unlinked with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[0].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "section: the error names the pen" },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "section: put back" },
+        { "path": "executionResults[1].success", "eq": false, "name": "elevation: unlinked with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[1].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "elevation: the error names the pen" },
+        { "path": "executionResults[1].error.message", "contains": "was put back as it was", "name": "elevation: put back" }
+      ]
+    },
+    {
+      "id": "details: unlinked with a refused pen, so the link to the view is put back",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [{"elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Unlinked"}, "penIndex": 77}, {"elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Unlinked"}, "penIndex": 77}]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "detail marker: unlinked with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[0].error.message", "contains": "pen", "name": "detail marker: the error names the pen" },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "detail marker: put back" },
+        { "path": "executionResults[1].success", "eq": false, "name": "worksheet marker: unlinked with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[1].error.message", "contains": "pen", "name": "worksheet marker: the error names the pen" },
+        { "path": "executionResults[1].error.message", "contains": "was put back as it was", "name": "worksheet marker: put back" }
+      ]
+    },
+    {
+      "id": "sections: view B again after the refusal read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "section: markerType view B again after the refusal" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "View", "name": "section: referringLevel view B again after the refusal" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${view2}", "name": "section: referredId view B again after the refusal" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Linked", "name": "elevation: markerType view B again after the refusal" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "View", "name": "elevation: referringLevel view B again after the refusal" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${view2}", "name": "elevation: referredId view B again after the refusal" }
+      ]
+    },
+    {
+      "id": "details: view B again after the refusal read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "detail marker: customMarker view B again after the refusal" },
+        { "path": "detailsOfElements[0].details.linkData.referredView.guid", "eq": "${view2}", "name": "detail marker: referredView view B again after the refusal" },
+        { "path": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "detail marker: referredPMViewPoint view B again after the refusal" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": false, "name": "worksheet marker: customMarker view B again after the refusal" },
+        { "path": "detailsOfElements[1].details.linkData.referredView.guid", "eq": "${view2}", "name": "worksheet marker: referredView view B again after the refusal" },
+        { "path": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "worksheet marker: referredPMViewPoint view B again after the refusal" }
+      ]
+    },
+    {
+      "id": "sections: linked to viewpoint B again",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}}} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "section: viewpoint B again kept"}, {"path": "executionResults[1].success", "eq": true, "name": "elevation: viewpoint B again kept"}]
+    },
+    {
+      "id": "details: linked to viewpoint B again",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}} },
+          { "elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${wsB}"}} }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: viewpoint B again kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: viewpoint B again kept"}]
+    },
+    {
+      "id": "sections: viewpoint B again read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "section: markerType viewpoint B again" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "Viewpoint", "name": "section: referringLevel viewpoint B again" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${wsB}", "name": "section: referredId viewpoint B again" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Linked", "name": "elevation: markerType viewpoint B again" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "Viewpoint", "name": "elevation: referringLevel viewpoint B again" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${wsB}", "name": "elevation: referredId viewpoint B again" }
+      ]
+    },
+    {
+      "id": "details: viewpoint B again read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "detail marker: customMarker viewpoint B again" },
+        { "path": "detailsOfElements[0].details.linkData.referredView", "exists": false, "name": "detail marker: no referredView viewpoint B again" },
+        { "path": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "detail marker: referredPMViewPoint viewpoint B again" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": false, "name": "worksheet marker: customMarker viewpoint B again" },
+        { "path": "detailsOfElements[1].details.linkData.referredView", "exists": false, "name": "worksheet marker: no referredView viewpoint B again" },
+        { "path": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "worksheet marker: referredPMViewPoint viewpoint B again" }
+      ]
+    },
+    {
+      "id": "sections: linked to its view with a refused pen, so the link to the viewpoint is put back",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}}, "distantAreaShadowFillPenIndex": 77} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}}, "distantAreaShadowFillPenIndex": 77} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "section: a view with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[0].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "section: the error names the pen (view)" },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "section: put back (view)" },
+        { "path": "executionResults[1].success", "eq": false, "name": "elevation: a view with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[1].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "elevation: the error names the pen (view)" },
+        { "path": "executionResults[1].error.message", "contains": "was put back as it was", "name": "elevation: put back (view)" }
+      ]
+    },
+    {
+      "id": "details: linked to its view with a refused pen, so the link to the viewpoint is put back",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}}, "penIndex": 77 },
+          { "elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${view2}"}}, "penIndex": 77 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "detail marker: a view with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[0].error.message", "contains": "pen", "name": "detail marker: the error names the pen (view)" },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "detail marker: put back (view)" },
+        { "path": "executionResults[1].success", "eq": false, "name": "worksheet marker: a view with a pen Archicad does not keep is refused" },
+        { "path": "executionResults[1].error.message", "contains": "pen", "name": "worksheet marker: the error names the pen (view)" },
+        { "path": "executionResults[1].error.message", "contains": "was put back as it was", "name": "worksheet marker: put back (view)" }
+      ]
+    },
+    {
+      "id": "sections: viewpoint B after the refusal read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "section: markerType viewpoint B after the refusal" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "Viewpoint", "name": "section: referringLevel viewpoint B after the refusal" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${wsB}", "name": "section: referredId viewpoint B after the refusal" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Linked", "name": "elevation: markerType viewpoint B after the refusal" },
+        { "path": "detailsOfElements[1].markerReference.referringLevel", "eq": "Viewpoint", "name": "elevation: referringLevel viewpoint B after the refusal" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${wsB}", "name": "elevation: referredId viewpoint B after the refusal" }
+      ]
+    },
+    {
+      "id": "details: viewpoint B after the refusal read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": false, "name": "detail marker: customMarker viewpoint B after the refusal" },
+        { "path": "detailsOfElements[0].details.linkData.referredView", "exists": false, "name": "detail marker: no referredView viewpoint B after the refusal" },
+        { "path": "detailsOfElements[0].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "detail marker: referredPMViewPoint viewpoint B after the refusal" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": false, "name": "worksheet marker: customMarker viewpoint B after the refusal" },
+        { "path": "detailsOfElements[1].details.linkData.referredView", "exists": false, "name": "worksheet marker: no referredView viewpoint B after the refusal" },
+        { "path": "detailsOfElements[1].details.linkData.referredPMViewPoint.guid", "eq": "${wsB}", "name": "worksheet marker: referredPMViewPoint viewpoint B after the refusal" }
+      ]
+    },
+    {
+      "id": "a target that is not a viewpoint or a view is refused before anything is written (Archicad quit on 30 INT on a link to a view by an element's guid)",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "View", "referredId": {"guid": "${e}"}}} },
+          { "elementId": {"guid": "${e}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Viewpoint", "referredId": {"guid": "${view}"}}} },
+          { "elementId": {"guid": "${s}"}, "details": {"markerReference": {"markerType": "Linked", "referringLevel": "Drawing", "referredId": {"guid": "${e}"}}} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "an element is not a view" },
+        { "path": "executionResults[0].error.message", "contains": "not a navigator item", "name": "says so (element)" },
+        { "path": "executionResults[1].success", "eq": false, "name": "a view is not a viewpoint" },
+        { "path": "executionResults[1].error.message", "contains": "not a viewpoint", "name": "says so (view)" },
+        { "path": "executionResults[2].success", "eq": false, "name": "a link to a drawing is not taken" },
+        { "path": "executionResults[2].error.message", "contains": "Drawing", "name": "says so (drawing)" }
+      ]
+    },
+    {
+      "id": "sections: still linked to viewpoint B after the refusals",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${wsB}", "name": "section: referredId still" },
+        { "path": "detailsOfElements[1].markerReference.referredId.guid", "eq": "${wsB}", "name": "elevation: referredId still" }
+      ]
+    },
+    {
+      "id": "details: unlinked again (their viewpoints go with them when they are deleted)",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": { "detailMarkersWithDetails": [{"elementId": {"guid": "${d}"}, "markerReference": {"markerType": "Unlinked"}}, {"elementId": {"guid": "${w}"}, "markerReference": {"markerType": "Unlinked"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "detail marker: unlinked again kept"}, {"path": "executionResults[1].success", "eq": true, "name": "worksheet marker: unlinked again kept"}]
+    },
+    {
+      "id": "details: unlinked again read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkData.customMarker", "eq": true, "name": "detail marker: customMarker true again" },
+        { "path": "detailsOfElements[1].details.linkData.customMarker", "eq": true, "name": "worksheet marker: customMarker true again" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": {"windowType": "FloorPlan", "storyIndex": 0} },
+    { "command": "DeleteElements", "params": {"elements": [{"elementId": {"guid": "${s}"}}, {"elementId": {"guid": "${e}"}}, {"elementId": {"guid": "${d}"}}, {"elementId": {"guid": "${w}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${view}"}}, {"navigatorItemId": {"guid": "${view2}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${folder}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${wsA}"}}, {"navigatorItemId": {"guid": "${wsB}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${dView}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${wView}"}}]} }
+  ]
+}

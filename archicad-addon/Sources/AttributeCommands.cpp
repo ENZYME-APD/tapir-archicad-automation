@@ -1,6 +1,7 @@
 #include "AttributeCommands.hpp"
 #include "ApplicationCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "GraphicOverrideCriterion.hpp"
 #include "ObjectStateJSONConversion.hpp"
 #include "GSUnID.hpp"
 #include "ProfileVectorImage.hpp"
@@ -10028,7 +10029,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetInputParametersSchema () co
             },
             "dryRun": {
                 "type": "boolean",
-                "description": "Only list what would change (the elements on each layer, the tools whose default layer it is, the elements that block the move) without changing anything. The default is false."
+                "description": "Only list what would change (the elements on each layer, the tools whose default layer it is, the graphic override rules whose criterion refers to it, the elements that block the move) without changing anything. The default is false."
             },
             "maxPlaceholders": {
                 "type": "integer",
@@ -10079,6 +10080,13 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetRawResponseSchema () const
                                     "description": "The element types whose tool default is on this layer. They are set to the new layer unless dryRun is true.",
                                     "items": {
                                         "$ref": "#/ElementType"
+                                    }
+                                },
+                                "overrideRules": {
+                                    "type": "array",
+                                    "description": "The names of the graphic override rules whose criterion refers to the layer (\"Layer is\" or \"is not\": Archicad keeps the layer's index there). Rewritten to the new index unless dryRun is true.",
+                                    "items": {
+                                        "type": "string"
                                     }
                                 },
                                 "placeholders": {
@@ -10483,6 +10491,32 @@ GS::UniString ListElementGuids (const GS::Array<ElementInDatabase>& elements)
 
 // Moves one layer to newIndex, as described in the command's registration. On any failure, everything done so far
 // for this layer is undone, and the old layer with its elements is kept.
+// The graphic override rules whose criterion holds the layer's index (the "Layer is" condition): their names. With
+// apply, the index is rewritten to newIndex; a rule that cannot be written is named in warnings.
+GS::Array<GS::UniString> UpdateLayerInOverrideRules (API_AttributeIndex oldIndex, API_AttributeIndex newIndex, bool apply, GS::Array<GS::UniString>& warnings)
+{
+    GS::Array<GS::UniString> names;
+    GS::Array<API_Guid> ruleIds;
+    if (ACAPI_GraphicalOverride_GetOverrideRuleList (ruleIds) != NoError) {
+        warnings.Push ("The graphic override rules could not be listed, so their criteria were not checked.");
+        return names;
+    }
+    for (const API_Guid& ruleId : ruleIds) {
+        API_OverrideRule rule = {};
+        rule.guid = ruleId;
+        if (ACAPI_GraphicalOverride_GetOverrideRuleById (rule) != NoError ||
+            RewriteCriterionAttributeIndex (rule.criterionXML, API_LayerID, GetAttributeIndex (oldIndex), GetAttributeIndex (newIndex)) == 0) {
+            continue;
+        }
+        if (!apply || ACAPI_GraphicalOverride_ChangeOverrideRule (rule) == NoError) {
+            names.Push (rule.name);
+        } else {
+            warnings.Push (GS::UniString::Printf ("The criterion of the graphic override rule '%T' still refers to the old index.", rule.name.ToPrintf ()));
+        }
+    }
+    return names;
+}
+
 GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, const API_Guid& layerGuid, Int32 newIndexValue, bool dryRun, Int32 maxPlaceholders)
 {
     GS::UniString name;
@@ -10565,6 +10599,7 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
         for (API_ElemTypeID typeID : UpdateToolDefaultsOnLayer (oldIndex, GS::NoValue)) {
             toolDefaults (GetElementTypeNonLocalizedName (typeID));
         }
+        result.Add ("overrideRules", oldIndex == newIndex ? GS::Array<GS::UniString> () : UpdateLayerInOverrideRules (oldIndex, newIndex, false, warnings));
         if (!warnings.IsEmpty ()) {
             result.Add ("warnings", warnings);
         }
@@ -10668,6 +10703,8 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     }
 
     const GS::Array<API_ElemTypeID> toolDefaults = UpdateToolDefaultsOnLayer (oldIndex, newIndex);
+    // Archicad keeps the layer's index in a rule's criterion and does not follow the layer to its new index.
+    const GS::Array<GS::UniString> overrideRules = UpdateLayerInOverrideRules (oldIndex, newIndex, true, warnings);
 
     // The folder is looked up before the old layer is deleted; the copy is moved there afterwards.
     API_AttributeFolder root = {};
@@ -10681,6 +10718,8 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     err = DeleteLayer (oldIndex);
     if (err != NoError) {
         UpdateToolDefaultsOnLayer (newIndex, oldIndex);
+        GS::Array<GS::UniString> rollbackWarnings;
+        UpdateLayerInOverrideRules (newIndex, oldIndex, true, rollbackWarnings);
         for (const ElementInDatabase& element : moved) {
             SetLayerOfElementInDatabase (element, oldIndex);
         }
@@ -10709,6 +10748,7 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     for (API_ElemTypeID typeID : toolDefaults) {
         toolDefaultNames (GetElementTypeNonLocalizedName (typeID));
     }
+    result.Add ("overrideRules", overrideRules);
     if (!warnings.IsEmpty ()) {
         result.Add ("warnings", warnings);
     }
@@ -11198,21 +11238,26 @@ Int32 GetMemoArrayCount (const T* array)
     return array == nullptr ? 0 : static_cast<Int32> (BMGetPtrSize (reinterpret_cast<GSConstPtr> (array)) / sizeof (T));
 }
 
+// The type of the library part parameters that hold an attribute of the given type; false for none.
+bool GetParameterTypeOfAttribute (API_AttrTypeID attributeType, API_AddParID& parameterType)
+{
+    switch (attributeType) {
+        case API_FilltypeID:         parameterType = APIParT_FillPat; return true;
+        case API_LinetypeID:         parameterType = APIParT_LineTyp; return true;
+        case API_MaterialID:         parameterType = APIParT_Mater; return true;
+        case API_BuildingMaterialID: parameterType = APIParT_BuildingMaterial; return true;
+        case API_ProfileID:          parameterType = APIParT_Profile; return true;
+        default:                     return false;
+    }
+}
+
 // The library part parameters whose type is the job's attribute type (a fill, surface, line type, building
 // material or profile parameter), as single values and as arrays.
 bool RewriteAddPars (API_AddParType** params, const ReindexJob& job)
 {
-    if (params == nullptr) {
-        return false;
-    }
     API_AddParID wantedType = APIParT_Integer;
-    switch (job.type) {
-        case API_FilltypeID:         wantedType = APIParT_FillPat; break;
-        case API_LinetypeID:         wantedType = APIParT_LineTyp; break;
-        case API_MaterialID:         wantedType = APIParT_Mater; break;
-        case API_BuildingMaterialID: wantedType = APIParT_BuildingMaterial; break;
-        case API_ProfileID:          wantedType = APIParT_Profile; break;
-        default: return false;
+    if (params == nullptr || !GetParameterTypeOfAttribute (job.type, wantedType)) {
+        return false;
     }
     const double from = GetAttributeIndex (job.from);
     const double to = GetAttributeIndex (job.to);
@@ -11471,6 +11516,141 @@ struct ReferenceScan {
     GS::Array<GS::UniString>     warnings;
 };
 
+// Writes a window, door or skylight whose parameters refer to the job's attribute; element holds its fields with
+// the rewritten ones in mask. Archicad refused ACAPI_Element_Change with the parameter list ACAPI_Element_GetMemo
+// reads for every window and door of a real project (APIERR_BADPARS, #4218), so the parameters are changed the way
+// SetGDLParametersOfElements changes them: each value through ACAPI_LibraryPart_ChangeAParameter (which runs the
+// part's parameter script), the list it leaves written with the width and height taken from A and B. The
+// parameters are read back afterwards: an element that still refers to the old index has failed.
+bool WriteOpeningWithParameters (API_Element& element, API_Element& mask, const ReindexJob& job, GS::UniString& failure)
+{
+    const API_Guid guid = element.header.guid;
+    const API_ElemTypeID typeID = GetElemTypeId (element.header);
+    API_AddParID wantedType = APIParT_Integer;
+    if (!GetParameterTypeOfAttribute (job.type, wantedType)) {
+        failure = GS::UniString::Printf ("%T: no library part parameter holds this attribute type", APIGuidToString (guid).ToPrintf ());
+        return false;
+    }
+
+    API_ParamOwnerType paramOwner = {};
+    paramOwner.libInd = -1;
+#ifdef ServerMainVers_2600
+    paramOwner.type = element.header.type;
+#else
+    paramOwner.typeID = element.header.typeID;
+#endif
+    paramOwner.guid = guid;
+    GSErrCode err = ACAPI_LibraryPart_OpenParameters (&paramOwner);
+    if (err != NoError) {
+        failure = GS::UniString::Printf ("%T: ACAPI_LibraryPart_OpenParameters returned %d", APIGuidToString (guid).ToPrintf (), (int) err);
+        return false;
+    }
+    API_GetParamsType getParams = {};
+    bool parametersOpen = true;
+    const GS::OnExit cleanup ([&] () {
+        if (parametersOpen) {
+            ACAPI_LibraryPart_CloseParameters ();
+        }
+        ACAPI_DisposeAddParHdl (&getParams.params);
+    });
+    err = ACAPI_LibraryPart_GetActParameters (&getParams);
+    if (err != NoError || getParams.params == nullptr) {
+        failure = GS::UniString::Printf ("%T: ACAPI_LibraryPart_GetActParameters returned %d", APIGuidToString (guid).ToPrintf (), (int) err);
+        return false;
+    }
+
+    // The values that hold the old index, found before the first change, as the parameter script may change the
+    // list. An array item is named by its place, counted from 1, as ApplyArrayParameterChanges writes it.
+    struct ParameterItem {
+        GS::String name;
+        Int32      ind1;
+        Int32      ind2;
+    };
+    GS::Array<ParameterItem> items;
+    const double from = GetAttributeIndex (job.from);
+    const double to = GetAttributeIndex (job.to);
+    const Int32 count = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (getParams.params)) / sizeof (API_AddParType));
+    for (Int32 i = 0; i < count; ++i) {
+        const API_AddParType& param = (*getParams.params)[i];
+        if (param.typeID != wantedType) {
+            continue;
+        }
+        if (param.typeMod == API_ParSimple) {
+            if (param.value.real == from) {
+                items.Push ({ GS::String (param.name), 0, 0 });
+            }
+        } else if (param.value.array != nullptr && param.dim2 > 0) {
+            const double* values = reinterpret_cast<const double*> (*param.value.array);
+            const Int32 valueCount = param.dim1 * param.dim2;
+            for (Int32 v = 0; v < valueCount; ++v) {
+                if (values[v] == from) {
+                    items.Push ({ GS::String (param.name), v / param.dim2 + 1, v % param.dim2 + 1 });
+                }
+            }
+        }
+    }
+    for (const ParameterItem& item : items) {
+        API_ChangeParamType changeParam = {};
+        CHTruncate (item.name.ToCStr (), changeParam.name, API_NameLen);
+        changeParam.ind1 = item.ind1;
+        changeParam.ind2 = item.ind2;
+        changeParam.realValue = to;
+        err = ACAPI_LibraryPart_ChangeAParameter (&changeParam);
+        if (err != NoError) {
+            failure = GS::UniString::Printf ("%T: ACAPI_LibraryPart_ChangeAParameter returned %d for its parameter %s", APIGuidToString (guid).ToPrintf (), (int) err, item.name.ToCStr ());
+            return false;
+        }
+    }
+    ACAPI_DisposeAddParHdl (&getParams.params);
+    err = ACAPI_LibraryPart_GetActParameters (&getParams);
+    if (err != NoError || getParams.params == nullptr) {
+        // Committing an APIMemoMask_AddPars memo with no parameter block leaves the parameters unreadable.
+        failure = GS::UniString::Printf ("%T: its parameters could not be read again after the change (%d)", APIGuidToString (guid).ToPrintf (), (int) err);
+        return false;
+    }
+
+    // The width and height follow A and B as the parameter script left them, as SetGDLParametersOfElements writes them.
+    switch (typeID) {
+        case API_WindowID:
+        case API_DoorID:
+            element.window.openingBase.width = getParams.a;
+            element.window.openingBase.height = getParams.b;
+            ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, openingBase.width);
+            ACAPI_ELEMENT_MASK_SET (mask, API_WindowType, openingBase.height);
+            break;
+        case API_SkylightID:
+            element.skylight.openingBase.width = getParams.a;
+            element.skylight.openingBase.height = getParams.b;
+            ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.width);
+            ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.height);
+            break;
+        default:
+            break;
+    }
+    API_ElementMemo memo = {};
+    memo.params = getParams.params;
+    err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_AddPars, true);
+    ACAPI_LibraryPart_CloseParameters ();
+    parametersOpen = false;
+    if (err != NoError) {
+        failure = GS::UniString::Printf ("%T: ACAPI_Element_Change returned %d (fields and parameters, through the parameter interface)", APIGuidToString (guid).ToPrintf (), (int) err);
+        return false;
+    }
+
+    API_ElementMemo check = {};
+    if (ACAPI_Element_GetMemo (guid, &check, APIMemoMask_AddPars) != NoError) {
+        failure = GS::UniString::Printf ("%T: it was changed, but its parameters could not be read back", APIGuidToString (guid).ToPrintf ());
+        return false;
+    }
+    const bool stillRefers = RewriteAddPars (check.params, job);
+    ACAPI_DisposeElemMemoHdls (&check);
+    if (stillRefers) {
+        failure = GS::UniString::Printf ("%T: Archicad kept the old index in its parameters (the part's parameter script may set it)", APIGuidToString (guid).ToPrintf ());
+        return false;
+    }
+    return true;
+}
+
 // Rewrites one element in the current database. Returns whether the element referred to the attribute; writes
 // only when apply is set, and reports a failed write through ok.
 bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJob& job, bool apply, bool& ok, GS::UniString& failure)
@@ -11497,6 +11677,13 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
     const UInt64 memoMask = GetMemoMaskToRewrite (GetElemTypeId (element.header), job.type);
     if (memoMask != 0 && ACAPI_Element_GetMemo (guid, &memo, memoMask) == NoError) {
         memoChanged = RewriteMemo (element, memo, job);
+    }
+    const API_ElemTypeID elemTypeID = GetElemTypeId (element.header);
+    if (apply && memoChanged && (elemTypeID == API_WindowID || elemTypeID == API_DoorID || elemTypeID == API_SkylightID)) {
+        // Their memo is only the parameter list (GetMemoMaskToRewrite): written through the parameter interface.
+        ACAPI_DisposeElemMemoHdls (&memo);
+        ok = WriteOpeningWithParameters (element, mask, job, failure);
+        return true;
     }
     if (apply && (fieldsChanged || memoChanged)) {
         // Also for a change of the memo alone: ACAPI_Element_ChangeMemo only takes the polygon. A morph is written
@@ -11903,6 +12090,12 @@ void ScanOverrideRules (const ReindexJob& job, bool apply, ReferenceScan& scan)
                 rule.style.surfaceOverride.value = surface;
                 changed = true;
             }
+        }
+        // The criterion holds attribute indices too ("Building Material contains", "Zone Category is", ...), which
+        // Archicad does not follow when the attribute moves. Not in collect mode (GetUnusedAttributes,
+        // GetMissingAttributes), whose results stay as they were.
+        if (job.used == nullptr && RewriteCriterionAttributeIndex (rule.criterionXML, job.type, GetAttributeIndex (job.from), GetAttributeIndex (job.to)) > 0) {
+            changed = true;
         }
         if (changed) {
             if (!apply || ACAPI_GraphicalOverride_ChangeOverrideRule (rule) == NoError) {

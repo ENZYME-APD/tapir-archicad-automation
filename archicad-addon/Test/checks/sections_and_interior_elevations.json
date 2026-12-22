@@ -1,6 +1,6 @@
 {
   "title": "CreateSections, ModifySections and CreateInteriorElevations: geometry, name and ID read back, bad input refused",
-  "minTapir": "1.8.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "Wall", "Slab", "Stair", "Roof", "Zone", "CutPlane", "InteriorElevation" ],
   "steps": [
     {
@@ -10,6 +10,16 @@
       "params": { "windowType": "FloorPlan", "storyIndex": 0 },
       "expect": [
         { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the section viewpoints before (another check can leave one: a viewpoint of an unlinked section marker stays, and the API cannot delete it)",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionsBefore": "databases[*].databaseId.guid" },
+      "expect": [
+        { "path": "databases", "exists": true }
       ]
     },
     {
@@ -50,17 +60,30 @@
       ]
     },
     {
+      "id": "the section's own viewpoint database, read from the section",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" },
+        { "path": "detailsOfElements[0].name", "eq": "TapirCheck Section A", "name": "with the section's name" },
+        { "path": "detailsOfElements[0].id", "eq": "TC-A", "name": "and its reference ID" }
+      ]
+    },
+    {
       "id": "its viewpoint is listed",
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
       "expect": [
-        { "path": "databases", "len": 1 },
-        { "path": "databases[0].type", "eq": "Section" },
-        { "path": "databases[0].databaseId.guid", "exists": true },
-        { "path": "databases[0].name", "eq": "TapirCheck Section A" },
-        { "path": "databases[0].referenceId", "eq": "TC-A" }
-      ]
+        { "path": "databases", "len": "count(${sectionsBefore}) + 1", "name": "exactly one viewpoint more than before" },
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the new viewpoint is the section's own" },
+        { "path": "databases[*].type", "contains": "Section" },
+        { "path": "databases[*].name", "contains": "TapirCheck Section A" },
+        { "path": "databases[*].referenceId", "contains": "TC-A" }
+      ],
+      "save": { "sectionsWithA": "databases[*].databaseId.guid" }
     },
     {
       "id": "bad input: start and end the same",
@@ -117,8 +140,9 @@
       "creates": false,
       "params": { "types": [ "Section" ] },
       "expect": [
-        { "path": "databases[0].name", "eq": "TapirCheck Section B" },
-        { "path": "databases[0].referenceId", "eq": "TC-B" }
+        { "path": "databases[*].databaseId.guid", "eq": "${sectionsWithA}", "name": "the same viewpoints, none more" },
+        { "path": "databases[*].name", "contains": "TapirCheck Section B" },
+        { "path": "databases[*].referenceId", "contains": "TC-B" }
       ]
     },
     {

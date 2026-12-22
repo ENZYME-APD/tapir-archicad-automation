@@ -1,8 +1,15 @@
 {
   "title": "MeasureTexts measures lines by font, height and style; ChangeTextContent replaces, inserts and deletes and keeps the run styles",
-  "minTapir": "1.8.1",
-  "requiresEmpty": [ "Text" ],
+  "minTapir": "2.2.0",
   "steps": [
+    {
+      "id": "the texts the template already has",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": { "filter": { "types": [ "Text" ] } },
+      "save": { "textsBefore": "elementCount" },
+      "expect": [ { "path": "elementCount", "exists": true } ]
+    },
     {
       "id": "a two-run text and a two-line text",
       "command": "CreateTexts",
@@ -176,13 +183,12 @@
     },
     {
       "id": "no text was added",
-      "command": "GetElementsByType",
+      "command": "GetModelSummary",
       "creates": false,
-      "params": {
-        "elementType": "Text"
-      },
+      "params": { "filter": { "types": [ "Text" ] } },
+      "save": { "textsAfter": "elementCount" },
       "expect": [
-        { "path": "elements", "len": 2 }
+        { "expr": "${textsAfter} - ${textsBefore}", "eq": 2, "name": "two texts more than the template has" }
       ]
     }
   ],

@@ -96,6 +96,8 @@ installer cannot import `tools/`, so the functions it needs are copied into
   `Include` holds the add-ons loaded from anywhere and `Disable` the ones
   switched off, each as numbered values `#1.`, `#2.`, … with `lan.flat:///`
   URLs and an `Include Number` / `Disable Number` count.
+  Only ASCII characters of a path are percent-encoded: Archicad 25 does not find
+  an add-on whose URL has the UTF-8 percent codes of an accented letter.
 - **macOS:** the add-on goes to
   `~/Library/Application Support/Tapir/AC<version>/TapirAddOn_AC<version>_Mac.bundle`.
   The same lists are in the preferences domain

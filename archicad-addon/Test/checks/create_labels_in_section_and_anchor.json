@@ -1,6 +1,6 @@
 {
   "title": "CreateLabels: a label of a window made in a Section window is associative and reports the window as its owner, and style.anchor is kept on create (#2876)",
-  "minTapir": "2.0.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "CutPlane", "Wall", "Window", "Label" ],
   "steps": [
     {
@@ -70,8 +70,19 @@
           { "startCoordinate": { "x": 954.2, "y": 955.0 }, "endCoordinate": { "x": 954.2, "y": 965.0 }, "depth": 3.0, "name": "TapirCheck Label section", "floorIndex": 0 }
         ]
       },
+      "save": { "sectionGuid": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the section's own database, read from the section (another check can leave a Section database behind)",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionGuid}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" }
       ]
     },
     {
@@ -79,9 +90,8 @@
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases[0].databaseId.guid", "exists": true }
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's own database is among the Section databases" }
       ]
     },
     {

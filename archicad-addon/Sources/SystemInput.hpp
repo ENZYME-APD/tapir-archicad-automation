@@ -12,11 +12,15 @@ namespace SystemInput {
 void Reset ();
 
 // Whether Esc was pressed since the last Reset or call, while Archicad was the application in front (on macOS:
-// whether it is down now, in any application).
+// whether it is down now, while Archicad is in front).
 bool WasEscPressed ();
 
-// Whether the left mouse button was pressed since the last Reset or call with the pointer inside the rectangle,
-// given in screen coordinates as DG gives an item's (DG::Item::GetNativeRectInScreenSpace).
-bool WasClickedIn (double left, double top, double right, double bottom);
+// Whether the left mouse button was pressed since the last Reset or call (on macOS: only while Archicad is in front).
+bool WasLeftButtonPressed ();
+
+// Whether the pointer is inside the rectangle, in the system's screen coordinates. On Windows these are DG's
+// (DG::Item::GetNativeRectInScreenSpace); on macOS (top left origin of the main display) not with a display above the
+// main one, so TapirPalette::WasStopButtonClicked asks DG too (#4101).
+bool IsPointerIn (double left, double top, double right, double bottom);
 
 }

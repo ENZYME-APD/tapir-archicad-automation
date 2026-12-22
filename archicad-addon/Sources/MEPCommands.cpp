@@ -1935,6 +1935,16 @@ static GS::ObjectState CreateMEPRoutingElementDetails (const API_Guid& elemGuid,
 
 #endif
 
+GS::UniString GetMEPElementTypeNameOfClassId (const API_Guid& classId)
+{
+#ifdef ServerMainVers_2800
+    return GetMEPElementTypeName (classId);
+#else
+    UNUSED_PARAMETER (classId);
+    return GS::UniString ();
+#endif
+}
+
 GetMEPElementsCommand::GetMEPElementsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -4691,6 +4701,13 @@ GS::Optional<GS::UniString> ModifyMEPPreferenceTablesCommand::GetInputParameters
                     "type": "string"
                 }
             },
+            "referenceIdsToAdd": {
+                "type": "array",
+                "description": "Reference ids (nominal sizes, e.g. DN 25, 50, 100) to add to the reference set of the Piping or Ventilation domain, first, before the tables are added and changed. A circular segment table has a row for each reference id, so a project with an empty reference set needs them before a pipe or circular duct can be sized by a table. An id already in the set is kept. The set is read back: an id missing from it after the call is a failed result.",
+                "items": {
+                    "$ref": "#/MEPReferenceId"
+                }
+            },
             "referenceIdsToDelete": {
                 "type": "array",
                 "description": "Reference ids to delete from the reference set of the Piping or Ventilation domain.",
@@ -4748,6 +4765,10 @@ GS::Optional<GS::UniString> ModifyMEPPreferenceTablesCommand::GetRawResponseSche
             "referenceSet": {
                 "$ref": "#/ExecutionResult",
                 "description": "Only when referenceIdsToDelete is given."
+            },
+            "addedReferenceIds": {
+                "$ref": "#/ExecutionResult",
+                "description": "Only when referenceIdsToAdd is given."
             },
             "addedAngles": {
                 "$ref": "#/ExecutionResult",
@@ -5301,19 +5322,62 @@ static GS::ObjectState DeletePreferenceTable (Domain domain, const GS::UniString
     return CreateFailedExecutionResult (APIERR_BADID, "'" + guidStr + "' is not a preference table of the domain.");
 }
 
+static GS::Array<Int32> GetReferenceIdsOfSet (const ReferenceSetBase& referenceSet)
+{
+    GS::Array<Int32> referenceIds;
+    for (uint32_t i = 0; i < referenceSet.GetSize (); ++i) {
+        auto referenceId = referenceSet.GetReferenceId (i);
+        if (referenceId.IsOk ()) {
+            referenceIds.Push (static_cast<Int32> (*referenceId));
+        }
+    }
+    return referenceIds;
+}
+
+template <typename ReferenceSetResultT>
+static GS::ObjectState AddReferenceIds (ReferenceSetResultT referenceSet, const GS::Array<Int32>& referenceIdsToAdd)
+{
+    if (referenceSet.IsErr ()) {
+        return CreateFailedExecutionResult (referenceSet.UnwrapErr ().kind, "Failed to get the reference set.");
+    }
+    // The ids already in the set are kept: Archicad refuses to add a duplicate.
+    const GS::Array<Int32> referenceIds = GetReferenceIdsOfSet (*referenceSet);
+    GS::Array<Int32> newReferenceIds;
+    for (Int32 referenceId : referenceIdsToAdd) {
+        if (!referenceIds.Contains (referenceId) && !newReferenceIds.Contains (referenceId)) {
+            newReferenceIds.Push (referenceId);
+        }
+    }
+    if (!newReferenceIds.IsEmpty ()) {
+        std::optional<GSErrCode> addError;
+        // The modifier type is named, as in DeleteReferenceIds.
+        ACAPI::Result<void> modifyResult = referenceSet->Modify ([&] (ReferenceSetBase::Modifier& modifier) {
+            for (Int32 referenceId : newReferenceIds) {
+                if (!addError.has_value ()) {
+                    addError = GetErrorOfCall ([&] () { return modifier.Add (static_cast<uint32_t> (referenceId)); });
+                }
+            }
+        }, "Modify MEP Reference Set");
+        if (addError.has_value () || modifyResult.IsErr ()) {
+            return CreateFailedExecutionResult (addError.has_value () ? *addError : modifyResult.UnwrapErr ().kind, "Failed to add the reference ids.");
+        }
+    }
+    const GS::Array<Int32> referenceIdsAfter = GetReferenceIdsOfSet (*referenceSet);
+    for (Int32 referenceId : referenceIdsToAdd) {
+        if (!referenceIdsAfter.Contains (referenceId)) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "The reference id " + GS::ValueToUniString (referenceId) + " is not in the reference set after adding it.");
+        }
+    }
+    return CreateSuccessfulExecutionResult ();
+}
+
 template <typename ReferenceSetResultT>
 static GS::ObjectState DeleteReferenceIds (ReferenceSetResultT referenceSet, const GS::Array<Int32>& referenceIdsToDelete)
 {
     if (referenceSet.IsErr ()) {
         return CreateFailedExecutionResult (referenceSet.UnwrapErr ().kind, "Failed to get the reference set.");
     }
-    GS::Array<Int32> referenceIds;
-    for (uint32_t i = 0; i < referenceSet->GetSize (); ++i) {
-        auto referenceId = referenceSet->GetReferenceId (i);
-        if (referenceId.IsOk ()) {
-            referenceIds.Push (static_cast<Int32> (*referenceId));
-        }
-    }
+    const GS::Array<Int32> referenceIds = GetReferenceIdsOfSet (*referenceSet);
     for (Int32 referenceId : referenceIdsToDelete) {
         if (!referenceIds.Contains (referenceId)) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The reference id " + GS::ValueToUniString (referenceId) + " is not in the reference set.");
@@ -5421,11 +5485,13 @@ GS::ObjectState ModifyMEPPreferenceTablesCommand::Execute (const GS::ObjectState
     parameters.Get ("tablesToDelete", tablesToDelete);
     GS::Array<Int32> referenceIdsToDelete;
     const bool hasReferenceIdsToDelete = parameters.Get ("referenceIdsToDelete", referenceIdsToDelete);
+    GS::Array<Int32> referenceIdsToAdd;
+    const bool hasReferenceIdsToAdd = parameters.Get ("referenceIdsToAdd", referenceIdsToAdd);
     GS::Array<double> anglesToAdd;
     const bool hasAnglesToAdd = GetDoubleList (parameters, "anglesToAdd", anglesToAdd);
     GS::Array<double> anglesToDelete;
     const bool hasAnglesToDelete = GetDoubleList (parameters, "anglesToDelete", anglesToDelete);
-    if (*domain == Domain::CableCarrier && (hasReferenceIdsToDelete || hasAnglesToAdd || hasAnglesToDelete)) {
+    if (*domain == Domain::CableCarrier && (hasReferenceIdsToAdd || hasReferenceIdsToDelete || hasAnglesToAdd || hasAnglesToDelete)) {
         return CreateErrorResponse (APIERR_BADPARS, "The CableCarrier domain has no reference set or angle set.");
     }
 #ifndef ServerMainVers_2900
@@ -5435,6 +5501,11 @@ GS::ObjectState ModifyMEPPreferenceTablesCommand::Execute (const GS::ObjectState
 #endif
 
     GS::ObjectState response;
+    if (hasReferenceIdsToAdd) {
+        response.Add ("addedReferenceIds", *domain == Domain::Piping
+            ? AddReferenceIds (GetPipeReferenceSet (), referenceIdsToAdd)
+            : AddReferenceIds (GetDuctReferenceSet (), referenceIdsToAdd));
+    }
 #ifdef ServerMainVers_2900
     if (hasAnglesToAdd) {
         response.Add ("addedAngles", *domain == Domain::Piping

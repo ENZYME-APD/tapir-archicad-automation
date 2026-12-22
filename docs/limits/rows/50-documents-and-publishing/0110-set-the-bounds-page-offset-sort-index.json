@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the bounds, page offset, sort index or multi-page flag of a placed Drawing",
+    "de": "Die Begrenzung, den Seitenversatz, den Sortierindex oder das Mehrseiten-Kennzeichen einer platzierten Zeichnung setzen",
+    "es": "Definir los límites, el desplazamiento de página, el índice de orden o la marca de varias páginas de un dibujo colocado",
+    "fr": "Définir les limites, le décalage de page, l'index de tri ou l'indicateur multipage d'un dessin placé",
+    "hi": "रखी गई ड्रॉइंग की सीमा, पेज ऑफ़सेट, सॉर्ट इंडेक्स या बहु-पृष्ठ फ़्लैग सेट करना",
+    "it": "Impostare i limiti, lo spostamento di pagina, l'indice di ordinamento o il flag multipagina di un disegno posizionato",
+    "ja": "配置された図面の境界、ページオフセット、並べ替えインデックス、または複数ページフラグを設定する",
+    "zh": "设置已放置图纸的边界、页面偏移、排序索引或多页标志"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Archicad computes them from the Drawing's source and placement: set the position, angle, ratio and clip polygon with <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.",
+    "de": "Archicad berechnet sie aus der Quelle und der Platzierung der Zeichnung: Setzen Sie Position, Winkel, Verhältnis und Zuschneidepolygon mit <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> antwortet mit einem Fehler, der jedes davon nennt, und die Zeichnung bleibt, wie sie war.",
+    "es": "Archicad los calcula a partir del origen y la colocación del dibujo: defina la posición, el ángulo, la proporción y el polígono de recorte con <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> responde con un error que nombra cada uno, y el dibujo queda como estaba.",
+    "fr": "Archicad les calcule à partir de la source et du placement du dessin : définissez la position, l'angle, le rapport et le polygone de découpe avec <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> répond par une erreur qui nomme chacun d'eux, et le dessin reste comme il était.",
+    "hi": "Archicad इन्हें ड्रॉइंग के स्रोत और स्थान से गणना करता है: स्थिति, कोण, अनुपात और क्लिप पॉलीगॉन <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> से सेट करें। <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> हर एक का नाम लेकर त्रुटि देता है, और ड्रॉइंग पहले जैसी रहती है।",
+    "it": "Archicad li calcola dalla sorgente e dal posizionamento del disegno: impostate posizione, angolo, rapporto e poligono di ritaglio con <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> risponde con un errore che nomina ciascuno, e il disegno resta com'era.",
+    "ja": "Archicadはこれらを図面のソースと配置から計算します。位置、角度、比率、切り抜きポリゴンは<a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>で設定してください。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a>はそれぞれを名指すエラーを返し、図面は元のままです。",
+    "zh": "Archicad 根据图纸的来源和放置计算这些值：用 <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> 设置位置、角度、比例和裁剪多边形。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> 返回一个指名每个字段的错误，图纸保持原样。"
+  },
+  "evidence": "<code>API_DrawingType</code> (<code>APIdefs_Elements.h</code>, AC30): <code>bounds</code> (&ldquo;Boundary box&rdquo;), <code>sortIndex</code> (&ldquo;Sort index&rdquo;), <code>isMultiPageDrawing</code> and <code>pageOffset</code> (for a Drawing split into pages). In Archicad 30 INT 3001 each of them written on a placed Drawing with <code>ACAPI_Element_Change</code> and with <code>ACAPI_Element_ChangeParameters</code> (mask bit set) read back unchanged.",
+  "issues": [
+    3117
+  ]
+}

@@ -30,6 +30,18 @@ python tapir_test_runner.py gui
 
 Run `setup` again at any time to change the answers. `setup --yes` asks nothing.
 
+**One version in two languages** (#4003): with Archicad 30 GER and Archicad 30 INT on one computer (folders
+`Archicad 30 GER` and `Archicad 30 INT`, or programs whose names end in the language), `setup` lists both as
+`30 INT` and `30 GER`, and writes each with its `"language"`. Each gets its own add-on list, its own result and its own commit
+status (`archicad-test/AC30-GER`), and the INT one is tested first. `--ac 30` tests both, `--ac "30 INT"` one.
+A version installed once keeps no `"language"`, as before.
+
+**New or not.** The runner keeps the failing rows of its last test of `main` in each Archicad (version and
+language). A pull request's result there lists its failures in two parts, *New with this change* and *Fails
+on main too in Archicad 30 GER: not this change*, and its first line says how many are new
+(`... tapir 2.2.1 new 2 (1 of 2 versions)`). In another language's Archicad a failure with new rows counts
+like any failure; one with none is information only.
+
 The window lists the open pull requests with their checks, builds and last results (gray: in a
 fork you don't trust). **Test selected**, **Test everything due**, **Pause automatic testing**
 (otherwise it tests what is labelled `needs-test` every 15 minutes), **Stop after this test**,
@@ -82,7 +94,8 @@ For each pull request and each Archicad version:
    `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1 (2 of 5 versions)` (Archicad version and
    language, and where that version stands among the versions this pull request is tested on: a pass tests
    one version after the other, and auto-merge merges a pull request your runner passed once its last
-   version is in). Not every pull request is tested on every version you have: a version none of its checks
+   version is in; a failed result adds `new <n>` after the Tapir version, its failures that `main` does
+   not have in your Archicad). Not every pull request is tested on every version you have: a version none of its checks
    runs on (`minArchicad`) or its build made no add-on for is left out, a pull request that changes no add-on
    code (only checks, docs, examples) is tested on your first version only (unless it fixes an open
    `test-blocker` issue, whose failure may be on one version only), and a `Test on: AC30` line in its
@@ -235,7 +248,7 @@ that stopped moving.
 |---|---|
 | `prs` | one line per open pull request: own branch or fork, commit, labels, checks, built versions, last results |
 | `test` | what is labelled `needs-test`; `test 869 870` those; `test --all` every open non-draft one |
-| | `--ac 30` (repeatable), `--every-check`, `--no-post`, `--retest`, `--brief` |
+| | `--ac 30` (repeatable; `--ac "30 INT"` one language of a version), `--every-check`, `--no-post`, `--retest`, `--brief` |
 | `check [files]` | run checks against an Archicad that is open with an empty, untitled project (default: this checkout's `archicad-addon/Test/checks`); finds the port itself |
 | `try 3373` | try a change by hand (below): its build in an Archicad you see, your Tapir back when you quit it, then what you found is posted; `--ac 29`, `--no-post` |
 | `trial --ac 30 --build x.apx [files]` | the whole load, start, check, quit, restore cycle with a build of your own (an `.apx`, or a `.bundle` on macOS), no GitHub |
@@ -340,6 +353,24 @@ expectations. Delete the ones that don't prove anything, then run it:
 python tapir_test_runner.py check ../../archicad-addon/Test/checks/my_command.json
 ```
 
+### In every language's Archicad
+
+A check runs in testers' Archicads of every version and language, each with its own template and library:
+German Archicad's template has other attributes, layouts, Project Map and tool defaults, and its library
+other names. So a check relies on nothing the template gives (#4003):
+
+- it makes the attributes, elements, layouts and library parts it uses, and sets the settings it relies on
+  (a window's marker, a door's size), instead of taking the template's;
+- it finds them by what it saved (`"save"`), by GUID or by type, never by place in a read-everything answer
+  (`attributes[1]` of `GetAttributesByType`, the first Object of `GetAvailableLibraryParts`), by how many the
+  template has (`"len"` of `GetDatabases`), or by a name another language translates ("General GDL Object");
+- it never expects an English text that Archicad writes, only Tapir's own.
+
+The add-on build check's `guardrails` job fails a new or changed step that does what a script can see of
+this; `python tools/check_guardrails.py --template-audit` lists it for every check. A result names the
+failures that are new with a change apart from those `main` has too in the same Archicad, so a failure that
+only German Archicad has on `main` is the check's to fix there, never by weakening or gating it.
+
 ### By hand
 
 A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
@@ -370,7 +401,9 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
 - `expect`: `path` (or `expr`, arithmetic over saved values) with one of `eq`, `ne`,
   `approx` (+ `tol`), `lt`, `gt`, `len`, `contains` (a text in a string, or a value among the
   items a `[*]` path gives), `exists`; `name` labels the row. The
-  expected value may use `${name}` too (`"eq": "${surface}"`).
+  expected value may use `${name}` too (`"eq": "${surface}"`). `len` may be an expression, where
+  `count(${name})` is the number of items of a list saved with a `[*]` path: `"len": "count(${before}) + 1"`
+  asserts exactly one item more than before.
 - `expectAny`: a list of `{"name": ..., "cases": [[rules], [rules]]}`, each one row that passes when every
   rule of any one case passes, for a value that may be found in more than one place of an answer
   (`walls_slabs_zones_modify.json`: each corner of a zone at any of the outline's first four points, as the

@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements returns a wall's floorPlanPolygons from the 3D window, and CreateSolidElementLinks and GetSolidElementLinks work from a Section window as from the floor plan (#3090)",
-  "minTapir": "2.0.2",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "Wall", "Slab", "CutPlane" ],
   "steps": [
     {
@@ -87,6 +87,16 @@
       ]
     },
     {
+      "id": "the Section databases before (another check can leave one: the viewpoint of an unlinked section marker stays, and the API cannot delete it)",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDbsBefore": "databases[*].databaseId.guid" },
+      "expect": [
+        { "path": "databases", "exists": true }
+      ]
+    },
+    {
       "id": "a section across the slab",
       "command": "CreateSections",
       "params": {
@@ -94,8 +104,19 @@
           { "startCoordinate": { "x": 963.5, "y": 958.0 }, "endCoordinate": { "x": 963.5, "y": 968.0 }, "name": "TapirCheck 3090", "floorIndex": 0 }
         ]
       },
+      "save": { "sectionGuid": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "the section's own database, read from the section (another check can leave a Section database behind)",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionGuid}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" }
       ]
     },
     {
@@ -103,10 +124,9 @@
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases", "len": 1 },
-        { "path": "databases[0].databaseId.guid", "exists": true }
+        { "path": "databases", "len": "count(${sectionDbsBefore}) + 1", "name": "the section made one Section database" },
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's own database is among the Section databases" }
       ]
     },
     {

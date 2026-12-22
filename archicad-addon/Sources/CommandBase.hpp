@@ -41,6 +41,9 @@ public:
     // one stays empty and the commands override GetRawResponseSchema.
     virtual GS::Optional<GS::UniString> GetResponseSchema () const override final;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const;
+    // Whether the Tapir Palette shows its spinner while the command runs (ArchicadSchemaCommand::Execute). False
+    // for the commands that are the palette's own display (ShowScriptProgress, a script's dialog).
+    virtual bool ShowsSpinner () const { return true; }
 
 private:
     CommonSchema mCommonSchema;
@@ -457,6 +460,14 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+// The same name for an element of type typeID (GetElemTypeId of its header, or the type read from the
+// element), except that an MEP element (API_ExternalElemID with an MEP class ID, Archicad 28 or later)
+// gets its MEP type as GetMEPElements names it ("RigidSegment", "Terminal", ...) instead of "Unknown"
+// (#4036). Defined in CommandBase.cpp.
+GS::UniString GetElementTypeNonLocalizedName (const API_Elem_Head& header, API_ElemTypeID typeID);
+// The MEP type of an MEP element's class ID, as GetMEPElements names it; empty for any other class ID and
+// before Archicad 28. Defined in MEPCommands.cpp.
+GS::UniString GetMEPElementTypeNameOfClassId (const API_Guid& classId);
 
 // Compares an element as it was with the element as read back; answers an empty text when the
 // fields that matter are the same, otherwise the names of those that differ (with both values).
@@ -699,7 +710,20 @@ GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector,
 // rejected by the create call without that extra metadata). Returns APIERR_REFUSEDPAR
 // when the favorite belongs to a different element type. Defined in
 // ExtendedElementCommands.cpp, next to the Window/Door specific variant.
-GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId);
+// A favorite can keep a layer the project no longer has (it was deleted after the favorite was
+// saved), and Archicad then refuses the whole favorite with APIERR_BADINDEX (#4108). With
+// missingLayer, such a favorite is applied on the Archicad Layer and *missingLayer gets the
+// favorite's layer index (0 when its layer is there); the caller puts that index back into the
+// new element's header after ACAPI_Element_GetDefaults, so the item's layerIndex replaces it or
+// GetMissingDefaultLayerError refuses the item naming the favorite. Without missingLayer such a
+// favorite is not applied and APIERR_BADINDEX is returned.
+GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId, Int32* missingLayer = nullptr);
+
+// Why ApplyFavoriteToElementDefaults (or a type's own variant of it) failed, for the error
+// "Failed to apply favoriteName '...' to the <type> defaults: <reason>.": a favorite of another
+// type (APIERR_REFUSEDPAR), no favorite of this name (APIERR_BADNAME), else that Archicad refused
+// its settings. Defined in ExtendedElementCommands.cpp.
+GS::UniString GetApplyFavoriteFailureReason (GSErrCode err, const GS::UniString& elemTypeName);
 
 // Makes the database of the given window type (e.g. the floor plan or the 3D model) the current
 // database (not the front window) and reports in `switched` whether it had to; the caller puts

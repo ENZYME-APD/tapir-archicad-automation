@@ -1,0 +1,130 @@
+{
+  "title": "Stairs: SetDetailsOfElements hides and shows one placed tread, riser and structure of a stair (visible in typeSpecificDetails), read back with GetDetailsOfElements (field coverage #3117)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": { "stairsData": [{"baseLinePoints": [{"x": 800.0, "y": 810.0}, {"x": 806.0, "y": 810.0}], "zCoordinate": 0.0, "floorIndex": 0, "totalHeight": 2.8, "flightWidth": 1.2}] },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "its placed tread, riser and structure",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "save": { "t": "subelements[0].stairTreads[0].elementId.guid", "r": "subelements[0].stairRisers[0].elementId.guid", "st": "subelements[0].stairStructures[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].stairTreads[0].elementId.guid", "exists": true, "name": "the stair has treads" },
+        { "path": "subelements[0].stairRisers[0].elementId.guid", "exists": true, "name": "the stair has risers" },
+        { "path": "subelements[0].stairStructures[0].elementId.guid", "exists": true, "name": "the stair has structures" }
+      ]
+    },
+    {
+      "id": "the tread reads visible true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${t}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": true, "name": "tread visible true"}]
+    },
+    {
+      "id": "SetDetailsOfElements hides the placed tread",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${t}"}, "details": {"typeSpecificDetails": {"visible": false}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "SetDetailsOfElements hides the placed tread"}]
+    },
+    {
+      "id": "the tread reads visible false",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${t}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": false, "name": "tread visible false"}]
+    },
+    {
+      "id": "SetDetailsOfElements shows the placed tread again",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${t}"}, "details": {"typeSpecificDetails": {"visible": true}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "SetDetailsOfElements shows the placed tread again"}]
+    },
+    {
+      "id": "the tread again reads visible true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${t}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": true, "name": "tread again visible true"}]
+    },
+    {
+      "id": "the riser reads visible true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": true, "name": "riser visible true"}]
+    },
+    {
+      "id": "SetDetailsOfElements hides the placed riser",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${r}"}, "details": {"typeSpecificDetails": {"visible": false}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "SetDetailsOfElements hides the placed riser"}]
+    },
+    {
+      "id": "the riser reads visible false",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": false, "name": "riser visible false"}]
+    },
+    {
+      "id": "SetDetailsOfElements shows the placed riser again",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${r}"}, "details": {"typeSpecificDetails": {"visible": true}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "SetDetailsOfElements shows the placed riser again"}]
+    },
+    {
+      "id": "the riser again reads visible true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": true, "name": "riser again visible true"}]
+    },
+    {
+      "id": "the structure reads visible true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${st}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": true, "name": "structure visible true"}]
+    },
+    {
+      "id": "SetDetailsOfElements hides the placed structure",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${st}"}, "details": {"typeSpecificDetails": {"visible": false}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "SetDetailsOfElements hides the placed structure"}]
+    },
+    {
+      "id": "the structure reads visible false",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${st}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": false, "name": "structure visible false"}]
+    },
+    {
+      "id": "SetDetailsOfElements shows the placed structure again",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": { "elementsWithDetails": [{"elementId": {"guid": "${st}"}, "details": {"typeSpecificDetails": {"visible": true}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "SetDetailsOfElements shows the placed structure again"}]
+    },
+    {
+      "id": "the structure again reads visible true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${st}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.visible", "eq": true, "name": "structure again visible true"}]
+    }
+  ]
+}

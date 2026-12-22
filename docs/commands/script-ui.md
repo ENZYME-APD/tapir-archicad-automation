@@ -2,7 +2,7 @@
 
 # Tapir commands: Script UI Commands
 
-The 12 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 13 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Script UI Commands
 
@@ -56,6 +56,26 @@ Returns:
 Grasshopper: `GetScriptUIResultComponent`
 
 Example: [archicad-addon/Examples/ScriptUI/GetScriptUIResult.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/GetScriptUIResult.py): Shows a palette with two buttons and waits for the user's choice with GetScriptUIResult. Polls the window ShowScriptUI returned (its uiId) until a button is clicked or the palette is closed.
+
+### ShowScriptProgress
+
+Shows a script's progress in the Tapir Palette between its commands: a ring with the percentage of done out of total (spinning without a total) over the Run button, the given text in place of the script pop-up, and a red Stop button over the star. It answers stopRequested once the user clicks Stop, so the script can stop at a safe point; end puts the palette's buttons back. Nothing is shown while the palette is closed. A long Tapir command the script runs shows its own progress in the same ring and gives it back.
+
+Group: Script UI Commands. Added in Tapir 3.0.0. Docs: https://archicad-api.com/archicad-addon/#ShowScriptProgress
+
+Parameters:
+
+- `text` (string): What the script is doing, shown in place of the script pop-up, e.g. 'Numbering doors' or 'Check 12 of 35: walls'.
+- `done` (integer): How many of total are done. Accepted for older scripts; the palette shows a spinner, no count.
+- `total` (integer): How many steps there are. Accepted for older scripts; the palette shows a spinner, no count.
+- `end` (boolean): true: the script is done; the palette puts its buttons back. The progress also goes away when a script the palette started ends. Default: false.
+
+Returns:
+
+- `shown` (boolean, required): The Tapir Palette is open and shows the progress. false when it is closed: the script runs on as before.
+- `stopRequested` (boolean, required): The user clicked the red Stop button since the script began showing its progress. The script should stop at its next safe point and then call this command with end.
+
+Example: [archicad-addon/Examples/ScriptUI/ShowScriptProgress.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/ShowScriptProgress.py): Shows the progress of a script's own loop in the Tapir Palette: a ring over the Run button that fills as the walls are read, and a red Stop button that ends the loop early.
 
 ### OpenSettingsDialog
 

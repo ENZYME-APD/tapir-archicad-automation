@@ -1,0 +1,18 @@
+{
+    "slug": "flattened-pdf-publisher",
+    "name": "Flattened PDF Publisher",
+    "summary": "Publishes a Publisher Set and turns its PDFs into flattened (Print as Image) PDFs that open fast, with the same page sizes.",
+    "category": "documentation-layouts",
+    "tags": ["publisher-sets", "pdf", "flatten", "print-as-image", "publishing", "layouts", "excel", "csv"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "FlattenedPdfPublisher.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "2.0.1",
+            "changelog": "First version."
+        }
+    ]
+}

@@ -229,6 +229,35 @@ GS::String GetCamerasCommand::GetName () const
     return "GetCameras";
 }
 
+GS::Optional<GS::UniString> GetCamerasCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "cameraSets": {
+            "type": "array",
+            "description": "The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "cameraSetElementId": {
+                        "$ref": "#/ElementId",
+                        "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "cameraSetElementId"
+                ]
+            },
+            "minItems": 1
+        }
+    },
+    "additionalProperties": false,
+    "required": []
+})";
+}
+
 GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -236,7 +265,7 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
     "properties": {
         "cameraSets": {
             "type": "array",
-            "description": "The Camera Sets (camera paths) of the project, each with its cameras.",
+            "description": "The Camera Sets (camera paths) of the project, each with its cameras; only those asked for, in their order, when cameraSets is given.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -349,17 +378,30 @@ static GS::ObjectState CreateCameraObjectState (const API_CameraType& camera)
     return os;
 }
 
-GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<API_Guid> cameraGuids;
     GSErrCode err = ACAPI_Element_GetElemList (API_CameraID, &cameraGuids);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to list the cameras.");
     }
+    // The sets asked for, in their order (#4233), else every set of the project.
     GS::Array<API_Guid> cameraSetGuids;
-    err = ACAPI_Element_GetElemList (API_CamSetID, &cameraSetGuids);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to list the camera sets.");
+    GS::Array<GS::ObjectState> requestedSets;
+    const bool hasRequestedSets = parameters.Get ("cameraSets", requestedSets);
+    if (hasRequestedSets) {
+        for (const GS::ObjectState& requestedSet : requestedSets) {
+            const GS::ObjectState* setId = requestedSet.Get ("cameraSetElementId");
+            if (setId == nullptr) {
+                return CreateErrorResponse (APIERR_BADPARS, "'cameraSetElementId' is missing.");
+            }
+            cameraSetGuids.Push (GetGuidFromObjectState (*setId));
+        }
+    } else {
+        err = ACAPI_Element_GetElemList (API_CamSetID, &cameraSetGuids);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to list the camera sets.");
+        }
     }
 
     // Every camera, read once; the sets then take theirs from here in path order.
@@ -382,6 +424,9 @@ GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*
         API_Element element {};
         element.header.guid = setGuid;
         if (ACAPI_Element_Get (&element) != NoError || GetElemTypeId (element.header) != API_CamSetID) {
+            if (hasRequestedSets) {
+                return CreateErrorResponse (APIERR_BADID, "The element " + APIGuidToString (setGuid) + " is not a Camera Set of the project.");
+            }
             continue;
         }
         const API_CamSetType& camSet = element.camset;
@@ -1396,7 +1441,16 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.isTwoPointPersp);
             }
             if (data.Contains ("sun")) {
-                memset (&mask.camera.perspCam.persp.sunAngSets, 0xFF, sizeof (API_SunAngleSettings));
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunAzimuth);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunAltitude);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunPosOpt);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.year);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.month);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.day);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.hour);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.minute);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.second);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.summerTime);
             }
             if (data.Contains ("pen")) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.pen);

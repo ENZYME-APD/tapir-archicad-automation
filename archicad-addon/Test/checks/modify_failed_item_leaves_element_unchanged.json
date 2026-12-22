@@ -1,0 +1,495 @@
+{
+  "title": "A Modify item that fails after it wrote something leaves the element as it was: beams and columns stay on their story, meshes, morphs, roofs, shells and hatches keep every setting, a flipped shell is flipped back; a setting Archicad does not keep on a shell is another case: it fails the item naming the setting, and the rest of the item stays written",
+  "minTapir": "3.0.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a building material",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "BuildingMaterial" },
+      "save": { "bm": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "building material found"}]
+    },
+    {
+      "id": "a 0.12 x 0.24 profile for beams and columns",
+      "command": "CreateProfiles",
+      "creates": false,
+      "params": {
+        "profileDataArray": [
+          {
+            "name": "TapirCheck failed item profile",
+            "wallType": false,
+            "beamType": true,
+            "coluType": true,
+            "handrailType": false,
+            "otherGDLObjectType": false,
+            "newSkins": [
+              {
+                "contours": [{"polygonCoordinates": [{"x": 0.0, "y": 0.0}, {"x": 0.12, "y": 0.0}, {"x": 0.12, "y": 0.24}, {"x": 0.0, "y": 0.24}]}],
+                "buildingMaterialId": { "attributeId": {"guid": "${bm}"} },
+                "isCore": true,
+                "isFinish": false
+              }
+            ]
+          }
+        ]
+      },
+      "save": { "p1": "attributeIds[0].attributeId.guid" },
+      "expect": [{"path": "attributeIds[0].error", "exists": false, "name": "profile created"}]
+    },
+    {
+      "id": "beam",
+      "command": "CreateBeams",
+      "params": { "beamsData": [{"begCoordinate": {"x": 3300.0, "y": 3100.0}, "endCoordinate": {"x": 3306.0, "y": 3100.0}, "zCoordinate": 3.0, "floorIndex": 0}] },
+      "save": { "beam": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "beam created"}]
+    },
+    {
+      "id": "the beam with the profile",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "profileId": {"guid": "${p1}"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "beam: profile set"}]
+    },
+    {
+      "id": "the beam before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "save": { "beamBefore": "detailsOfElements[0].details", "beamValue": "detailsOfElements[0].details.linkToSettings.homeStoryDifference" },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "beam: linkToSettings.homeStoryDifference read"}]
+    },
+    {
+      "id": "beam with a wrong segmentIndex: an item that fails",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "linkToSettings": {"homeStoryDifference": 1}, "segments": [{"segmentIndex": 99, "materialsChained": false}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "beam with a wrong segmentIndex: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "segmentIndex", "name": "beam with a wrong segmentIndex: the error says why" }
+      ]
+    },
+    {
+      "id": "beam with a wrong segmentIndex: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": "${beamValue}", "name": "beam with a wrong segmentIndex: linkToSettings.homeStoryDifference is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${beamBefore}", "name": "beam with a wrong segmentIndex: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "beam with a wrong segmentIndex: still on its story" }
+      ]
+    },
+    {
+      "id": "beam with a size its profile does not take: an item that fails",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [{"elementId": {"guid": "${beam}"}, "linkToSettings": {"homeStoryDifference": 1}, "isWidthAndHeightLinked": false, "width": 0.45, "height": 0.55}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "beam with a size its profile does not take: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "put back as they were and read back", "name": "beam with a size its profile does not take: the error says why" }
+      ]
+    },
+    {
+      "id": "beam with a size its profile does not take: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${beam}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": "${beamValue}", "name": "beam with a size its profile does not take: linkToSettings.homeStoryDifference is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${beamBefore}", "name": "beam with a size its profile does not take: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "beam with a size its profile does not take: still on its story" }
+      ]
+    },
+    {
+      "id": "column",
+      "command": "CreateColumns",
+      "params": { "columnsData": [{"coordinates": {"x": 3300.0, "y": 3110.0, "z": 0.0}, "floorIndex": 0, "height": 3.0}] },
+      "save": { "column": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "column created"}]
+    },
+    {
+      "id": "the column with the profile",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [{"elementId": {"guid": "${column}"}, "profileId": {"guid": "${p1}"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "column: profile set"}]
+    },
+    {
+      "id": "the column before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "save": { "columnBefore": "detailsOfElements[0].details", "columnValue": "detailsOfElements[0].details.linkToSettings.homeStoryDifference" },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "column: linkToSettings.homeStoryDifference read"}]
+    },
+    {
+      "id": "column with a size its profile does not take: an item that fails",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [{"elementId": {"guid": "${column}"}, "linkToSettings": {"homeStoryDifference": 1}, "isWidthAndHeightLinked": false, "width": 0.45, "depth": 0.55}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "column with a size its profile does not take: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "put back as they were and read back", "name": "column with a size its profile does not take: the error says why" }
+      ]
+    },
+    {
+      "id": "column with a size its profile does not take: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${column}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": "${columnValue}", "name": "column with a size its profile does not take: linkToSettings.homeStoryDifference is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${columnBefore}", "name": "column with a size its profile does not take: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "column with a size its profile does not take: still on its story" }
+      ]
+    },
+    {
+      "id": "mesh",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [{"floorIndex": 0, "level": 0.0, "polygonCoordinates": [{"x": 3300.0, "y": 3120.0, "z": 0.2}, {"x": 3304.0, "y": 3120.0, "z": 0.2}, {"x": 3304.0, "y": 3124.0, "z": 0.2}, {"x": 3300.0, "y": 3124.0, "z": 0.2}]}]
+      },
+      "save": { "mesh": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "mesh created"}]
+    },
+    {
+      "id": "the mesh before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${mesh}"}}] },
+      "save": { "meshBefore": "detailsOfElements[0].details", "meshValue": "detailsOfElements[0].details.linkToSettings.homeStoryDifference" },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "mesh: linkToSettings.homeStoryDifference read"}]
+    },
+    {
+      "id": "mesh with an unknown cover fill: an item that fails",
+      "command": "ModifyMeshes",
+      "creates": false,
+      "params": { "meshesData": [{"elementId": {"guid": "${mesh}"}, "meshData": {"linkToSettings": {"homeStoryDifference": 1}, "floorFill": {"fillId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "mesh with an unknown cover fill: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "fill", "name": "mesh with an unknown cover fill: the error says why" }
+      ]
+    },
+    {
+      "id": "mesh with an unknown cover fill: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${mesh}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": "${meshValue}", "name": "mesh with an unknown cover fill: linkToSettings.homeStoryDifference is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${meshBefore}", "name": "mesh with an unknown cover fill: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "mesh with an unknown cover fill: still on its story" }
+      ]
+    },
+    {
+      "id": "morph",
+      "command": "CreateMorphs",
+      "params": { "morphsData": [{"floorIndex": 0, "basePoint": {"x": 3300.0, "y": 3130.0, "z": 0.0}, "size": {"x": 2.0, "y": 2.0, "z": 1.0}}] },
+      "save": { "morph": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "morph created"}]
+    },
+    {
+      "id": "the morph before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "save": { "morphBefore": "detailsOfElements[0].details", "morphValue": "detailsOfElements[0].details.coverFillOrientation" },
+      "expect": [{"path": "detailsOfElements[0].details.coverFillOrientation", "exists": true, "name": "morph: coverFillOrientation read"}]
+    },
+    {
+      "id": "morph with an unknown building material: an item that fails",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": {
+        "morphsWithDetails": [
+          {
+            "elementId": { "guid": "${morph}" },
+            "coverFillOrientation": { "type": "Distorted", "matrix00": 0.0, "matrix10": 1.0, "matrix01": -1.0, "matrix11": 0.0 },
+            "buildingMaterialId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "morph with an unknown building material: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "building material", "name": "morph with an unknown building material: the error says why" }
+      ]
+    },
+    {
+      "id": "morph with an unknown building material: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${morph}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coverFillOrientation", "eq": "${morphValue}", "name": "morph with an unknown building material: coverFillOrientation is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${morphBefore}", "name": "morph with an unknown building material: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "morph with an unknown building material: still on its story" }
+      ]
+    },
+    {
+      "id": "single-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "structureType": "Basic",
+            "thickness": 0.2,
+            "polygonCoordinates": [{"x": 3300.0, "y": 3140.0}, {"x": 3308.0, "y": 3140.0}, {"x": 3308.0, "y": 3146.0}, {"x": 3300.0, "y": 3146.0}],
+            "pivotLine": { "begCoordinate": {"x": 3300.0, "y": 3140.0}, "endCoordinate": {"x": 3308.0, "y": 3140.0} },
+            "angle": 0.5
+          }
+        ]
+      },
+      "save": { "plane": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "single-plane roof created"}]
+    },
+    {
+      "id": "the single-plane roof before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${plane}"}}] },
+      "save": { "planeBefore": "detailsOfElements[0].details", "planeValue": "detailsOfElements[0].details.junctionOrder" },
+      "expect": [{"path": "detailsOfElements[0].details.junctionOrder", "exists": true, "name": "single-plane roof: junctionOrder read"}]
+    },
+    {
+      "id": "single-plane roof with one edge trim for four edges: an item that fails",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [{"elementId": {"guid": "${plane}"}, "junctionOrder": 5207, "edgeTrims": [{"trimType": "Vertical"}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "single-plane roof with one edge trim for four edges: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "it was put back as it was and read back", "name": "single-plane roof with one edge trim for four edges: the error says why" }
+      ]
+    },
+    {
+      "id": "single-plane roof with one edge trim for four edges: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${plane}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${planeValue}", "name": "single-plane roof with one edge trim for four edges: junctionOrder is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${planeBefore}", "name": "single-plane roof with one edge trim for four edges: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "single-plane roof with one edge trim for four edges: still on its story" }
+      ]
+    },
+    {
+      "id": "multi-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "polygonCoordinates": [{"x": 3320.0, "y": 3140.0}, {"x": 3328.0, "y": 3140.0}, {"x": 3328.0, "y": 3146.0}, {"x": 3320.0, "y": 3146.0}],
+            "eavesOverhang": 0.3,
+            "levels": [{"levelHeight": 10.0, "levelAngle": 0.5}]
+          }
+        ]
+      },
+      "save": { "multi": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "multi-plane roof created"}]
+    },
+    {
+      "id": "the multi-plane roof before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${multi}"}}] },
+      "save": { "multiBefore": "detailsOfElements[0].details", "multiValue": "detailsOfElements[0].details.junctionOrder" },
+      "expect": [{"path": "detailsOfElements[0].details.junctionOrder", "exists": true, "name": "multi-plane roof: junctionOrder read"}]
+    },
+    {
+      "id": "multi-plane roof with pivotEdges and polygonOutline: an item that fails",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [{"elementId": {"guid": "${multi}"}, "junctionOrder": 5207, "pivotEdges": [{}], "polygonOutline": [{"x": 3320.0, "y": 3140.0}, {"x": 3329.0, "y": 3140.0}, {"x": 3329.0, "y": 3146.0}, {"x": 3320.0, "y": 3146.0}]}]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "multi-plane roof with pivotEdges and polygonOutline: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "'pivotEdges' cannot be combined", "name": "multi-plane roof with pivotEdges and polygonOutline: the error says why" }
+      ]
+    },
+    {
+      "id": "multi-plane roof with pivotEdges and polygonOutline: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${multi}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${multiValue}", "name": "multi-plane roof with pivotEdges and polygonOutline: junctionOrder is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${multiBefore}", "name": "multi-plane roof with pivotEdges and polygonOutline: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "multi-plane roof with pivotEdges and polygonOutline: still on its story" }
+      ]
+    },
+    {
+      "id": "multi-plane roof with one edge trim for four edges: an item that fails",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [{"elementId": {"guid": "${multi}"}, "junctionOrder": 5207, "edgeTrims": [{"trimType": "Vertical"}]}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "multi-plane roof with one edge trim for four edges: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "it was put back as it was and read back", "name": "multi-plane roof with one edge trim for four edges: the error says why" }
+      ]
+    },
+    {
+      "id": "multi-plane roof with one edge trim for four edges: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${multi}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": "${multiValue}", "name": "multi-plane roof with one edge trim for four edges: junctionOrder is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${multiBefore}", "name": "multi-plane roof with one edge trim for four edges: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "multi-plane roof with one edge trim for four edges: still on its story" }
+      ]
+    },
+    {
+      "id": "shell",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "isFlipped": false,
+            "basePlane": { "origin": {"x": 3340.0, "y": 3140.0, "z": 0.0} },
+            "profile": { "coordinates": [{"x": -3.0, "y": 0.0}, {"x": 3.0, "y": 0.0}], "arcs": [{"begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966}] },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "shell": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "shell created"}]
+    },
+    {
+      "id": "the shell before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${shell}"}}] },
+      "save": { "shellBefore": "detailsOfElements[0].details", "shellValue": "detailsOfElements[0].details.isFlipped" },
+      "expect": [{"path": "detailsOfElements[0].details.isFlipped", "exists": true, "name": "shell: isFlipped read"}]
+    },
+    {
+      "id": "shell flipped with a structure that lacks its composite: an item that fails",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${shell}"}, "isFlipped": true, "thickness": 0.3, "structureType": "Composite"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "shell flipped with a structure that lacks its composite: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "omposite", "name": "shell flipped with a structure that lacks its composite: the error says why" }
+      ]
+    },
+    {
+      "id": "shell flipped with a structure that lacks its composite: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${shell}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": "${shellValue}", "name": "shell flipped with a structure that lacks its composite: isFlipped is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${shellBefore}", "name": "shell flipped with a structure that lacks its composite: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "shell flipped with a structure that lacks its composite: still on its story" }
+      ]
+    },
+    {
+      "id": "shell flipped with a setting Archicad does not keep: the item fails naming it",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${shell}"}, "isFlipped": true, "junctionOrder": 5207, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "shell flipped with a refused setting: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "newCreationMode", "name": "shell flipped with a refused setting: the error names the setting Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "shell flipped with a setting Archicad does not keep: the rest of the item is written",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${shell}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": true, "name": "shell flipped with a refused setting: the flip of the item stays" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5207, "name": "shell flipped with a refused setting: the junctionOrder of the item is written" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "shell flipped with a refused setting: still on its story" }
+      ]
+    },
+    {
+      "id": "hatch",
+      "command": "CreateHatches",
+      "params": { "hatchesData": [{"layerIndex": 1, "floorInd": 0, "coordinates": [{"x": 3300.0, "y": 3160.0}, {"x": 3304.0, "y": 3160.0}, {"x": 3304.0, "y": 3164.0}, {"x": 3300.0, "y": 3164.0}]}] },
+      "save": { "hatch": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "hatch created"}]
+    },
+    {
+      "id": "the hatch before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}] },
+      "save": { "hatchBefore": "detailsOfElements[0].details", "hatchValue": "detailsOfElements[0].details.fillOrientation" },
+      "expect": [{"path": "detailsOfElements[0].details.fillOrientation", "exists": true, "name": "hatch: fillOrientation read"}]
+    },
+    {
+      "id": "hatch with an unknown fill: an item that fails",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": {
+        "hatchesWithDetails": [
+          {
+            "elementId": { "guid": "${hatch}" },
+            "fillOrientation": { "type": "Distorted", "origin": {"x": 3300.5, "y": 3160.25}, "matrix00": 0.0, "matrix10": 1.0, "matrix01": -1.0, "matrix11": 0.0 },
+            "fillId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "hatch with an unknown fill: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "fill", "name": "hatch with an unknown fill: the error says why" }
+      ]
+    },
+    {
+      "id": "hatch with an unknown fill: after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.fillOrientation", "eq": "${hatchValue}", "name": "hatch with an unknown fill: fillOrientation is as before" },
+        { "path": "detailsOfElements[0].details", "eq": "${hatchBefore}", "name": "hatch with an unknown fill: every detail is as before" },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "hatch with an unknown fill: still on its story" }
+      ]
+    },
+    {
+      "id": "hatch: a Global fill given an origin and a matrix",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": { "hatchesWithDetails": [{"elementId": {"guid": "${hatch}"}, "fillOrientation": {"type": "Global", "origin": {"x": 0.0, "y": 0.0}, "matrix00": 1.0, "matrix10": 0.0, "matrix01": 0.0, "matrix11": 1.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "hatch: Global with an origin and a matrix is taken"}]
+    },
+    {
+      "id": "hatch: the Global fill",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${hatch}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.fillOrientation.type", "eq": "Global", "name": "hatch: the fill is Global"}]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteElements",
+      "params": {
+        "elements": [
+          { "elementId": {"guid": "${hatch}"} },
+          { "elementId": {"guid": "${shell}"} },
+          { "elementId": {"guid": "${multi}"} },
+          { "elementId": {"guid": "${plane}"} },
+          { "elementId": {"guid": "${morph}"} },
+          { "elementId": {"guid": "${mesh}"} },
+          { "elementId": {"guid": "${column}"} },
+          { "elementId": {"guid": "${beam}"} }
+        ]
+      }
+    },
+    { "command": "DeleteAttributes", "params": {"attributesToDelete": [{"attributeType": "Profile", "attributeId": {"attributeId": {"guid": "${p1}"}}}]} }
+  ]
+}

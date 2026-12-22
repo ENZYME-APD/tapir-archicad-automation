@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Distort the cover fill of a roof or shell, or set the inner radius of a radial one",
+    "de": "Die Deckschraffur eines Dachs oder einer Schale verzerren oder den Innenradius einer radialen festlegen",
+    "es": "Distorsionar el relleno de cubierta de una cubierta o lámina, o fijar el radio interior de uno radial",
+    "fr": "Déformer le motif de couverture d'un toit ou d'une coque, ou fixer le rayon intérieur d'un motif radial",
+    "hi": "छत या शेल के कवर फ़िल को विकृत करना, या रेडियल फ़िल की भीतरी त्रिज्या तय करना",
+    "it": "Deformare il retino di copertura di una copertura o di un guscio, o impostare il raggio interno di uno radiale",
+    "ja": "屋根またはシェルの表面塗りつぶしを変形する、または放射状の内側半径を設定する",
+    "zh": "扭曲屋顶或壳体的覆盖填充，或设置径向填充的内半径"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the orientation type and the other cover fill settings with floorFill in <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> or <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>, which answer an error naming <code>matrix00</code>&ndash;<code>matrix11</code> or <code>innerRadius</code> when Archicad did not keep them, with the rest of the item written, and distort the fill in Archicad.",
+    "de": "Legen Sie den Ausrichtungstyp und die übrigen Deckschraffur-Einstellungen mit floorFill in <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> oder <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> fest, die einen Fehler mit <code>matrix00</code>&ndash;<code>matrix11</code> oder <code>innerRadius</code> melden, wenn Archicad sie nicht übernommen hat, und die übrigen angegebenen Einstellungen schreiben; verzerren Sie die Schraffur in Archicad.",
+    "es": "Fije el tipo de orientación y los demás ajustes del relleno de cubierta con floorFill en <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> o <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>, que responden con un error que nombra <code>matrix00</code>&ndash;<code>matrix11</code> o <code>innerRadius</code> cuando Archicad no los conservó y escriben los demás ajustes indicados; distorsione el relleno en Archicad.",
+    "fr": "Réglez le type d'orientation et les autres réglages du motif de couverture avec floorFill dans <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> ou <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>, qui répondent par une erreur nommant <code>matrix00</code>&ndash;<code>matrix11</code> ou <code>innerRadius</code> quand Archicad ne les a pas gardés et écrivent les autres réglages donnés ; déformez le motif dans Archicad.",
+    "hi": "<a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> या <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> में floorFill से ओरिएंटेशन प्रकार और कवर फ़िल की बाकी सेटिंग तय करें, जो Archicad के न रखने पर <code>matrix00</code>&ndash;<code>matrix11</code> या <code>innerRadius</code> का नाम लेकर त्रुटि देते हैं और दी गई बाकी सेटिंग लिख देते हैं; फ़िल को Archicad में विकृत करें।",
+    "it": "Impostate il tipo di orientamento e le altre impostazioni del retino di copertura con floorFill in <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> o <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>, che rispondono con un errore che nomina <code>matrix00</code>&ndash;<code>matrix11</code> o <code>innerRadius</code> quando Archicad non li ha mantenuti e scrivono le altre impostazioni indicate; deformate il retino in Archicad.",
+    "ja": "<a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> または <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> の floorFill で方向タイプとその他の表面塗りつぶし設定を指定してください。Archicad が保持しなかった場合は <code>matrix00</code>&ndash;<code>matrix11</code> または <code>innerRadius</code> を名指しするエラーを返し、指定された他の設定は書き込みます。変形は Archicad で行ってください。",
+    "zh": "用 <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> 或 <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> 的 floorFill 设置方向类型和其他覆盖填充设置；Archicad 未保留时它们会返回指明 <code>matrix00</code>&ndash;<code>matrix11</code> 或 <code>innerRadius</code> 的错误，并写入给出的其余设置；请在 Archicad 中扭曲填充。"
+  },
+  "evidence": "The cover fill distortion of a roof or shell is only <code>API_ShellBaseType::hatchOrientation</code> (<code>matrix00</code>, <code>matrix10</code>, <code>matrix01</code>, <code>matrix11</code>, <code>innerRadius</code>; <code>API_HatchOrientation</code>, <code>APIdefs_Elements.h</code>, AC29&ndash;AC30), and no other function sets it. Archicad 30 INT kept none of them, with the type Distorted or Centered, through <code>ACAPI_Element_Change</code> (with every byte of the field in the mask, as SetElementFields writes it), <code>ACAPI_Element_ChangeParameters</code> and a change of the whole element; it kept the type Distorted on a shell but not on a roof.",
+  "issues": [
+    3233
+  ]
+}

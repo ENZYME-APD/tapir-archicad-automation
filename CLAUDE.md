@@ -95,6 +95,10 @@ docs/                    Generated docs (archicad-addon command reference),
                          file, Archicad version and Tapir version, read from downloads.json; while
                          it is open a counter and its figures follow GitHub's releases API live, the
                          one page that calls it),
+                         dev/ page (for developers: the map of the pieces, and a finder of their
+                         folders and files that shows each file's code at the line to read first, read from
+                         main by dev.js and found by the line's text; then where to start, how to build,
+                         try and test a change, and what a pull request needs and goes through),
                          test/ page, the testers' guide to the community test runner (GUIDE.md
                          in the runner's folder points to it),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
@@ -138,7 +142,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the API limits page's rows and their translations from docs/limits/rows/
                          (generate_limits_page.py; its --check runs in the tools tests),
                          website's hand-written lists checker (check_site_lists.py; also fails
-                         a page no other page's text links to),
+                         a page no other page's text links to, and a link into the repository or a
+                         finder's file or line that is gone),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          the link preview images (render_share_images.js, Node and Playwright,
@@ -200,7 +205,8 @@ sandbox/                 Experiments / scratch
   (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
 - **Online checks:** what Tapir does online by itself (the update lookup and the download of the
   repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
-  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Online Checks submenu),
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Settings... window, `SettingsDialog.cpp`, which also sets
+  `askUpdatingAddOnAtStart`, `askUpdatingAddOnBeforeEachExecution`, `uvLocation` and `pythonLocation`),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
@@ -337,8 +343,16 @@ So:
 - **A version gate only with evidence**: an `${acVersion}` expression or a raised `minArchicad` only
   with results from the older version showing it behaves differently (quoted in the PR). **Never by
   language**: no `skipInLanguage` or language gate to make a check pass.
-- **A failure only in a non-INT Archicad** (GER, FRA, ...) is a language or template issue: the
-  international Archicad decides; the check is not changed for it.
+- **A check relies on nothing the template or the library's language gives** (#4003): it makes the
+  attributes, elements, layouts and library parts it uses and sets the tool settings it depends on (a
+  window's marker, a door's size); it finds things by what it saved, by GUID or by type, never by their
+  place in a read-everything answer (`attributes[1]`), by how many the
+  template has, or by a name another language translates ("General GDL Object"); it never expects an
+  English text Archicad writes. German Archicad failed such checks on `main` while INT passed them.
+- **A failure only in a non-INT Archicad** (GER, FRA, ...) that `main` has there too is that Archicad's
+  template or a command wrong for its users: the check is made universal (above) or the command fixed,
+  never weakened or gated by language. A failure the change brings there (`main` passes it in that
+  Archicad: the result's `new` rows) is the change's, as in INT.
 - **A refused write is put back and read back**: the command restores what it changed, and the check
   reads the element again and asserts the old values.
 - **Refusals are found by read-back, never predicted**: the command applies, reads back and reports
@@ -349,10 +363,16 @@ So:
 The add-on build check's `guardrails` job (`tools/check_guardrails.py`, main's copy) fails a PR that, in
 an existing check file, has fewer assertion rows (`path` or `expr`, `expectAny` cases included), adds an
 `expectAny` or a version or language gate, widens a tolerance or removes a step, or that changes the
-docs the release generates (`docs/llms-full.txt`, `docs/commands/**`, `docs/limits/index.md`); each
-finding names the file and row. Only a maintainer, with the evidence, sets the `check-change-approved`
+docs the release generates (`docs/llms-full.txt`, `docs/commands/**`, `docs/limits/index.md`), and, in
+an added or changed step of any check file, new ones included, that leans on the template: an item a
+read-everything command (`GetAttributesByType`, `GetDatabases`, `GetNavigatorItemTree`, ...) was not
+pointed at by the check, picked by its place after the first or by a
+count, a library part saved by its place in `GetAvailableLibraryParts`, or a name of the international
+template or library (`LOCALIZED_NAMES`) the step sends; each
+finding names the file and row. `--template-audit` lists that for every check as it is. Only a maintainer, with the evidence, sets the `check-change-approved`
 label (then re-runs the job), which turns the findings into a notice. Auto-merge never merges a bot PR
-that changes an existing check's expectations: a person does.
+that changes an existing check's expectations: a person does. It labels such a PR `check-change-review` and
+names the findings in a comment once per head commit, so a maintainer finds it.
 
 ## Building the Add-On
 
@@ -428,12 +448,21 @@ python test_examples.py
   to its next commit), except that an INT runner still tests a commit that failed only in another language
   (below; an older status without the language is read from the result comment it links). The international Archicad decides: a trusted tester's INT pass of the head outweighs every failure
   in another language's Archicad (GER, FRA, ...), whose template, names and licence differ, on its own version
-  and on the versions no INT runner tested. `archicad_test_status.yml` puts the language in the status
-  (`FAIL 3/5 GER, tested by ...`), leaves a trusted INT pass standing when another language fails there,
-  replaces such a failure with it, sets such a failure on another version as `FAIL 0/2 GER, tested by ...;
-  outweighed by the INT pass of AC30` (a success that is no pass), whichever came first, and starts a fresh
-  review when the head's `claude-review` failed; the review neither blocks nor parks on such a failure, nor
-  counts it as its own check failing.
+  and on the versions no INT runner tested, unless the change brought it (#4003). A runner keeps the failing
+  rows of its last baseline of `main` per Archicad version and language (`remember_baseline`, at most
+  `BASELINE_KEEP_HOURS` old), and a pull request's result in that Archicad lists its failures in two parts,
+  `### New with this change` and `### Fails on main too in Archicad 30 GER: not this change`, and ends the
+  first line's counts with `new <n>`. Another language's result has a status of its own,
+  `archicad-test/AC30-GER`, so it never replaces an INT result on its version (#4063): a failure with new rows is `FAIL 3/5 GER new 2, tested by ...`, a failure like
+  any other (it blocks, and no INT pass outweighs it); one with none (`new 0`, or a runner that does not say)
+  is set as `...; informative only, main fails there too`, or `...; outweighed by the INT pass of AC30` when a
+  trusted INT pass is there (a success that is no pass, so nothing blocks, hands over, leaves out or stops on
+  it). A trusted INT pass also turns an older failure in another language's Archicad that names no `new` into
+  outweighed, and starts a fresh review when the head's `claude-review` failed. A failure in another
+  language's Archicad with no new rows starts no review; the review reads only a result's new rows as the
+  change's, for every language, and neither blocks nor parks on the rows `main` fails too. A computer with one version in two languages (Archicad 30 GER and 30 INT)
+  has an entry per language in `runner.json` (`"language"`, written by `setup`), keyed `30 INT` / `30 GER` where the
+  version alone was (`ac_id`), with its own add-on list, and tests the INT one first (#4003).
   A failure the tester's Archicad language causes (a translated name, a default its template lacks) the review
   calls a German (or that language's) version issue and opens no new `test-blocker` issue for it, and
   nobody changes the check for it (*Checks: never weaken to pass*). A runner tests a PR only on the versions it needs, and numbers each result
@@ -462,7 +491,10 @@ python test_examples.py
   release runs, the schema expander a schema refactor is compared with, the matching rules
   of the field coverage, the C++ reader of move_functions.py, which parses every source file, and the compact
   schemas Archicad gets, `Sources/SchemaCompaction.cpp`, and the file filters of `config.json`,
-  `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler). The add-on build
+  `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler, and that no workflow value
+  with `${{ }}` in it nears GitHub's 21,000-character limit of one expression, over which GitHub rejects the
+  whole workflow file and its runs have no jobs: a long prompt is written by a step without expressions and
+  handed on as an output, as in `claude_pr_review.yml`). The add-on build
   check runs the last one on every pull request.
 
 ## Grasshopper plugin
@@ -567,9 +599,10 @@ Scripts shared by users live in [marketplace/](marketplace/), one `<slug>/` fold
 the script does, listing every change in plain words and asking the author to confirm it.
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
-login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue a bot
-opened keeps `author` `Tapir` and the README names the Discord user), always in one pull request with
-the whole script, never split into parts, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
+login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue the Discord
+issue bot opened credits the Discord user it names: `author` `name` their display name and `discord`
+their user name, README "Requested by <name> on Discord in #<n>, ..."), in one pull request with
+the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
 `python tools/check_marketplace.py` checks every folder against marketplace/README.md (the add-on
@@ -578,7 +611,7 @@ build check runs it on every pull request); `tools/generate_catalogue.py` lists 
 Scripts page reads, so a merged script is listed within minutes and a wrong listing is left out.
 A version's `url` in the catalogue is its entry file on jsDelivr's CDN at its commit
 (`cdn.jsdelivr.net/gh/<repo>@<commit>/...`), where the Script Manager installs it from (with the README
-and screenshots it shows), so jsDelivr's public per-file statistics count the downloads without
+and screenshots it shows; from raw.githubusercontent.com at the same commit when jsDelivr cannot be reached, #4054), so jsDelivr's public per-file statistics count the downloads without
 Tapir seeing anyone: `tools/generate_script_downloads.py` adds each script's `downloads` to the
 catalogue, and the Scripts page opens most downloaded first. Keep the address on a CDN that
 publishes counts, and the README's "Privacy" section naming every host the add-on contacts.
@@ -737,8 +770,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `archicad_addon.yml` also builds the Tapir Installer executables
   (`TapirInstaller_Win.exe`, `TapirInstaller_Mac.zip`), and attaches them a second time
   under versioned names (`TapirInstaller_Win_<version>.exe`, `TapirInstaller_Mac_<version>.zip`,
-  #1646); `weekly_release.yml` expects two assets per version in `devkits.json` plus these
-  four installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
+  #1646), and a third time as `TapirInstaller_Win_office.exe` and `TapirInstaller_Mac_office.zip`,
+  which only the office update scripts (`docs/downloads/office/`) download, so the Downloads page
+  counts their installs apart; `weekly_release.yml` expects two assets per version in `devkits.json`
+  plus these six installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
   (Windows VERSIONINFO written by `Tools/CompileResources.py`, macOS
   `CFBundleShortVersionString`), which the installer shows. The Mac installer is
   universal2 (Intel and Apple silicon): both workflows build it with the
@@ -808,21 +843,28 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Co-authored-by:` trailer for the person who opened the issue (their GitHub
   no-reply address, worked out by a step without a model; none for issues a bot
   opened) and its PR body says `Reported by @<login>`, so the reporter is
-  credited when the PR is merged. An issue too large for
-  one PR gets a split plan (`<!-- claude-split-plan: parts=N -->`, at most six
-  parts; never for a `marketplace/` script, which is always one PR) and one PR per
-  part, opened one run at a time (`next-part` job) on
-  `claude/issue-<n>-part<k>-…` branches with `Part <k> of <N> of #<n>`; a part that
-  needs an earlier one or changes the same commands, functions or schema definitions
-  waits for its merge (the plan's `<!-- claude-split-after: K=J,... -->` line), as parts
-  built side by side conflicted and each new head was tested in Archicad again; a run
-  that opened its part still starts the next one when it then fails, and one that
-  opened none ends the chain. Merging a part restarts a stopped chain:
-  `claude_split_next_part.yml` (`pull_request_target: closed`, and dispatched by
-  `claude_auto_merge.yml`, whose `GITHUB_TOKEN` merges start no run; no model, no
-  checkout; `CLAUDE_SPLIT_NEXT_PART=false` turns it off) dispatches the issue
-  when it is open, has fewer part PRs than planned and no run queued or in
-  progress (#2145). No label
+  credited when the PR is merged. An issue is always one PR, however large, never
+  split into parts (until Dec 2026 it was, with `<!-- claude-split-plan: -->` comments and
+  `Part <k> of <N> of #<n>` PRs on `claude/issue-<n>-part<k>-…` branches: parts conflicted
+  once one was merged, a part that needed another could not be tested alone, and each wrote
+  a release-note line for half a feature). A fix too large for one run pushes what builds
+  and says what is still to do; the review blocks a bot PR that leaves part of its issue
+  undone, so the steward's fix rounds finish it in the same PR. An issue of several
+  defects is one PR fixing all of them, as `Fixes` closes it, unless its pieces are genuinely
+  independent: each works and is proven by a check of its own without the others, changes other
+  commands, functions and schema definitions than every other, and is worth shipping alone. Then
+  the run opens no PR but asks for two to six child issues in a comment ending with a
+  `<!-- claude-child-issues: <nonce> [JSON] -->` block, and the `children` job (no model; only the
+  Actions bot's comment of that run, with its nonce, counts; never for an issue that already has
+  sub-issues or is a child itself; @-mentions neutralised by a zero-width space; `CLAUDE_CHILD_ISSUES=false` turns it off)
+  opens them as GitHub sub-issues ending with `<!-- claude-child-of: <n> -->`, labels the parent
+  `split-into-issues` and starts the bot on each, so each gets its own PR, test and release-note
+  line; the first child it cannot open or link as a sub-issue stops it (an unlinked one is closed
+  again, the parent stays unlabelled and gets a comment for a maintainer, and the job fails). A child issue credits and tags the parent's reporter (the bot, the steward's test-build
+  comment), once GitHub confirms it is the parent's sub-issue; the hourly `close-split` job closes
+  the parent when every child is closed, and the review blocks a child's PR that changes the same
+  code as a sibling's open PR. On an issue with an old split
+  plan the bot plans no more parts: what no open or merged part brings goes into one PR. No label
   is needed; applying `claude-fix` re-runs `fix` on an existing issue, and a
   `workflow_dispatch` with an `issue_number` runs it on that issue. Its header
   documents the security bounds and the repository rulesets they rely on.
@@ -831,13 +873,17 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with FAIL and something scored; a PASS starts none): it then names the cause of each
   failing check and blocks when the change or its check must change, which on a bot PR
   starts the steward's fix round. It also blocks a bot PR that changes what users notice and has no
-  `Release-note:` or `Release-fix:` trailer (see *Release notes*). When every failing row of a trusted tester's test of a bot PR's
+  `Release-note:` or `Release-fix:` trailer (see *Release notes*), one with `Fixes #<n>` that leaves
+  part of issue #<n> undone, as that one PR is all the issue gets, and a child issue's PR that changes
+  the same code as an open PR of a sibling child issue. When every failing row of a trusted tester's test of a bot PR's
   head has a cause outside the change (a setup step Archicad refuses, a bug `main` has too, the
   tester's Archicad), the review passes but names the issue that failure belongs to: an open one
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). A park takes back the steward's own earlier
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). The steward's sweep lifts a park on an open issue once the head has a
+  trusted tester's INT pass and no failed test status left (an INT pass that came later outweighed the failure,
+  #3932), as the pending status would keep auto-merge from it for good. A park takes back the steward's own earlier
   hand-over (`needs-maintainer` set by the automation for a failed test no review had traced, or for a fix
   run that found nothing to change), as the steward leaves a labelled PR alone and would never merge `main`
   in once #N is fixed; a label a person set, or one for spent fix rounds, stays. Never for a check the PR adds or changes: a
@@ -904,8 +950,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
   as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
-  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split (`Part <k> of <N> of #<n>`)
-  parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
+  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
+  issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
   merged by hand, as a later part may wait for its merge (#3917). `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
@@ -994,14 +1040,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
-  the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*).
+  the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels
+  that PR `check-change-review` and says what it found in a comment, once per head commit (not on a dry run),
+  and takes the label off once a later head changes no existing check's expectations.
   A PR that changes only `docs/`, `branding/`, `archicad-addon/Examples/` and `*.md` is merged
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
   new Archicad version) is merged by a person.
-  `BOT_AUTO_MERGE=false` turns that off. At most `BOT_AUTO_MERGE_MAX_PER_DAY` (default 10) bot PRs are
-  merged a day (UTC): the pass counts today's merges of the bot's PRs and stops at the cap, which its
-  summary says (a release fix and the PR Smasher are not held, but count). A person's PR labelled `needs-test` or `needs-try` is merged
+  `BOT_AUTO_MERGE=false` turns that off. There is no daily limit on bot merges (`BOT_AUTO_MERGE_MAX_PER_DAY`,
+  added on 10 Dec 2026, was taken out on 15 Dec). A person's PR labelled `needs-test` or `needs-try` is merged
   the same way, whoever wrote it: builds green, `claude-review` a success, no failed test or problem,
   a trusted tester's pass of the head (its last version) for `needs-test` and a try that works for
   `needs-try` (its labels alone say which), no open thread or change request by a person, and no
@@ -1030,7 +1077,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `main` still carries; the PR on the issue's `claude/issue-<n>-` branch with
   `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
-  merge follows the review at once.
+  merge follows the review at once (not while a person has disabled the workflow: its `verdict` job then
+  only notes it and stays green).
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
   scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
@@ -1068,8 +1116,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   each tester's latest per Archicad version and language from the last three days, and for each check file
   that fails there, confirmed by that tester's result before or by another tester's, and that no open
   `test-blocker` issue names, opens a `test-blocker` issue (at most `BASELINE_ISSUES_MAX`, default 3, per
-  run; none for a check that fails only in other languages' Archicad than INT, with no pass in that language on
-  another version, as the international Archicad decides: a check is not made to pass in German Archicad by an issue) with the failing rows and where it passes, and starts the issue bot on it: fix the command, or the
+  run) with the failing rows and where it passes, and starts the issue bot on it; a check that fails only in other
+  languages' Archicad than INT, with no pass in that language on another version, gets a `language-only` issue
+  instead, which a person takes, not the issue bot (#4003: left to the bots such checks were weakened or gated):
+  make the check universal (*Checks: never weaken to pass*) or fix the command for that language's users. The
+  bot is told to fix the command, or the
   check when it relies on what that version or language lacks (never by weakening it: *Checks: never
   weaken to pass*), or say what
   Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
@@ -1142,7 +1193,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   whether code outside the generic field commands writes it or reads it by name (so a
   command most likely has a key of its own for it), or a script reaches it only through
   `GetElementFields` / `SetElementFields`. It is a static estimate from the code, published
-  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`.
+  as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`, with the README's
+  badge (`field-coverage-badge.json`) and summary image (`field-coverage.svg`, `field-coverage-dark.svg`).
   Fields that need no key of their own (the position of one placed sub-element, a count
   Archicad computes, a link to another element) are ruled out, each with a reason and its
   DevKit evidence, in `tools/field_coverage_rules/` (one file per family of types); the share of fields with a key
@@ -1158,42 +1210,41 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the share of the measured fields that took effect, never of all fields; commit a new run of the audit there
   to update it.
 - `grasshopper_coverage_issues.yml` — weekly, when the weekly release's run succeeds (`workflow_run`;
-  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens one for
-  the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
-  open, at most six times `GRASSHOPPER_COVERAGE_BATCH` (default 8), and starts the issue bot on it,
-  which writes their components with `tools/new_gh_component.py`, draws the icons and opens one pull
-  request, or splits the issue into parts of about that many commands, so they have the week to get
-  into the next release (a Grasshopper pull request has no check a tester can run, so a person merges
-  it, which a run just before the release would leave no time for). One issue at a time, so an issue the bot could not finish holds the next ones until
-  a person looks; a split issue stays open after its last part, so the next run closes it once each
-  of its commands has a component on `main`. No checkout, no model of its own;
+  a dispatch also starts it): when no issue labelled `grasshopper-coverage` is open, opens up to six
+  for the commands the Grasshopper coverage (`gh-coverage.json` on the `api-coverage` branch) lists as
+  open, each of at most `GRASSHOPPER_COVERAGE_BATCH` (default 8) commands in the coverage's order, and
+  starts the issue bot on each, which writes their components with `tools/new_gh_component.py`, draws the
+  icons and opens one pull request per issue (`Fixes`), so they have the week to get into the next release
+  (a Grasshopper pull request has no check a tester can run, so a person merges it, which a run just
+  before the release would leave no time for). While one of its issues is open, no new ones open, so an
+  issue the bot could not finish holds the next ones until a person looks; the next run also closes an
+  open one once each of its commands has a component on `main`. No checkout, no model of its own;
   `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
   at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 1, since the 7-9 Dec 2026 audit of the bots' merges; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
-  busy (the bots still work on them: parts not all opened, or a pull request still built, reviewed or fixed; an issue
-  whose pull requests only wait for a test or a person does not count, so issues waiting for the testers never stop the
-  loop), and while the pull requests waiting for a test, with six for each busy issue, fit in
+  busy (the bots still work on them: no pull request opened yet, or it is still built, reviewed or fixed; an issue
+  whose pull request only waits for a test or a person does not count, so issues waiting for the testers never stop the
+  loop), and while the pull requests waiting for a test, with one for each busy issue, fit in
   `FIELD_COVERAGE_TEST_BUILDS` (default 3) combined test builds of `TEST_BUNDLE_MAX` (default 40) each,
-  `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
-  whole types, at most six parts split by element type, the issue's Part column: each type in one part, so two
-  parts rarely change the same definition, small types sharing a part up to `FIELD_COVERAGE_BATCH` fields,
-  default 15, a larger type in several of about equal size; an issue of fewer than a third of that waits
-  while the open issues' families hold other fields back, as each part costs a whole round of the bots and a
+  `tools/field_coverage_issue.py` picks the next fields for one pull request (the element type with the most first,
+  whole types up to `FIELD_COVERAGE_BATCH` fields, default 15, small types sharing the issue, a larger type giving
+  its first fields and the rest to the next issues; an issue of fewer than a third of that waits
+  while the open issues' families hold other fields back, as each costs a whole round of the bots and a
   test (#3772, #3773); never a type of a family an issue the bots still work on holds (railings, stairs and
-  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' parts are not written
-  side by side, and of an issue whose pull requests only wait for a test or a person only the types of its fields
-  still without a key, as one stuck part of #3669 held all 337 railing fields back; fields the field round trip audit measured as
+  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' pull requests are not written
+  side by side, and of an issue whose pull request only waits for a test or a person only the types of its fields
+  still without a key, as one stuck pull request of #3669 held all 337 railing fields back; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
   commands with a check that writes and reads each back, and starts the issue bot on it. Its pull
   requests change `archicad-addon/Sources/` and add checks, so the steward labels them `needs-test`,
   testers' runners test them and auto-merge merges them. An issue is closed once its pull requests are
-  merged or closed (a split's parts counted once each) and the coverage was made from a `main` with
-  every merge (the head of the latest successful API coverage run), or after two days in which its
-  split opened nothing; the fields still without a key go into its body
+  merged or closed and the coverage was made from a `main` with
+  every merge (the head of the latest successful API coverage run), or when no pull request was opened
+  for it in two days; the fields still without a key go into its body
   (`<!-- field-coverage-left: ... -->`) and a comment for a person, and later issues skip them. An issue
-  a pull request closed (`Fixes #n`, or auto-merge after the last part) gets that list too. It runs
+  its pull request closed (`Fixes #n`) gets that list too. It runs
   after a merge on a `claude/issue-` branch (`pull_request_target` for a person's, a dispatch from
   `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run (its own through `api_coverage.yml`'s `follow`
   job, for the same reason), and by hand; when an
@@ -1204,14 +1255,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   coverage's open items (most come with a new Archicad version, whose DevKit `archicad_devkit_update.yml`
   adds), the way `field_coverage_issues.yml` works through fields. While fewer than
   `API_COVERAGE_PARALLEL` (default 1) issues labelled `api-coverage` are open, `tools/api_coverage_issue.py`
-  picks the next open items (by header, the header with the most first, whole headers, at most six parts of
-  about `API_COVERAGE_BATCH`, default 8, items; items an earlier issue left or an open issue names left out),
+  picks the next open items for one pull request (by header, the header with the most first, whole headers up
+  to `API_COVERAGE_BATCH`, default 8, items, a larger header giving its first items and the rest to the next
+  issues; items an earlier issue left and the headers an open issue works on left out),
   opens an issue that asks to put each where a script looks for it (a field of the command that reads the
   thing, an optional parameter of the one that writes it, or a new command) with a check that proves it,
   and an item no command can use left out with the reason on the issue, and starts the issue bot on it. Its
   pull requests change `archicad-addon/Sources/`, so they get `needs-test` and go the way of the field ones.
   An issue is closed once Tapir uses every item it names on `main`, or once its pull requests are merged or
-  closed and the coverage run started after the last merge, or after two days in which it opened nothing;
+  closed and the coverage run started after the last merge, or when no pull request was opened for it in two days;
   the items still unused go into its body (`<!-- api-coverage-left: ... -->`) and a comment for a person,
   who uses them or marks them in `tools/api_coverage_rules.json`, and later issues skip them. It runs when
   `field_coverage_issues.yml` does (after every API coverage run, after a merge on a `claude/issue-` branch,

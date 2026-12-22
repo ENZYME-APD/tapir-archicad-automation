@@ -1,0 +1,169 @@
+{
+  "title": "ModifyLibraryList removes the library on the given path when another loaded library has the same folder name, and refuses a name that several loaded libraries have (#4364)",
+  "minTapir": "3.0.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "the libraries before",
+      "command": "GetLibraries",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "libs0": "libraries" },
+      "expect": [ { "path": "libraries", "exists": true } ]
+    },
+    {
+      "id": "wall for a favorite",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1436.0, "y": 1436.0 }, "endCoordinate": { "x": 1441.0, "y": 1436.0 },
+            "zCoordinate": 0, "height": 2.5, "structureType": "Basic", "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "favorite from the wall",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${wall}" }, "favorite": "Tapir check 4364 favorite" }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "favorite created" } ]
+    },
+    {
+      "id": "first parent folder: the favorite exported to a path without an extension, which Archicad writes as a folder",
+      "command": "ExportFavorites",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "path": "${tmp}/TapirCheck4364One", "names": [ "Tapir check 4364 favorite" ], "format": "prefs" },
+      "expect": [ { "path": "success", "eq": true, "name": "folder written" } ]
+    },
+    {
+      "id": "second parent folder",
+      "command": "ExportFavorites",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "path": "${tmp}/TapirCheck4364Two", "names": [ "Tapir check 4364 favorite" ], "format": "prefs" },
+      "expect": [ { "path": "success", "eq": true, "name": "folder written" } ]
+    },
+    {
+      "id": "library folder TapirCheckSameName4364 in the first parent",
+      "command": "ExportFavorites",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "path": "${tmp}/TapirCheck4364One/TapirCheckSameName4364", "names": [ "Tapir check 4364 favorite" ], "format": "prefs" },
+      "expect": [ { "path": "success", "eq": true, "name": "folder written" } ]
+    },
+    {
+      "id": "library folder TapirCheckSameName4364 in the second parent",
+      "command": "ExportFavorites",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "path": "${tmp}/TapirCheck4364Two/TapirCheckSameName4364", "names": [ "Tapir check 4364 favorite" ], "format": "prefs" },
+      "expect": [ { "path": "success", "eq": true, "name": "folder written" } ]
+    },
+    {
+      "id": "load both folders of the same name as the local libraries",
+      "command": "SetLibraries",
+      "creates": false,
+      "stopOnFail": true,
+      "timeout": 120,
+      "params": {
+        "libraries": [
+          { "path": "${tmp}/TapirCheck4364One/TapirCheckSameName4364" },
+          { "path": "${tmp}/TapirCheck4364Two/TapirCheckSameName4364" }
+        ]
+      },
+      "expect": [ { "path": "success", "eq": true } ]
+    },
+    {
+      "id": "both are loaded",
+      "command": "GetLibraries",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "libsBoth": "libraries[*].name" },
+      "expect": [ { "path": "libraries[*].name", "contains": "TapirCheckSameName4364", "name": "the folder name is in the list" } ]
+    },
+    {
+      "id": "removing by the name the two share is refused",
+      "command": "ModifyLibraryList",
+      "creates": false,
+      "timeout": 120,
+      "params": { "remove": [ { "name": "TapirCheckSameName4364" } ] },
+      "expect": [ { "path": "removeResults[0].success", "eq": false, "name": "refused" } ]
+    },
+    {
+      "id": "nothing was removed by the refused name",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "libraries", "len": "count(${libsBoth})", "name": "the same number of libraries" } ]
+    },
+    {
+      "id": "remove the second folder by its path",
+      "command": "ModifyLibraryList",
+      "creates": false,
+      "timeout": 120,
+      "params": { "remove": [ { "path": "${tmp}/TapirCheck4364Two/TapirCheckSameName4364" } ] },
+      "expect": [ { "path": "removeResults[0].success", "eq": true, "name": "removed" } ]
+    },
+    {
+      "id": "one library fewer, and one of the name is still loaded",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "libraries", "len": "count(${libsBoth}) - 1", "name": "one library fewer" },
+        { "path": "libraries[*].name", "contains": "TapirCheckSameName4364", "name": "the other folder of the name is still loaded" }
+      ]
+    },
+    {
+      "id": "the second folder is gone: removing it again finds no library on its path",
+      "command": "ModifyLibraryList",
+      "creates": false,
+      "timeout": 120,
+      "params": { "remove": [ { "path": "${tmp}/TapirCheck4364Two/TapirCheckSameName4364" } ] },
+      "expect": [ { "path": "removeResults[0].success", "eq": false, "name": "no library on the removed path" } ]
+    },
+    {
+      "id": "the first folder is still loaded: removing it by its path succeeds",
+      "command": "ModifyLibraryList",
+      "creates": false,
+      "timeout": 120,
+      "params": { "remove": [ { "path": "${tmp}/TapirCheck4364One/TapirCheckSameName4364" } ] },
+      "expect": [ { "path": "removeResults[0].success", "eq": true, "name": "the first folder was still loaded" } ]
+    },
+    {
+      "id": "both folders are gone",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "libraries", "len": "count(${libsBoth}) - 2", "name": "two libraries fewer than with both" } ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetLibraries",
+      "params": { "libraries": "${libs0}" }
+    },
+    {
+      "command": "DeleteFavorites",
+      "params": { "favorites": [ "Tapir check 4364 favorite" ] }
+    }
+  ]
+}

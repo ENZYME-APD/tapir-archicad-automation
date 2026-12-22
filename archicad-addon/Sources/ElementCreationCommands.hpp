@@ -138,12 +138,18 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
 // in details, and linkToSettings.homeStoryDifference (#3773), that Archicad did not keep:
 // ACAPI_Element_Change returns NoError while it leaves them as they were (#3409), so ModifyZones
 // and SetDetailsOfElements fail the item instead of a success.
-GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details);
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details, bool withBoundaryMethod = true);
 
 // The element type of an element read with ACAPI_Element_Get. Archicad can read a circle back as an Arc
 // (API_ArcID) whose whole flag is set, list it among the arcs too and make an Arc favorite of it (seen
 // in Archicad 26, 29 and 30). This answers API_CircleID for such an arc, so a circle stays a Circle.
 API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element);
+
+// The reason an Arc with these angles (radians) would be no arc, or empty when it is one. Archicad keeps an
+// end angle a whole turn from the beginning as the beginning itself, so a full turn (0 to 2*pi) became an arc
+// of zero length that answered success (#4366); equal angles make the same. CreateArcs and SetDetailsOfElements
+// refuse both.
+GS::UniString GetDegenerateArcSweepReason (double begAngle, double endAngle);
 
 // Compares the polygon memo parts of a Zone or a Mesh given back to PutElementBack: the corners of
 // each contour in order (a start at another corner of the same contour counts as the same, as
@@ -380,7 +386,16 @@ public:
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
     virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+
+private:
+    // The custom text the new dimension's note.contentUStr points to, which must outlive
+    // SetTypeSpecificParameters until the element is created.
+    mutable GS::UniString customText;
 };
+
+// The custom text of an angle dimension (note.contentUStr), read with the autotext flag off so
+// its Autotext keys stay keys; empty when it cannot be read.
+GS::UniString ReadAngleDimensionCustomText (const API_Guid& guid);
 
 // Shared with GetDetailsOfElementsCommand (ElementCommands.cpp): the settings of an angle dimension
 // that CreateAngleDimensions and ModifyAngleDimensions take beside smallArc, pen, textHeight and

@@ -1,0 +1,146 @@
+{
+  "title": "CreateSkylights puts each skylight of a multi-plane roof on the plane under its anchor (#4066)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "hip roof, four planes",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0,
+            "polygonCoordinates": [
+              { "x": 1030, "y": 1000 },
+              { "x": 1040, "y": 1000 },
+              { "x": 1040, "y": 1010 },
+              { "x": 1030, "y": 1010 }
+            ],
+            "levels": [
+              {
+                "levelHeight": 0.0,
+                "levelAngle": 0.6
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "roof": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "roof created" }
+      ]
+    },
+    {
+      "id": "case 1: one skylight on the south plane, alone",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1035, "y": 1002 } }
+        ]
+      },
+      "save": { "south": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "south skylight created" }
+      ]
+    },
+    {
+      "id": "case 2: one skylight on the north plane, alone",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1035, "y": 1008 } }
+        ]
+      },
+      "save": { "north": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "north skylight created" }
+      ]
+    },
+    {
+      "id": "case 3: one skylight on the east plane, alone",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1038, "y": 1005 } }
+        ]
+      },
+      "save": { "east": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "east skylight created" }
+      ]
+    },
+    {
+      "id": "cases 1-3: each skylight lies in the plane under its anchor",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${south}" } },
+          { "elementId": { "guid": "${north}" } },
+          { "elementId": { "guid": "${east}" } }
+        ]
+      },
+      "save": {
+        "sl": "detailsOfElements[0].details.anchorLevel",
+        "nl": "detailsOfElements[1].details.anchorLevel",
+        "el": "detailsOfElements[2].details.anchorLevel",
+        "sa": "detailsOfElements[0].details.azimuthAngle",
+        "na": "detailsOfElements[1].details.azimuthAngle",
+        "ea": "detailsOfElements[2].details.azimuthAngle"
+      },
+      "expect": [
+        { "expr": "(${sl}-${nl})*(${sl}-${nl})", "lt": 0.0025, "name": "south and north skylights are as high: each 2 m up its own plane (on one plane they would be 4.1 m apart)" },
+        { "expr": "(${sl}-${el})*(${sl}-${el})", "lt": 0.0025, "name": "south and east skylights are as high: each 2 m up its own plane" },
+        { "expr": "(${nl}-${el})*(${nl}-${el})", "lt": 0.0025, "name": "north and east skylights are as high: each 2 m up its own plane" },
+        { "expr": "(${sa}-${na})*(${sa}-${na})", "gt": 9.0, "name": "south and north skylights face opposite slopes (azimuths pi apart)" },
+        { "expr": "(${ea}-${sa})*(${ea}-${sa})", "gt": 1.0, "name": "east skylight faces another slope than the south one" },
+        { "expr": "(${ea}-${na})*(${ea}-${na})", "gt": 1.0, "name": "east skylight faces another slope than the north one" }
+      ]
+    },
+    {
+      "id": "case 4 (reported): two skylights in one call, on the south and the north plane",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1034, "y": 1001.5 } },
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 1034, "y": 1008.5 }, "anchorPoint": "TopCenter" }
+        ]
+      },
+      "save": {
+        "south2": "elements[0].elementId.guid",
+        "north2": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "south skylight created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "north skylight created" }
+      ]
+    },
+    {
+      "id": "case 4: the two skylights lie in opposite planes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${south2}" } },
+          { "elementId": { "guid": "${north2}" } }
+        ]
+      },
+      "save": {
+        "s2l": "detailsOfElements[0].details.anchorLevel",
+        "n2l": "detailsOfElements[1].details.anchorLevel",
+        "s2a": "detailsOfElements[0].details.azimuthAngle",
+        "n2a": "detailsOfElements[1].details.azimuthAngle"
+      },
+      "expect": [
+        {
+          "expr": "(${s2l}-${n2l})*(${s2l}-${n2l})",
+          "lt": 0.0025,
+          "name": "the two skylights are as high: each 1.5 m up its own plane (on one plane they would be 4.8 m apart)"
+        },
+        { "expr": "(${s2a}-${n2a})*(${s2a}-${n2a})", "gt": 9.0, "name": "they face opposite slopes (azimuths pi apart)" }
+      ]
+    }
+  ]
+}

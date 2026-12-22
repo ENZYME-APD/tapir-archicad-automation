@@ -1,6 +1,6 @@
 {
   "title": "SetInteriorElevationsDetails changes an Interior Elevation's settings and the name, ID and settings of a segment, keeps its GUID and viewpoints, refuses bad input (#2851), changes the element's own settings without a segment change (#3485), and fails and puts back a change Archicad does not keep or also writes onto another segment (#3567)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "InteriorElevation", "CutPlane" ],
   "steps": [
     {
@@ -86,7 +86,7 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad keeps neither the common marker pen nor the change of only the second segment" },
         { "path": "executionResults[0].error.message", "contains": "did not keep commonMarkerPenIndex", "name": "names the common marker pen" },
-        { "path": "executionResults[0].error.message", "contains": "segment 0 (name, id, settings)", "name": "names the first segment, which the change reached too" },
+        { "path": "executionResults[0].error.message", "contains": "segment 0 (name, id, settings (linePenIndex", "name": "names the first segment, which the change reached too" },
         { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "says it was put back" }
       ]
     },

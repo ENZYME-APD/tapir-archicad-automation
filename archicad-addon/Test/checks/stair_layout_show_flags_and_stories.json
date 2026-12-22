@@ -1,0 +1,139 @@
+{
+  "title": "Stairs: CreateStairs and ModifyStairs write the show flags (walking line, numbering, up/down text, description, structure) and the shown stories (storyVisibility, with the story visibility it stands for) of the floor plan and reflected ceiling plan display, two values each, and GetDetailsOfElements reads each back (field coverage, #3117)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "create a straight stair with the settings",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [{"x": 800.0, "y": 770.0}, {"x": 806.0, "y": 770.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "floorPlanLayout": { "showWalkingLine": true, "showNumbering": true, "showUpDownText": true, "showDescription": true, "showStructure": true, "storyVisibility": "AllStories" },
+            "reflectedCeilingPlanLayout": { "showWalkingLine": false, "showDescription": false, "showStructure": false, "storyVisibility": "OneStoryDown" }
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "the show flags and shown stories of the new stair read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showWalkingLine", "eq": true, "name": "floorPlanLayout showWalkingLine" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": true, "name": "floorPlanLayout showNumbering" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showUpDownText", "eq": true, "name": "floorPlanLayout showUpDownText" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showDescription", "eq": true, "name": "floorPlanLayout showDescription" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showStructure", "eq": true, "name": "floorPlanLayout showStructure" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.storyVisibility", "eq": "AllStories", "name": "floorPlanLayout storyVisibility" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showOnHome", "eq": true, "name": "floorPlanLayout showOnHome shown by AllStories" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showAllAbove", "eq": true, "name": "floorPlanLayout showAllAbove shown by AllStories" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showAllBelow", "eq": true, "name": "floorPlanLayout showAllBelow shown by AllStories" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showRelAbove", "eq": 0, "name": "floorPlanLayout showRelAbove shown by AllStories" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showRelBelow", "eq": 0, "name": "floorPlanLayout showRelBelow shown by AllStories" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showWalkingLine", "eq": false, "name": "reflectedCeilingPlanLayout showWalkingLine" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showDescription", "eq": false, "name": "reflectedCeilingPlanLayout showDescription" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showStructure", "eq": false, "name": "reflectedCeilingPlanLayout showStructure" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.storyVisibility", "eq": "OneStoryDown", "name": "reflectedCeilingPlanLayout storyVisibility" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showOnHome", "eq": false, "name": "reflectedCeilingPlanLayout showOnHome shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showAllAbove", "eq": false, "name": "reflectedCeilingPlanLayout showAllAbove shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showAllBelow", "eq": false, "name": "reflectedCeilingPlanLayout showAllBelow shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showRelAbove", "eq": 0, "name": "reflectedCeilingPlanLayout showRelAbove shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showRelBelow", "eq": 1, "name": "reflectedCeilingPlanLayout showRelBelow shown by OneStoryDown" }
+      ]
+    },
+    {
+      "id": "ModifyStairs turns the show flags over and shows other stories",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "floorPlanLayout": { "showWalkingLine": false, "showNumbering": false, "showUpDownText": false, "showDescription": false, "showStructure": false, "storyVisibility": "OneStoryUp" },
+            "reflectedCeilingPlanLayout": { "showWalkingLine": true, "showDescription": true, "showStructure": true, "storyVisibility": "AllStories" }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "the show flags and shown stories read back changed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showWalkingLine", "eq": false, "name": "floorPlanLayout showWalkingLine" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": false, "name": "floorPlanLayout showNumbering" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showUpDownText", "eq": false, "name": "floorPlanLayout showUpDownText" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showDescription", "eq": false, "name": "floorPlanLayout showDescription" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showStructure", "eq": false, "name": "floorPlanLayout showStructure" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.storyVisibility", "eq": "OneStoryUp", "name": "floorPlanLayout storyVisibility" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showOnHome", "eq": false, "name": "floorPlanLayout showOnHome shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showAllAbove", "eq": false, "name": "floorPlanLayout showAllAbove shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showAllBelow", "eq": false, "name": "floorPlanLayout showAllBelow shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showRelAbove", "eq": 1, "name": "floorPlanLayout showRelAbove shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showRelBelow", "eq": 0, "name": "floorPlanLayout showRelBelow shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showWalkingLine", "eq": true, "name": "reflectedCeilingPlanLayout showWalkingLine" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showDescription", "eq": true, "name": "reflectedCeilingPlanLayout showDescription" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showStructure", "eq": true, "name": "reflectedCeilingPlanLayout showStructure" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.storyVisibility", "eq": "AllStories", "name": "reflectedCeilingPlanLayout storyVisibility" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showOnHome", "eq": true, "name": "reflectedCeilingPlanLayout showOnHome shown by AllStories" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showAllAbove", "eq": true, "name": "reflectedCeilingPlanLayout showAllAbove shown by AllStories" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showAllBelow", "eq": true, "name": "reflectedCeilingPlanLayout showAllBelow shown by AllStories" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showRelAbove", "eq": 0, "name": "reflectedCeilingPlanLayout showRelAbove shown by AllStories" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showRelBelow", "eq": 0, "name": "reflectedCeilingPlanLayout showRelBelow shown by AllStories" }
+      ]
+    },
+    {
+      "id": "ModifyStairs turns them back and shows other stories again",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "floorPlanLayout": { "showWalkingLine": true, "showNumbering": true, "showUpDownText": true, "showDescription": true, "showStructure": true, "storyVisibility": "OneStoryDown" },
+            "reflectedCeilingPlanLayout": { "showWalkingLine": false, "showDescription": false, "showStructure": false, "storyVisibility": "OneStoryUp" }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "the show flags and shown stories read back changed again",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showWalkingLine", "eq": true, "name": "floorPlanLayout showWalkingLine" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showNumbering", "eq": true, "name": "floorPlanLayout showNumbering" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showUpDownText", "eq": true, "name": "floorPlanLayout showUpDownText" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showDescription", "eq": true, "name": "floorPlanLayout showDescription" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.showStructure", "eq": true, "name": "floorPlanLayout showStructure" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.storyVisibility", "eq": "OneStoryDown", "name": "floorPlanLayout storyVisibility" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showOnHome", "eq": false, "name": "floorPlanLayout showOnHome shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showAllAbove", "eq": false, "name": "floorPlanLayout showAllAbove shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showAllBelow", "eq": false, "name": "floorPlanLayout showAllBelow shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showRelAbove", "eq": 0, "name": "floorPlanLayout showRelAbove shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.floorPlanLayout.visibility.showRelBelow", "eq": 1, "name": "floorPlanLayout showRelBelow shown by OneStoryDown" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showWalkingLine", "eq": false, "name": "reflectedCeilingPlanLayout showWalkingLine" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showDescription", "eq": false, "name": "reflectedCeilingPlanLayout showDescription" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.showStructure", "eq": false, "name": "reflectedCeilingPlanLayout showStructure" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.storyVisibility", "eq": "OneStoryUp", "name": "reflectedCeilingPlanLayout storyVisibility" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showOnHome", "eq": false, "name": "reflectedCeilingPlanLayout showOnHome shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showAllAbove", "eq": false, "name": "reflectedCeilingPlanLayout showAllAbove shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showAllBelow", "eq": false, "name": "reflectedCeilingPlanLayout showAllBelow shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showRelAbove", "eq": 1, "name": "reflectedCeilingPlanLayout showRelAbove shown by OneStoryUp" },
+        { "path": "detailsOfElements[0].details.reflectedCeilingPlanLayout.visibility.showRelBelow", "eq": 0, "name": "reflectedCeilingPlanLayout showRelBelow shown by OneStoryUp" }
+      ]
+    }
+  ]
+}

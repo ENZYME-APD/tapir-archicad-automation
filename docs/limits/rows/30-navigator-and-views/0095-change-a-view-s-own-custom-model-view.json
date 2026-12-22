@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change a view&rsquo;s own (custom) Model View Options, or switch a view from a combination to custom ones",
+    "de": "Die eigenen (benutzerdefinierten) Model View Options eines Ausschnitts ändern oder einen Ausschnitt von einer Kombination auf eigene umstellen",
+    "es": "Cambiar las Model View Options propias (personalizadas) de una vista, o pasar una vista de una combinación a opciones personalizadas",
+    "fr": "Modifier les Model View Options propres (personnalisées) d'une vue, ou passer une vue d'une combinaison à des options personnalisées",
+    "hi": "किसी view के अपने (custom) Model View Options बदलना, या view को combination से custom options पर ले जाना",
+    "it": "Modificare le Model View Options proprie (personalizzate) di una vista, o passare una vista da una combinazione a opzioni personalizzate",
+    "ja": "ビュー固有の（カスタム）Model View Options を変更する、またはビューを組み合わせからカスタムに切り替える",
+    "zh": "修改视图自有的（自定义）Model View Options，或将视图从组合切换为自定义选项"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Give the view a stored combination with <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> and create the view with <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a>: it stores the options of the window.",
+    "de": "Geben Sie dem Ausschnitt mit <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> eine gespeicherte Kombination. Für einen neuen Ausschnitt mit eigenen Optionen stellen Sie diese mit <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> im Fenster ein und legen den Ausschnitt mit <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> an: Er speichert die Optionen des Fensters.",
+    "es": "Asigne a la vista una combinación guardada con <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>. Para una vista nueva con opciones personalizadas, defínalas en la ventana con <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> y cree la vista con <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a>: guarda las opciones de la ventana.",
+    "fr": "Donnez à la vue une combinaison enregistrée avec <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>. Pour une nouvelle vue avec des options personnalisées, définissez-les dans la fenêtre avec <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> et créez la vue avec <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> : elle enregistre les options de la fenêtre.",
+    "hi": "<a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> से view को कोई saved combination दें। Custom options वाले नए view के लिए उन्हें <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> से window में सेट करें और <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> से view बनाएँ: वह window के options रखता है।",
+    "it": "Assegnate alla vista una combinazione salvata con <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>. Per una nuova vista con opzioni personalizzate, impostatele nella finestra con <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> e create la vista con <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a>: memorizza le opzioni della finestra.",
+    "ja": "<a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> でビューに保存済みの組み合わせを設定します。カスタムオプションを持つ新しいビューは、<a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> でウィンドウにオプションを設定し、<a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> でビューを作成します。ビューにはウィンドウのオプションが保存されます。",
+    "zh": "用 <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> 为视图指定已保存的组合。若要新建带自定义选项的视图，先用 <a href=\"../archicad-addon/#SetViewOptions\">SetViewOptions</a> 在窗口中设置选项，再用 <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> 创建视图：视图会保存窗口的选项。"
+  },
+  "evidence": "<code>API_NavigatorView</code> has <code>modelViewOpt</code> (<code>APIdefs_Navigator.h</code>), and <code>ACAPI_Navigator_GetNavigatorView</code> fills it for a view with custom options. Tried on Archicad 30 (build 3001): <code>ACAPI_Navigator_ChangeNavigatorView</code> answers <code>NoError</code> to a changed <code>modelViewOpt</code> with <code>saveDispOpt</code> true and an empty <code>modelViewOptName</code>, with and without <code>gdlOptions</code>, and a view with a combination keeps the combination, one with custom options its old options. <code>ACAPI_Navigator_NewNavigatorView</code> given the same creates a view with the options of the window.",
+  "issues": [
+    3318
+  ]
+}

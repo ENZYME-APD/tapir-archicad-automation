@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Give one edge of a shell its own surface",
+    "de": "Einer Kante einer Schale eine eigene Oberfläche geben",
+    "es": "Dar a un borde de una lámina su propia superficie",
+    "fr": "Donner à une arête d'une coque sa propre surface",
+    "hi": "शेल के किसी एक किनारे को अपनी अलग सतह देना",
+    "it": "Dare a un bordo di un guscio una superficie propria",
+    "ja": "シェルの1つのエッジに独自の表面を付ける",
+    "zh": "为壳体的一条边指定单独的表面"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the side surface of the whole shell with sideMaterial in <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>. <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep, with the rest of the item written.",
+    "de": "Legen Sie die Seitenoberfläche der ganzen Schale mit sideMaterial in <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> fest. <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> meldet einen Fehler für edgeMaterials, die Archicad nicht übernommen hat, und schreibt die übrigen angegebenen Einstellungen.",
+    "es": "Fije la superficie lateral de toda la lámina con sideMaterial en <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>. <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> responde con un error para los edgeMaterials que Archicad no conservó y escribe los demás ajustes indicados.",
+    "fr": "Réglez la surface latérale de toute la coque avec sideMaterial dans <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>. <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> répond par une erreur pour les edgeMaterials qu'Archicad n'a pas gardés et écrit les autres réglages donnés.",
+    "hi": "पूरे शेल की किनारे वाली सतह <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> में sideMaterial से तय करें। Archicad जो edgeMaterials नहीं रखता, उनके लिए <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> त्रुटि देता है और दी गई बाकी सेटिंग लिख देता है।",
+    "it": "Impostate la superficie laterale di tutto il guscio con sideMaterial in <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>. <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> risponde con un errore per gli edgeMaterials che Archicad non ha mantenuto e scrive le altre impostazioni indicate.",
+    "ja": "シェル全体の側面の表面は <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> の sideMaterial で指定してください。Archicad が保持しなかった edgeMaterials には <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> がエラーを返し、指定された他の設定は書き込みます。",
+    "zh": "用 <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> 的 sideMaterial 设置整个壳体的侧面表面。对于 Archicad 未保留的 edgeMaterials，<a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a> 会返回错误，并写入给出的其余设置。"
+  },
+  "evidence": "The surface of a shell edge is only <code>API_ContourEdgeData::sideMaterial</code> of <code>begShapeEdgeData</code>, <code>endShapeEdgeData</code> and the side edge arrays of <code>API_ExtrudedShellData</code>, <code>API_RevolvedShellData</code> and <code>API_RuledShellData</code> (<code>APIdefs_Elements.h</code>, AC26&ndash;AC30). Archicad 26 GER, 29 INT and 30 INT and GER kept none through <code>ACAPI_Element_Change</code> (with the edge's first byte in the mask), a change of the whole shell with its polygons, or <code>ACAPI_Element_ChangeParameters</code>; SetElementFields was refused the same way.",
+  "issues": [
+    2433
+  ]
+}

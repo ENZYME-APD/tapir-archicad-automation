@@ -1,0 +1,111 @@
+{
+  "title": "Stairs: CreateStairs and ModifyStairs write the home story link (linkToSettings): ModifyStairs moves a stair one story up and back and reads homeStoryDifference back; newCreationMode places a new stair and is not stored, so on an existing stair it is an error and the stair is put back (field coverage, #3117)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": { "stairsData": [{"baseLinePoints": [{"x": 800.0, "y": 790.0}, {"x": 806.0, "y": 790.0}], "zCoordinate": 0.0, "floorIndex": 0, "totalHeight": 2.8, "flightWidth": 1.2}] },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "the new stair is on its home story",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "home story difference 0" },
+        { "path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "newCreationMode not stored" }
+      ]
+    },
+    {
+      "id": "ModifyStairs moves the stair one story up",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "linkToSettings": {"homeStoryDifference": 1}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "the home story difference read back 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "home story difference 1"}]
+    },
+    {
+      "id": "ModifyStairs moves it back",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "linkToSettings": {"homeStoryDifference": 0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "the home story difference read back 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "home story difference 0 again"}]
+    },
+    {
+      "id": "newCreationMode on an existing stair is refused",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "linkToSettings.newCreationMode is false", "name": "the error names newCreationMode" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "the stair is put back" }
+      ]
+    },
+    {
+      "id": "the stair is as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "newCreationMode still false" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "home story difference kept" }
+      ]
+    },
+    {
+      "id": "CreateStairs places a stair one story up with newCreationMode",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [{"x": 810.0, "y": 790.0}, {"x": 816.0, "y": 790.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "linkToSettings": { "homeStoryDifference": 1, "newCreationMode": true }
+          }
+        ]
+      },
+      "save": { "u": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created one story up"}]
+    },
+    {
+      "id": "the new stair's home story is one story up",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${u}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "created with home story difference 1" },
+        { "path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "the instruction is not stored" }
+      ]
+    },
+    {
+      "id": "without newCreationMode the floorIndex decides, and the difference not kept is an error",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [{"baseLinePoints": [{"x": 820.0, "y": 790.0}, {"x": 826.0, "y": 790.0}], "zCoordinate": 0.0, "floorIndex": 0, "totalHeight": 2.8, "flightWidth": 1.2, "linkToSettings": {"homeStoryDifference": 1}}]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "linkToSettings.homeStoryDifference is 0", "name": "the error names the home story difference" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no stair created" }
+      ]
+    }
+  ]
+}

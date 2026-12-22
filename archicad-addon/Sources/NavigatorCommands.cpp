@@ -1181,6 +1181,188 @@ void DisposeViewOptions (API_ViewOptions& viewOptions)
     }
 }
 
+// The number of GDL option sets: gdlOptions is a GSPtr, sized as the DevKit's Environment_Control example sizes it.
+GSSize GetGDLOptionCount (const API_ModelViewOptions& model)
+{
+    return model.gdlOptions != nullptr ? BMGetPtrSize (reinterpret_cast<GSConstPtr> (model.gdlOptions)) / sizeof (API_GDLModelViewOptions) : 0;
+}
+
+// Adds "gdlOptions", the library part settings of the model view options, with their parameter values.
+void AddGDLOptions (GS::ObjectState& os, const API_ModelViewOptions& model)
+{
+    const auto& gdlOptionsAdder = os.AddList<GS::ObjectState> ("gdlOptions");
+    const GSSize nGdlOptions = GetGDLOptionCount (model);
+    for (GSSize i = 0; i < nGdlOptions; ++i) {
+        const API_GDLModelViewOptions& gdlOption = model.gdlOptions[i];
+        GS::ObjectState gdlOptionOS;
+        gdlOptionOS.Add ("name", GS::UniString (gdlOption.name));
+        gdlOptionOS.Add ("guid", CreateGuidObjectState (gdlOption.guid));
+        if (gdlOption.supersetGuid != APINULLGuid) {
+            gdlOptionOS.Add ("supersetGuid", CreateGuidObjectState (gdlOption.supersetGuid));
+        }
+        // Without a library part index only "parameters" is added, as for the parameters of a Favorite.
+        AddLibPartAndGDLParameters (gdlOptionOS, 0, gdlOption.params);
+        gdlOptionsAdder (gdlOptionOS);
+    }
+}
+
+// Writes the given GDL option sets into model view options in place, and compares them with the options
+// read back after the change. Sets are found by guid, else by name, and parameters by name, never by
+// position, as both differ between library versions. What can't be written (a set or a parameter the
+// project does not have, a value that does not fit) is collected in `problems`; the rest is written.
+class GDLOptionsUpdate {
+public:
+    GS::Array<GS::UniString> problems;
+
+    void Apply (const GS::Array<GS::ObjectState>& givenSets, API_ModelViewOptions& model)
+    {
+        for (const GS::ObjectState& givenSet : givenSets) {
+            GS::UniString name;
+            givenSet.Get ("name", name);
+            API_Guid guid = APINULLGuid;
+            const GS::ObjectState* guidOS = givenSet.Get ("guid");
+            if (guidOS != nullptr) {
+                guid = GetGuidFromObjectState (*guidOS);
+            }
+
+            bool ambiguous = false;
+            const API_GDLModelViewOptions* optionSet = FindSet (model, guid, name, ambiguous);
+            if (optionSet == nullptr) {
+                const GS::UniString label = name.IsEmpty () ? APIGuidToString (guid) : name;
+                problems.Push (ambiguous
+                    ? "the project has more than one option set \"" + label + "\", give its guid"
+                    : "the project has no option set \"" + label + "\"");
+                continue;
+            }
+
+            GS::Array<GS::ObjectState> givenParameters;
+            givenSet.Get ("parameters", givenParameters);
+            for (const GS::ObjectState& givenParameter : givenParameters) {
+                ApplyParameter (givenParameter, *optionSet);
+            }
+        }
+    }
+
+    // `written` are the options Apply changed, `kept` the ones read back.
+    void CheckKept (const API_ModelViewOptions& written, const API_ModelViewOptions& kept)
+    {
+        for (const WrittenParameter& item : writtenParameters) {
+            const GS::UniString label = GS::UniString (item.name.ToCStr ()) + " of \"" + item.setName + "\"";
+            bool ambiguous = false;
+            const API_GDLModelViewOptions* writtenSet = FindSet (written, item.setGuid, item.setName, ambiguous);
+            const API_GDLModelViewOptions* keptSet = FindSet (kept, item.setGuid, item.setName, ambiguous);
+            const API_AddParType* writtenParameter = writtenSet != nullptr ? FindParameter (*writtenSet, item.name) : nullptr;
+            const API_AddParType* keptParameter = keptSet != nullptr ? FindParameter (*keptSet, item.name) : nullptr;
+            if (writtenParameter == nullptr || keptParameter == nullptr) {
+                problems.Push (label + " could not be read back");
+            } else if (!IsSameParameterValue (*writtenParameter, *keptParameter)) {
+                problems.Push (label + " was not kept by Archicad");
+            }
+        }
+    }
+
+private:
+    struct WrittenParameter {
+        API_Guid setGuid;
+        GS::UniString setName;
+        GS::String name;
+    };
+    GS::Array<WrittenParameter> writtenParameters;
+
+    static const API_GDLModelViewOptions* FindSet (const API_ModelViewOptions& model, const API_Guid& guid, const GS::UniString& name, bool& ambiguous)
+    {
+        const GSSize count = GetGDLOptionCount (model);
+        if (guid != APINULLGuid) {
+            for (GSSize i = 0; i < count; ++i) {
+                if (model.gdlOptions[i].guid == guid) {
+                    return &model.gdlOptions[i];
+                }
+            }
+        }
+        if (name.IsEmpty ()) {
+            return nullptr;
+        }
+        // Two library versions loaded together give sets of the same name: the one the Model View
+        // Options dialog shows is the one that no other set supersedes.
+        const API_GDLModelViewOptions* shown = nullptr;
+        const API_GDLModelViewOptions* superseded = nullptr;
+        UInt32 nShown = 0;
+        UInt32 nSuperseded = 0;
+        for (GSSize i = 0; i < count; ++i) {
+            const API_GDLModelViewOptions& candidate = model.gdlOptions[i];
+            if (GS::UniString (candidate.name) != name) {
+                continue;
+            }
+            if (candidate.supersetGuid == APINULLGuid) {
+                shown = &candidate;
+                ++nShown;
+            } else {
+                superseded = &candidate;
+                ++nSuperseded;
+            }
+        }
+        ambiguous = nShown > 1 || (nShown == 0 && nSuperseded > 1);
+        if (ambiguous) {
+            return nullptr;
+        }
+        return shown != nullptr ? shown : superseded;
+    }
+
+    static API_AddParType* FindParameter (const API_GDLModelViewOptions& optionSet, const GS::String& name)
+    {
+        const GSSize count = optionSet.params != nullptr ? BMGetHandleSize ((GSHandle) optionSet.params) / sizeof (API_AddParType) : 0;
+        for (GSSize i = 0; i < count; ++i) {
+            API_AddParType& param = (*optionSet.params)[i];
+            // GDL parameter names are matched without case, as GDL does.
+            if (param.typeID != APIParT_Separator && CHEqualCStringsInsensitive (param.name, name.ToCStr ())) {
+                return &param;
+            }
+        }
+        return nullptr;
+    }
+
+    void ApplyParameter (const GS::ObjectState& given, const API_GDLModelViewOptions& optionSet)
+    {
+        GS::String name;
+        GS::UniString givenType;
+        given.Get ("name", name);
+        given.Get ("type", givenType);
+        // Titles and dictionaries hold no setting; they come along when a whole set is given back.
+        if (givenType == "Title" || givenType == "Dictionary") {
+            return;
+        }
+
+        const GS::UniString setName (optionSet.name);
+        const GS::UniString label = GS::UniString (name.ToCStr ()) + " of \"" + setName + "\"";
+        API_AddParType* param = FindParameter (optionSet, name);
+        if (param == nullptr) {
+            problems.Push ("the project has no parameter " + label);
+            return;
+        }
+        const GS::UniString type = GetParameterTypeName (*param);
+        if (!givenType.IsEmpty () && givenType != type) {
+            problems.Push (label + " is of type " + type + " in the project, not " + givenType);
+            return;
+        }
+        GS::UniString problem;
+        if (!SetStoredParameterValue (*param, given, problem)) {
+            problems.Push (label + " was not written: " + problem);
+            return;
+        }
+        writtenParameters.Push ({ optionSet.guid, setName, name });
+    }
+};
+
+// " gdlOptions: <problem>; <problem>." or nothing.
+GS::UniString JoinGDLOptionProblems (const GS::Array<GS::UniString>& problems)
+{
+    GS::UniString joined;
+    for (const GS::UniString& problem : problems) {
+        joined += (joined.IsEmpty () ? " gdlOptions: " : "; ") + problem;
+    }
+    return joined.IsEmpty () ? joined : joined + ".";
+}
+
 }
 
 GetModelViewOptionDetailsCommand::GetModelViewOptionDetailsCommand () :
@@ -1270,8 +1452,7 @@ struct StoredModelViewOption {
 };
 
 // Serializes a combination read with ACAPI_Navigator_ModelViewOptions_Get. The gdlOptions array
-// (a GSPtr, sized as the DevKit's Environment_Control example sizes it) and the parameter handles
-// in it stay owned by the caller, who frees them with ACAPI_FreeGDLModelViewOptionsPtr.
+// and the parameter handles in it stay owned by the caller, who frees them with ACAPI_FreeGDLModelViewOptionsPtr.
 GS::ObjectState CreateModelViewOptionDetails (API_ModelViewOptionsType& modelViewOption, const GS::UniString& name, const API_Guid& guid)
 {
     GS::ObjectState details;
@@ -1284,21 +1465,7 @@ GS::ObjectState CreateModelViewOptionDetails (API_ModelViewOptionsType& modelVie
     VisitModelViewOptions (writer, modelViewOption.modelViewOpt);
     details.Add ("modelViewOptions", modelViewOptionsOS);
 
-    const auto& gdlOptionsAdder = details.AddList<GS::ObjectState> ("gdlOptions");
-    const API_GDLModelViewOptions* gdlOptions = modelViewOption.modelViewOpt.gdlOptions;
-    const GSSize nGdlOptions = gdlOptions != nullptr ? BMGetPtrSize (reinterpret_cast<GSConstPtr> (gdlOptions)) / sizeof (API_GDLModelViewOptions) : 0;
-    for (GSSize i = 0; i < nGdlOptions; ++i) {
-        const API_GDLModelViewOptions& gdlOption = gdlOptions[i];
-        GS::ObjectState gdlOptionOS;
-        gdlOptionOS.Add ("name", GS::UniString (gdlOption.name));
-        gdlOptionOS.Add ("guid", CreateGuidObjectState (gdlOption.guid));
-        if (gdlOption.supersetGuid != APINULLGuid) {
-            gdlOptionOS.Add ("supersetGuid", CreateGuidObjectState (gdlOption.supersetGuid));
-        }
-        // Without a library part index only "parameters" is added, as for the parameters of a Favorite.
-        AddLibPartAndGDLParameters (gdlOptionOS, 0, gdlOption.params);
-        gdlOptionsAdder (gdlOptionOS);
-    }
+    AddGDLOptions (details, modelViewOption.modelViewOpt);
     return details;
 }
 
@@ -1448,6 +1615,20 @@ GS::String GetViewOptionsCommand::GetName () const
     return "GetViewOptions";
 }
 
+GS::Optional<GS::UniString> GetViewOptionsCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "includeGDLOptions": {
+            "type": "boolean",
+            "description": "Optional. Whether viewOptions also holds gdlOptions, the library part settings the window uses (the library pages of the Model View Options dialog), with every parameter. It is a long list. Default false."
+        }
+    },
+    "additionalProperties": false
+})";
+}
+
 GS::Optional<GS::UniString> GetViewOptionsCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -1507,7 +1688,7 @@ GS::UniString GetModelViewOptionName (short index)
 
 }
 
-GS::ObjectState GetViewOptionsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetViewOptionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     API_ViewOptions viewOptions = {};
     short modelViewOptionIndex = 0;
@@ -1520,6 +1701,10 @@ GS::ObjectState GetViewOptionsCommand::Execute (const GS::ObjectState& /*paramet
     GS::ObjectState viewOptionsOS;
     ViewOptionsWriter writer { &viewOptionsOS };
     VisitViewOptions (writer, viewOptions);
+    bool includeGDLOptions = false;
+    if (parameters.Get ("includeGDLOptions", includeGDLOptions) && includeGDLOptions) {
+        AddGDLOptions (viewOptionsOS, viewOptions.modelViewOpt);
+    }
     DisposeViewOptions (viewOptions);
 
     GS::ObjectState response;
@@ -1545,7 +1730,7 @@ GS::Optional<GS::UniString> SetViewOptionsCommand::GetInputParametersSchema () c
     "properties": {
         "modelViewOptionIndex": {
             "type": "integer",
-            "description": "Switches the window to the model view option combination with this index, as GetViewOptions, FindModelViewOption and GetModelViewOptionDetails return it. Archicad then applies the model view options stored in the combination: viewOptions.modelViewOptions are not applied together with an index, viewOptions.onScreenViewOptions are. Archicad may renumber the combinations when the view options of a window change, so look the index up by name with FindModelViewOption right before switching.",
+            "description": "Switches the window to the model view option combination with this index, as GetViewOptions, FindModelViewOption and GetModelViewOptionDetails return it. Archicad then applies the model view options stored in the combination: viewOptions.modelViewOptions are not applied together with an index, viewOptions.onScreenViewOptions are, and viewOptions.gdlOptions fail the call. Archicad may renumber the combinations when the view options of a window change, so look the index up by name with FindModelViewOption right before switching.",
             "minimum": 1
         },
         "viewOptions": {
@@ -1566,6 +1751,12 @@ GS::ObjectState SetViewOptionsCommand::Execute (const GS::ObjectState& parameter
         return CreateErrorResponse (APIERR_BADPARS, "Give modelViewOptionIndex, viewOptions or both.");
     }
 
+    GS::Array<GS::ObjectState> gdlOptions;
+    const bool gdlOptionsGiven = viewOptionsOS != nullptr && viewOptionsOS->Get ("gdlOptions", gdlOptions);
+    if (switchCombination && gdlOptionsGiven) {
+        return CreateErrorResponse (APIERR_BADPARS, "With modelViewOptionIndex the window gets the GDL options stored in the combination, so viewOptions.gdlOptions can't be given with it. Nothing was changed.");
+    }
+
     short modelViewOptionIndex = (short) requestedIndex;
 
     // ACAPI_Navigator_ChangeViewOptions needs the options also when only the combination is
@@ -1584,9 +1775,12 @@ GS::ObjectState SetViewOptionsCommand::Execute (const GS::ObjectState& parameter
         ViewOptionsReader reader { viewOptionsOS };
         VisitViewOptions (reader, viewOptions);
     }
+    GDLOptionsUpdate gdlUpdate;
+    gdlUpdate.Apply (gdlOptions, viewOptions.modelViewOpt);
 
+    // The written options are kept until they are compared with the ones read back.
+    const GS::OnExit disposeWritten ([&viewOptions] () { DisposeViewOptions (viewOptions); });
     err = ACAPI_Navigator_ChangeViewOptions (&viewOptions, switchCombination ? &modelViewOptionIndex : nullptr);
-    DisposeViewOptions (viewOptions);
 
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to change the view options. Check the model view option index and that a plan window is open.");
@@ -1610,9 +1804,11 @@ GS::ObjectState SetViewOptionsCommand::Execute (const GS::ObjectState& parameter
         }
         ViewOptionsChecker checker { switchCombination ? &onScreenOnly : viewOptionsOS, GS::UniString (), GS::UniString () };
         VisitViewOptions (checker, changed);
+        gdlUpdate.CheckKept (viewOptions.modelViewOpt, changed.modelViewOpt);
         DisposeViewOptions (changed);
-        if (!checker.notKept.IsEmpty ()) {
-            return CreateErrorResponse (APIERR_GENERAL, "Archicad did not keep every given view option:" + checker.notKept);
+        const GS::UniString notKept = checker.notKept + JoinGDLOptionProblems (gdlUpdate.problems);
+        if (!notKept.IsEmpty ()) {
+            return CreateErrorResponse (APIERR_GENERAL, "Archicad did not keep every given view option:" + notKept);
         }
     }
 

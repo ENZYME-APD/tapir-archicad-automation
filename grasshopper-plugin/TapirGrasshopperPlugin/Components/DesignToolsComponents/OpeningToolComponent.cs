@@ -25,8 +25,8 @@ namespace TapirGrasshopperPlugin.Components.DesignToolsComponents
 
         protected override bool UseLabels => true;
 
-        // The keys of the WindowDoorModificationData definition (CommonSchemaDefinitions.json)
-        // without elementId, which WindowDoorCreationData takes as well.
+        // Opening details this component supports in both WindowDoorCreationData
+        // and WindowDoorModificationData (CommonSchemaDefinitions.json).
         private static readonly string[] DetailKeys =
         {
             "aboveViewLinePen", "aboveViewLineTypeId", "belowViewLinePen", "belowViewLineTypeId",

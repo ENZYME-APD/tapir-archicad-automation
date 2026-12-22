@@ -1,0 +1,30 @@
+{
+    "slug": "room-heat-load",
+    "name": "Room Heat Load (EN 12831-1)",
+    "summary": "Works out the design heat load of every heated room from the zones and the elements around them, asking only for what the model cannot tell.",
+    "category": "zones-areas",
+    "tags": ["heat-load", "heating", "en-12831", "zones", "u-value", "energy", "excel", "csv"],
+    "author": { "name": "willi weltmaister", "github": "weltmaister" },
+    "license": "MIT",
+    "entry": "RoomHeatLoad.py",
+    "versions": [
+        {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Shells are read as roofs, so a hall covered by a shell gets the shell's construction instead of the tiled roof above it; a terrain mesh whose level is more than 3 m below or 8 m above a room's floor is no longer taken as the ground there, and the project's ground level is used instead."
+        },
+        {
+            "version": "1.1.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Works on large real projects: reads only what the current view shows (layer combination and renovation filter); zones that hold other zones (plot, gross area) and zone categories you mark are no longer taken as rooms or neighbours; room types can be set per zone category; linings, plaster walls and screeds drawn as elements of their own count together with the wall or slab behind them; the rooms above and below are found by height, not by storey number; ceiling or floor area with a slab but no zone beyond is no longer counted as outside air; the ground level comes from the terrain meshes, also on hidden layers; B' is worked out per building; the ventilation uses Archicad's zone volume; the external outline is built where short edges made it fail; only the picked rooms and their unheated neighbours are worked out."
+        },
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "First version."
+        }
+    ]
+}

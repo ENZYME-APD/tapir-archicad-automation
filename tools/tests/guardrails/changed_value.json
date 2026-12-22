@@ -72,7 +72,7 @@
         },
         {
           "path": "detailsOfElements[0].layer",
-          "eq": "Archicad Layer"
+          "eq": "Tapir check layer"
         }
       ]
     }

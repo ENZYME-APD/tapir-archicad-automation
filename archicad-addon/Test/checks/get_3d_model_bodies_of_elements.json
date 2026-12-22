@@ -1,0 +1,187 @@
+{
+  "title": "Get3DModelBodiesOfElements lists the bodies each element has in the 3D window's model, reports an element on a hidden layer as absent with that reason and a missing element as an error (#4389)",
+  "minTapir": "3.1.0",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "a shown layer of the check's own",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check layer 4389", "isHidden": false, "isLocked": false }
+        ],
+        "overwriteExisting": true
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" }
+    },
+    {
+      "id": "index of the layer",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ]
+      },
+      "save": { "layerIndex": "layers[0].index" },
+      "expect": [
+        { "path": "layers[0].isHidden", "eq": false, "name": "the layer is shown" }
+      ]
+    },
+    {
+      "id": "a basic wall on the shown layer, 6 m x 0.2 m x 3 m",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1950, "y": 1950 }, "endCoordinate": { "x": 1956, "y": 1950 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 3.0, "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0 },
+          { "begCoordinate": { "x": 1950, "y": 1960 }, "endCoordinate": { "x": 1956, "y": 1960 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 3.0, "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0,
+            "layerIndex": "${layerIndex}" }
+        ]
+      },
+      "save": { "shownWall": "elements[0].elementId.guid", "hiddenWall": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "the first wall is created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "the second wall is created on the check's layer" }
+      ]
+    },
+    {
+      "id": "the second wall is on the check's layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${hiddenWall}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${layerIndex}", "name": "the wall is on the check's layer" }
+      ]
+    },
+    {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "3DModel" },
+      "expect": [ { "path": "success", "eq": true, "name": "3D window opened" } ]
+    },
+    {
+      "id": "hide the check's layer",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "attributeId": { "guid": "${layer}" }, "name": "Tapir check layer 4389", "isHidden": true, "isLocked": false }
+        ],
+        "overwriteExisting": true
+      }
+    },
+    {
+      "id": "the layer is hidden",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ]
+      },
+      "expect": [
+        { "path": "layers[0].isHidden", "eq": true, "name": "the layer is hidden" }
+      ]
+    },
+    {
+      "id": "build the 3D window's model again from the elements, with the layer hidden",
+      "command": "RebuildView",
+      "creates": false,
+      "params": { "regenerate": true },
+      "expect": [ { "path": "success", "eq": true, "name": "rebuilt" } ]
+    },
+    {
+      "id": "the layer is still hidden when the model is read",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ]
+      },
+      "expect": [
+        { "path": "layers[0].isHidden", "eq": true, "name": "the layer is still hidden in the 3D window" }
+      ]
+    },
+    {
+      "id": "case 1: the shown wall, the wall on the hidden layer and an element that does not exist",
+      "command": "Get3DModelBodiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${shownWall}" } },
+          { "elementId": { "guid": "${hiddenWall}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 3, "name": "one item per element asked for" },
+        { "path": "elements[0].elementId.guid", "eq": "${shownWall}", "name": "1st: the shown wall" },
+        { "path": "elements[0].status", "eq": "present", "name": "the shown wall is in the model" },
+        { "path": "elements[0].bodyCount", "gt": 0, "name": "with at least one body" },
+        { "path": "elements[0].polygonCount", "gt": 5, "name": "with at least a box's 6 faces" },
+        { "path": "elements[0].edgeCount", "gt": 11, "name": "with at least a box's 12 edges" },
+        { "path": "elements[0].vertexCount", "gt": 7, "name": "with at least a box's 8 vertices" },
+        { "path": "elements[0].absenceReasons", "exists": false, "name": "no absence reason for a present element" },
+        { "path": "elements[0].ownerElementId", "exists": false, "name": "a wall is no part of another element" },
+        { "path": "elements[0].surfaces", "exists": false, "name": "no surfaces unless asked" },
+        { "path": "elements[1].elementId.guid", "eq": "${hiddenWall}", "name": "2nd: the wall on the hidden layer" },
+        { "path": "elements[1].status", "eq": "absent", "name": "the wall on the hidden layer has no body in the model" },
+        { "path": "elements[1].bodyCount", "eq": 0, "name": "no body" },
+        { "path": "elements[1].polygonCount", "eq": 0, "name": "no face" },
+        { "path": "elements[1].absenceReasons[*]", "contains": "hiddenLayer", "name": "absent because its layer is hidden" },
+        { "path": "elements[2].error.code", "exists": true, "name": "3rd: an error for the element that does not exist" },
+        { "path": "bodyCount", "gt": 0, "name": "the model's bodies are counted" },
+        { "path": "unassignedBodyCount", "gt": -1, "name": "the bodies of no element are counted (0 or more)" }
+      ]
+    },
+    {
+      "id": "case 2: the shown wall with its surfaces",
+      "command": "Get3DModelBodiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${shownWall}" } } ],
+        "includeSurfaces": true
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].status", "eq": "present", "name": "the wall is in the model" },
+        { "path": "elements[0].surfaces[0].attributeId.guid", "exists": true, "name": "the surface of its faces is listed" }
+      ]
+    },
+    {
+      "id": "case 3: every element of the model, no list given",
+      "command": "Get3DModelBodiesOfElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${shownWall}", "name": "the shown wall is listed" },
+        { "path": "elements[*].status", "contains": "present", "name": "the listed elements are present" },
+        { "path": "bodyCount", "gt": 0, "name": "the model's bodies are counted" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "CreateLayers",
+      "params": {
+        "layerDataArray": [
+          { "attributeId": { "guid": "${layer}" }, "name": "Tapir check layer 4389", "isHidden": false, "isLocked": false }
+        ],
+        "overwriteExisting": true
+      }
+    },
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    }
+  ]
+}

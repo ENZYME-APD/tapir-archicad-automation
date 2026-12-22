@@ -1,0 +1,156 @@
+{
+  "title": "GetDrawingPrimitivesOfElements and GetShapePrimitivesOfElements return the vertices and arcs of a PLine primitive and the arcs of a Poly primitive (#4350)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a polyline of three points with one curved segment",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          {
+            "coordinates": [ { "x": 1860.0, "y": 1350.0 }, { "x": 1863.0, "y": 1350.0 }, { "x": 1866.0, "y": 1353.0 } ],
+            "arcs": [ { "begIndex": 1, "endIndex": 2, "arcAngle": 1.5707963 } ],
+            "floorInd": 0,
+            "linePenIndex": 1,
+            "roomSeparator": false,
+            "drawSegmentMode": "Continuous",
+            "startArrow": { "visible": false },
+            "endArrow": { "visible": false }
+          }
+        ]
+      },
+      "save": { "p": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "drawing primitives of the polyline",
+      "command": "GetDrawingPrimitivesOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "drawingPrimitivesOfElements[0].primitives[*].type", "contains": "PLine", "name": "the polyline draws as a PLine primitive" }
+      ],
+      "expectAny": [
+        {
+          "name": "the PLine has the polyline's three points as its vertices, in order (par1 read 1 based)",
+          "cases": [
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[0].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[0].nCoords", "eq": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].coordinates", "len": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].coordinates[0].x", "approx": 1860.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].coordinates[0].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].coordinates[1].x", "approx": 1863.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].coordinates[1].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].coordinates[2].x", "approx": 1866.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].coordinates[2].y", "approx": 1353.0 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[1].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[1].nCoords", "eq": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].coordinates", "len": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].coordinates[0].x", "approx": 1860.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].coordinates[0].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].coordinates[1].x", "approx": 1863.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].coordinates[1].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].coordinates[2].x", "approx": 1866.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].coordinates[2].y", "approx": 1353.0 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[2].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[2].nCoords", "eq": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].coordinates", "len": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].coordinates[0].x", "approx": 1860.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].coordinates[0].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].coordinates[1].x", "approx": 1863.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].coordinates[1].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].coordinates[2].x", "approx": 1866.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].coordinates[2].y", "approx": 1353.0 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[3].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[3].nCoords", "eq": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].coordinates", "len": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].coordinates[0].x", "approx": 1860.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].coordinates[0].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].coordinates[1].x", "approx": 1863.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].coordinates[1].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].coordinates[2].x", "approx": 1866.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].coordinates[2].y", "approx": 1353.0 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[4].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[4].nCoords", "eq": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].coordinates", "len": 3 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].coordinates[0].x", "approx": 1860.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].coordinates[0].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].coordinates[1].x", "approx": 1863.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].coordinates[1].y", "approx": 1350.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].coordinates[2].x", "approx": 1866.0 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].coordinates[2].y", "approx": 1353.0 } ]
+          ]
+        },
+        {
+          "name": "the PLine has its one arc, joining its second and third vertex (0 based, as coordinates), with the polyline's angle",
+          "cases": [
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[0].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[0].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].arcs[0].begIndex", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].arcs[0].endIndex", "eq": 2 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[1].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[1].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].arcs[0].begIndex", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].arcs[0].endIndex", "eq": 2 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[2].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[2].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].arcs[0].begIndex", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].arcs[0].endIndex", "eq": 2 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[3].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[3].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].arcs[0].begIndex", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].arcs[0].endIndex", "eq": 2 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[4].type", "eq": "PLine" }, { "path": "drawingPrimitivesOfElements[0].primitives[4].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].arcs[0].begIndex", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].arcs[0].endIndex", "eq": 2 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].arcs[0].arcAngle", "approx": 1.5707963 } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shape primitives of the polyline",
+      "command": "GetShapePrimitivesOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "shapePrimitivesOfElements[0].primitives[*].type", "contains": "PLine", "name": "the polyline's shape is a PLine primitive" }
+      ],
+      "expectAny": [
+        {
+          "name": "the PLine of the shape has the polyline's three points and its one arc",
+          "cases": [
+            [ { "path": "shapePrimitivesOfElements[0].primitives[0].type", "eq": "PLine" }, { "path": "shapePrimitivesOfElements[0].primitives[0].coordinates", "len": 3 }, { "path": "shapePrimitivesOfElements[0].primitives[0].coordinates[0].x", "approx": 1860.0 }, { "path": "shapePrimitivesOfElements[0].primitives[0].coordinates[2].y", "approx": 1353.0 }, { "path": "shapePrimitivesOfElements[0].primitives[0].arcs", "len": 1 }, { "path": "shapePrimitivesOfElements[0].primitives[0].arcs[0].begIndex", "eq": 1 } ],
+            [ { "path": "shapePrimitivesOfElements[0].primitives[1].type", "eq": "PLine" }, { "path": "shapePrimitivesOfElements[0].primitives[1].coordinates", "len": 3 }, { "path": "shapePrimitivesOfElements[0].primitives[1].coordinates[0].x", "approx": 1860.0 }, { "path": "shapePrimitivesOfElements[0].primitives[1].coordinates[2].y", "approx": 1353.0 }, { "path": "shapePrimitivesOfElements[0].primitives[1].arcs", "len": 1 }, { "path": "shapePrimitivesOfElements[0].primitives[1].arcs[0].begIndex", "eq": 1 } ],
+            [ { "path": "shapePrimitivesOfElements[0].primitives[2].type", "eq": "PLine" }, { "path": "shapePrimitivesOfElements[0].primitives[2].coordinates", "len": 3 }, { "path": "shapePrimitivesOfElements[0].primitives[2].coordinates[0].x", "approx": 1860.0 }, { "path": "shapePrimitivesOfElements[0].primitives[2].coordinates[2].y", "approx": 1353.0 }, { "path": "shapePrimitivesOfElements[0].primitives[2].arcs", "len": 1 }, { "path": "shapePrimitivesOfElements[0].primitives[2].arcs[0].begIndex", "eq": 1 } ],
+            [ { "path": "shapePrimitivesOfElements[0].primitives[3].type", "eq": "PLine" }, { "path": "shapePrimitivesOfElements[0].primitives[3].coordinates", "len": 3 }, { "path": "shapePrimitivesOfElements[0].primitives[3].coordinates[0].x", "approx": 1860.0 }, { "path": "shapePrimitivesOfElements[0].primitives[3].coordinates[2].y", "approx": 1353.0 }, { "path": "shapePrimitivesOfElements[0].primitives[3].arcs", "len": 1 }, { "path": "shapePrimitivesOfElements[0].primitives[3].arcs[0].begIndex", "eq": 1 } ],
+            [ { "path": "shapePrimitivesOfElements[0].primitives[4].type", "eq": "PLine" }, { "path": "shapePrimitivesOfElements[0].primitives[4].coordinates", "len": 3 }, { "path": "shapePrimitivesOfElements[0].primitives[4].coordinates[0].x", "approx": 1860.0 }, { "path": "shapePrimitivesOfElements[0].primitives[4].coordinates[2].y", "approx": 1353.0 }, { "path": "shapePrimitivesOfElements[0].primitives[4].arcs", "len": 1 }, { "path": "shapePrimitivesOfElements[0].primitives[4].arcs[0].begIndex", "eq": 1 } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a solid fill for the hatch",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "Tapir check 4350 solid fill",
+            "subType": "Solid",
+            "percent": 1.0,
+            "useForWalls": false,
+            "useForDraft": true,
+            "useForCover": true
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "fill": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "solid fill created" }
+      ]
+    },
+    {
+      "id": "a hatch with one curved edge",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "floorInd": 0,
+            "coordinates": [
+              { "x": 1870.0, "y": 1350.0 },
+              { "x": 1874.0, "y": 1350.0 },
+              { "x": 1874.0, "y": 1354.0 },
+              { "x": 1870.0, "y": 1354.0 }
+            ],
+            "arcs": [ { "begIndex": 1, "endIndex": 2, "arcAngle": 1.5707963 } ],
+            "fillId": { "guid": "${fill}" },
+            "fillPenIndex": 1
+          }
+        ]
+      },
+      "save": { "h": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
+      ]
+    },
+    {
+      "id": "drawing primitives of the hatch",
+      "command": "GetDrawingPrimitivesOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [
+        { "path": "drawingPrimitivesOfElements[0].primitives[*].type", "contains": "Poly", "name": "the hatch draws a Poly primitive" }
+      ],
+      "expectAny": [
+        {
+          "name": "a Poly of the hatch has its one curved edge, with the hatch's angle",
+          "cases": [
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[0].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[0].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[0].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[1].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[1].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[1].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[2].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[2].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[2].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[3].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[3].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[3].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[4].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[4].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[4].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[5].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[5].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[5].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[5].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[6].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[6].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[6].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[6].arcs[0].arcAngle", "approx": 1.5707963 } ],
+            [ { "path": "drawingPrimitivesOfElements[0].primitives[7].type", "eq": "Poly" }, { "path": "drawingPrimitivesOfElements[0].primitives[7].nArcs", "eq": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[7].arcs", "len": 1 }, { "path": "drawingPrimitivesOfElements[0].primitives[7].arcs[0].arcAngle", "approx": 1.5707963 } ]
+          ]
+        }
+      ]
+    }
+  ]
+}

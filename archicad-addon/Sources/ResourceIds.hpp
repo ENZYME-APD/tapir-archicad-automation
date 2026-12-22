@@ -118,14 +118,55 @@
 #define ID_ADDON_MENU_FOR_MY_SHARES          32134
 #define ID_ADDON_MENU_MY_SHARES                   1
 
-// When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
-// A menu resource with more than one item puts them in a submenu whose title is the string after the menu's
-// ("Online Checks"); without it the first item became the title, showing its ^E codes, and the items were
-// counted from the second, so each pick set the setting of the item above it.
-#define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
-#define ID_ADDON_MENU_ONLINE_EVERY_START          1
-#define ID_ADDON_MENU_ONLINE_DAILY                2
-#define ID_ADDON_MENU_ONLINE_ON_REQUEST           3
+// Tapir > Settings... (SettingsDialog): the settings of config.json a user sets by hand. It replaces the Online
+// Checks submenu, whose menu id 32136 is not used again.
+#define ID_SETTINGS_DIALOG                   32137
+#define ID_SETTINGS_DIALOG_OK_BUTTON              1
+#define ID_SETTINGS_DIALOG_CANCEL_BUTTON          2
+#define ID_SETTINGS_DIALOG_ONLINE_LABEL           3
+#define ID_SETTINGS_DIALOG_ONLINE_POPUP           4
+#define ID_SETTINGS_DIALOG_ASK_UPDATE_CHECK       5
+#define ID_SETTINGS_DIALOG_UV_LABEL               6
+#define ID_SETTINGS_DIALOG_UV_EDIT                7
+#define ID_SETTINGS_DIALOG_UV_BROWSE_BUTTON       8
+#define ID_SETTINGS_DIALOG_PYTHON_LABEL           9
+#define ID_SETTINGS_DIALOG_PYTHON_EDIT           10
+#define ID_SETTINGS_DIALOG_PYTHON_BROWSE_BUTTON  11
+#define ID_SETTINGS_DIALOG_LOCATIONS_HINT        12
+#define ID_SETTINGS_DIALOG_UPDATE_FOUND_LABEL    13
+#define ID_SETTINGS_DIALOG_ASK_UPDATE_START_CHECK 14
+
+#define ID_ADDON_MENU_FOR_SETTINGS           32138
+#define ID_ADDON_MENU_SETTINGS                    1
+
+#define ID_SETTINGS_STRINGS                  32139
+#define ID_SETTINGS_STRINGS_ONLINE_EVERY_START    1
+#define ID_SETTINGS_STRINGS_ONLINE_DAILY          2
+#define ID_SETTINGS_STRINGS_ONLINE_ON_REQUEST     3
+#define ID_SETTINGS_STRINGS_SELECT_UV_TITLE       4
+#define ID_SETTINGS_STRINGS_SELECT_PYTHON_TITLE   5
+#define ID_SETTINGS_STRINGS_SELECT_BUTTON         6
+#define ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE     7
+#define ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT      8
+#define ID_SETTINGS_STRINGS_OK                    9
+
+// The texts of the office policy (OfficePolicy.hpp, #3040): the palette's notes, the Script Manager's and the Report window's
+#define ID_OFFICE_POLICY_STRINGS             32137
+#define ID_OFFICE_POLICY_STRINGS_HELD_BACK        1
+#define ID_OFFICE_POLICY_STRINGS_LAST_COPY        2
+#define ID_OFFICE_POLICY_STRINGS_UNREADABLE       3
+#define ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN 4
+#define ID_OFFICE_POLICY_STRINGS_REPORT_READ      5
+#define ID_OFFICE_POLICY_STRINGS_REPORT_LAST_COPY 6
+#define ID_OFFICE_POLICY_STRINGS_REPORT_NO_COPY   7
+#define ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES 8
+#define ID_OFFICE_POLICY_STRINGS_REPORT_KEYS_IGNORED 9
+#define ID_OFFICE_POLICY_STRINGS_REPORT_UNKNOWN_KEY 10
+#define ID_OFFICE_POLICY_STRINGS_VERSION_PINNED   11
+#define ID_OFFICE_POLICY_STRINGS_REPORT_MARKETPLACE_OFF 12
+#define ID_OFFICE_POLICY_STRINGS_STATE_PINNED     13
+#define ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN 14
+#define ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED 15
 
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
@@ -164,6 +205,15 @@
 #define ID_PALETTE_STRINGS_EXECUTE_UNEXPECTED    34
 #define ID_PALETTE_STRINGS_SHORTCUT_NO_KEY       35
 #define ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT      36
+#define ID_PALETTE_STRINGS_STOP_TOOLTIP          37
+#define ID_PALETTE_STRINGS_ESC_TO_STOP           38
+#define ID_PALETTE_STRINGS_TAPIR_SCRIPTS         39
+#define ID_PALETTE_STRINGS_RUNNING_SUFFIX        40
+#define ID_PALETTE_STRINGS_FAVOURITES            41
+#define ID_PALETTE_STRINGS_MY_SCRIPTS            42
+#define ID_PALETTE_STRINGS_CHOOSE_SCRIPT         43
+// A script that needs a newer Tapir than the latest one (#4426)
+#define ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH     44
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
@@ -347,7 +397,7 @@
 #define ID_SCRIPT_MANAGER_README                 31   // a browser: the README and the screenshots
 // The Scripts tab: its tab, the result of the last run of the selected script, the buttons that run and stop it, and
 // Add script
-#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32   // My scripts
+#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32   // Installed
 #define ID_SCRIPT_MANAGER_RESULT                 33
 #define ID_SCRIPT_MANAGER_RUN                    34
 #define ID_SCRIPT_MANAGER_STOP                   35
@@ -367,8 +417,11 @@
 #define ID_SCRIPT_MANAGER_CREATORS               49   // Get scripts: the creators, under the filters (#3480)
 #define ID_SCRIPT_MANAGER_CREATOR_POPUP          50   // the creators as a dropdown, for the narrow layout
 #define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
-#define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs the ticked scripts, uninstalls the unticked
-#define ID_SCRIPT_MANAGER_DISCARD                53   // the tick boxes back to what is installed
+#define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs or updates the selected scripts (#4412)
+#define ID_SCRIPT_MANAGER_DISCARD                53   // Get scripts: uninstalls the selected installed scripts (#4412)
+#define ID_SCRIPT_MANAGER_CATEGORY_LABEL         54   // the details' Category row (#4426)
+#define ID_SCRIPT_MANAGER_CATEGORY_VALUE         55   // a link: selects the category in the filters
+#define ID_SCRIPT_MANAGER_VERSION_STATE          56   // under the author: the version available, installed
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -502,16 +555,46 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALLED  131
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_NO_DOWNLOAD 132
 #define ID_SCRIPT_MANAGER_STRINGS_BYLINE_LATEST  133   // the byline of a script whose newest version is installed
-// Get scripts' tick boxes, Apply changes and Discard (#3480)
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_BUTTON   134
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_COUNT    135
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_QUESTION 136
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_INSTALL_LINE 137
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_REMOVE_LINE 138
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY          139
-#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_INSTALL 140
-#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_REMOVE 141
-#define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
+// Get scripts' Install / Update and Uninstall buttons for the selected scripts (#4412; the tick boxes of #3480 before)
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL_BUTTON 134   // the button when none of the selected can be installed
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL  135
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UPDATE   136
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL_AND_UPDATE 137
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL 138
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL_QUESTION 139
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL_LINE 140
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_BATCH_INSTALL 141
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_BATCH_UNINSTALL 142
+// Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
+#define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
+#define ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS  144   // the script list's right-click menu: the automatic widths (#4399)
+// The details (#4426): the author and the category as links with their number of scripts, the version under the author,
+// the requirements checked against this Archicad and Tapir, and the links' tooltips. BYLINE, BYLINE_INSTALLED and
+// BYLINE_LATEST are no longer used: the author line and the version line took their place.
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR      145
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR_ONE  146
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_AVAILABLE 147
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_INSTALLED 148
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST   149
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT 150
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT_ONE 151
+#define ID_SCRIPT_MANAGER_STRINGS_ARCHICAD_CHECK 152
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK    153
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK_UPDATE 154
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_AUTHOR     155
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_CATEGORY   156
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_LICENCE    157
+// A version that needs a newer Tapir (#4426): the Tapir row says what the update offers (TAPIR_CHECK_UPDATE: the latest
+// Tapir is not known), and the Install or Update button updates Tapir or looks for its latest version.
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_UPDATE_AVAILABLE 158
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_ENOUGH   159
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_FOR_AC   160
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_PENDING      161
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_TAPIR_TO    162
+#define ID_SCRIPT_MANAGER_STRINGS_CHECK_TAPIR_UPDATES 163
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR   164
+// The All row of the group of Favourites, Updates available, Hidden, New, Not installed, ... (#4429)
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES   165
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
@@ -524,12 +607,13 @@
 #define ID_KILL_BUTTON_ICON             32505
 #define ID_RUNWITHUPDATE_BUTTON_ICON    32509
 #define ID_UPDATE_ICON                  32510
-// The marks before each script in the palette's script list: a running script, and an empty one of the same size
-// for every other item, so that the names stay aligned.
-#define ID_SCRIPT_RUNNING_ICON          32514
-#define ID_SCRIPT_NOT_RUNNING_ICON      32515
+// The Run button, disabled while the palette's spinner shows
+#define ID_RUN_DISABLED_BUTTON_ICON     32511
 // The Script Manager's button on the palette bar (#2408, icons 32540-32549)
 #define ID_SCRIPTMANAGER_BUTTON_ICON    32540
+// The eye of My scripts' list: shown in the Tapir palette, or hidden (#4412)
+#define ID_SCRIPTMANAGER_EYE_ICON       32541
+#define ID_SCRIPTMANAGER_EYE_HIDDEN_ICON 32542
 
 // The Tapir Palette's favourites: icons 32520-32529 and the 'STR#' list 32100
 #define ID_STAR_BUTTON_ICON             32520
@@ -551,6 +635,7 @@
 #define ID_PALETTE_SCRIPTMANAGER_BUTTON 5   // opens the Script Manager (#2408)
 #define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
 #define ID_PALETTE_PROGRESS_TEXT        7   // CommandProgress: what runs, over the script pop-up (#2193)
+#define ID_PALETTE_RESIZE_HANDLE        9   // the grip at the right end of the bar
 #define ID_PALETTE_PROGRESS_RING        8   // CommandProgress: the ring over Run and the Stop button over the star
 
 #define ID_ABOUT_DIALOG                 32003

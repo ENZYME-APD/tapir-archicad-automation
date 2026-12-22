@@ -1,0 +1,167 @@
+{
+  "title": "ModifyWalls reads referenceLineLocation back: a Straight wall takes Inside and Center, a Trapezoid wall that stays Outside fails the item and is put back (#4367)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "straight wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1130.0, "y": 870.0 },
+            "endCoordinate": { "x": 1134.0, "y": 870.0 },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "height": 2.8,
+            "structureType": "Basic",
+            "thickness": 0.3,
+            "referenceLineLocation": "Outside",
+            "offset": 0.0,
+            "flipped": false
+          }
+        ]
+      },
+      "save": { "straight": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "a Straight wall is created" }
+      ]
+    },
+    {
+      "id": "trapezoid wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1140.0, "y": 870.0 },
+            "endCoordinate": { "x": 1144.0, "y": 870.0 },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "height": 2.8,
+            "structureType": "Basic",
+            "geometryType": "Trapezoid",
+            "begThickness": 0.2,
+            "endThickness": 0.4,
+            "referenceLineLocation": "Outside",
+            "offset": 0.0,
+            "flipped": false
+          }
+        ]
+      },
+      "save": { "trapezoid": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "a Trapezoid wall is created" }
+      ]
+    },
+    {
+      "id": "read the new walls",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${straight}" } }, { "elementId": { "guid": "${trapezoid}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Straight" },
+        { "path": "detailsOfElements[0].details.referenceLineLocation", "eq": "Outside" },
+        { "path": "detailsOfElements[1].details.geometryType", "eq": "Trapezoid" },
+        { "path": "detailsOfElements[1].details.referenceLineLocation", "eq": "Outside" }
+      ]
+    },
+    {
+      "id": "straight wall: Inside",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${straight}" }, "referenceLineLocation": "Inside" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Inside on a Straight wall succeeds" }
+      ]
+    },
+    {
+      "id": "read the straight wall after Inside",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${straight}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.referenceLineLocation", "eq": "Inside", "name": "the Straight wall kept Inside" }
+      ]
+    },
+    {
+      "id": "straight wall: Center",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${straight}" }, "referenceLineLocation": "Center" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Center on a Straight wall succeeds" }
+      ]
+    },
+    {
+      "id": "read the straight wall after Center",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${straight}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.referenceLineLocation", "eq": "Center", "name": "the Straight wall kept Center" }
+      ]
+    },
+    {
+      "id": "trapezoid wall: flipped",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${trapezoid}" }, "flipped": true } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "flipped on a Trapezoid wall succeeds" }
+      ]
+    },
+    {
+      "id": "read the flipped trapezoid wall",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${trapezoid}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.flipped", "eq": true, "name": "the Trapezoid wall is flipped" },
+        { "path": "detailsOfElements[0].details.referenceLineLocation", "eq": "Outside" }
+      ]
+    },
+    {
+      "id": "trapezoid wall: Inside with a new height (the reported case)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${trapezoid}" }, "referenceLineLocation": "Inside", "height": 3.5 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Inside that Archicad does not keep fails the item" },
+        { "path": "executionResults[0].error.message", "contains": "referenceLineLocation", "name": "the error names referenceLineLocation" }
+      ]
+    },
+    {
+      "id": "read the trapezoid wall after Inside",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${trapezoid}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.referenceLineLocation", "eq": "Outside", "name": "the Trapezoid wall's reference line is Outside" },
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Trapezoid" },
+        { "path": "detailsOfElements[0].details.height", "approx": 2.8, "tol": 0.0001, "name": "the failed item's height was put back" },
+        { "path": "detailsOfElements[0].details.flipped", "eq": true }
+      ]
+    },
+    {
+      "id": "trapezoid wall: Center (the reported case)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${trapezoid}" }, "referenceLineLocation": "Center" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Center that Archicad does not keep fails the item" },
+        { "path": "executionResults[0].error.message", "contains": "referenceLineLocation" }
+      ]
+    },
+    {
+      "id": "read the trapezoid wall after Center",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${trapezoid}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.referenceLineLocation", "eq": "Outside" },
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Trapezoid" },
+        { "path": "detailsOfElements[0].details.begThickness", "approx": 0.2, "tol": 0.0001 },
+        { "path": "detailsOfElements[0].details.endThickness", "approx": 0.4, "tol": 0.0001 }
+      ]
+    }
+  ]
+}

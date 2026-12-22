@@ -54,6 +54,7 @@
     'Grasshopper coverage': 'Grasshopper カバレッジ',
     'API limits': 'API の限界',
     'Tutorials': 'チュートリアル',
+    'How Tapir works': 'Tapir の仕組み',
     'How fixes happen': '修正の流れ',
     'Roadmap': 'ロードマップ',
     'About Tapir': 'Tapir について',
