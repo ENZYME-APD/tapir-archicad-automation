@@ -589,7 +589,7 @@
 3    ""                                CopyButton
 4    "No update is offered for this version" KeepCheckBox
 5    ""                                CatalogueTimeText
-6    "Fetch the catalogue again"       RefreshButton
+6    "Fetch the catalogue and read the script folders again"       RefreshButton
 7    ""                                CategoryList
 8    "Only list the scripts made for this Archicad and Tapir" FitsCheckBox
 9    ""                                ScriptList

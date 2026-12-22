@@ -4788,6 +4788,9 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     }
     if (ev.GetSource () == &refreshButton) {
         LoadCatalogue ();
+        // The files added to the custom-scripts folder or moved within it, and those of the added folders, are read
+        // again too (#4380); the repositories are not downloaded, as "Reload scripts..." does.
+        localActions.reload (false);   // refills the palette's list, and with it this one
     } else if (ev.GetSource () == &shareButton) {
         // The selected script of the user's own, else asked for
         const LocalScript* local = GetSelectedLocalScript ();
