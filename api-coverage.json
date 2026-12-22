@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22 00:59 UTC",
+ "generatedAt": "2026-12-22 14:35 UTC",
  "versions": [
   25,
   26,
@@ -9713,6 +9713,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4423,
+     "title": "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands"
+    },
+    {
+     "number": 4414,
+     "title": "Script Manager: an eye per script on My scripts, for several selected scripts at once"
+    },
+    {
      "number": 4397,
      "title": "Office policy: let an office choose which scripts Tapir offers (phase 1)"
     },
@@ -13284,7 +13292,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4423,
+     "title": "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands"
+    }
+   ],
    "issues": []
   },
   {
@@ -13303,7 +13316,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4423,
+     "title": "Tapir > Settings...: a window for config.json's settings instead of the Online Checks menu commands"
+    }
+   ],
    "issues": []
   },
   {
@@ -25395,6 +25413,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4411,
+     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
+    },
+    {
      "number": 4396,
      "title": "ModifyMorphs: write the cover fill type with its matrix; beam check compares with what it was"
     },
@@ -31055,6 +31077,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4411,
+     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
+    },
     {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
@@ -37693,6 +37719,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4411,
+     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
+    },
     {
      "number": 4404,
      "title": "ModifyObjects/ModifyLamps: name the refused all-stories-below visibility the same way in every Archicad version"
@@ -44527,6 +44557,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4411,
+     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
+    },
+    {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
     },
@@ -47720,6 +47754,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4411,
+     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
+    },
     {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
