@@ -88,8 +88,8 @@ update button and *Check for Updates...*), and it downloads the repositories you
 `repositories` and, when you installed a marketplace script, the marketplace's list of scripts (to
 mark the scripts that have an update). Both run in the background; Archicad never waits for them.
 The built-in scripts are never downloaded. When it does that is the `onlineChecks` key of
-`config.json`, which the Tapir menu also sets (*Check Online at Every Start*, *Check Online Once a
-Day*, *Check Online Only When I Ask*):
+`config.json`, which *Online checks* in *Tapir > Settings...* also sets (*At every Archicad start*,
+*Once a day*, *Only when I ask*):
 
 | `onlineChecks` | Tapir goes online by itself |
 | --- | --- |
@@ -102,6 +102,13 @@ update button shows what the last lookup in that Archicad version found (each Ar
 for its own add-on file, so each keeps its own result). What you ask for always goes online, whatever the
 setting: *Check for Updates...*, *Reload scripts...*, and opening the Script Manager. When each last
 succeeded is kept in `Documents/Tapir/online-checks.json`; delete it to make the next start go online.
+
+When an online check finds a newer Tapir, the update button and the *Update Tapir to ...* menu item
+say so. Under *When a Tapir update is found* in *Tapir > Settings...*, Tapir can also ask you: *Ask
+when Archicad starts* (`askUpdatingAddOnAtStart`) once the start's online check found it, and *Ask
+before each script runs* (`askUpdatingAddOnBeforeEachExecution`). Both are off by default and
+unavailable with *Only when I ask*. With a customised Work Environment, *Settings...* may be missing
+from the Tapir menu: add it in *Options > Work Environment*.
 
 ## How a script runs
 
