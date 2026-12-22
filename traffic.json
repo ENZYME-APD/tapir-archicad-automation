@@ -1679,7 +1679,124 @@
      "visitors": 63
     }
    ]
+  },
+  {
+   "date": "2026-12-22",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 1116,
+     "visitors": 766
+    },
+    {
+     "site": "github.com",
+     "views": 798,
+     "visitors": 561
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 517,
+     "visitors": 357
+    },
+    {
+     "site": "youtube.com",
+     "views": 178,
+     "visitors": 114
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 177,
+     "visitors": 137
+    },
+    {
+     "site": "Bing",
+     "views": 108,
+     "visitors": 85
+    },
+    {
+     "site": "pypi.org",
+     "views": 71,
+     "visitors": 53
+    },
+    {
+     "site": "yandex.ru",
+     "views": 26,
+     "visitors": 20
+    },
+    {
+     "site": "DuckDuckGo",
+     "views": 24,
+     "visitors": 15
+    },
+    {
+     "site": "reddit.com",
+     "views": 21,
+     "visitors": 16
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3891,
+     "visitors": 2541
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2083,
+     "visitors": 1362
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 782,
+     "visitors": 564
+    },
+    {
+     "path": "/releases/tag/3.0.0",
+     "title": "/releases/tag/3.0.0",
+     "views": 699,
+     "visitors": 542
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 190,
+     "visitors": 148
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 139,
+     "visitors": 89
+    },
+    {
+     "path": "/tree/main",
+     "title": "/tree/main",
+     "views": 101,
+     "visitors": 66
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 88,
+     "visitors": 41
+    },
+    {
+     "path": "/tree/main/archicad-addon/Installer",
+     "title": "/tree/main/archicad-addon/Installer",
+     "views": 83,
+     "visitors": 61
+    },
+    {
+     "path": "/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py",
+     "title": "/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py",
+     "views": 80,
+     "visitors": 63
+    }
+   ]
   }
  ],
- "generatedAt": "2026-12-21T10:29:56Z"
+ "generatedAt": "2026-12-22T10:08:39Z"
 }

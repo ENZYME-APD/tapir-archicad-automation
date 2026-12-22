@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-21T10:29:09Z",
+ "generatedAt": "2026-12-22T10:08:00Z",
  "months": [
   {
    "month": "2022-07",
@@ -429,13 +429,13 @@
  ],
  "totals": {
   "commits": 1913,
-  "discordMessages": 13482,
-  "discordMembers": 772,
+  "discordMessages": 13491,
+  "discordMembers": 773,
   "discordMembersChange": {
-   "diff": 84,
+   "diff": 83,
    "days": 30
   },
-  "participants": 663
+  "participants": 667
  },
  "topContributors": [
   {
@@ -445,7 +445,7 @@
    "reports": 217,
    "tests": 33,
    "since": "2026-10",
-   "releases": 9,
+   "releases": 10,
    "commands": {
     "built": {
      "count": 29,
@@ -535,7 +535,7 @@
    "reports": 313,
    "tests": 0,
    "since": "2026-11",
-   "releases": 6,
+   "releases": 7,
    "commands": {
     "asked": {
      "count": 11,
@@ -544,6 +544,52 @@
       "elements"
      ]
     }
+   },
+   "role": "contributor"
+  },
+  {
+   "name": "weltmaister",
+   "login": "weltmaister",
+   "commits": 72,
+   "reports": 36,
+   "tests": 365,
+   "since": "2026-05",
+   "releases": 16,
+   "commands": {
+    "built": {
+     "count": 21,
+     "areas": [
+      "elements",
+      "views, layouts and the Navigator"
+     ]
+    }
+   },
+   "scripts": [
+    "Pen Standard",
+    "Room Heat Load (EN 12831-1)",
+    "Template Alignment"
+   ],
+   "parts": [
+    "addon",
+    "tests"
+   ],
+   "assisted": 98,
+   "pulls": {
+    "count": 25,
+    "largest": [
+     {
+      "number": 369,
+      "title": "Add extended element creation and modification commands (v1.4)"
+     },
+     {
+      "number": 389,
+      "title": "Add GetDimensionData command for reading witness points"
+     },
+     {
+      "number": 388,
+      "title": "feat(stairs): add CreateStairs command"
+     }
+    ]
    },
    "role": "contributor"
   },
@@ -597,59 +643,13 @@
    "maintainerSince": "2024-08"
   },
   {
-   "name": "weltmaister",
-   "login": "weltmaister",
-   "commits": 72,
-   "reports": 36,
-   "tests": 358,
-   "since": "2026-05",
-   "releases": 15,
-   "commands": {
-    "built": {
-     "count": 21,
-     "areas": [
-      "elements",
-      "views, layouts and the Navigator"
-     ]
-    }
-   },
-   "scripts": [
-    "Pen Standard",
-    "Room Heat Load (EN 12831-1)",
-    "Template Alignment"
-   ],
-   "parts": [
-    "addon",
-    "tests"
-   ],
-   "assisted": 98,
-   "pulls": {
-    "count": 25,
-    "largest": [
-     {
-      "number": 369,
-      "title": "Add extended element creation and modification commands (v1.4)"
-     },
-     {
-      "number": 389,
-      "title": "Add GetDimensionData command for reading witness points"
-     },
-     {
-      "number": 388,
-      "title": "feat(stairs): add CreateStairs command"
-     }
-    ]
-   },
-   "role": "contributor"
-  },
-  {
    "name": "Ben Tristem",
    "login": "BenTristem",
    "commits": 139,
    "reports": 32,
    "tests": 0,
    "since": "2026-10",
-   "releases": 6,
+   "releases": 7,
    "commands": {
     "built": {
      "count": 3,
@@ -743,7 +743,7 @@
    "reports": 3,
    "tests": 0,
    "since": "2026-10",
-   "releases": 7,
+   "releases": 8,
    "commands": {
     "built": {
      "count": 21,
@@ -931,7 +931,7 @@
    "reports": 29,
    "tests": 0,
    "since": "2026-11",
-   "releases": 5,
+   "releases": 6,
    "commands": {
     "asked": {
      "count": 2,
@@ -1394,7 +1394,7 @@
    "reports": 12,
    "tests": 0,
    "since": "2026-11",
-   "releases": 1,
+   "releases": 2,
    "role": "contributor"
   },
   {
@@ -1506,7 +1506,7 @@
    "reports": 1,
    "tests": 0,
    "since": "2026-09",
-   "releases": 3,
+   "releases": 4,
    "commands": {
     "built": {
      "count": 2,
@@ -1578,7 +1578,7 @@
    "reports": 4,
    "tests": 0,
    "since": "2026-11",
-   "releases": 1,
+   "releases": 2,
    "role": "contributor"
   },
   {
@@ -1719,6 +1719,7 @@
    "reports": 0,
    "tests": 0,
    "since": "2026-12",
+   "releases": 1,
    "scripts": [
     "Wall Cladding Auto-Place"
    ],
@@ -1926,6 +1927,10 @@
   {
    "date": "2026-12-21",
    "members": 772
+  },
+  {
+   "date": "2026-12-22",
+   "members": 773
   }
  ]
 }
