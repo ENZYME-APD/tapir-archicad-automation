@@ -1251,15 +1251,17 @@ static GS::UniString AuthorKey (const ScriptManager::Script& script)
 }
 
 // The codes of the filters, the items of the filter list and its pop-up. The sources of My scripts and the categories
-// of both tabs are numbered from their first code; FilterGap is the empty item between the groups.
-static constexpr DGUserData FilterGap = 0;
-static constexpr DGUserData FilterAll = 1;
+// of both tabs are numbered from their first code. Each group of filters starts with its own All row (#4429): All
+// sources, All categories and All statuses, which clears the filters of its group.
 static constexpr DGUserData FilterUpdates = 2;
 static constexpr DGUserData FilterHidden = 3;
 static constexpr DGUserData FilterNew = 4;
 static constexpr DGUserData FilterNotInstalled = 5;
 static constexpr DGUserData FilterFavourites = 6;
 static constexpr DGUserData FilterWasBuiltIn = 7;
+static constexpr DGUserData FilterAllSources = 8;
+static constexpr DGUserData FilterAllCategories = 9;
+static constexpr DGUserData FilterAllStatuses = 10;
 static constexpr DGUserData FilterSourceFirst = 100;
 static constexpr DGUserData FilterCategoryFirst = 1000;
 
@@ -2141,7 +2143,7 @@ std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch (bool withCreator) c
     for (size_t i = 0; i < scripts.size (); ++i) {
         GS::UniString reason;
         if (scripts[i].inCatalogue && MatchesSearch (scripts[i], search) && (!onlyFitting || FitsThisArchicad (scripts[i], reason)) &&
-            (!withCreator || selectedCreator.IsEmpty () || AuthorKey (scripts[i]) == selectedCreator)) {
+            (!withCreator || MatchesCreators (scripts[i]))) {
             result.push_back (i);
         }
     }
@@ -2150,9 +2152,6 @@ std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch (bool withCreator) c
 
 bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
 {
-    if (filter == FilterAll) {
-        return true;
-    }
     if (GetCurrentTab () == Tab::Mine) {
         const LocalScript& script = localScripts[static_cast<UIndex> (index)];
         if (filter == FilterFavourites) {
@@ -2194,52 +2193,108 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
     return false;
 }
 
-DGUserData ScriptManager::GetSelectedFilter () const
+// The group of a filter, whose filters are combined with OR (#4429): the sources, the categories and the others
+// (Favourites, Updates, Hidden, New, Not installed, Built-in before Tapir 2.2). -1 for the All rows.
+static int FilterGroup (DGUserData filter)
 {
-    if (GetCurrentTab () == Tab::Mine) {
-        if (mineFilter == FilterSourceFirst) {
-            const UIndex source = localSources.FindFirst (selectedSource);
-            return source < localSources.GetSize () ? FilterSourceFirst + static_cast<DGUserData> (source) : FilterAll;
-        }
-        if (mineFilter == FilterCategoryFirst) {
-            return selectedMineCategory >= 0 ? FilterCategoryFirst + selectedMineCategory : FilterAll;
-        }
-        return mineFilter;
+    if (filter >= FilterCategoryFirst) {
+        return 1;
     }
-    if (getFilter == FilterCategoryFirst) {
-        return selectedCategory >= 0 ? FilterCategoryFirst + selectedCategory : FilterAll;
+    if (filter >= FilterSourceFirst) {
+        return 0;
     }
-    return getFilter;
+    if (filter >= FilterUpdates && filter <= FilterWasBuiltIn) {
+        return 2;
+    }
+    return -1;
+}
+
+// The group whose All row this is, -1 for a filter.
+static int HeadGroup (DGUserData filter)
+{
+    if (filter >= FilterAllSources && filter <= FilterAllStatuses) {
+        return static_cast<int> (filter - FilterAllSources);
+    }
+    return -1;
+}
+
+bool ScriptManager::MatchesFilters (size_t index, const std::vector<DGUserData>& filters) const
+{
+    for (int group = 0; group <= 2; ++group) {
+        bool inGroup = false;
+        bool matches = false;
+        for (DGUserData filter : filters) {
+            if (FilterGroup (filter) == group) {
+                inGroup = true;
+                if (MatchesFilter (index, filter)) {
+                    matches = true;
+                    break;
+                }
+            }
+        }
+        if (inGroup && !matches) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ScriptManager::MatchesCreators (const Script& script) const
+{
+    return selectedCreators.empty () || std::find (selectedCreators.begin (), selectedCreators.end (), AuthorKey (script)) != selectedCreators.end ();
+}
+
+// The codes of the selected filters, in the order of the list; a source no longer listed is left out.
+std::vector<DGUserData> ScriptManager::GetSelectedFilters () const
+{
+    const bool onMine = GetCurrentTab () == Tab::Mine;
+    const FilterSelection& selection = onMine ? mineSelection : getSelection;
+    std::vector<DGUserData> filters;
+    if (onMine) {
+        for (UIndex i = 0; i < localSources.GetSize (); ++i) {
+            if (std::find (selection.sources.begin (), selection.sources.end (), localSources[i]) != selection.sources.end ()) {
+                filters.push_back (FilterSourceFirst + static_cast<DGUserData> (i));
+            }
+        }
+    }
+    for (short category = 0; category < CategoryCount; ++category) {
+        if (std::find (selection.categories.begin (), selection.categories.end (), category) != selection.categories.end ()) {
+            filters.push_back (FilterCategoryFirst + category);
+        }
+    }
+    for (DGUserData code : selection.codes) {
+        filters.push_back (code);
+    }
+    return filters;
+}
+
+void ScriptManager::SetSelectedFilters (const std::vector<DGUserData>& filters)
+{
+    const bool onMine = GetCurrentTab () == Tab::Mine;
+    FilterSelection selection;
+    for (DGUserData filter : filters) {
+        const int group = FilterGroup (filter);
+        if (group == 0) {
+            const UIndex source = static_cast<UIndex> (filter - FilterSourceFirst);
+            if (onMine && source < localSources.GetSize ()) {
+                selection.sources.push_back (localSources[source]);
+            }
+        } else if (group == 1) {
+            if (filter < FilterCategoryFirst + CategoryCount) {
+                selection.categories.push_back (static_cast<short> (filter - FilterCategoryFirst));
+            }
+        } else if (group == 2) {
+            if (std::find (selection.codes.begin (), selection.codes.end (), filter) == selection.codes.end ()) {
+                selection.codes.push_back (filter);
+            }
+        }
+    }
+    (onMine ? mineSelection : getSelection) = selection;
 }
 
 void ScriptManager::SelectFilter (DGUserData filter)
 {
-    if (filter == FilterGap) {
-        return;
-    }
-    if (GetCurrentTab () == Tab::Mine) {
-        if (filter >= FilterSourceFirst && filter < FilterCategoryFirst && static_cast<UIndex> (filter - FilterSourceFirst) < localSources.GetSize ()) {
-            selectedSource = localSources[static_cast<UIndex> (filter - FilterSourceFirst)];
-            selectedMineCategory = -1;
-            mineFilter = FilterSourceFirst;
-        } else if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
-            selectedSource = GS::EmptyUniString;
-            selectedMineCategory = static_cast<short> (filter - FilterCategoryFirst);
-            mineFilter = FilterCategoryFirst;
-        } else {
-            selectedSource = GS::EmptyUniString;
-            selectedMineCategory = -1;
-            mineFilter = filter;
-        }
-        return;
-    }
-    if (filter >= FilterCategoryFirst && filter < FilterCategoryFirst + CategoryCount) {
-        selectedCategory = static_cast<short> (filter - FilterCategoryFirst);
-        getFilter = FilterCategoryFirst;
-    } else {
-        selectedCategory = -1;
-        getFilter = filter;
-    }
+    SetSelectedFilters (HeadGroup (filter) >= 0 ? std::vector<DGUserData> () : std::vector<DGUserData> { filter });
 }
 
 void ScriptManager::RefreshAll ()
@@ -2288,12 +2343,17 @@ void ScriptManager::RefreshTabTexts ()
     ApplyNarrowVisibility ();
 }
 
-// The filter list and its pop-up. My scripts: All my scripts, each source, then each category (which the Scripts tab
-// had until 2.1.0 and My scripts lost, #4157), then Favourites, Updates available and Hidden. Get scripts: All
-// categories, each category, then Favourites, New, Not installed and Built-in before Tapir 2.2 (WasBuiltInSlugs). A
-// filter without scripts on this tab with this search is left out, except the selected one, so that it does not
-// vanish while it is shown. Both are filled again only when the filters they list change; otherwise only their
-// counts change.
+// The filter list and its pop-up, in groups, each under its own All row in bold with its filters indented (#4429).
+// My scripts: All sources and each source, All categories and each category (which the Scripts tab had until 2.1.0
+// and My scripts lost, #4157), All statuses with Favourites, Updates available and Hidden. Get scripts: All
+// categories and each category, All statuses with Favourites, New, Not installed and Built-in before Tapir 2.2
+// (WasBuiltInSlugs). A filter without scripts on this tab with this search is left out, except a selected one, so
+// that it does not vanish while it is shown, and a group without a filter to show is left out with its All row
+// (but for the first). Several filters can be selected: each filter's count is of the scripts it would show with the
+// filters of the other groups and the creators selected, and a filter that would show none is greyed out rather
+// than left out, so that the list does not jump while filters are picked. An All row is the heading of its group,
+// never shown selected (a group with nothing selected is all of it), and counts the scripts of the other groups'
+// filters. Both are filled again only when the filters they list change; otherwise only their counts change.
 void ScriptManager::RefreshFilterList ()
 {
     struct Filter {
@@ -2303,53 +2363,77 @@ void ScriptManager::RefreshFilterList ()
     };
     const Tab tab = GetCurrentTab ();
     const std::vector<size_t> tabScripts = GetScriptsOfTabAndSearch ();
-    const DGUserData selected = GetSelectedFilter ();
+    const std::vector<size_t> allCreatorsScripts = GetScriptsOfTabAndSearch (false);
+    const std::vector<DGUserData> selected = GetSelectedFilters ();
+    // Only the filters picked are shown selected; an All row is a heading, never selected (#4429).
+    const auto isSelected = [&] (DGUserData code) {
+        return HeadGroup (code) < 0 && std::find (selected.begin (), selected.end (), code) != selected.end ();
+    };
     std::vector<Filter> filters;
-    const auto addFilter = [&] (DGUserData code, const GS::UniString& text, bool always) {
+    // The count of a filter, or of an All row: the scripts of the selection with this filter in place of the others of
+    // its group, or with none of its group.
+    const auto countOf = [&] (DGUserData code) {
+        const int headGroup = HeadGroup (code);
+        const int group = headGroup >= 0 ? headGroup : FilterGroup (code);
+        std::vector<DGUserData> combination;
+        for (DGUserData other : selected) {
+            if (FilterGroup (other) != group) {
+                combination.push_back (other);
+            }
+        }
+        if (headGroup < 0) {
+            combination.push_back (code);
+        }
         int count = 0;
         for (size_t index : tabScripts) {
-            if (MatchesFilter (index, code)) {
+            if (MatchesFilters (index, combination)) {
                 ++count;
             }
         }
-        if (always || count > 0 || code == selected) {
-            filters.push_back (Filter { code, text, count });
-        }
+        return count;
     };
-    // The empty item between two groups: none after a group that has no filter to show.
-    const auto addGap = [&] () {
-        if (filters.back ().code != FilterGap) {
-            filters.push_back (Filter { FilterGap, GS::EmptyUniString, 0 });
+    // A group: its All row, then its filters, indented; the group is left out when none of its filters is (but for the
+    // first group, so that the list is never empty).
+    const auto addGroup = [&] (DGUserData head, const GS::UniString& headText, const std::vector<std::pair<DGUserData, GS::UniString>>& members, bool always) {
+        std::vector<Filter> listed;
+        for (const auto& member : members) {
+            bool shown = isSelected (member.first);
+            for (size_t i = 0; !shown && i < allCreatorsScripts.size (); ++i) {
+                shown = MatchesFilter (allCreatorsScripts[i], member.first);
+            }
+            if (shown) {
+                listed.push_back (Filter { member.first, GS::UniString ("    ") + member.second, countOf (member.first) });
+            }
         }
-    };
-    const auto addCategories = [&] () {
-        for (short category = 0; category < CategoryCount; ++category) {
-            addFilter (FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category), false);
+        if (listed.empty () && !always) {
+            return;
         }
+        filters.push_back (Filter { head, headText, countOf (head) });
+        filters.insert (filters.end (), listed.begin (), listed.end ());
     };
+    std::vector<std::pair<DGUserData, GS::UniString>> categories;
+    for (short category = 0; category < CategoryCount; ++category) {
+        categories.push_back ({ FilterCategoryFirst + category, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES + 1 + category) });
+    }
     const GS::UniString favouritesText = StarText (true) + " " + ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES);
     if (tab == Tab::Mine) {
-        addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_MINE), true);
+        std::vector<std::pair<DGUserData, GS::UniString>> sources;
         for (UIndex i = 0; i < localSources.GetSize (); ++i) {
-            addFilter (FilterSourceFirst + static_cast<DGUserData> (i), localSources[i], false);
+            sources.push_back ({ FilterSourceFirst + static_cast<DGUserData> (i), localSources[i] });
         }
-        addGap ();
-        addCategories ();
-        addGap ();
-        addFilter (FilterFavourites, favouritesText, false);
-        addFilter (FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES), false);
-        addFilter (FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN), false);
+        addGroup (FilterAllSources, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES), sources, true);
+        addGroup (FilterAllCategories, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), categories, false);
+        addGroup (FilterAllStatuses, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES), {
+            { FilterFavourites, favouritesText },
+            { FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES) },
+            { FilterHidden, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN) } }, false);
     } else {
-        addFilter (FilterAll, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), true);
-        addCategories ();
-        addGap ();
-        addFilter (FilterFavourites, favouritesText, false);
-        addFilter (FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW), false);
-        addFilter (FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED), false);
-        addFilter (FilterWasBuiltIn, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN), false);
-    }
-    if (filters.back ().code == FilterGap) {
-        filters.pop_back ();   // nothing after the gap
+        addGroup (FilterAllCategories, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), categories, true);
+        addGroup (FilterAllStatuses, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES), {
+            { FilterFavourites, favouritesText },
+            { FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW) },
+            { FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED) },
+            { FilterWasBuiltIn, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN) } }, false);
     }
 
     std::vector<DGUserData> codes;
@@ -2370,39 +2454,47 @@ void ScriptManager::RefreshFilterList ()
             categoryList.AppendItem ();
             const short item = categoryList.GetItemCount ();
             categoryList.SetItemValue (item, filter.code);
-            if (filter.code == FilterGap) {
-                categoryList.DisableItem (item);
-                categoryPopUp.AppendSeparator ();
-            } else {
-                categoryPopUp.AppendItem ();
-                categoryPopUp.SetItemValue (categoryPopUp.GetItemCount (), filter.code);
+            if (HeadGroup (filter.code) >= 0) {
+                categoryList.SetItemFontStyle (item, DG::Font::Bold);
             }
+            categoryPopUp.AppendItem ();
+            categoryPopUp.SetItemValue (categoryPopUp.GetItemCount (), filter.code);
         }
         categoryList.EnableDraw ();
     }
-    short selectedItem = 1;
+    // The pop-up of the narrow layout keeps one filter: the first filter selected, else the first All row.
+    short popUpItem = 0;
     for (size_t i = 0; i < filters.size (); ++i) {
         const Filter& filter = filters[i];
         const short item = static_cast<short> (i + 1);
-        if (filter.code == FilterGap) {
-            continue;
-        }
+        const bool isHead = HeadGroup (filter.code) >= 0;
         categoryList.SetTabItemText (item, CategoryNameTab, filter.text);
         categoryList.SetTabItemText (item, CategoryCountTab, GS::UniString::Printf ("%d", filter.count));
         categoryPopUp.SetItemText (item, GS::UniString::Printf ("%T (%d)", filter.text.ToPrintf (), filter.count));
-        if (filter.code == selected) {
-            selectedItem = item;
+        const bool itemSelected = isSelected (filter.code);
+        if (filter.count > 0 || itemSelected || isHead) {
+            categoryList.EnableItem (item);
+        } else {
+            categoryList.DisableItem (item);
+        }
+        if (itemSelected) {
+            categoryList.SelectItem (item);
+            if (popUpItem == 0 && !isHead) {
+                popUpItem = item;
+            }
+        } else {
+            categoryList.DeselectItem (item);
         }
     }
-    categoryList.SelectItem (selectedItem);
-    categoryPopUp.SelectItem (selectedItem);
+    categoryPopUp.SelectItem (popUpItem > 0 ? popUpItem : 1);
     categoryList.Redraw ();
     isFillingCategories = false;
     RefreshCreatorList ();
 }
 
-// Get scripts' creators, with the search and the category filter: All creators, the followed creators with a star,
-// then the others, each by name. The selected creator stays listed when the filter leaves them no script.
+// Get scripts' creators, with the search and the filters: All creators, the followed creators with a star, then the
+// others, each by name. Several can be selected (#4429); a selected creator stays listed when the filters leave them
+// no script, and a creator without scripts with these filters is greyed out.
 void ScriptManager::RefreshCreatorList ()
 {
     struct Creator {
@@ -2415,7 +2507,7 @@ void ScriptManager::RefreshCreatorList ()
     std::vector<Creator> creators;
     int total = 0;
     if (GetCurrentTab () == Tab::Get) {
-        const DGUserData filter = GetSelectedFilter ();
+        const std::vector<DGUserData> filters = GetSelectedFilters ();
         const auto findCreator = [&] (const Script& script) -> Creator& {
             const GS::UniString key = AuthorKey (script);
             for (Creator& creator : creators) {
@@ -2427,12 +2519,12 @@ void ScriptManager::RefreshCreatorList ()
             return creators.back ();
         };
         for (size_t index : GetScriptsOfTabAndSearch (false)) {
-            if (MatchesFilter (index, filter)) {
+            if (MatchesFilters (index, filters)) {
                 ++findCreator (scripts[index]).count;
                 ++total;
             }
         }
-        if (!selectedCreator.IsEmpty ()) {
+        for (const GS::UniString& selectedCreator : selectedCreators) {
             for (const Script& script : scripts) {
                 if (script.inCatalogue && AuthorKey (script) == selectedCreator) {
                     findCreator (script);
@@ -2469,18 +2561,28 @@ void ScriptManager::RefreshCreatorList ()
     };
     addCreator (GS::EmptyUniString, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CREATORS), total);
     creatorList.SetItemFontStyle (1, DG::Font::Bold);
-    short selectedItem = 1;
+    std::vector<short> selectedItems;
+    std::vector<GS::UniString> listedCreators;
     for (const Creator& creator : creators) {
-        addCreator (creator.key, creator.followed ? StarText (true) + " " + creator.name : creator.name, creator.count);
-        if (creator.key == selectedCreator) {
-            selectedItem = static_cast<short> (shownCreators.size ());
+        // Indented under All creators, as the filters under their All row (#4429).
+        addCreator (creator.key, GS::UniString ("    ") + (creator.followed ? StarText (true) + " " + creator.name : creator.name), creator.count);
+        const short item = static_cast<short> (shownCreators.size ());
+        if (std::find (selectedCreators.begin (), selectedCreators.end (), creator.key) != selectedCreators.end ()) {
+            selectedItems.push_back (item);
+            listedCreators.push_back (creator.key);
+        } else if (creator.count == 0) {
+            creatorList.DisableItem (item);
         }
     }
-    if (selectedItem == 1 && GetCurrentTab () == Tab::Get) {
-        selectedCreator = GS::EmptyUniString;   // no longer in the catalogue
+    if (GetCurrentTab () == Tab::Get) {
+        selectedCreators = listedCreators;   // a creator no longer in the catalogue is left out
     }
-    creatorList.SelectItem (selectedItem);
-    creatorPopUp.SelectItem (selectedItem);
+    // Only the creators picked are shown selected; All creators is the heading, never selected (#4429). The pop-up
+    // shows All creators when none is picked.
+    for (short item : selectedItems) {
+        creatorList.SelectItem (item);
+    }
+    creatorPopUp.SelectItem (selectedItems.empty () ? 1 : selectedItems.front ());
     creatorList.EnableDraw ();
     creatorList.Redraw ();
     isFillingCreators = false;
@@ -2660,10 +2762,10 @@ void ScriptManager::RefreshScriptList ()
     }
     // The selected script stays selected when it is still listed (selectedSlug, as the rows may point into a list
     // that was replaced since).
-    const DGUserData filter = GetSelectedFilter ();
+    const std::vector<DGUserData> filters = GetSelectedFilters ();
     shownScripts.clear ();
     for (size_t index : GetScriptsOfTabAndSearch ()) {
-        if (MatchesFilter (index, filter)) {
+        if (MatchesFilters (index, filters)) {
             shownScripts.push_back (index);
         }
     }
@@ -3512,11 +3614,12 @@ void ScriptManager::CollectLocalSources ()
             localSources.Push (script.source);
         }
     }
-    // A source whose scripts are all gone (a folder or repository removed): All my scripts again
-    if (!selectedSource.IsEmpty () && !localSources.Contains (selectedSource)) {
-        selectedSource = GS::EmptyUniString;
-        mineFilter = FilterAll;
-    }
+    // A selected source whose scripts are all gone (a folder or repository removed) is no longer selected; when it was
+    // the only one, All sources again
+    std::vector<GS::UniString>& sources = mineSelection.sources;
+    sources.erase (std::remove_if (sources.begin (), sources.end (), [this] (const GS::UniString& source) {
+        return !localSources.Contains (source);
+    }), sources.end ());
 }
 
 void ScriptManager::LocalScriptsChanged ()
@@ -3579,10 +3682,10 @@ const ScriptManager::Script* ScriptManager::GetMarketplaceScript (const LocalScr
 // the name, where it comes from (with the installed version of a marketplace script) and its status.
 void ScriptManager::RefreshLocalScriptList ()
 {
-    const DGUserData filter = GetSelectedFilter ();
+    const std::vector<DGUserData> filters = GetSelectedFilters ();
     std::vector<size_t> rows;
     for (size_t index : GetScriptsOfTabAndSearch ()) {
-        if (MatchesFilter (index, filter)) {
+        if (MatchesFilters (index, filters)) {
             rows.push_back (index);
         }
     }
@@ -4236,8 +4339,7 @@ void ScriptManager::MakeOwnCopy (const LocalScript& script)
     }
     ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_COPIED_REPORT), false, script.name.ToPrintf (), LocationText (copy).ToPrintf ());
     selectedLocalLocation = copy;
-    mineFilter = FilterAll;
-    selectedSource = GS::EmptyUniString;
+    mineSelection = FilterSelection ();
     localActions.reload (false);   // refills the palette's list, and with it this one
     localActions.editFile (copy);
 }
@@ -4310,8 +4412,7 @@ void ScriptManager::NewScript ()
         LayoutItems ();
     }
     selectedLocalLocation = location;
-    mineFilter = FilterAll;
-    selectedSource = GS::EmptyUniString;
+    mineSelection = FilterSelection ();
     searchEdit.SetText (GS::EmptyUniString);
     localActions.reload (false);   // refills the palette's list, and with it this one
     localActions.editFile (location);
@@ -4350,8 +4451,8 @@ void ScriptManager::AddFolder ()
         return;
     }
     Config::Instance ().Reload ();
-    selectedSource = folderName.ToString ();
-    mineFilter = FilterSourceFirst;
+    mineSelection = FilterSelection ();
+    mineSelection.sources.push_back (folderName.ToString ());
     localActions.reload (false);   // refills the palette's list, and with it this one
 }
 
@@ -4443,8 +4544,7 @@ void ScriptManager::RemoveSource (const LocalScript& script)
         return;
     }
     Config::Instance ().Reload ();
-    selectedSource = GS::EmptyUniString;
-    mineFilter = FilterAll;
+    mineSelection = FilterSelection ();
     localActions.reload (false);   // refills the palette's list, and with it this one
 }
 
@@ -4897,29 +4997,13 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
 void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev)
 {
     if (ev.GetSource () == &categoryList) {
-        if (isFillingCategories) {
-            return;
+        if (!isFillingCategories) {
+            FilterListSelectionChanged ();
         }
-        const short item = categoryList.GetSelectedItem ();
-        if (item < 1) {
-            return;
-        }
-        const DGUserData code = categoryList.GetItemValue (item);
-        if (code == FilterGap) {
-            RefreshFilterList ();   // selects the filter that was selected again
-            return;
-        }
-        SelectFilter (code);
-        RefreshFilterList ();
-        RefreshScriptList ();
     } else if (ev.GetSource () == &creatorList) {
-        const short item = creatorList.GetSelectedItem ();
-        if (isFillingCreators || item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
-            return;
+        if (!isFillingCreators) {
+            CreatorListSelectionChanged ();
         }
-        selectedCreator = shownCreators[static_cast<size_t> (item - 1)];
-        RefreshFilterList ();   // the categories' counts are of this creator's scripts
-        RefreshScriptList ();
     } else if (ev.GetSource () == &scriptList) {
         if (GetCurrentTab () == Tab::Mine) {
             RememberLocalSelection ();
@@ -5007,6 +5091,100 @@ void ScriptManager::ClickEye (short row)
     }
     LoadLocalScripts ();
     RefreshAll ();
+}
+
+// The list selects as lists do (#4429): a click selects that one filter, Ctrl-click (Cmd-click on a Mac) adds or removes
+// one, Shift-click a range. Here: a click on a group's All row (with Ctrl or not) clears the filters of that group only
+// and keeps the others, and is never left selected (it is the group's heading); a Shift range keeps only the filters of the clicked one's group, in place of the filters of that group
+// selected before.
+void ScriptManager::FilterListSelectionChanged ()
+{
+    const std::vector<DGUserData> before = GetSelectedFilters ();
+    const short clickItem = filterClickItem;
+    const bool clickShift = filterClickShift;
+    filterClickItem = 0;
+    filterClickShift = false;
+    const auto withoutGroup = [&] (int group) {
+        std::vector<DGUserData> kept;
+        for (DGUserData code : before) {
+            if (FilterGroup (code) != group) {
+                kept.push_back (code);
+            }
+        }
+        return kept;
+    };
+    int clickGroup = -1;
+    bool clickedHead = false;
+    if (clickItem >= 1 && clickItem <= categoryList.GetItemCount ()) {
+        const DGUserData code = categoryList.GetItemValue (clickItem);
+        clickedHead = HeadGroup (code) >= 0;
+        clickGroup = clickedHead ? HeadGroup (code) : FilterGroup (code);
+    }
+    std::vector<DGUserData> filters;
+    if (clickGroup >= 0 && clickShift) {
+        filters = withoutGroup (clickGroup);
+        for (short item : categoryList.GetSelectedItems ()) {
+            const DGUserData code = categoryList.GetItemValue (item);
+            if (FilterGroup (code) == clickGroup) {
+                filters.push_back (code);
+            }
+        }
+    } else if (clickedHead) {
+        filters = withoutGroup (clickGroup);   // an All row clears its own group
+    } else {
+        // A click on a filter, or a key: what the list selects. An All row, never shown selected, reached with a key
+        // clears its group.
+        int headGroup = -1;
+        for (short item : categoryList.GetSelectedItems ()) {
+            const DGUserData code = categoryList.GetItemValue (item);
+            const int group = HeadGroup (code);
+            if (group >= 0) {
+                headGroup = group;
+            } else if (FilterGroup (code) >= 0) {
+                filters.push_back (code);
+            }
+        }
+        if (headGroup >= 0) {
+            filters = withoutGroup (headGroup);
+        }
+    }
+    SetSelectedFilters (filters);
+    RefreshFilterList ();
+    RefreshScriptList ();
+}
+
+// All creators: as an All row in the filter list, it clears the creators and is never left selected.
+void ScriptManager::CreatorListSelectionChanged ()
+{
+    std::vector<GS::UniString> creators;
+    bool hasAll = false;
+    for (short item : creatorList.GetSelectedItems ()) {
+        if (item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
+            continue;
+        }
+        const GS::UniString& key = shownCreators[static_cast<size_t> (item - 1)];
+        if (key.IsEmpty ()) {
+            hasAll = true;
+        } else {
+            creators.push_back (key);
+        }
+    }
+    if (hasAll) {
+        creators.clear ();   // All creators was clicked
+    }
+    selectedCreators = creators;
+    RefreshFilterList ();   // the filters' counts are of these creators' scripts; it fills the creators list too
+    RefreshScriptList ();
+}
+
+// Remembers the item of a click on the filter list, and whether Shift was down, for the selection change that follows
+// it; the list still selects.
+void ScriptManager::ListBoxMouseDown (const DG::ListBoxMouseDownEvent& ev, bool* /*processed*/)
+{
+    if (ev.GetSource () == &categoryList) {
+        filterClickItem = ev.GetListItem ();
+        filterClickShift = ev.IsShiftPressed ();
+    }
 }
 
 // A click on a row's star adds the script to the Tapir palette's favourites or takes it out (#3480); on the eye of My
@@ -5412,7 +5590,9 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
         if (isFillingCreators || item < 1 || static_cast<size_t> (item) > shownCreators.size ()) {
             return;
         }
-        selectedCreator = shownCreators[static_cast<size_t> (item - 1)];
+        // The pop-up keeps one creator at a time.
+        const GS::UniString& key = shownCreators[static_cast<size_t> (item - 1)];
+        selectedCreators = key.IsEmpty () ? std::vector<GS::UniString> () : std::vector<GS::UniString> { key };
         RefreshFilterList ();
         RefreshScriptList ();
         return;
@@ -5516,8 +5696,8 @@ void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS
     if (!scriptSlug.IsEmpty ()) {
         selectedSlug = scriptSlug;
     }
-    selectedCreator = key;
-    SelectFilter (FilterAll);
+    selectedCreators = { key };
+    SetSelectedFilters ({});   // every category and status
     RefreshAll ();
 }
 
@@ -5525,7 +5705,7 @@ void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS
 void ScriptManager::ShowScriptsOfCategory (short category)
 {
     if (GetCurrentTab () == Tab::Get) {
-        selectedCreator = GS::EmptyUniString;
+        selectedCreators.clear ();
     }
     SelectFilter (FilterCategoryFirst + category);
     RefreshFilterList ();
