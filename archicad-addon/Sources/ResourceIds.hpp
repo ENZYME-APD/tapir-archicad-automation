@@ -537,6 +537,9 @@
 #define ID_RUN_DISABLED_BUTTON_ICON     32511
 // The Script Manager's button on the palette bar (#2408, icons 32540-32549)
 #define ID_SCRIPTMANAGER_BUTTON_ICON    32540
+// The eye of My scripts' list: shown in the Tapir palette, or hidden (#4412)
+#define ID_SCRIPTMANAGER_EYE_ICON       32541
+#define ID_SCRIPTMANAGER_EYE_HIDDEN_ICON 32542
 
 // The Tapir Palette's favourites: icons 32520-32529 and the 'STR#' list 32100
 #define ID_STAR_BUTTON_ICON             32520

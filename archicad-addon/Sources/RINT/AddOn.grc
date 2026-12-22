@@ -514,7 +514,7 @@
 /* [  6] */ Button                   830   9 100  24    LargePlain  "Refresh"
 /* [  7] */ SingleSelList             10  44 200 446    LargePlain  PartialItems  18
 /* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Compatible scripts only"
-/* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
+/* [  9] */ MultiSelList             220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
 /* [ 12] */ LeftText                 640 100 290  64    LargePlain  ""

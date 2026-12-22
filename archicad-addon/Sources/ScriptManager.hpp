@@ -16,7 +16,8 @@
 //
 // My scripts lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders
 // and repositories added to Documents/Tapir/config.json), filtered on the left by source, by category, Updates
-// available and Hidden.
+// available and Hidden. The eye in front of each script shows or hides it in the palette's dropdown, and every selected
+// script with it when it is one of several selected, as a layer's eye does in Archicad's Layer Settings (#4412).
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
 // dropdown, makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
 // marketplace script or deletes an own file: both are moved to Documents/Tapir/removed-scripts, which Undo takes them
@@ -142,7 +143,8 @@ private:
     DG::Button           refreshButton;
     DG::SingleSelListBox categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
     DG::CheckBox         fitsCheckBox;
-    DG::SingleSelListBox scriptList;
+    // Several scripts can be selected, for the eye of My scripts (#4412); the details show the first of them.
+    DG::MultiSelListBox  scriptList;
     DG::LeftText         nameText;
     DG::LeftText         bylineText;
     DG::LeftText         summaryText;
@@ -200,6 +202,13 @@ private:
     LocalScriptActions       localActions;
     GS::Array<LocalScript>   localScripts;      // the Tapir Palette's list, as it was read last
     IO::Location             selectedLocalLocation;   // the script selected last, selected again when the list is rebuilt
+    // Every script selected with it, selected again with it when the list is rebuilt; only while it holds
+    // selectedLocalLocation, so a script selected alone (a new copy, the right-click menu's) is selected alone (#4412).
+    GS::Array<IO::Location>  selectedLocalLocations;
+    // The rows selected when a mouse button went down on the list, before the click changed the selection, and the
+    // row it went down on: a click on the eye of a script among several selected shows or hides them all (#4412).
+    GS::Array<short>         selectionBeforeClick;
+    short                    clickedRow = 0;
     GS::UniString            licenceLabelText;  // the Licence label's own text
     GS::UniString            installLabelText;  // Install, the Install button's own text
     GS::UniString            keepLabelText;     // Keep this version, the check box's own text
@@ -374,6 +383,11 @@ private:
     void ShowUndo (const GS::UniString& text);
     void Undo ();
     void ShowInPalette (const LocalScript& script, bool show);
+    // A click on the eye of a row of My scripts (#4412), as on a layer's eye in Archicad's Layer Settings: the script
+    // switches between shown and hidden in the Tapir palette, and when it was one of several selected scripts, every
+    // selected script takes its new state and they stay selected.
+    void ClickEye (short row);
+    void RememberLocalSelection ();
     void MakeOwnCopy (const LocalScript& script);
     void RemoveLocalScript (const LocalScript& script);   // Uninstall, Delete or Remove from list
     bool DeleteOwnFile (const LocalScript& script);
@@ -389,6 +403,7 @@ private:
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelResized (const DG::PanelResizeEvent& ev) override;
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
+    virtual bool ListBoxSelectionChangeRequested (const DG::ListBoxMouseDownEvent& ev) override;
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev) override;
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
     virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;

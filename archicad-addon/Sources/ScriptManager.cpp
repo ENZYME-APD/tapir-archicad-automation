@@ -76,11 +76,12 @@ static const char* const CategoryKeys[] = {
 };
 static constexpr short CategoryCount = static_cast<short> (sizeof (CategoryKeys) / sizeof (CategoryKeys[0]));
 
-// The columns of the lists. The scripts list has the tick box (Get scripts only), the favourite star, the name, a
-// second column and the status (see LayoutScriptListColumns).
+// The columns of the lists. The scripts list has the tick box on Get scripts and the eye on My scripts (#4412), the
+// favourite star, the name, a second column and the status (see LayoutScriptListColumns).
 static constexpr short CategoryNameTab = 1;
 static constexpr short CategoryCountTab = 2;
 static constexpr short ScriptTickTab = 1;
+static constexpr short ScriptEyeTab = ScriptTickTab;   // My scripts has no tick boxes: its first column is the eye
 static constexpr short ScriptStarTab = 2;
 static constexpr short ScriptNameTab = 3;
 static constexpr short ScriptSecondTab = 4;
@@ -88,6 +89,7 @@ static constexpr short ScriptThirdTab = 5;
 static constexpr short ScriptColumnCount = 5;
 static constexpr short StarColumnWidth = 22;
 static constexpr short TickColumnWidth = 22;
+static constexpr short EyeColumnWidth = 24;
 // Below this client width the window has one column instead of three; it cannot be made smaller than the minimum.
 static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
@@ -2253,12 +2255,13 @@ void ScriptManager::SetupScriptListColumns ()
     LayoutScriptListColumns ();
 }
 
-// The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
+// The tick box of Get scripts or the eye of My scripts (#4412), the favourite star (click it to star the script or take
+// the star away), the name, then on My scripts the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
 // Kept, Hidden, Installed or New. The name takes what the others leave.
 void ScriptManager::LayoutScriptListColumns ()
 {
-    const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
+    const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : EyeColumnWidth;
     const short starStart = tickWidth;
     const short width = static_cast<short> (scriptList.GetItemWidth () - tickWidth - StarColumnWidth);
     short secondWidth = 150;
@@ -3073,12 +3076,17 @@ void ScriptManager::RefreshLocalScriptList ()
         scriptList.DeleteItem (DG::ListBox::AllItems);
     }
     LayoutScriptListColumns ();   // each tab has its own columns
-    short itemToSelect = 0;
+    selectionBeforeClick.Clear ();   // the rows are new
+    clickedRow = 0;
+    const bool keepsSeveral = selectedLocalLocations.Contains (selectedLocalLocation);
+    GS::Array<short> itemsToSelect;
     for (size_t index : rows) {
         const LocalScript& script = localScripts[static_cast<UIndex> (index)];
         scriptList.AppendItem ();
         const short item = scriptList.GetItemCount ();
         scriptList.SetItemValue (item, static_cast<DGUserData> (index + 1));
+        // The eye: open when the script is in the Tapir palette's dropdown, crossed out when it is hidden (#4412)
+        scriptList.SetTabItemIcon (item, ScriptEyeTab, DG::Icon (ACAPI_GetOwnResModule (), script.isHidden ? ID_SCRIPTMANAGER_EYE_HIDDEN_ICON : ID_SCRIPTMANAGER_EYE_ICON));
         scriptList.SetTabItemText (item, ScriptStarTab, StarText (script.isFavourite));
         scriptList.SetTabItemText (item, ScriptNameTab, script.name);
 
@@ -3107,15 +3115,18 @@ void ScriptManager::RefreshLocalScriptList ()
                 scriptList.SetTabItemColor (item, column, grey);
             }
         }
+        // The selected script, and the others selected with it.
         if (!selectedLocalLocation.IsEmpty () && script.fileLocation == selectedLocalLocation) {
-            itemToSelect = item;
+            itemsToSelect.Push (item);
+        } else if (keepsSeveral && selectedLocalLocations.Contains (script.fileLocation)) {
+            itemsToSelect.Push (item);
         }
     }
-    if (itemToSelect == 0 && scriptList.GetItemCount () > 0) {
-        itemToSelect = 1;
+    if (itemsToSelect.IsEmpty () && scriptList.GetItemCount () > 0) {
+        itemsToSelect.Push (1);
     }
-    if (itemToSelect > 0) {
-        scriptList.SelectItem (itemToSelect);
+    for (short item : itemsToSelect) {
+        scriptList.SelectItem (item);
     }
     scriptList.EnableDraw ();
     scriptList.Redraw ();
@@ -3447,6 +3458,8 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
         return;
     }
     selectedLocalLocation = script->fileLocation;
+    selectedLocalLocations.Clear ();
+    scriptList.DeselectItem (DG::ListBox::AllItems);
     scriptList.SelectItem (row);
     RefreshDetails ();
 
@@ -4259,6 +4272,9 @@ void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev
         RefreshFilterList ();   // the categories' counts are of this creator's scripts
         RefreshScriptList ();
     } else if (ev.GetSource () == &scriptList) {
+        if (GetCurrentTab () == Tab::Mine) {
+            RememberLocalSelection ();
+        }
         RefreshDetails ();
         const Script* script = GetSelectedScript ();
         if (script != nullptr) {
@@ -4267,10 +4283,88 @@ void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev
     }
 }
 
-// A click on a row's star adds the script to the Tapir palette's favourites or takes it out (#3480).
+// The selection a click finds, before the click changes it: see ClickEye.
+bool ScriptManager::ListBoxSelectionChangeRequested (const DG::ListBoxMouseDownEvent& ev)
+{
+    if (ev.GetSource () == &scriptList) {
+        selectionBeforeClick = scriptList.GetSelectedItems ();
+        clickedRow = ev.GetListItem ();
+    }
+    return DG::ListBoxObserver::ListBoxSelectionChangeRequested (ev);
+}
+
+// My scripts' selected scripts, selected again when the list is rebuilt.
+void ScriptManager::RememberLocalSelection ()
+{
+    selectedLocalLocations.Clear ();
+    for (short item : scriptList.GetSelectedItems ()) {
+        const LocalScript* script = GetLocalScriptOfRow (item);
+        if (script != nullptr) {
+            selectedLocalLocations.Push (script->fileLocation);
+        }
+    }
+}
+
+// The eye of a row of My scripts (#4412). A click on it with no other selected script, or on a script outside the
+// selection (the click has made it the only selected one), shows or hides that script. A click on the eye of one of
+// several selected scripts switches that script, and every selected script takes its new state: with two shown and one
+// hidden script selected, the eye of a shown one hides all three, the eye of the hidden one shows all three.
+void ScriptManager::ClickEye (short row)
+{
+    const LocalScript* script = GetLocalScriptOfRow (row);
+    if (script == nullptr || localActions.setHidden == nullptr) {
+        return;
+    }
+    // The selection before the click, when it was recorded for this row; else the click left the selection as it was.
+    const GS::Array<short> selection = clickedRow == row ? selectionBeforeClick : scriptList.GetSelectedItems ();
+    selectionBeforeClick.Clear ();
+    clickedRow = 0;
+
+    const bool show = script->isHidden;
+    std::vector<LocalScript> targets;   // copies: each change refills the palette's list, and with it this one
+    GS::Array<IO::Location> locations;
+    if (selection.GetSize () > 1 && selection.Contains (row)) {
+        for (short item : selection) {
+            const LocalScript* selected = GetLocalScriptOfRow (item);
+            if (selected != nullptr) {
+                targets.push_back (*selected);
+                locations.Push (selected->fileLocation);
+            }
+        }
+    } else {
+        targets.push_back (*script);
+        locations.Push (script->fileLocation);
+    }
+    selectedLocalLocation = script->fileLocation;
+    selectedLocalLocations = locations;   // the scripts stay selected
+
+    bool hasMarketplace = false;
+    for (const LocalScript& target : targets) {
+        if (target.isHidden != show) {
+            continue;   // already in the new state
+        }
+        localActions.setHidden (target, !show);
+        hasMarketplace = hasMarketplace || target.kind == LocalScriptKind::Marketplace;
+    }
+    if (hasMarketplace) {
+        LoadInstalls ();
+    }
+    LoadLocalScripts ();
+    RefreshAll ();
+}
+
+// A click on a row's star adds the script to the Tapir palette's favourites or takes it out (#3480); on the eye of My
+// scripts it shows or hides the script, or the selected scripts, in the Tapir palette (#4412).
 void ScriptManager::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 {
     if (ev.GetSource () != &scriptList) {
+        return;
+    }
+    if (ev.GetTabFieldIndex () == ScriptEyeTab && GetCurrentTab () == Tab::Mine) {
+        // Shift and Ctrl (Cmd) clicks select, as anywhere else on the row.
+        if (!ev.IsShiftPressed () && !ev.IsCommandPressed ()) {
+            ClickEye (ev.GetListItem ());
+        }
         return;
     }
     if (ev.GetTabFieldIndex () == ScriptStarTab) {
