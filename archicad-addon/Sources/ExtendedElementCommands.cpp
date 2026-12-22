@@ -10543,47 +10543,6 @@ bool ApplyMorphCosmeticDetails (const GS::ObjectState& details, API_Element& ele
 // zero actual effect. Reading back whatever Archicad itself currently reports (AddMorphBodyFromMemo
 // in ElementCommands.cpp) remains fully correct and unaffected - only writing is impossible.
 
-// The keys CreateWindows/CreateDoors and ModifyWindows/ModifyDoors take on top of their own
-// (ownerWallId and libraryPartName/favoriteName, or elementId), one string for all four schemas,
-// so they accept the same keys - the ones ApplyWindowOrDoorDetails writes and GetDetailsOfElements
-// returns for windows and doors.
-GS::UniString WindowOrDoorDetailSchemaFields ()
-{
-    return R"(
-        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
-        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
-        "sillHeight": { "type": "number" },
-        "centerOffset": { "type": "number", "minimum": 0.0 },
-        "reflected": { "type": "boolean" },
-        "refSide": { "type": "boolean" },
-        "oSide": { "type": "boolean" },
-        "reveal": { "type": "boolean", "description": "Turn the reveal on or off." },
-        "revealDepthOffset": { "type": "number", "description": "Distance the frame plane is moved across the wall thickness, along the wall normal." },
-        "displayOption": { "$ref": "#/DisplayOption" },
-        "pen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the opening's floor plan symbol; used unless useObjectPens is true." },
-        "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true." },
-        "cutLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the cut lines of the opening." },
-        "sectionFillId": { "$ref": "#/AttributeId", "description": "Fill of the section of the opening; used unless useObjectSectionAttributes is true." },
-        "sectionFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the fill of the section of the opening." },
-        "sectionFillBackgroundPen": { "type": "integer", "minimum": -1, "maximum": 255, "description": "Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color." },
-        "sectionContourPen": { "type": "integer", "minimum": 0, "maximum": 255 },
-        "aboveViewLinePen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the overhead lines (\"Overhead Line Pens\")." },
-        "aboveViewLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the overhead lines (\"Overhead Lines\")." },
-        "belowViewLinePen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the uncut lines of the opening." },
-        "belowViewLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the uncut lines (\"Uncut Lines\")." },
-        "useObjectPens": { "type": "boolean", "description": "Use the pens defined in the library part instead of 'pen'." },
-        "useObjectLineTypes": { "type": "boolean", "description": "Use the line types defined in the library part instead of 'lineTypeId'." },
-        "useObjectSectionAttributes": { "type": "boolean", "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens." },
-        "verticalLink": { "$ref": "#/WindowDoorVerticalLink" },
-        "verticalLinkStoryIndex": { "type": "integer", "description": "The index of the story the opening is anchored to when verticalLink is 'SillToStory' or 'HeaderToStory' (API_VerticalLink::linkValue). When a story anchor is given without it, the opening keeps the story it is anchored to, or else its home story." },
-        "subFloorThickness": { "type": "number", "minimum": 0.0, "description": "Sub-floor thickness: the floor build-up the sill height is given from (API_OpeningBaseType::subFloorThickness)." },
-        "revealDepthLocation": { "$ref": "#/WindowDoorRevealDepthLocation" },
-        "surfaceId": { "$ref": "#/AttributeId", "description": "The one surface of the whole window or door (API_OpeningBaseType::mat); used unless useObjectMaterials is true." },
-        "useObjectMaterials": { "type": "boolean", "description": "Use the surfaces defined in the library part instead of 'surfaceId'." },
-        "directionType": { "$ref": "#/WindowDoorDirectionType" },
-        "fixPoint": { "$ref": "#/WindowDoorFixPoint" })";
-}
-
 // The names of API_VerticalLinkID for windows and doors; the skylight values are left out.
 const std::pair<const char*, API_VerticalLinkID> WindowDoorVerticalLinks[] = {
     { "SillToWallBottom", API_LinkSillToWallBottom }, { "SillToStory", API_LinkSillToStory },
@@ -18140,45 +18099,14 @@ GS::String CreateWindowsCommand::GetName () const
     return "CreateWindows";
 }
 
-// The "id" and "layerIndex" keys of CreateWindows and CreateDoors, the same as those of the other
-// Create commands (#2576). ModifyWindows/ModifyDoors do not take them: SetDetailsOfElements does.
-static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
-{
-    return R"(
-                        "id": {
-                            "type": "string",
-                            "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                        },
-                        "layerIndex": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
-                        },)";
-}
-
 GS::Optional<GS::UniString> CreateWindowsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "windowsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {)") + WindowOrDoorIdAndLayerSchemaFields () + R"(
-                        "ownerWallId": { "$ref": "#/ElementId" },)" + WindowOrDoorDetailSchemaFields () + R"(,
-                        "libraryPartName": {
-                            "type": "string",
-                            "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a window library part. Set on the created window only, with its A and B from `width` and `height` (or the tool default's width and height); the Window tool defaults are not changed."
-                        },
-                        "favoriteName": {
-                            "type": "string",
-                            "description": "Optional. Name of an existing Window favorite (as returned by `GetFavoritesByType`). Applied to the Window tool defaults before the create."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["ownerWallId", "centerOffset"]
-                }
+                "items": { "$ref": "#/WindowDoorCreationData" }
             }
         },
         "additionalProperties": false,
@@ -18494,27 +18422,12 @@ GS::String CreateDoorsCommand::GetName () const
 
 GS::Optional<GS::UniString> CreateDoorsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "doorsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {)") + WindowOrDoorIdAndLayerSchemaFields () + R"(
-                        "ownerWallId": { "$ref": "#/ElementId" },)" + WindowOrDoorDetailSchemaFields () + R"(,
-                        "libraryPartName": {
-                            "type": "string",
-                            "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a door library part. Set on the created door only, with its A and B from `width` and `height` (or the tool default's width and height); the Door tool defaults are not changed."
-                        },
-                        "favoriteName": {
-                            "type": "string",
-                            "description": "Optional. Name of an existing Door favorite (as returned by `GetFavoritesByType`). Applied to the Door tool defaults before the create."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["ownerWallId", "centerOffset"]
-                }
+                "items": { "$ref": "#/WindowDoorCreationData" }
             }
         },
         "additionalProperties": false,
@@ -22939,14 +22852,6 @@ static GS::UniString SlabFieldsWrittenFirstNotKept (const GS::ObjectState& item,
     return list;
 }
 
-// The keys ModifyWindows and ModifyDoors write on their own, first, and read back (#write coverage).
-static const char* ModifyWindowOrDoorFieldsWrittenFirstSchema = R"(,
-                        "jambDepthLeft": { "type": "number", "description": "The inset of the opening on the left (jambDepth of the Archicad API), as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming it, when Archicad does not keep it, and the element is put back as it was." },
-                        "jambDepthRight": { "type": "number", "description": "The inset of the opening on the right (jambDepth2), as jambDepthLeft." },
-                        "jambDepthHead": { "type": "number", "description": "The inset of the opening at the head, as jambDepthLeft." },
-                        "jambDepthSill": { "type": "number", "description": "The inset of the opening at the sill, as jambDepthLeft." },
-                        "wallCutUsing": { "type": "boolean", "description": "Whether the opening inherits the gables of its wall (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Read back as jambDepthLeft." })";
-
 // The key ModifySkylights writes on its own, first, and reads back.
 static const char* ModifySkylightFieldsWrittenFirstSchema = R"(,
                         "wallCutUsing": { "type": "boolean", "description": "Whether the skylight inherits the gables of its owner (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Written on its own, first, and read back: Archicad keeps no new value, so an item that changes it fails, naming it, and the skylight is put back as it was (see the limits page)." })";
@@ -26406,15 +26311,8 @@ GS::Optional<GS::UniString> ModifyCurtainWallClassesCommand::GetInputParametersS
                                         "description": "The name of the frame class to change, as the Curtain Wall Settings list it."
                                     },
                                     "frameContour": {
-                                        "type": "object",
-                                        "description": "The contour of the frames of the class. Only the given keys are changed. a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth.",
-                                        "properties": {
-                                            "a1": { "type": "number", "minimum": 0.0, "description": "Contour width inside." },
-                                            "a2": { "type": "number", "minimum": 0.0, "description": "Contour width outside." },
-                                            "b1": { "type": "number", "minimum": 0.0, "description": "Contour length inside." },
-                                            "b2": { "type": "number", "minimum": 0.0, "description": "Contour length outside." }
-                                        },
-                                        "additionalProperties": false
+                                        "$ref": "#/CurtainWallFrameContourUpdate",
+                                        "description": "The contour of the frames of the class: a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth."
                                     }
                                 },
                                 "additionalProperties": false
@@ -29554,14 +29452,7 @@ GS::Optional<GS::UniString> GetDimensionDataCommand::GetInputParametersSchema ()
             "elements": {
                 "type": "array",
                 "description": "The identifier of the dimension elements.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
-                }
+                "items": { "$ref": "#/ElementIdArrayItem" }
             }
         },
         "additionalProperties": false,
@@ -30145,19 +30036,12 @@ GS::String ModifyWindowsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyWindowsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "windowsWithDetails": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },)") + WindowOrDoorDetailSchemaFields () + ModifyWindowOrDoorFieldsWrittenFirstSchema + R"(
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
-                }
+                "items": { "$ref": "#/WindowDoorModificationData" }
             }
         },
         "additionalProperties": false,
@@ -30250,19 +30134,12 @@ GS::String ModifyDoorsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyDoorsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "doorsWithDetails": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },)") + WindowOrDoorDetailSchemaFields () + ModifyWindowOrDoorFieldsWrittenFirstSchema + R"(
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
-                }
+                "items": { "$ref": "#/WindowDoorModificationData" }
             }
         },
         "additionalProperties": false,
@@ -36319,30 +36196,7 @@ GS::Optional<GS::UniString> CreateDetailMarkersCommand::GetInputParametersSchema
         "properties": {
             "detailMarkersData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "clipPolygon": {
-                            "type": "array",
-                            "description": "The boundary of the cut out area, at least 3 points, without repeating the first one.",
-                            "items": { "$ref": "#/Coordinate2D" },
-                            "minItems": 3
-                        },
-                        "polygonArcs": {
-                            "type": "array",
-                            "description": "Optional arcs of the boundary, with indices into clipPolygon.",
-                            "items": { "$ref": "#/PolyArc" }
-                        },
-                        "markerCoordinate": { "$ref": "#/Coordinate2D", "description": "Where the marker symbol is placed. Default is the first point of clipPolygon." },
-                        "angle": { "type": "number", "description": "Rotation of the marker symbol in radians. Default is that of the tool defaults." },
-                        "name": { "type": "string", "description": "Name of the new viewpoint. Default is that of the tool defaults." },
-                        "id": { "type": "string", "description": "Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults." },
-                        "floorIndex": { "type": "integer", "description": "Story of the marker when it is placed on a floor plan. Default is the current story." },
-                        "constructionElementsOnly": { "type": "boolean", "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["clipPolygon"]
-                }
+                "items": { "$ref": "#/DetailWorksheetMarkerCreationData" }
             }
         },
         "additionalProperties": false,
@@ -36386,30 +36240,7 @@ GS::Optional<GS::UniString> CreateWorksheetMarkersCommand::GetInputParametersSch
         "properties": {
             "worksheetMarkersData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "clipPolygon": {
-                            "type": "array",
-                            "description": "The boundary of the cut out area, at least 3 points, without repeating the first one.",
-                            "items": { "$ref": "#/Coordinate2D" },
-                            "minItems": 3
-                        },
-                        "polygonArcs": {
-                            "type": "array",
-                            "description": "Optional arcs of the boundary, with indices into clipPolygon.",
-                            "items": { "$ref": "#/PolyArc" }
-                        },
-                        "markerCoordinate": { "$ref": "#/Coordinate2D", "description": "Where the marker symbol is placed. Default is the first point of clipPolygon." },
-                        "angle": { "type": "number", "description": "Rotation of the marker symbol in radians. Default is that of the tool defaults." },
-                        "name": { "type": "string", "description": "Name of the new viewpoint. Default is that of the tool defaults." },
-                        "id": { "type": "string", "description": "Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults." },
-                        "floorIndex": { "type": "integer", "description": "Story of the marker when it is placed on a floor plan. Default is the current story." },
-                        "constructionElementsOnly": { "type": "boolean", "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["clipPolygon"]
-                }
+                "items": { "$ref": "#/DetailWorksheetMarkerCreationData" }
             }
         },
         "additionalProperties": false,

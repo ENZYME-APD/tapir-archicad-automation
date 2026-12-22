@@ -444,15 +444,7 @@ GS::Optional<GS::UniString> CreateDetailsCommand::GetInputParametersSchema () co
         "properties": {
             "detailsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": { "type": "string", "minLength": 1 },
-                        "referenceId": { "type": "string", "minLength": 1 }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name", "referenceId"]
-                }
+                "items": { "$ref": "#/DetailWorksheetCreationData" }
             }
         },
         "additionalProperties": false,
@@ -526,15 +518,7 @@ GS::Optional<GS::UniString> CreateWorksheetsCommand::GetInputParametersSchema ()
         "properties": {
             "worksheetsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": { "type": "string", "minLength": 1 },
-                        "referenceId": { "type": "string", "minLength": 1 }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name", "referenceId"]
-                }
+                "items": { "$ref": "#/DetailWorksheetCreationData" }
             }
         },
         "additionalProperties": false,
@@ -591,15 +575,7 @@ GS::Optional<GS::UniString> Create3DDocumentsCommand::GetInputParametersSchema (
             "documentsData": {
                 "type": "array",
                 "description": "One item per new 3D Document.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": { "type": "string", "minLength": 1, "description": "The name of the new 3D Document." },
-                        "referenceId": { "type": "string", "minLength": 1, "description": "The reference ID of the new 3D Document." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name", "referenceId"]
-                }
+                "items": { "$ref": "#/Document3DCreationData" }
             }
         },
         "additionalProperties": false,
