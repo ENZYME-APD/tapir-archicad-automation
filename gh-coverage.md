@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 808 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-22 20:26 UTC.
+Updated 2026-12-22 23:31 UTC.
 
 | | Status |
 |---|---|
@@ -758,7 +758,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Graphic Override Commands
 
-- ✅ `CreateGraphicalOverrideRule` 🟢 9/9 parameters – `CreateGraphicalOverrideRuleComponent`
+- ✅ `CreateGraphicalOverrideRule` 🟢 6/6 parameters – `CreateGraphicalOverrideRuleComponent`
 - ✅ `GetGraphicalOverrideRules` 🟢 0/0 parameters – `GetGraphicalOverrideRulesComponent`
 - ✅ `CreateGraphicalOverrideCombination` 🟢 2/2 parameters – `CreateGraphicalOverrideCombinationComponent`
 - ✅ `GetGraphicalOverrideStyleOfElements` 🟢 1/1 parameters – `GetGraphicalOverrideStyleOfElementsComponent`

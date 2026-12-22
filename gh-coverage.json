@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22 20:26 UTC",
+ "generatedAt": "2026-12-22 23:31 UTC",
  "counts": {
   "done": 840,
   "open": 5,
@@ -15778,17 +15778,14 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 9,
+   "parameterCount": 6,
    "coveredParameters": [
     "criterionXML",
     "linePenIndex",
     "name",
     "overrideContours",
     "ruleGroupName",
-    "surfaceRGB",
-    "surfaceRGB.blue",
-    "surfaceRGB.green",
-    "surfaceRGB.red"
+    "surfaceRGB"
    ],
    "missingParameters": [],
    "pullRequests": [],
