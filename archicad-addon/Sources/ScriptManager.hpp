@@ -241,7 +241,8 @@ private:
         Category,   // by the order of the categories, then by name
         Author,     // by the author's name, then by name
         Updated,    // the newest version's day, the newest first, then by name; scripts without a day last
-        Status      // an update, New, kept, installed, then the others; then by name (#3480)
+        Status,     // an update, New, kept, installed, then the others; then by name (#3480)
+        Favourite   // the star's header: the favourites first, then by name; no item of sortPopUp (#4412)
     };
     SortOrder                sortOrder = SortOrder::Name;
     // My scripts' order, by the column header clicked last (#3480).

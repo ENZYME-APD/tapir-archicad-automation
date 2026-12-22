@@ -2190,6 +2190,7 @@ void ScriptManager::SortShownScripts ()
         std::string date;
         short       category;
         int         status;
+        int         favourite;   // 0 for a favourite, so the favourites come first
         size_t      index;
     };
     std::vector<Key> keys;
@@ -2202,7 +2203,7 @@ void ScriptManager::SortShownScripts ()
         const GS::UniString& when = newest.time.IsEmpty () ? newest.date : newest.time;
         keys.push_back (Key { std::string (ToLowerCased (script.name).ToCStr (CC_UTF8).Get ()),
             std::string (ToLowerCased (script.authorName).ToCStr (CC_UTF8).Get ()),
-            std::string (when.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), GetStatusRank (script), index });
+            std::string (when.ToCStr (CC_UTF8).Get ()), CategoryOrder (script.category), GetStatusRank (script), IsFavourite (script) ? 0 : 1, index });
     }
     const SortOrder order = sortOrder;
     std::sort (keys.begin (), keys.end (), [order] (const Key& a, const Key& b) {
@@ -2213,6 +2214,8 @@ void ScriptManager::SortShownScripts ()
                 return std::tie (a.author, a.name, a.category, a.index) < std::tie (b.author, b.name, b.category, b.index);
             case SortOrder::Status:
                 return std::tie (a.status, a.name, a.category, a.index) < std::tie (b.status, b.name, b.category, b.index);
+            case SortOrder::Favourite:
+                return std::tie (a.favourite, a.name, a.category, a.index) < std::tie (b.favourite, b.name, b.category, b.index);
             case SortOrder::Updated:
                 if (a.date.empty () != b.date.empty ()) {
                     return b.date.empty ();
@@ -2311,7 +2314,8 @@ void ScriptManager::LayoutScriptListColumns ()
             default:                       sortColumn = ScriptNameTab;   break;
         }
     } else {
-        sortColumn = sortOrder == SortOrder::Name ? ScriptNameTab : sortOrder == SortOrder::Status ? ScriptThirdTab : ScriptSecondTab;
+        sortColumn = sortOrder == SortOrder::Name ? ScriptNameTab : sortOrder == SortOrder::Status ? ScriptThirdTab :
+            sortOrder == SortOrder::Favourite ? 0 : ScriptSecondTab;
         reversed = sortReversed;
     }
     for (short column = ScriptTickTab; column <= ScriptThirdTab; ++column) {
@@ -4525,6 +4529,13 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
         const MineSortOrder order = column == ScriptEyeTab ? MineSortOrder::Shown : MineSortOrder::Favourite;
         mineSortReversed = order == mineSortOrder && !mineSortReversed;
         mineSortOrder = order;
+        RefreshScriptList ();
+        return;
+    }
+    if (GetCurrentTab () == Tab::Get && column == ScriptStarTab) {
+        // The star: favourites first, as on My scripts; the Sort pop-up has no such item and keeps its own (#4412).
+        sortReversed = sortOrder == SortOrder::Favourite && !sortReversed;
+        sortOrder = SortOrder::Favourite;
         RefreshScriptList ();
         return;
     }
