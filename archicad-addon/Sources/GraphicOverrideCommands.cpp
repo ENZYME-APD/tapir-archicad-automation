@@ -779,33 +779,7 @@ GS::Optional<GS::UniString> ModifyGraphicOverrideRulesCommand::GetInputParameter
             "graphicOverrideRules": {
                 "type": "array",
                 "description": "The graphic override rules to modify.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideRuleId": {
-                            "$ref": "#/GraphicOverrideRuleId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the rule."
-                        },
-                        "criterionXML": {
-                            "type": "string",
-                            "description": "The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements."
-                        },
-                        "criterion": {
-                            "$ref": "#/GraphicOverrideCriterion",
-                            "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
-                        },
-                        "style": {
-                            "$ref": "#/GraphicOverrideStyle"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideRuleId"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideRuleModificationData" }
             }
         },
         "additionalProperties": false,
@@ -1168,29 +1142,7 @@ GS::Optional<GS::UniString> ModifyGraphicOverrideCombinationsCommand::GetInputPa
             "graphicOverrideCombinations": {
                 "type": "array",
                 "description": "The graphic override combinations to modify.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideCombinationId": {
-                            "$ref": "#/GraphicOverrideCombinationId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the combination, unique within the project. The current name is kept when omitted."
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideCombinationId"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideCombinationModificationData" }
             }
         },
         "additionalProperties": false,
