@@ -40,8 +40,21 @@ public:
     LocalScriptActions GetLocalScriptActions ();
 
     // Returns true when the update quits Archicad ("Update and Restart Archicad"), so the caller must not run a
-    // script; an update installed when Archicad closes, or none, returns false.
-    bool UpdateAddOn ();
+    // script; an update installed when Archicad closes, or none, returns false. reason: why the update is offered
+    // ("<script> needs Tapir 3.2.0 or newer..."), shown first in its dialog; empty for the menu item.
+    bool UpdateAddOn (const GS::UniString& reason = GS::EmptyUniString);
+    // What a script that needs a newer Tapir (its min-tapir-version) can be offered (#4426), from what the latest
+    // lookup found and an update waiting for Archicad to close. version: the latest (or the waiting) Tapir.
+    //  Update: a newer Tapir with an Add-On for this Archicad is known and is enough;
+    //  NotEnough: the latest Tapir known (or the one waiting) is older than the script needs;
+    //  NotForThisArchicad: the latest Tapir is enough but has no Add-On for this Archicad yet;
+    //  Pending: an update that is enough waits for Archicad to close;
+    //  Unknown: the latest Tapir is not known (no lookup yet, the onlineChecks setting, or it failed).
+    enum class ScriptUpdateOffer { Update, NotEnough, NotForThisArchicad, Pending, Unknown };
+    static ScriptUpdateOffer GetScriptUpdateOffer (const GS::UniString& minTapirVersion, GS::UniString& version);
+    // A script that needs a newer Tapir was run: the update dialog with the reason when the update is known and
+    // enough, else what stands in the way, or Check for Updates when the latest Tapir is not known.
+    void OfferUpdateForScript (const GS::UniString& minTapirVersion, const GS::UniString& reason);
     // True, with the version to install, while an update of this Add-On file waits for Archicad to close.
     static bool GetPendingAddOnUpdate (GS::UniString& version);
     // Adds this Archicad to an update of the same Add-On file that another Archicad arranged, so that the installer
