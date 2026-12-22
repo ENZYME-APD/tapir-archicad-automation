@@ -2627,9 +2627,12 @@ void ScriptManager::RefreshVersions (const Script* script)
             }
             GS::UniString text = version.date.IsEmpty () ? version.version :
                 GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_ITEM), version.version.ToPrintf (), version.date.ToPrintf ());
-            if (isInstalled) {
+            const bool isPinned = !pinnedVersion.IsEmpty () && version.version == pinnedVersion;
+            if (isInstalled && isPinned) {
+                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
+            } else if (isInstalled) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_INSTALLED), text.ToPrintf ());
-            } else if (!pinnedVersion.IsEmpty () && version.version == pinnedVersion) {
+            } else if (isPinned) {
                 // The only version offered, as the office policy pins it (#3040): not the newest one.
                 text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
             } else if (i == 0) {
