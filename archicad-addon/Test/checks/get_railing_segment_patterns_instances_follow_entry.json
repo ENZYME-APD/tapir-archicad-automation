@@ -1,0 +1,126 @@
+{
+  "title": "GetRailingSegmentPatterns lists for each segment of a two-segment railing at least as many placed inner posts, baluster sets and panels as the segment's pattern entry has, whatever the template's railing holds (#4451)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 950.0,
+                "y": 720.0
+              },
+              {
+                "x": 954.0,
+                "y": 720.0
+              },
+              {
+                "x": 954.0,
+                "y": 723.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "rail": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "two-segment railing created"
+        }
+      ]
+    },
+    {
+      "id": "segment 1: its placed components follow its pattern entry",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rail}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "posts1": "railings[0].segments[1].instances.innerPosts[*].elementId.guid",
+        "sets1": "railings[0].segments[1].instances.balusterSets[*].elementId.guid",
+        "panels1": "railings[0].segments[1].instances.panels[*].elementId.guid",
+        "postCount1": "railings[0].segments[1].entry.innerPostCount",
+        "setCount1": "railings[0].segments[1].entry.balusterSetCount",
+        "panelCount1": "railings[0].segments[1].entry.panelCount"
+      },
+      "expect": [
+        {
+          "path": "railings[0].segments",
+          "len": 2,
+          "name": "two segments"
+        },
+        {
+          "expr": "count(${posts1}) - ${postCount1}",
+          "gt": -0.5,
+          "name": "segment 1 lists at least the inner posts of its pattern entry"
+        },
+        {
+          "expr": "count(${sets1}) - ${setCount1}",
+          "gt": -0.5,
+          "name": "segment 1 lists at least the baluster sets of its pattern entry"
+        },
+        {
+          "expr": "count(${panels1}) - ${panelCount1}",
+          "gt": -0.5,
+          "name": "segment 1 lists at least the panels of its pattern entry"
+        }
+      ]
+    },
+    {
+      "id": "segment 0: its placed components follow its pattern entry",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rail}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "posts0": "railings[0].segments[0].instances.innerPosts[*].elementId.guid",
+        "sets0": "railings[0].segments[0].instances.balusterSets[*].elementId.guid",
+        "panels0": "railings[0].segments[0].instances.panels[*].elementId.guid",
+        "postCount0": "railings[0].segments[0].entry.innerPostCount",
+        "setCount0": "railings[0].segments[0].entry.balusterSetCount",
+        "panelCount0": "railings[0].segments[0].entry.panelCount"
+      },
+      "expect": [
+        {
+          "expr": "count(${posts0}) - ${postCount0}",
+          "gt": -0.5,
+          "name": "segment 0 lists at least the inner posts of its pattern entry"
+        },
+        {
+          "expr": "count(${sets0}) - ${setCount0}",
+          "gt": -0.5,
+          "name": "segment 0 lists at least the baluster sets of its pattern entry"
+        },
+        {
+          "expr": "count(${panels0}) - ${panelCount0}",
+          "gt": -0.5,
+          "name": "segment 0 lists at least the panels of its pattern entry"
+        }
+      ]
+    }
+  ]
+}

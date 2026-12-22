@@ -4882,7 +4882,10 @@ static GS::Array<RailingPatternOfSegment> GetRailingPatternsOfMemo (const API_El
     GS::Array<RailingPatternOfSegment> patterns;
     const GSSize nPatterns = memo.railingPatterns == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPatterns)) / sizeof (API_RailingPatternType);
     for (GSSize i = 0; i < nPatterns; ++i) {
-        patterns.Push ({ memo.railingPatterns[i].head.guid, memo.railingPatterns[i].owner });
+        // The owner field may hold the railing (or nothing) instead of the segment, as it does for the
+        // components in Archicad 29; then no segment would list the pattern and its inner posts and
+        // baluster sets (#4451), so the pattern's parent in the hierarchy is taken as its segment.
+        patterns.Push ({ memo.railingPatterns[i].head.guid, GetRailingComponentOwner (memo.railingPatterns[i].head, memo.railingPatterns[i].owner) });
     }
     if (!patterns.IsEmpty ()) {
         return patterns;
