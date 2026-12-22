@@ -140,7 +140,7 @@ private:
     DG::CheckBox         keepCheckBox;   // Keep this version
     DG::LeftText         catalogueTimeText;
     DG::Button           refreshButton;
-    DG::SingleSelListBox categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
+    DG::MultiSelListBox  categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
     DG::CheckBox         fitsCheckBox;
     DG::SingleSelListBox scriptList;
     DG::LeftText         nameText;
@@ -181,7 +181,7 @@ private:
     DG::Button           reportButton;      // Report a problem with the script
     DG::LeftText         undoText;
     DG::Button           undoButton;
-    DG::SingleSelListBox creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
+    DG::MultiSelListBox  creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
     DG::PopUp            creatorPopUp;   // the creators, in place of creatorList when the window is narrow
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
     DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
@@ -207,19 +207,25 @@ private:
     // The sources of localScripts, in the order of the filters (see CollectLocalSources).
     GS::Array<GS::UniString> localSources;
 
-    // The filter selected on each tab: a FilterCode (ScriptManager.cpp); a source by its name and a category by its
-    // index into CategoryKeys, as the codes of those change when the list changes. Kept while the window exists.
-    DGUserData               mineFilter = 1;
-    GS::UniString            selectedSource;
-    short                    selectedMineCategory = -1;
-    DGUserData               getFilter = 1;
-    short                    selectedCategory = -1;
+    // The filters selected on each tab (#4429): the FilterCodes (ScriptManager.cpp) of the fixed filters, the sources
+    // by their names and the categories by their index into CategoryKeys, as the codes of those change when the list
+    // changes. None selected is All. Kept while the window exists.
+    struct FilterSelection {
+        std::vector<DGUserData>    codes;
+        std::vector<GS::UniString> sources;
+        std::vector<short>         categories;
+    };
+    FilterSelection          mineSelection;
+    FilterSelection          getSelection;
     std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, 0 for the gap between groups
-    // Get scripts' creator filter, combined with the category: the creator's key (AuthorKey), empty for All creators;
-    // and the key of each item of the creators list and its pop-up.
-    GS::UniString            selectedCreator;
+    // Get scripts' creator filter, combined with the other filters: the creators' keys (AuthorKey), none for All
+    // creators; and the key of each item of the creators list and its pop-up.
+    std::vector<GS::UniString> selectedCreators;
     std::vector<GS::UniString> shownCreators;
     bool                     isFillingCreators = false;
+    // The item of the filter list the mouse went down on with Shift, 0 for none: a Shift-click selects a range
+    // within the group of that item (#4429).
+    short                    filterShiftItem = 0;
     // Get scripts' tick boxes that differ from what is installed (#3480): the slug, and true to install it, false to
     // uninstall it. Apply changes does it; Discard empties it.
     std::vector<std::pair<GS::UniString, bool>> pendingChanges;
@@ -320,8 +326,17 @@ private:
     // withCreator is false), before the filter: indexes into localScripts on My scripts, into scripts on Get scripts.
     std::vector<size_t> GetScriptsOfTabAndSearch (bool withCreator = true) const;
     bool MatchesFilter (size_t index, DGUserData filter) const;
-    DGUserData GetSelectedFilter () const;
+    // Several filters (#4429): within a group (sources, categories, the others) any of them, across groups all of them.
+    // None is All.
+    bool MatchesFilters (size_t index, const std::vector<DGUserData>& filters) const;
+    bool MatchesCreators (const Script& script) const;
+    std::vector<DGUserData> GetSelectedFilters () const;
+    void SetSelectedFilters (const std::vector<DGUserData>& filters);
+    // That one filter only, as a plain click selects it; All (or the gap) selects none.
     void SelectFilter (DGUserData filter);
+    // The filters or creators selected in the list, after a click or a key there.
+    void FilterListSelectionChanged ();
+    void CreatorListSelectionChanged ();
 
     void RefreshAll ();          // the tab counts, the filters and the list
     void RefreshTabTexts ();
@@ -392,6 +407,7 @@ private:
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev) override;
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
     virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
+    virtual void ListBoxMouseDown (const DG::ListBoxMouseDownEvent& ev, bool* processed) override;
     virtual void ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev) override;
     // Both overloads of ListBoxDragEntered, so that whichever DG calls accepts the files.
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour) override;
