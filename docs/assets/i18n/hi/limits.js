@@ -384,6 +384,10 @@
         'Project Notes पैलेट का टेक्स्ट पढ़ना या लिखना (File &gt; Info &gt; Project Notes)',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         'टेक्स्ट को File &gt; Info &gt; Project Info में रखें, जहाँ लोग भी उसे पढ़ और edit कर सकते हैं: <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> और <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> से उसके Notes field में (अधिकतम 1023 bytes), या <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a> से बनाए गए अपने अलग custom field में, जिसे <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> से लिखें और <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a> से पढ़ें।',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        'Save 3D dialog के बिना 3D view को FBX file में export करना (हर element का एक mesh, embedded textures)',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '3D window में File &gt; Save As और उसके FBX options से FBX को हाथ से save करें। कोई script हर element का mesh <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> से पढ़कर खुद file लिख सकती है, हर face की surface के साथ, पर textures के बिना।',
 
     // Documents and publishing
     'Documents and publishing': 'Documents और publishing',
