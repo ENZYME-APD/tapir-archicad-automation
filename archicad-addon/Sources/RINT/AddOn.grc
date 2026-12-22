@@ -408,6 +408,7 @@
 /* [141] */ "To uninstall"
 /* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 /* [143] */ "Built-in before Tapir 2.2"
+/* [144] */ "Reset columns"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
