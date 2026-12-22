@@ -3053,7 +3053,7 @@ void ScriptManager::RefreshLocalScriptList ()
             if (mineSortOrder == MineSortOrder::Source) {
                 return std::string (ToLowerCased (script.source).ToCStr (CC_UTF8).Get ());
             }
-            // An update, kept, hidden, then the others, as the Status column shows them.
+            // An update, kept, then the others, as the Status column shows them.
             const Script* marketplaceScript = GetMarketplaceScript (script);
             const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
             if (marketplaceScript != nullptr && GetUpdate (*marketplaceScript) != nullptr) {
@@ -3062,7 +3062,7 @@ void ScriptManager::RefreshLocalScriptList ()
             if (installed != nullptr && (installed->builtIn || installed->keep)) {
                 return std::string ("1");
             }
-            return std::string (script.isHidden ? "2" : "3");
+            return std::string ("2");
         };
         std::stable_sort (rows.begin (), rows.end (), [&keyOf] (size_t a, size_t b) { return keyOf (a) < keyOf (b); });
     }
@@ -3106,9 +3106,8 @@ void ScriptManager::RefreshLocalScriptList ()
             scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT_BUILT_IN));
         } else if (installed != nullptr && installed->keep) {
             scriptList.SetTabItemText (item, ScriptThirdTab, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT), installed->version.ToPrintf ()));
-        } else if (script.isHidden) {
-            scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN));
         }
+        // Hidden is not written in the Status column: the crossed-out eye and the grey row show it.
         // A hidden script is listed greyed out: it is not in the palette's dropdown.
         if (script.isHidden) {
             for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
