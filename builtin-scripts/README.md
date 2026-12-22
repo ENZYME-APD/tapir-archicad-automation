@@ -88,8 +88,8 @@ update button and *Check for Updates...*), and it downloads the repositories you
 `repositories` and, when you installed a marketplace script, the marketplace's list of scripts (to
 mark the scripts that have an update). Both run in the background; Archicad never waits for them.
 The built-in scripts are never downloaded. When it does that is the `onlineChecks` key of
-`config.json`, which the Tapir menu also sets (*Check Online at Every Start*, *Check Online Once a
-Day*, *Check Online Only When I Ask*):
+`config.json`, which *Online checks* in *Tapir > Settings...* also sets (*At every Archicad start*,
+*Once a day*, *Only when I ask*):
 
 | `onlineChecks` | Tapir goes online by itself |
 | --- | --- |

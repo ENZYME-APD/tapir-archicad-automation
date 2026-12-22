@@ -4,8 +4,10 @@
 #include "File.hpp"
 #include "Location.hpp"
 
-#include <vector>
+#include <functional>
 #include <memory>
+#include <string>
+#include <vector>
 
 class Config
 {
@@ -91,9 +93,14 @@ public:
     // the file has no such key, which reads as "daily".
     const GS::UniString& OnlineChecksValue () const { return onlineChecksStr; }
 
-    // The file, and reading it again at once (after OnlineChecks::SetSetting wrote it).
+    // The file, and reading it again at once (after EditFile wrote it).
     static IO::Location GetConfigFileLocation ();
     void Reload ();
+
+    // Changes the text of config.json with edit (SetTopLevelJsonString and SetTopLevelJsonBool of
+    // OnlineCheckRules.hpp, which keep the rest of the file as it is), writes it when edit returns true and reads it
+    // again. False when the file could not be read or written or edit returned false; the file is then unchanged.
+    bool EditFile (const std::function<bool (std::string& text)>& edit);
 
 private:
     Config ();

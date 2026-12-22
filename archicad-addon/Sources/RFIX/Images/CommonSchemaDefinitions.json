@@ -4125,7 +4125,7 @@
     },
     "OnlineCheckStartupStatistics": {
         "type": "object",
-        "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
+        "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also set in Tapir > Settings...), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
         "properties": {
             "setting": {
                 "$ref": "#/OnlineCheckSchedule"
