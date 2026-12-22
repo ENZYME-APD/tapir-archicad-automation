@@ -18,7 +18,7 @@
 // and repositories added to Documents/Tapir/config.json), filtered on the left by source, by category, Updates
 // available and Hidden.
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
-// dropdown, makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
+// dropdown, puts it on one of the palette's six shortcut slots and names the slot's menu item (#4416), makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
 // marketplace script or deletes an own file: both are moved to Documents/Tapir/removed-scripts, which Undo takes them
 // back from until Archicad quits (the folder is emptied when the window opens in the next session). A marketplace
 // script also has its versions: update, go back to an older one, or keep this version (no update is offered for it).
@@ -111,6 +111,10 @@ public:
     // scripts reads it again.
     void LocalScriptsChanged ();
 
+    // A shortcut slot or its menu name changed outside this window (Tapir > Manage Script Shortcuts...): My scripts'
+    // Shortcut column and the details follow (#4416).
+    void ShortcutsChanged ();
+
     // Tears the window and its browser control down. Called from FreeData, while Archicad's browser subsystem is
     // still alive (see ScriptUIPalette::Release).
     static void Release ();
@@ -186,6 +190,13 @@ private:
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
     DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
     DG::Button           discardButton;  // the tick boxes back to what is installed
+    // My scripts: the Tapir Palette's shortcut slot of the selected script and the slot's menu name (#4416), as Tapir >
+    // Manage Script Shortcuts... sets them. Both apply at once.
+    DG::LeftText         shortcutLabel;
+    DG::PopUp            shortcutPopUp;  // None, then the slots 1 to 6, each with the script on it now
+    DG::LeftText         menuNameLabel;
+    DG::TextEdit         menuNameEdit;   // empty: the slot's default "Run Script Shortcut N"; disabled for None
+    bool                 isFillingShortcut = false;   // filling the two sends no change here
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -238,7 +249,8 @@ private:
     enum class MineSortOrder {
         Name,
         Source,
-        Status
+        Status,
+        Shortcut   // by the slot, the scripts on no slot last (#4416)
     };
     MineSortOrder            mineSortOrder = MineSortOrder::Name;
     // A second click on the same column header reverses the order, on either tab.
@@ -374,6 +386,11 @@ private:
     void ShowUndo (const GS::UniString& text);
     void Undo ();
     void ShowInPalette (const LocalScript& script, bool show);
+    // The Shortcut pop-up and the Menu name field of the selected script (#4416).
+    void RefreshShortcutDetails (const LocalScript& script);
+    // Puts the script on the slot (0-based; -1: on none). A slot another script holds moves to this one, and the
+    // script leaves the slot it was on, as in Manage Script Shortcuts....
+    void SetShortcutSlot (const LocalScript& script, short slot);
     void MakeOwnCopy (const LocalScript& script);
     void RemoveLocalScript (const LocalScript& script);   // Uninstall, Delete or Remove from list
     bool DeleteOwnFile (const LocalScript& script);

@@ -376,6 +376,11 @@
 #define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
 #define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs the ticked scripts, uninstalls the unticked
 #define ID_SCRIPT_MANAGER_DISCARD                53   // the tick boxes back to what is installed
+// My scripts: the selected script's shortcut slot and the slot's menu name (#4416)
+#define ID_SCRIPT_MANAGER_SHORTCUT_LABEL         54
+#define ID_SCRIPT_MANAGER_SHORTCUT_POPUP         55   // None, then the six slots with the script on each
+#define ID_SCRIPT_MANAGER_MENU_NAME_LABEL        56
+#define ID_SCRIPT_MANAGER_MENU_NAME_EDIT         57   // the slot's menu name; empty: "Run Script Shortcut N"
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -521,6 +526,11 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
 // Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
+// My scripts' Shortcut column and pop-up (#4416)
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 144
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  145
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  146   // a slot of the pop-up and the script on it
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  147   // the column: a slot and its keys from Work Environment
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

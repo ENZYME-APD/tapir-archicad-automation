@@ -408,6 +408,10 @@
 /* [141] */ "To uninstall"
 /* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 /* [143] */ "Built-in before Tapir 2.2"
+/* [144] */ "Shortcut"
+/* [145] */ "None"
+/* [146] */ "%d (%T)"
+/* [147] */ "%d - %T"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -559,6 +563,10 @@
 /* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
 /* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
 /* [ 53] */ Button                   432 500  80  24    LargePlain  "Discard"
+/* [ 54] */ LeftText                 640 392 100  18    SmallPlain  vCenter  "Shortcut"
+/* [ 55] */ PopupControl              745 390 185  22    80  3
+/* [ 56] */ LeftText                 640 418 100  18    SmallPlain  vCenter  "Menu name"
+/* [ 57] */ TextEdit                 745 416 185  22    SmallPlain  60
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -615,6 +623,10 @@
 51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
 52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
 53   "Set the tick boxes back to what is installed"   DiscardButton
+54   ""                                ShortcutLabel
+55   "The shortcut slot that runs this script from the Tapir menu, and with the key it has in Work Environment. A slot another script holds moves to this one"   ShortcutPopUp
+56   ""                                MenuNameLabel
+57   "The name of the slot's item in the Tapir menu; leave it empty for Run Script Shortcut and its number"   MenuNameEdit
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {

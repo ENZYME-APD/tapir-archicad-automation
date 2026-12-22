@@ -77,7 +77,7 @@ static const char* const CategoryKeys[] = {
 static constexpr short CategoryCount = static_cast<short> (sizeof (CategoryKeys) / sizeof (CategoryKeys[0]));
 
 // The columns of the lists. The scripts list has the tick box (Get scripts only), the favourite star, the name, a
-// second column and the status (see LayoutScriptListColumns).
+// second column, the status and the shortcut slot (My scripts only, #4416) (see LayoutScriptListColumns).
 static constexpr short CategoryNameTab = 1;
 static constexpr short CategoryCountTab = 2;
 static constexpr short ScriptTickTab = 1;
@@ -85,7 +85,8 @@ static constexpr short ScriptStarTab = 2;
 static constexpr short ScriptNameTab = 3;
 static constexpr short ScriptSecondTab = 4;
 static constexpr short ScriptThirdTab = 5;
-static constexpr short ScriptColumnCount = 5;
+static constexpr short ScriptShortcutTab = 6;
+static constexpr short ScriptColumnCount = 6;
 static constexpr short StarColumnWidth = 22;
 static constexpr short TickColumnWidth = 22;
 // Below this client width the window has one column instead of three; it cannot be made smaller than the minimum.
@@ -1324,6 +1325,10 @@ ScriptManager::ScriptManager ()
     , followCheckBox (GetReference (), ID_SCRIPT_MANAGER_FOLLOW)
     , applyButton (GetReference (), ID_SCRIPT_MANAGER_APPLY)
     , discardButton (GetReference (), ID_SCRIPT_MANAGER_DISCARD)
+    , shortcutLabel (GetReference (), ID_SCRIPT_MANAGER_SHORTCUT_LABEL)
+    , shortcutPopUp (GetReference (), ID_SCRIPT_MANAGER_SHORTCUT_POPUP)
+    , menuNameLabel (GetReference (), ID_SCRIPT_MANAGER_MENU_NAME_LABEL)
+    , menuNameEdit (GetReference (), ID_SCRIPT_MANAGER_MENU_NAME_EDIT)
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (MinWidth, MinHeight);
@@ -1359,6 +1364,12 @@ ScriptManager::ScriptManager ()
     sortPopUp.AppendItem ();
     sortPopUp.SetItemText (5, ManagerText (ID_SCRIPT_MANAGER_STRINGS_SORT_STATUS));
     sortPopUp.SelectItem (1);
+
+    // None, then one item per shortcut slot; RefreshShortcutDetails names the script on each.
+    for (short item = 0; item <= TapirPalette::ScriptShortcutSlotCount; ++item) {
+        shortcutPopUp.AppendItem ();
+    }
+    shortcutPopUp.SetItemText (1, ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE));
 
     SetupScriptListColumns ();
     scriptList.SetHelpStyle (DG::ListBox::HSForItem);   // a tooltip for each row: its summary
@@ -1405,6 +1416,8 @@ ScriptManager::ScriptManager ()
     followCheckBox.Attach (*this);
     applyButton.Attach (*this);
     discardButton.Attach (*this);
+    shortcutPopUp.Attach (*this);
+    menuNameEdit.Attach (*this);
 
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
@@ -1452,6 +1465,8 @@ ScriptManager::~ScriptManager ()
     followCheckBox.Detach (*this);
     applyButton.Detach (*this);
     discardButton.Detach (*this);
+    shortcutPopUp.Detach (*this);
+    menuNameEdit.Detach (*this);
     EndEventProcessing ();
 }
 
@@ -2255,30 +2270,40 @@ void ScriptManager::SetupScriptListColumns ()
 
 // The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
-// Kept, Hidden, Installed or New. The name takes what the others leave.
+// Kept, Hidden, Installed or New; on My scripts last the shortcut slot and its keys (#4416). The name takes what the
+// others leave.
 void ScriptManager::LayoutScriptListColumns ()
 {
-    const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
+    const bool onMine = GetCurrentTab () == Tab::Mine;
+    const short tickWidth = !onMine ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
     const short starStart = tickWidth;
     const short width = static_cast<short> (scriptList.GetItemWidth () - tickWidth - StarColumnWidth);
     short secondWidth = 150;
     short statusWidth = 110;
+    short shortcutWidth = onMine ? static_cast<short> (110) : static_cast<short> (0);   // Get scripts has none
     Int32 secondText = ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN;
-    if (GetCurrentTab () == Tab::Get) {
+    if (!onMine) {
         switch (sortOrder) {
             case SortOrder::Author:  secondText = ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN;   secondWidth = 150; break;
             case SortOrder::Updated: secondText = ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN;  secondWidth = 90;  break;
             default:                 secondText = ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN; secondWidth = 170; break;
         }
     }
-    if (secondWidth + statusWidth > width * 2 / 3) {
-        secondWidth = static_cast<short> (width / 3);
-        statusWidth = static_cast<short> (width / 4);
+    if (secondWidth + statusWidth + shortcutWidth > width * 2 / 3) {
+        if (onMine) {
+            secondWidth = static_cast<short> (width / 4);
+            statusWidth = static_cast<short> (width / 5);
+            shortcutWidth = static_cast<short> (width / 5);
+        } else {
+            secondWidth = static_cast<short> (width / 3);
+            statusWidth = static_cast<short> (width / 4);
+        }
     }
-    const short nameWidth = static_cast<short> (width - secondWidth - statusWidth);
+    const short nameWidth = static_cast<short> (width - secondWidth - statusWidth - shortcutWidth);
     const short nameStart = static_cast<short> (starStart + StarColumnWidth);
     const short secondStart = static_cast<short> (nameStart + nameWidth);
     const short statusStart = static_cast<short> (secondStart + secondWidth);
+    const short shortcutStart = static_cast<short> (statusStart + statusWidth);
     scriptList.SetHeaderItemText (ScriptTickTab, GS::EmptyUniString);
     scriptList.SetTabFieldProperties (ScriptTickTab, 0, tickWidth, DG::ListBox::Center, DG::ListBox::NoTruncate, false);
     scriptList.SetHeaderItemSize (ScriptTickTab, tickWidth);
@@ -2292,20 +2317,28 @@ void ScriptManager::LayoutScriptListColumns ()
     scriptList.SetTabFieldProperties (ScriptSecondTab, secondStart, statusStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptSecondTab, secondWidth);
     scriptList.SetHeaderItemText (ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN));
-    scriptList.SetTabFieldProperties (ScriptThirdTab, statusStart, static_cast<short> (nameStart + width), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetTabFieldProperties (ScriptThirdTab, statusStart, shortcutStart, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
     scriptList.SetHeaderItemSize (ScriptThirdTab, statusWidth);
+    scriptList.SetHeaderItemText (ScriptShortcutTab, onMine ? ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN) : GS::EmptyUniString);
+    scriptList.SetTabFieldProperties (ScriptShortcutTab, shortcutStart, static_cast<short> (nameStart + width), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+    scriptList.SetHeaderItemSize (ScriptShortcutTab, shortcutWidth);
 
     // The arrow on the column the list is ordered by: up from A to Z (and for Recently updated, which starts with the
     // newest), down when reversed.
     short sortColumn = ScriptNameTab;
     bool reversed = mineSortReversed;
-    if (GetCurrentTab () == Tab::Mine) {
-        sortColumn = mineSortOrder == MineSortOrder::Source ? ScriptSecondTab : mineSortOrder == MineSortOrder::Status ? ScriptThirdTab : ScriptNameTab;
+    if (onMine) {
+        switch (mineSortOrder) {
+            case MineSortOrder::Source:   sortColumn = ScriptSecondTab;   break;
+            case MineSortOrder::Status:   sortColumn = ScriptThirdTab;    break;
+            case MineSortOrder::Shortcut: sortColumn = ScriptShortcutTab; break;
+            default:                      sortColumn = ScriptNameTab;     break;
+        }
     } else {
         sortColumn = sortOrder == SortOrder::Name ? ScriptNameTab : sortOrder == SortOrder::Status ? ScriptThirdTab : ScriptSecondTab;
         reversed = sortReversed;
     }
-    for (short column = ScriptTickTab; column <= ScriptThirdTab; ++column) {
+    for (short column = ScriptTickTab; column <= ScriptShortcutTab; ++column) {
         scriptList.SetHeaderItemArrowType (column, column != sortColumn ? DG::ListBox::NoArrow : (reversed ? DG::ListBox::Down : DG::ListBox::Up));
     }
 }
@@ -2438,7 +2471,7 @@ void ScriptManager::ApplyNarrowVisibility ()
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle,
         &changelogText, &catalogueTimeText, &versionLabel, &versionPopUp, &keepCheckBox, &copyButton, &removeButton,
         &folderButton, &reportButton, &enabledCheckBox, &undoText, &undoButton, &updateAllButton, &shareButton,
-        &scriptsPageButton, &creatorList
+        &scriptsPageButton, &creatorList, &shortcutLabel, &shortcutPopUp, &menuNameLabel, &menuNameEdit
     };
     for (DG::Item* item : wideOnlyItems) {
         item->SetVisibility (false);
@@ -2566,7 +2599,8 @@ void ScriptManager::RefreshGetDetails ()
     // The controls of My scripts
     DG::Item* const mineItems[] = {
         &resultText, &runButton, &stopButton, &outputButton, &fixButton, &copyButton, &removeButton, &updateButton,
-        &enabledCheckBox, &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText
+        &enabledCheckBox, &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText, &shortcutLabel, &shortcutPopUp,
+        &menuNameLabel, &menuNameEdit
     };
     for (DG::Item* item : mineItems) {
         item->SetVisibility (false);
@@ -3043,12 +3077,24 @@ void ScriptManager::RefreshLocalScriptList ()
     SortByName (rows,
         [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].name; },
         [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].info.category; });
-    // By the source or the status, the scripts of the same one by name; stable, so that they keep the order by name.
+    // The shortcut slot of each script (#4416), and the keys each slot has in Work Environment (Archicad 29 and later).
+    const TapirPalette& palette = TapirPalette::Instance ();
+    GS::UniString slotKeys[TapirPalette::ScriptShortcutSlotCount];
+    for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
+        slotKeys[slot] = palette.GetShortcutKeys (slot);
+    }
+    // By the source, the status or the shortcut slot, the scripts of the same one by name; stable, so that they keep
+    // the order by name.
     if (mineSortOrder != MineSortOrder::Name) {
-        const auto keyOf = [this] (size_t index) {
+        const auto keyOf = [this, &palette] (size_t index) {
             const LocalScript& script = localScripts[static_cast<UIndex> (index)];
             if (mineSortOrder == MineSortOrder::Source) {
                 return std::string (ToLowerCased (script.source).ToCStr (CC_UTF8).Get ());
+            }
+            if (mineSortOrder == MineSortOrder::Shortcut) {
+                // Slot 1 to 6, then the scripts on no slot.
+                const short slot = palette.FindShortcutSlot (script.fileLocation);
+                return std::string (1, static_cast<char> ('0' + (slot >= 0 ? slot : TapirPalette::ScriptShortcutSlotCount)));
             }
             // An update, kept, hidden, then the others, as the Status column shows them.
             const Script* marketplaceScript = GetMarketplaceScript (script);
@@ -3101,9 +3147,15 @@ void ScriptManager::RefreshLocalScriptList ()
         } else if (script.isHidden) {
             scriptList.SetTabItemText (item, ScriptThirdTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN));
         }
+        // The slot and its keys, e.g. "1 - Ctrl+Alt+H"; empty for a script on no slot.
+        const short slot = palette.FindShortcutSlot (script.fileLocation);
+        if (slot >= 0) {
+            scriptList.SetTabItemText (item, ScriptShortcutTab, slotKeys[slot].IsEmpty () ? GS::UniString::Printf ("%d", static_cast<int> (slot + 1)) :
+                GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS), static_cast<int> (slot + 1), slotKeys[slot].ToPrintf ()));
+        }
         // A hidden script is listed greyed out: it is not in the palette's dropdown.
         if (script.isHidden) {
-            for (short column = ScriptStarTab; column <= ScriptThirdTab; ++column) {
+            for (short column = ScriptStarTab; column <= ScriptShortcutTab; ++column) {
                 scriptList.SetTabItemColor (item, column, grey);
             }
         }
@@ -3164,7 +3216,7 @@ void ScriptManager::RefreshLocalDetails ()
 
     DG::Item* const detailItems[] = {
         &nameText, &bylineText, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &copyButton, &folderButton,
-        &enabledCheckBox
+        &enabledCheckBox, &shortcutLabel, &shortcutPopUp, &menuNameLabel, &menuNameEdit
     };
     for (DG::Item* item : detailItems) {
         item->SetVisibility (script != nullptr);
@@ -3297,7 +3349,65 @@ void ScriptManager::RefreshLocalDetails ()
     }
     folderButton.SetText (ManagerText (script->webUrl.IsEmpty () ? ID_SCRIPT_MANAGER_STRINGS_SHOW_IN_FOLDER : ID_SCRIPT_MANAGER_STRINGS_OPEN_ON_GITHUB));
     enabledCheckBox.SetState (!script->isHidden);
+    RefreshShortcutDetails (*script);
     ShowRunResult ();
+}
+
+// The Shortcut pop-up: None, then each slot with the name of the script on it now, the selected script's slot chosen;
+// and the Menu name of that slot, empty for the default "Run Script Shortcut N" and greyed out for None (#4416).
+void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
+{
+    const TapirPalette& palette = TapirPalette::Instance ();
+    isFillingShortcut = true;
+    for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
+        const IO::Location assigned = palette.GetShortcutSlot (slot);
+        GS::UniString name;
+        if (!assigned.IsEmpty ()) {
+            for (const LocalScript& local : localScripts) {
+                if (local.fileLocation == assigned) {
+                    name = local.name;
+                    break;
+                }
+            }
+            IO::Name fileName;
+            if (name.IsEmpty () && assigned.GetLastLocalName (&fileName) == NoError) {
+                fileName.DeleteExtension ();   // a script the palette does not list now
+                name = fileName.ToString ();
+            }
+        }
+        shortcutPopUp.SetItemText (static_cast<short> (slot + 2), name.IsEmpty () ? GS::UniString::Printf ("%d", static_cast<int> (slot + 1)) :
+            GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM), static_cast<int> (slot + 1), name.ToPrintf ()));
+    }
+    const short slot = palette.FindShortcutSlot (script.fileLocation);
+    shortcutPopUp.SelectItem (static_cast<short> (slot + 2));   // None is item 1
+    const GS::UniString menuName = slot >= 0 ? palette.GetShortcutLabel (slot) : GS::EmptyUniString;
+    if (menuNameEdit.GetText () != menuName) {
+        menuNameEdit.SetText (menuName);
+    }
+    menuNameEdit.SetStatus (slot >= 0);
+    menuNameLabel.SetStatus (slot >= 0);
+    isFillingShortcut = false;
+}
+
+void ScriptManager::SetShortcutSlot (const LocalScript& script, short slot)
+{
+    TapirPalette& palette = TapirPalette::Instance ();
+    if (slot >= 0) {
+        palette.SetShortcutSlot (slot, script.fileLocation);   // takes it off its other slot too
+    } else {
+        const short oldSlot = palette.FindShortcutSlot (script.fileLocation);
+        if (oldSlot >= 0) {
+            palette.SetShortcutSlot (oldSlot, IO::Location ());
+        }
+    }
+    RefreshScriptList ();   // the Shortcut column, and the details of the script, which stays selected
+}
+
+void ScriptManager::ShortcutsChanged ()
+{
+    if (IsVisible () && GetCurrentTab () == Tab::Mine) {
+        RefreshScriptList ();
+    }
 }
 
 // The Run and Stop buttons and the result of the selected script's last run, wherever it was started. Report a
@@ -3979,6 +4089,13 @@ void ScriptManager::LayoutItems ()
         const short half = static_cast<short> ((detailsWidth - 4) / 2);
         const short secondX = static_cast<short> (x + half + 4);
         const short secondWidth = static_cast<short> (detailsWidth - half - 4);
+        // My scripts: the shortcut slot and its menu name above Show in the Tapir palette (#4416).
+        const short valueX = static_cast<short> (x + 105);
+        const short valueWidth = static_cast<short> (detailsWidth - 105);
+        PlaceItem (shortcutLabel, x, static_cast<short> (height - 234), 100, 18);
+        PlaceItem (shortcutPopUp, valueX, static_cast<short> (height - 236), valueWidth, 22);
+        PlaceItem (menuNameLabel, x, static_cast<short> (height - 208), 100, 18);
+        PlaceItem (menuNameEdit, valueX, static_cast<short> (height - 210), valueWidth, 22);
         PlaceItem (enabledCheckBox, x, static_cast<short> (height - 180), detailsWidth, 18);
         PlaceItem (resultText, x, static_cast<short> (height - 158), static_cast<short> (detailsWidth - 76), 18);
         PlaceItem (outputButton, static_cast<short> (x + detailsWidth - 70), static_cast<short> (height - 160), 70, 24);
@@ -4088,7 +4205,8 @@ void ScriptManager::LayoutItems ()
         &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
         &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
-        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton
+        &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton,
+        &shortcutLabel, &shortcutPopUp, &menuNameLabel, &menuNameEdit
     };
     for (DG::Item* item : allItems) {
         item->Invalidate ();
@@ -4170,7 +4288,8 @@ void ScriptManager::LayoutDetails ()
         PlaceItem (changelogText, x, static_cast<short> (y + 20), w, changelogHeight);
         y = static_cast<short> (y + 24 + changelogHeight);
     }
-    const short readmeBottom = static_cast<short> (GetCurrentTab () == Tab::Mine ? height - 186 : height - 80);
+    // On My scripts the Shortcut and Menu name rows and the bottom rows are under it (LayoutItems).
+    const short readmeBottom = static_cast<short> (GetCurrentTab () == Tab::Mine ? (shortcutPopUp.IsVisible () ? height - 242 : height - 186) : height - 80);
     PlaceItem (readmeBrowser, x, y, w, static_cast<short> (readmeBottom - y > 20 ? readmeBottom - y : 20));
 }
 
@@ -4418,11 +4537,13 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
         return;
     }
     const short column = ev.GetHeaderItem ();
-    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab) {
+    const bool onMine = GetCurrentTab () == Tab::Mine;
+    if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab && !(onMine && column == ScriptShortcutTab)) {
         return;
     }
-    if (GetCurrentTab () == Tab::Mine) {
-        const MineSortOrder order = column == ScriptSecondTab ? MineSortOrder::Source : column == ScriptThirdTab ? MineSortOrder::Status : MineSortOrder::Name;
+    if (onMine) {
+        const MineSortOrder order = column == ScriptSecondTab ? MineSortOrder::Source : column == ScriptThirdTab ? MineSortOrder::Status :
+            column == ScriptShortcutTab ? MineSortOrder::Shortcut : MineSortOrder::Name;
         mineSortReversed = order == mineSortOrder && !mineSortReversed;
         mineSortOrder = order;
         RefreshScriptList ();
@@ -4489,9 +4610,21 @@ void ScriptManager::ToggleFavourite (short row)
     localActions.setFavourite (copy, !copy.isFavourite);
 }
 
-void ScriptManager::TextEditChanged (const DG::TextEditChangeEvent&)
+void ScriptManager::TextEditChanged (const DG::TextEditChangeEvent& ev)
 {
-    RefreshAll ();
+    if (ev.GetSource () == &menuNameEdit) {
+        // The slot's menu name, at once, as Manage Script Shortcuts... sets it; empty: "Run Script Shortcut N".
+        const LocalScript* local = GetSelectedLocalScript ();
+        if (isFillingShortcut || local == nullptr) {
+            return;
+        }
+        const short slot = TapirPalette::Instance ().FindShortcutSlot (local->fileLocation);
+        if (slot >= 0) {
+            TapirPalette::Instance ().SetShortcutLabel (slot, menuNameEdit.GetText ());
+        }
+        return;
+    }
+    RefreshAll ();   // the search
 }
 
 void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
@@ -4555,6 +4688,15 @@ void ScriptManager::PopUpChanged (const DG::PopUpChangeEvent& ev)
             sortReversed = false;
         }
         RefreshScriptList ();
+        return;
+    }
+    if (ev.GetSource () == &shortcutPopUp) {
+        const LocalScript* local = GetSelectedLocalScript ();
+        if (isFillingShortcut || local == nullptr) {
+            return;
+        }
+        const LocalScript copy = *local;
+        SetShortcutSlot (copy, static_cast<short> (shortcutPopUp.GetSelectedItem () - 2));   // None is item 1: -1
         return;
     }
     if (ev.GetSource () == &versionPopUp) {
