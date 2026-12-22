@@ -46,7 +46,7 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
 
   The Script Manager's *Add scripts...* button adds either for you (*A folder of scripts...*,
   *A GitHub repository...*), keeping every other key of `config.json`; right-click the folder or
-  repository in its *My scripts* tab to take it out of the list again (nothing is deleted).
+  repository in its *Installed* tab to take it out of the list again (nothing is deleted).
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's
   *Add scripts... > A script file...* (or dropped on its list). *New script...* writes a new
   script there, the website's first tutorial script, and opens it in your editor. To organize your scripts, put them in subfolders of `custom-scripts`:
