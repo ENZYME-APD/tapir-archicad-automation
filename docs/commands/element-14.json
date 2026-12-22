@@ -151,7 +151,7 @@
      },
      "databaseId": {
       "$ref": "#/DatabaseId",
-      "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+      "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails."
      }
     },
     "additionalProperties": false,
@@ -320,7 +320,7 @@
      },
      "databaseId": {
       "$ref": "#/DatabaseId",
-      "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+      "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails."
      }
     },
     "additionalProperties": false,
@@ -363,83 +363,7 @@
     "additionalProperties": false
    },
    "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elementId": {
-      "$ref": "#/ElementId",
-      "description": "The grid element. The zero GUID for the tool defaults."
-     },
-     "variation": {
-      "type": "string",
-      "description": "Four-character variation of the object: 'GREL' for a grid element."
-     },
-     "floorIndex": {
-      "type": "integer",
-      "description": "Home story index."
-     },
-     "layerIndex": {
-      "type": "integer",
-      "description": "Layer attribute index."
-     },
-     "pos": {
-      "$ref": "#/Coordinate2D",
-      "description": "Insertion point: the start of the grid line."
-     },
-     "angle": {
-      "type": "number",
-      "description": "Direction of the grid line in radians."
-     },
-     "length": {
-      "type": "number",
-      "description": "Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it."
-     },
-     "xRatio": {
-      "type": "number",
-      "description": "The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A."
-     },
-     "yRatio": {
-      "type": "number",
-      "description": "The object's yRatio as stored, like xRatio for the B size."
-     },
-     "useXYFixSize": {
-      "type": "boolean",
-      "description": "Whether xRatio and yRatio hold the sizes themselves."
-     },
-     "level": {
-      "type": "number",
-      "description": "Elevation of the object from its home story."
-     },
-     "libInd": {
-      "type": "integer",
-      "description": "Library part index."
-     },
-     "libraryPartName": {
-      "type": "string",
-      "description": "Localized name of the library part."
-     },
-     "parameters": {
-      "type": "array",
-      "description": "GDL parameters, separators left out. Only when requested.",
-      "items": {
-       "$ref": "#/GridParameterDetails"
-      }
-     }
-    },
-    "required": [
-     "variation",
-     "floorIndex",
-     "layerIndex",
-     "pos",
-     "angle",
-     "length",
-     "xRatio",
-     "yRatio",
-     "useXYFixSize",
-     "level",
-     "libInd",
-     "libraryPartName",
-     "parameters"
-    ]
+    "$ref": "#/GridElementDetails"
    },
    "grasshopperComponents": [
     "GetGridElementDefaultsComponent"
@@ -456,7 +380,7 @@
    "name": "GetGridElements",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters. Needs Archicad 26 or later.",
+   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters. A dimension attaches to a grid element like to any object: its snap points from GetSnapPointsOfElements give the inIndex of a CreateAssociativeDimensions witness point. Needs Archicad 26 or later.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1280,6 +1204,14 @@
      "type": "number",
      "description": "Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it."
     },
+    "begCoordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "Start point of the grid line, the insertion point (pos), as CreateGridElements takes it."
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "End point of the grid line: length away from begCoordinate along angle (the other way for a mirrored object), as CreateGridElements takes it."
+    },
     "xRatio": {
      "type": "number",
      "description": "The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A."
@@ -1320,6 +1252,8 @@
     "pos",
     "angle",
     "length",
+    "begCoordinate",
+    "endCoordinate",
     "xRatio",
     "yRatio",
     "useXYFixSize",
@@ -1777,11 +1711,11 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the frame, used while frame is true (API framePen)."
+     "description": "The pen of the frame, used while frame is true (API framePen). GetDetailsOfElements leaves it out when Archicad stores 0 (a frame pen never set, as on a level dimension's second text), so the text box read can be written back as it is."
     },
     "layerId": {
      "$ref": "#/AttributeId",
-     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
+     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. The commands that take a textBox write it and read it back: where Archicad keeps the text on the dimension's layer, the item fails naming textBox.layerId and the dimension is put back (a new one is deleted)."
     },
     "justification": {
      "$ref": "#/Justification",
@@ -1806,7 +1740,7 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the leader line (API leaderPen)."
+     "description": "The pen of the leader line (API leaderPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     },
     "leaderLineTypeId": {
      "$ref": "#/AttributeId",
@@ -1827,7 +1761,7 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+     "description": "The pen of the arrowhead (API arrowData.arrowPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     },
     "arrowSize": {
      "type": "number",
@@ -1837,7 +1771,7 @@
        0
       ]
      },
-     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
+     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     }
    },
    "additionalProperties": false
@@ -1887,7 +1821,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,
@@ -2324,7 +2259,7 @@
     },
     "isAutoOnStoryVisibility": {
      "type": "boolean",
-     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
+     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
     },
     "linkToSettings": {
      "$ref": "#/LinkToSettings",

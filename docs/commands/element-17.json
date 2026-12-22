@@ -349,6 +349,18 @@
           "$ref": "#/RoofPivotEdgeChange"
          }
         },
+        "junctionOrder": {
+         "type": "integer",
+         "description": "The new Junction Order: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: an element of the default settings reads 5200. The item fails when Archicad does not keep it."
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings",
+         "description": "The home story link: homeStoryDifference, as GetDetailsOfElements returns it. newCreationMode only applies when an element is created and is refused here. The item fails when Archicad does not keep it."
+        },
+        "edgeTrim": {
+         "$ref": "#/ShellEdgeTrim",
+         "description": "The edge trim Archicad keeps for the element as a whole (API_ShellBaseType::edgeTrim), as GetDetailsOfElements returns it: its type and, for CustomAngle, its angle in radians. The item fails when Archicad does not keep it."
+        },
         "displayOption": {
          "$ref": "#/DisplayOption",
          "description": "Floor Plan Display of the element."
@@ -446,7 +458,7 @@
    "name": "ModifyShells",
    "group": "Element Commands",
    "version": "1.8.0",
-   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters. The reference surface stays in place when the thickness changes; a thickness for a Composite shell is refused, as it comes from the composite.",
+   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters. The reference surface stays in place when the thickness changes; a thickness for a Composite shell is refused, as it comes from the composite.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -593,6 +605,14 @@
          },
          "description": "Revolved shells only: the new shear of the revolution, in radians, between 0 and pi; pi/2 is no shear."
         },
+        "distortionDirection": {
+         "$ref": "#/Coordinate2D",
+         "description": "Revolved shells only: the shear as GetDetailsOfElements returns it (API_RevolvedShellData::distortionVector): its direction in the XY plane of axis, and its length the cotangent of the shear angle, which Archicad makes distortionAngle from. Not together with distortionAngle. The item fails when Archicad does not keep it."
+        },
+        "level": {
+         "type": "number",
+         "description": "The new base level of the shell (API_ShellBaseType::level), in meters: it lifts the whole shell above its base plane. GetDetailsOfElements returns it with the same key. The item fails when Archicad does not keep it."
+        },
         "segmentType": {
          "$ref": "#/ShellSegmentType",
          "description": "Revolved shells only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc)."
@@ -616,7 +636,15 @@
         },
         "junctionOrder": {
          "type": "integer",
-         "description": "The new Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: a shell of the default settings reads 5200. The item fails when Archicad does not keep it."
+         "description": "The new Junction Order: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: an element of the default settings reads 5200. The item fails when Archicad does not keep it."
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings",
+         "description": "The home story link: homeStoryDifference, as GetDetailsOfElements returns it. newCreationMode only applies when an element is created and is refused here. The item fails when Archicad does not keep it."
+        },
+        "edgeTrim": {
+         "$ref": "#/ShellEdgeTrim",
+         "description": "The edge trim Archicad keeps for the element as a whole (API_ShellBaseType::edgeTrim), as GetDetailsOfElements returns it: its type and, for CustomAngle, its angle in radians. The item fails when Archicad does not keep it."
         },
         "displayOption": {
          "$ref": "#/DisplayOption",
@@ -1003,6 +1031,24 @@
     }
    },
    "additionalProperties": false
+  },
+  "ShellEdgeTrim": {
+   "type": "object",
+   "description": "How a shell edge is cut.",
+   "properties": {
+    "trimType": {
+     "$ref": "#/EdgeTrimTypeUpdate",
+     "description": "Vertical, Perpendicular or Horizontal to the shell, or at 'angle' (CustomAngle)."
+    },
+    "angle": {
+     "type": "number",
+     "description": "The trim angle in radians. Only CustomAngle uses it; pi/2 by default."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "trimType"
+   ]
   },
   "ShellContourEdgeType": {
    "type": "string",
@@ -1433,10 +1479,11 @@
   "ShellCutBodyTypeUpdate": {
    "type": "string",
    "enum": [
+    "Editable",
     "UpwardsExtrusion",
     "DownwardsExtrusion"
    ],
-   "description": "The Trimming Body of the shell (Model panel of Shell Settings): Upward Extrusion or Downward Extrusion. GetDetailsOfElements reports it as cutBodyType. An Editable trimming body cannot be set yet."
+   "description": "The Trimming Body of the shell (Model panel of Shell Settings): Editable, Upward Extrusion or Downward Extrusion, as GetDetailsOfElements reports it (cutBodyType), so the value read can be written back. The value the shell already has is left as it is (an Editable trimming body keeps its shape); another value is written and read back, and the item fails when Archicad did not keep it."
   },
   "ShellEdgeMaterials": {
    "type": "object",
@@ -1474,6 +1521,10 @@
    "type": "object",
    "description": "The fields to modify on the Mesh. Only provided fields are changed; omitted fields are left as-is.",
    "properties": {
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the mesh to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the mesh is put back as it was."
+    },
     "floorIndex": {
      "type": "integer"
     },
@@ -1893,7 +1944,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,

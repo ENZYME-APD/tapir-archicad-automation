@@ -417,7 +417,7 @@
    "name": "GetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.",
+   "description": "Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.",
    "inputSchema": null,
    "outputSchema": {
     "type": "object",
@@ -464,7 +464,7 @@
      },
      "dateOfIssue": {
       "type": "string",
-      "description": "Date of issue (free text, as typed in Project Notes)."
+      "description": "Date of issue (free text, as typed in Project Info)."
      },
      "keywords": {
       "type": "string",
@@ -472,7 +472,7 @@
      },
      "notes": {
       "type": "string",
-      "description": "Notes."
+      "description": "The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write."
      }
     },
     "additionalProperties": false,
@@ -498,8 +498,8 @@
    "example": {
     "path": "archicad-addon/Examples/Project/GetProjectNotes.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectNotes.py",
-    "description": "Prints the Project Notes (client, company, address, architect, status, notes...) with GetProjectNotes.",
-    "code": "\"\"\"Prints the Project Notes (client, company, address, architect, status, notes...) with GetProjectNotes.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetProjectNotes'))\n"
+    "description": "Prints the project notes fields of the Project Info (client, company, address, architect, status, notes...) with GetProjectNotes. notes is the Notes field of File > Info > Project Info, not the text of the Project Notes palette, which the Archicad API cannot read.",
+    "code": "\"\"\"Prints the project notes fields of the Project Info (client, company, address, architect, status, notes...) with GetProjectNotes.\n\nnotes is the Notes field of File > Info > Project Info, not the text of the Project Notes palette, which the Archicad API cannot read.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetProjectNotes'))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectNotes"
   },
@@ -507,7 +507,7 @@
    "name": "SetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Changes the Project Notes of the project (File > Info > Project Notes). Only the given fields are changed; texts longer than the field Archicad stores are truncated. architect and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not given or not changed are kept.",
+   "description": "Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write. Only the given fields are changed. Archicad stores at most 1023 bytes of notes and 255 bytes of each other field, and a longer text is truncated; a character outside plain ASCII can take more than one byte. architect and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not given or not changed are kept.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -553,7 +553,7 @@
      },
      "dateOfIssue": {
       "type": "string",
-      "description": "Date of issue (free text, as typed in Project Notes)."
+      "description": "Date of issue (free text, as typed in Project Info)."
      },
      "keywords": {
       "type": "string",
@@ -561,7 +561,7 @@
      },
      "notes": {
       "type": "string",
-      "description": "Notes."
+      "description": "The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write."
      }
     },
     "additionalProperties": false,
@@ -576,8 +576,8 @@
    "example": {
     "path": "archicad-addon/Examples/Project/SetProjectNotes.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetProjectNotes.py",
-    "description": "Sets the client and the project status of the Project Notes with SetProjectNotes, reads them back, then restores them. Only the given fields change.",
-    "code": "\"\"\"Sets the client and the project status of the Project Notes with SetProjectNotes, reads them back, then restores them.\n\nOnly the given fields change.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetProjectNotes')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectNotes', {\n    'client': 'Tapir Client Ltd.',\n    'projectStatus': 'Design development'\n}))\naclib.RunTapirCommand ('GetProjectNotes')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectNotes', {\n    'client': original['client'],\n    'projectStatus': original['projectStatus']\n}))\n"
+    "description": "Sets the client and the project status of the Project Info (File > Info > Project Info) with SetProjectNotes, reads them back, then restores them. Only the given fields change.",
+    "code": "\"\"\"Sets the client and the project status of the Project Info (File > Info > Project Info) with SetProjectNotes, reads them back, then restores them.\n\nOnly the given fields change.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetProjectNotes')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectNotes', {\n    'client': 'Tapir Client Ltd.',\n    'projectStatus': 'Design development'\n}))\naclib.RunTapirCommand ('GetProjectNotes')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectNotes', {\n    'client': original['client'],\n    'projectStatus': original['projectStatus']\n}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetProjectNotes"
   },

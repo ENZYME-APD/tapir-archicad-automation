@@ -268,6 +268,9 @@
 
     // Navigator and views
     'Navigator and views': 'ナビゲータとビュー',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '要素が3Dウィンドウの3D切断や断面平面で切られているかを知る',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> は要素が3Dモデルにボディを持つかどうかを返します。切断されてもボディが残る要素は「存在する」と示されます。',
     'Add an item to a publisher set': 'パブリッシャーセット（publisher set）に項目を追加する',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Archicad の Organizer で項目を追加し、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> でそのセットをパブリッシュします。',
@@ -278,6 +281,10 @@
         '保存済みの Model View Options の組み合わせを変更、名前変更、または作成する',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '組み合わせは <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。現在のウィンドウのオプションは <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> で変更できます。',
+    'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
+        '平面図に表示する手摺りの構成要素を変更する（Model View Options &gt; Railing Options）',
+    'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
+        'Archicad で必要な構成要素の組み合わせを保存し、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>（modelViewOptionIndex）でウィンドウをその組み合わせに切り替えます。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。',
     'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
         '寸法標準を作成、変更、またはインポートする (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
@@ -294,6 +301,10 @@
         'ビューに保存された平面図の切断面、または構造解析モデルの設定を読み取る、または設定する',
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'Archicad でそのビューの View Settings から設定してください。プロジェクトの平面図の切断面は <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> で設定できます。',
+    'Change a view’s own (custom) Model View Options, or switch a view from a combination to custom ones':
+        'ビュー固有の（カスタム）Model View Options を変更する、またはビューを組み合わせからカスタムに切り替える',
+    'Give the view a stored combination with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> and create the view with <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: it stores the options of the window.':
+        '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> でビューに保存済みの組み合わせを設定します。カスタムオプションを持つ新しいビューは、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> でウィンドウにオプションを設定し、<a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> でビューを作成します。ビューにはウィンドウのオプションが保存されます。',
     'Tell a clone folder of the View Map from a normal folder': 'View Map のクローンフォルダを通常のフォルダと見分ける',
     'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
         '<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> で View Map を読み取ってください。クローンフォルダは、タイプが <code>UndefinedItem</code> で <code>sourceNavigatorItemId</code>（クローン元の Project Map フォルダ）を持つ項目です。通常のフォルダは <code>FolderItem</code> です。Archicad にはこれを示すフラグがないため、このルールは API ではなく Archicad が返す内容に基づいています。',
@@ -365,6 +376,10 @@
         '後のバージョンの File &gt; Close のように、Archicad 26 で最後に開いているプロジェクトを閉じる',
     'Replace the project with <a href="../archicad-addon/#OpenProject">OpenProject</a> or <a href="../archicad-addon/#NewProject">NewProject</a>, or quit with <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. <a href="../archicad-addon/#CloseProject">CloseProject</a> fails there and says the project is still open.':
         '<a href="../archicad-addon/#OpenProject">OpenProject</a> または <a href="../archicad-addon/#NewProject">NewProject</a> でプロジェクトを置き換えるか、<a href="../archicad-addon/#QuitArchicad">QuitArchicad</a> で終了します。そこでは <a href="../archicad-addon/#CloseProject">CloseProject</a> は失敗し、プロジェクトがまだ開いていると伝えます。',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        '「3D を保存」ダイアログなしで 3D ビューを FBX ファイルに書き出す（要素ごとに 1 つのメッシュ、テクスチャを埋め込み）',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '3D ウィンドウで［ファイル］&gt;［名前を付けて保存］と FBX オプションを使い、FBX を手作業で保存してください。スクリプトは <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> で各要素のメッシュを読み、自分でファイルを書けます。各面の表面材質は含まれますが、テクスチャは含まれません。',
 
     // Documents and publishing
     'Documents and publishing': '図面とパブリッシュ',

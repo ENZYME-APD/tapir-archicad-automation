@@ -15,6 +15,7 @@
               "z": 0.0
             },
             "height": 3.0,
+            "isWidthAndHeightLinked": true,
             "width": 1.0
           },
           {
@@ -263,6 +264,118 @@
           "approx": 0.5,
           "tol": 0.001,
           "name": "beam height follows (linked)"
+        }
+      ]
+    },
+    {
+      "id": "round column of an unlinked cross section: width alone",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": {
+              "x": 712.0,
+              "y": 700.0,
+              "z": 0.0
+            },
+            "height": 3.0,
+            "circleBased": true,
+            "isWidthAndHeightLinked": false,
+            "width": 0.9
+          }
+        ]
+      },
+      "save": {
+        "c5": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "round unlinked column created"
+        }
+      ]
+    },
+    {
+      "id": "read the round unlinked column back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${c5}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.circleBased",
+          "eq": true,
+          "name": "round"
+        },
+        {
+          "path": "detailsOfElements[0].details.width",
+          "approx": 0.9,
+          "tol": 0.001,
+          "name": "round unlinked: diameter 0.9"
+        },
+        {
+          "path": "detailsOfElements[0].details.depth",
+          "approx": 0.9,
+          "tol": 0.001,
+          "name": "round unlinked: depth 0.9"
+        }
+      ]
+    },
+    {
+      "id": "ModifyColumns: width alone on the round unlinked column",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {
+        "columnsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${c5}"
+            },
+            "width": 0.5
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "round column modified"
+        }
+      ]
+    },
+    {
+      "id": "read the modified round column back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${c5}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.width",
+          "approx": 0.5,
+          "tol": 0.001,
+          "name": "round modified: diameter 0.5"
+        },
+        {
+          "path": "detailsOfElements[0].details.depth",
+          "approx": 0.5,
+          "tol": 0.001,
+          "name": "round modified: depth 0.5"
         }
       ]
     }

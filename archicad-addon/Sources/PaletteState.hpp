@@ -6,7 +6,8 @@
 
 // The Tapir Palette's own state in Documents/Tapir/palette.json, next to config.json:
 //   { "version": 1, "favourites": [<script key>, ...], "recent": [<script path>, ...], "selected": <script path>,
-//     "hidden": [<script path>, ...], "followedCreators": [<creator key>, ...], "knownScripts": [<slug>, ...] }
+//     "hidden": [<script path>, ...], "followedCreators": [<creator key>, ...], "knownScripts": [<slug>, ...], "width": 418,
+//     "managerDetailsWidth": 380, "managerSecondWidth": 160, "managerStatusWidth": 110 }
 // A script is named by its file path (IO::Location::ToPath); a favourite marketplace script by MarketplaceKey of its
 // slug instead, as its path changes with every version it is updated to (#3480). A missing or broken file is never an
 // error: it reads as empty and is written again on the next Save. An older Tapir keeps the favourites, which it does
@@ -49,6 +50,19 @@ public:
     const GS::UniString& Selected () const { return selected; }
     void SetSelected (const GS::UniString& scriptPath) { selected = scriptPath; }
 
+    // The palette's width as the user dragged it; 0: as it is made.
+    short Width () const { return width; }
+    void SetWidth (short paletteWidth) { width = paletteWidth; }
+
+    // The Script Manager's widths as the user dragged them (#4399): the details column, and the second and the status
+    // column of its script list (the name takes what they leave); 0: the automatic layout. Reset columns sets all three
+    // to 0. An older Tapir ignores the keys and drops them on its next Save.
+    short ManagerDetailsWidth () const { return managerDetailsWidth; }
+    short ManagerSecondWidth () const { return managerSecondWidth; }
+    short ManagerStatusWidth () const { return managerStatusWidth; }
+    void SetManagerDetailsWidth (short value) { managerDetailsWidth = value; }
+    void SetManagerColumnWidths (short second, short status) { managerSecondWidth = second; managerStatusWidth = status; }
+
     static IO::Location GetFileLocation ();
 
 private:
@@ -60,4 +74,8 @@ private:
     GS::Array<GS::UniString> followedCreators;
     GS::Array<GS::UniString> knownScripts;
     GS::UniString selected;
+    short width = 0;
+    short managerDetailsWidth = 0;
+    short managerSecondWidth = 0;
+    short managerStatusWidth = 0;
 };

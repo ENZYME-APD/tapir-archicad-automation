@@ -3758,7 +3758,7 @@ GS::Optional<GS::UniString> ModifyLibraryListCommand::GetInputParametersSchema (
             },
             "remove": {
                 "type": "array",
-                "description": "Loaded libraries to remove, each by its name or by its path.",
+                "description": "Loaded libraries to remove, each by its name or by its path. Only the library on the given path is removed, also when another loaded library has the same name; a name that several loaded libraries have is refused, as it does not say which one to remove. The list is read back after the change: an item fails when its library is still loaded, or when Archicad removed another library in its place, which is then loaded again.",
                 "items": {
                     "$ref": "#/LibraryToRemove"
                 }
@@ -3805,6 +3805,10 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
+    // The list before the change, to read back what Archicad removed.
+    GS::Array<API_LibraryInfo> librariesBefore;
+    const bool hasLibrariesBefore = ACAPI_LibraryManagement_GetLibraries (&librariesBefore) == NoError;
+
     // Every library to remove is looked up before the list changes; then one
     // modification applies all additions and removals.
     std::vector<std::optional<GS::UniString>> pathsToAdd;
@@ -3819,19 +3823,47 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
         pathsToAdd.push_back (path);
     }
 
-    std::vector<std::optional<ACLib::Library>> librariesToRemove;
+    // The Library Manager's RemoveLibrary removes a library of the same name as the one
+    // it is given (#4364): a local library whose name another loaded library shares is
+    // removed by its location with SetLibraries instead, and a name that several
+    // loaded libraries have is refused, as it does not say which one to remove.
+    const auto countLibrariesNamed = [&] (const GS::UniString& name) -> size_t {
+        return libraryManager->FindLibraries ([&] (const ACLib::Library& lib) -> bool {
+            auto libraryName = lib.GetName ();
+            return libraryName.IsOk () && libraryName->IsEqual (name, CaseInsensitive);
+        }).size ();
+    };
+
+    struct LibraryRemoval {
+        std::optional<ACLib::Library>   library;            // removed by the Library Manager
+        std::optional<IO::Location>     location;           // must be gone from the list afterwards
+        std::optional<GS::UniString>    name;
+        bool                            byLocation = false; // removed with SetLibraries
+    };
+    std::vector<LibraryRemoval> librariesToRemove (removals.GetSize ());
     std::vector<GS::ObjectState> removeResults (removals.GetSize ());
+    std::vector<bool> removeLookedUp (removals.GetSize (), false);
     for (UIndex i = 0; i < removals.GetSize (); ++i) {
         GS::UniString name;
         GS::UniString path;
         if (removals[i].Get ("name", name) && !name.IsEmpty ()) {
             auto library = libraryManager->GetLibraryByName (name);
             if (library.IsErr ()) {
-                librariesToRemove.push_back (std::nullopt);
                 removeResults[i] = CreateFailedExecutionResult (library.UnwrapErr ().kind, "No loaded library with the name '" + name + "'.");
                 continue;
             }
-            librariesToRemove.push_back (*library);
+            if (countLibrariesNamed (name) > 1) {
+                removeResults[i] = CreateFailedExecutionResult (APIERR_BADPARS, "Several loaded libraries have the name '" + name + "'; remove it by its path, nothing was removed.");
+                continue;
+            }
+            librariesToRemove[i].library = *library;
+            librariesToRemove[i].name = name;
+            // Only a local library has a location of its own: built-in ones share one.
+            auto libraryLocation = library->GetLocation ();
+            auto isLocal = library->IsLocal ();
+            if (libraryLocation.IsOk () && isLocal.IsOk () && *isLocal) {
+                librariesToRemove[i].location = *libraryLocation;
+            }
         } else if (removals[i].Get ("path", path) && !path.IsEmpty ()) {
             const IO::Location location (path);
             auto library = libraryManager->FindLibrary ([&] (const ACLib::Library& lib) -> bool {
@@ -3839,19 +3871,32 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
                 return libraryLocation.IsOk () && SameLocation (*libraryLocation, location);
             });
             if (library.IsErr ()) {
-                librariesToRemove.push_back (std::nullopt);
                 removeResults[i] = CreateFailedExecutionResult (library.UnwrapErr ().kind, "No loaded library on the path '" + path + "'.");
                 continue;
             }
-            librariesToRemove.push_back (*library);
+            auto libraryName = library->GetName ();
+            auto isLocal = library->IsLocal ();
+            if (libraryName.IsOk ()) {
+                librariesToRemove[i].name = *libraryName;
+            }
+            if (isLocal.IsOk () && *isLocal) {
+                librariesToRemove[i].location = location;
+            }
+            if (libraryName.IsOk () && isLocal.IsOk () && *isLocal && hasLibrariesBefore && countLibrariesNamed (*libraryName) > 1) {
+                librariesToRemove[i].byLocation = true;
+            } else {
+                librariesToRemove[i].library = *library;
+            }
         } else {
-            librariesToRemove.push_back (std::nullopt);
             removeResults[i] = CreateFailedExecutionResult (APIERR_BADPARS, "Missing 'name' or 'path' parameter.");
+            continue;
         }
+        removeLookedUp[i] = true;
     }
 
     std::vector<GSErrCode> addErrors (pathsToAdd.size (), NoError);
     std::vector<GSErrCode> removeErrors (librariesToRemove.size (), NoError);
+    std::vector<GS::UniString> removeMessages (librariesToRemove.size ());
     auto modifyResult = libraryManager->ModifyLibraryList ([&] (ACLib::LibraryManager::Modifier& modifier) -> GSErrCode {
         for (size_t i = 0; i < pathsToAdd.size (); ++i) {
             if (pathsToAdd[i].has_value ()) {
@@ -3860,14 +3905,96 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
             }
         }
         for (size_t i = 0; i < librariesToRemove.size (); ++i) {
-            if (librariesToRemove[i].has_value ()) {
-                auto result = modifier.RemoveLibrary (librariesToRemove[i].value ());
+            if (librariesToRemove[i].library.has_value ()) {
+                auto result = modifier.RemoveLibrary (librariesToRemove[i].library.value ());
                 removeErrors[i] = result.IsOk () ? NoError : result.UnwrapErr ().kind;
             }
         }
         return NoError;
     });
     const GSErrCode modifyError = modifyResult.IsOk () ? NoError : modifyResult.UnwrapErr ().kind;
+
+    if (modifyError == NoError) {
+        // The libraries whose name another one shares: the list again without their locations.
+        bool anyByLocation = false;
+        for (const LibraryRemoval& removal : librariesToRemove) {
+            anyByLocation = anyByLocation || removal.byLocation;
+        }
+        if (anyByLocation) {
+            GS::Array<API_LibraryInfo> current;
+            GSErrCode err = ACAPI_LibraryManagement_GetLibraries (&current);
+            if (err == NoError) {
+                GS::Array<API_LibraryInfo> kept;
+                for (const API_LibraryInfo& lib : current) {
+                    bool drop = false;
+                    for (const LibraryRemoval& removal : librariesToRemove) {
+                        drop = drop || (removal.byLocation && SameLocation (lib.location, *removal.location));
+                    }
+                    if (!drop) {
+                        kept.Push (lib);
+                    }
+                }
+                err = ACAPI_LibraryManagement_SetLibraries (&kept);
+            }
+            for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                if (librariesToRemove[i].byLocation && err != NoError) {
+                    removeErrors[i] = err;
+                }
+            }
+        }
+
+        // Read back: each library asked for is gone, and no other one went with it.
+        GS::Array<API_LibraryInfo> librariesAfter;
+        if (hasLibrariesBefore && ACAPI_LibraryManagement_GetLibraries (&librariesAfter) == NoError) {
+            const auto isLoaded = [&] (const IO::Location& location) -> bool {
+                for (const API_LibraryInfo& lib : librariesAfter) {
+                    if (SameLocation (lib.location, location)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                const LibraryRemoval& removal = librariesToRemove[i];
+                if (removeLookedUp[i] && removeErrors[i] == NoError && removal.location.has_value () && isLoaded (*removal.location)) {
+                    removeErrors[i] = APIERR_COMMANDFAILED;
+                    removeMessages[i] = "Archicad kept the library loaded.";
+                }
+            }
+
+            GS::Array<API_LibraryInfo> lost;
+            for (const API_LibraryInfo& lib : librariesBefore) {
+                if (lib.libraryType != API_LibraryTypeID::API_LocalLibrary) {
+                    continue;
+                }
+                bool requested = false;
+                for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                    const LibraryRemoval& removal = librariesToRemove[i];
+                    requested = requested || (removeLookedUp[i] && removal.location.has_value () && SameLocation (lib.location, *removal.location));
+                }
+                if (!requested && !isLoaded (lib.location)) {
+                    lost.Push (lib);
+                }
+            }
+            if (!lost.IsEmpty ()) {
+                // Archicad removed a library nobody asked for: it is loaded again.
+                GS::Array<API_LibraryInfo> restored = librariesAfter;
+                restored.Append (lost);
+                const GSErrCode restoreError = ACAPI_LibraryManagement_SetLibraries (&restored);
+                for (const API_LibraryInfo& lib : lost) {
+                    for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                        const LibraryRemoval& removal = librariesToRemove[i];
+                        if (!removal.library.has_value () || !removal.name.has_value () || !removal.name->IsEqual (lib.name, CaseInsensitive)) {
+                            continue;
+                        }
+                        removeErrors[i] = APIERR_COMMANDFAILED;
+                        removeMessages[i] = "Archicad removed the library on the path '" + lib.location.ToDisplayText () + "' instead, " +
+                            (restoreError == NoError ? GS::UniString ("which was loaded again.") : GS::UniString ("and loading it again failed."));
+                    }
+                }
+            }
+        }
+    }
 
     GS::ObjectState response;
     const auto& addResultsAdder = response.AddList<GS::ObjectState> ("addResults");
@@ -3884,10 +4011,10 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
     }
     const auto& removeResultsAdder = response.AddList<GS::ObjectState> ("removeResults");
     for (size_t i = 0; i < librariesToRemove.size (); ++i) {
-        if (!librariesToRemove[i].has_value ()) {
+        if (!removeLookedUp[i]) {
             removeResultsAdder (removeResults[i]);
         } else if (removeErrors[i] != NoError) {
-            removeResultsAdder (CreateFailedExecutionResult (removeErrors[i], "Failed to remove the library."));
+            removeResultsAdder (CreateFailedExecutionResult (removeErrors[i], removeMessages[i].IsEmpty () ? GS::UniString ("Failed to remove the library.") : removeMessages[i]));
         } else if (modifyError != NoError) {
             removeResultsAdder (CreateFailedExecutionResult (modifyError, "Failed to modify the library list."));
         } else {
@@ -5004,8 +5131,6 @@ GS::String GetLibraryPartScriptsCommand::GetName () const
     return "GetLibraryPartScripts";
 }
 
-// The oneOf alternatives are written out, never a bare "$ref": Archicad's own schema validation
-// crashed on them (#1911, #3210).
 GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -5017,32 +5142,8 @@ GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSche
                 "items": {
                     "type": "object",
                     "oneOf": [
-                        {
-                            "type": "object",
-                            "properties": {
-                                "libraryPartName": {
-                                    "type": "string",
-                                    "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "libraryPartName"
-                            ]
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId",
-                                    "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId"
-                            ]
-                        }
+                        { "$ref": "#/LibraryPartScriptQueryByName" },
+                        { "$ref": "#/LibraryPartScriptQueryByElement" }
                     ]
                 }
             },

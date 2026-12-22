@@ -280,6 +280,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigatore e viste',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
+        'Sapere se un elemento è tagliato dal taglio 3D della finestra 3D o da un piano di sezione',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> dice se un elemento ha corpi nel modello 3D; un elemento tagliato che conserva un corpo risulta presente.',
     'Add an item to a publisher set': 'Aggiungere un elemento a un publisher set',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Aggiungete gli elementi nell’Organizer di Archicad, poi pubblicate il set con <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',
@@ -290,6 +294,10 @@
         'Modificare, rinominare o creare una combinazione salvata di Model View Options',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Leggete le combinazioni con <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; modificate le opzioni della finestra corrente con <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
+    'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
+        'Modificare quali componenti delle ringhiere mostra la pianta (Model View Options &gt; Railing Options)',
+    'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
+        'Salvate in Archicad una combinazione con i componenti voluti e passate la finestra a essa con <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> li legge.',
     'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
         'Creare, modificare o importare uno standard di quotatura (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
@@ -306,6 +314,10 @@
         'Leggere o impostare il piano di taglio della pianta o le impostazioni del modello analitico strutturale salvati in una vista',
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'Impostateli nelle View Settings della vista in Archicad. Il piano di taglio della pianta del progetto si può impostare con <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.',
+    'Change a view’s own (custom) Model View Options, or switch a view from a combination to custom ones':
+        'Modificare le Model View Options proprie (personalizzate) di una vista, o passare una vista da una combinazione a opzioni personalizzate',
+    'Give the view a stored combination with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> and create the view with <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: it stores the options of the window.':
+        'Assegnate alla vista una combinazione salvata con <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. Per una nuova vista con opzioni personalizzate, impostatele nella finestra con <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> e create la vista con <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: memorizza le opzioni della finestra.',
     'Tell a clone folder of the View Map from a normal folder':
         'Distinguere una cartella clone della View Map da una cartella normale',
     'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
@@ -379,6 +391,10 @@
         'Chiudere l\'ultimo progetto aperto in Archicad 26, come fa File &gt; Close nelle versioni successive',
     'Replace the project with <a href="../archicad-addon/#OpenProject">OpenProject</a> or <a href="../archicad-addon/#NewProject">NewProject</a>, or quit with <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. <a href="../archicad-addon/#CloseProject">CloseProject</a> fails there and says the project is still open.':
         'Sostituisci il progetto con <a href="../archicad-addon/#OpenProject">OpenProject</a> o <a href="../archicad-addon/#NewProject">NewProject</a>, oppure esci con <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. Lì <a href="../archicad-addon/#CloseProject">CloseProject</a> fallisce e dice che il progetto è ancora aperto.',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        'Esportare la vista 3D in un file FBX (una mesh per elemento, texture incorporate) senza la finestra di dialogo Salva 3D',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        'Salvate l’FBX a mano con Archivio &gt; Salva con nome nella finestra 3D e le sue opzioni FBX. Uno script può leggere la mesh di ogni elemento con <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> e scrivere da sé un file, con la superficie di ogni faccia ma senza texture.',
 
     // Documents and publishing
     'Documents and publishing': 'Documenti e pubblicazione',

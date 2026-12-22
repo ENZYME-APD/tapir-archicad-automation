@@ -31,10 +31,10 @@ The 51 commands of this group, one line each. Their parameters, results and exam
 - **GetLibraryPartOriginalLocations** (since 1.8.0): Gets the original location of the given library parts, the file they came from, e.g. before they were embedded into the project.
 - **IsUsableGDLString** (since 1.8.0): Checks whether each of the given strings is usable in GDL, e.g. before writing it into a GDL parameter or script.
 - **GetGDLDate** (since 2.0.0): Gets the date GDL scripts see: year, month, day, hour, minute and second.
-- **SetGDLDate** (since 2.0.0): Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.
 
 ## Part 2: [commands/library-2.md](https://archicad-api.com/commands/library-2.md) ([JSON](https://archicad-api.com/commands/library-2.json))
 
+- **SetGDLDate** (since 2.0.0): Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.
 - **CheckLibraries** (since 1.8.0): Checks the loaded libraries with the Archicad API's library check.
 - **ResetLibraries** (since 1.8.0): Resets the loaded libraries with the Archicad API's library reset.
 - **SetLibraryPartScripts** (since 1.7.3): Sets and deletes the master, parameter, 2D, 3D, properties, interface and forward and backward migration scripts of loaded library parts.
@@ -57,9 +57,9 @@ The 51 commands of this group, one line each. Their parameters, results and exam
 - **GetLastValidEmbeddedLibraryPartName** (since 2.0.0): Gets the file path of the last valid library part of the embedded library with the given name, or an error when the embedded library has none of that name.
 - **SearchLibraryParts** (since 2.0.0): Finds the loaded library parts derived from an ancestor library part (by its unique ID) whose name matches a pattern with * wildcards.
 - **OpenLibraryPartInEditor** (since 1.8.0): Opens a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, in Archicad's library part editor.
-- **CreateLibraryPartFromElements** (since 2.0.0): Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.
 
 ## Part 3: [commands/library-3.md](https://archicad-api.com/commands/library-3.md) ([JSON](https://archicad-api.com/commands/library-3.json))
 
+- **CreateLibraryPartFromElements** (since 2.0.0): Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.
 - **InterpretGDLScript3D** (since 2.0.0): Runs a GDL 3D script, given as text or as the master and 3D scripts of a loaded library part with its default parameters, with the settings of the GDL editor, and returns whether it ran without a GDL error, how many 3D model elements it generated and their bounding box.
 - **GetGDLUserGlobals** (since 2.0.0): Returns the current GDL global variables the GDL interpreter gets, with their names, types and values.

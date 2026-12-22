@@ -521,7 +521,7 @@ object: Partial changes to the details of one opening.
 - `parentElementId` (ElementId): The new element the opening belongs to.
 - `addCutElements` (array of ElementIdArrayItem): Elements the opening should cut as well.
 - `removeCutElements` (array of ElementIdArrayItem): Elements the opening should no longer cut.
-- `polygon` (array of Coordinate2D): The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point.
+- `polygon` (array of Coordinate2D): The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, with BottomCenter its bottom edge is on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point, placed by the anchor as Archicad places it.
 - `transformation` (array of number): A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.'
 - `extrusionParameters` (OpeningExtrusionParametersUpdate)
 
@@ -555,7 +555,7 @@ object: The geometry reported for an opening.
 - `extrusionDirection` (Coordinate3D, required): The direction the opening is extruded in.
 - `xAxis` (Coordinate3D, required): The X axis of the plane of the opening's polygon.
 - `yAxis` (Coordinate3D, required): The Y axis of the plane of the opening's polygon.
-- `polygon` (array of Coordinate2D): The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint (the origin of the opening's own coordinate system). Left out when the opening has no polygon.
+- `polygon` (array of Coordinate2D): The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint: anchorPoint + x * xAxis + y * yAxis is the vertex in world coordinates, whatever the anchor (extrusionParameters.anchor). With the BottomCenter anchor, for example, the polygon's bottom edge is at y 0 and it is centred on x 0; with TopCenter its top edge is at y 0. Left out when the opening has no polygon.
 
 ### OpeningExtrusionParameters
 

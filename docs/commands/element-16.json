@@ -132,6 +132,16 @@
          "$ref": "#/BeamHoleDefaults",
          "description": "The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page)."
         },
+        "junctionSequence": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999,
+         "description": "The order of the beam where beams of the same priority meet (sequence of the Archicad API), as GetDetailsOfElements returns it. Archicad numbers it itself and keeps no value written through any write path of the API: an item that changes it fails, naming it, and the beam is put back as it was (see the limits page)."
+        },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings",
+         "description": "The link of the beam to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the beam is put back as it was."
+        },
         "segments": {
          "type": "array",
          "description": "Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.",
@@ -575,6 +585,10 @@
          "$ref": "#/ColumnVeneer",
          "description": "Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments."
         },
+        "linkToSettings": {
+         "$ref": "#/LinkToSettings",
+         "description": "The link of the column to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the column is put back as it was."
+        },
         "begCut": {
          "$ref": "#/BeamEndCut",
          "description": "The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied)."
@@ -880,6 +894,26 @@
         },
         "fixPoint": {
          "$ref": "#/WindowDoorFixPoint"
+        },
+        "jambDepthLeft": {
+         "type": "number",
+         "description": "The inset of the opening on the left (jambDepth of the Archicad API), as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming it, when Archicad does not keep it, and the element is put back as it was."
+        },
+        "jambDepthRight": {
+         "type": "number",
+         "description": "The inset of the opening on the right (jambDepth2), as jambDepthLeft."
+        },
+        "jambDepthHead": {
+         "type": "number",
+         "description": "The inset of the opening at the head, as jambDepthLeft."
+        },
+        "jambDepthSill": {
+         "type": "number",
+         "description": "The inset of the opening at the sill, as jambDepthLeft."
+        },
+        "wallCutUsing": {
+         "type": "boolean",
+         "description": "Whether the opening inherits the gables of its wall (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Read back as jambDepthLeft."
         }
        },
        "additionalProperties": false,
@@ -1073,6 +1107,26 @@
         },
         "fixPoint": {
          "$ref": "#/WindowDoorFixPoint"
+        },
+        "jambDepthLeft": {
+         "type": "number",
+         "description": "The inset of the opening on the left (jambDepth of the Archicad API), as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming it, when Archicad does not keep it, and the element is put back as it was."
+        },
+        "jambDepthRight": {
+         "type": "number",
+         "description": "The inset of the opening on the right (jambDepth2), as jambDepthLeft."
+        },
+        "jambDepthHead": {
+         "type": "number",
+         "description": "The inset of the opening at the head, as jambDepthLeft."
+        },
+        "jambDepthSill": {
+         "type": "number",
+         "description": "The inset of the opening at the sill, as jambDepthLeft."
+        },
+        "wallCutUsing": {
+         "type": "boolean",
+         "description": "Whether the opening inherits the gables of its wall (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Read back as jambDepthLeft."
         }
        },
        "additionalProperties": false,
@@ -2193,7 +2247,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,

@@ -258,6 +258,9 @@
 
     // Navigator and views
     'Navigator and views': '导航器与视图',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '判断一个构件是否被 3D 窗口的剖切或剖面平面切割',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> 可判断构件在 3D 模型中是否有实体；被切割但仍保留实体的构件显示为存在。',
     'Add an item to a publisher set': '向发布集（publisher set）添加项目',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         '在 Archicad 的 Organizer 中添加项目，然后用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布该集。',
@@ -267,6 +270,10 @@
     'Change, rename or create a stored Model View Options combination': '修改、重命名或新建已保存的 Model View Options 组合',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '用 <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 读取这些组合；用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 修改当前窗口的选项。',
+    'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
+        '更改平面图中显示的栏杆组件（Model View Options &gt; Railing Options）',
+    'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
+        '在 Archicad 中保存包含所需组件的组合，然后用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>（modelViewOptionIndex）将窗口切换到该组合。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 可读取它们。',
     'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
         '新建、修改或导入尺寸标准 (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
@@ -283,6 +290,10 @@
         '读取或设置视图中保存的平面图剖切面或结构分析模型设置',
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         '请在 Archicad 中该视图的 View Settings 里设置。项目的平面图剖切面可以用 <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> 设置。',
+    'Change a view’s own (custom) Model View Options, or switch a view from a combination to custom ones':
+        '修改视图自有的（自定义）Model View Options，或将视图从组合切换为自定义选项',
+    'Give the view a stored combination with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> and create the view with <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: it stores the options of the window.':
+        '用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> 为视图指定已保存的组合。若要新建带自定义选项的视图，先用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 在窗口中设置选项，再用 <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> 创建视图：视图会保存窗口的选项。',
     'Tell a clone folder of the View Map from a normal folder': '区分 View Map 中的克隆文件夹和普通文件夹',
     'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
         '用 <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 读取 View Map：克隆文件夹是类型为 <code>UndefinedItem</code> 且带有 <code>sourceNavigatorItemId</code>（它所克隆的 Project Map 文件夹）的项目。普通文件夹为 <code>FolderItem</code>。Archicad 没有对应的标志，因此这条规则来自 Archicad 返回的内容，而非 API。',
@@ -353,6 +364,10 @@
         '像后续版本的 File &gt; Close 那样，在 Archicad 26 中关闭最后一个打开的项目',
     'Replace the project with <a href="../archicad-addon/#OpenProject">OpenProject</a> or <a href="../archicad-addon/#NewProject">NewProject</a>, or quit with <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. <a href="../archicad-addon/#CloseProject">CloseProject</a> fails there and says the project is still open.':
         '用 <a href="../archicad-addon/#OpenProject">OpenProject</a> 或 <a href="../archicad-addon/#NewProject">NewProject</a> 替换项目，或用 <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a> 退出。在那里 <a href="../archicad-addon/#CloseProject">CloseProject</a> 会失败，并说明项目仍然打开。',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        '不经过“保存 3D”对话框，将 3D 视图导出为 FBX 文件（每个元素一个网格，嵌入纹理）',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '在 3D 窗口中用“文件 &gt; 另存为”及其 FBX 选项手动保存 FBX。脚本可以用 <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> 读取每个元素的网格并自行写出文件，带有每个面的表面，但不含纹理。',
 
     // Documents and publishing
     'Documents and publishing': '文档与发布',

@@ -75,7 +75,7 @@
     "Element Commands"
    ],
    "slug": "element",
-   "commandCount": 206,
+   "commandCount": 208,
    "json": "https://archicad-api.com/commands/element.json",
    "markdown": "https://archicad-api.com/commands/element.md",
    "parts": [
@@ -177,7 +177,7 @@
     {
      "json": "https://archicad-api.com/commands/element-20.json",
      "markdown": "https://archicad-api.com/commands/element-20.md",
-     "commandCount": 6
+     "commandCount": 5
     },
     {
      "json": "https://archicad-api.com/commands/element-21.json",
@@ -187,7 +187,7 @@
     {
      "json": "https://archicad-api.com/commands/element-22.json",
      "markdown": "https://archicad-api.com/commands/element-22.md",
-     "commandCount": 1
+     "commandCount": 4
     }
    ]
   },
@@ -323,7 +323,7 @@
     {
      "json": "https://archicad-api.com/commands/library-1.json",
      "markdown": "https://archicad-api.com/commands/library-1.md",
-     "commandCount": 26
+     "commandCount": 25
     },
     {
      "json": "https://archicad-api.com/commands/library-2.json",
@@ -333,7 +333,7 @@
     {
      "json": "https://archicad-api.com/commands/library-3.json",
      "markdown": "https://archicad-api.com/commands/library-3.md",
-     "commandCount": 2
+     "commandCount": 3
     }
    ]
   },
@@ -363,22 +363,22 @@
     {
      "json": "https://archicad-api.com/commands/navigator-2.json",
      "markdown": "https://archicad-api.com/commands/navigator-2.md",
-     "commandCount": 24
+     "commandCount": 23
     },
     {
      "json": "https://archicad-api.com/commands/navigator-3.json",
      "markdown": "https://archicad-api.com/commands/navigator-3.md",
-     "commandCount": 24
+     "commandCount": 25
     },
     {
      "json": "https://archicad-api.com/commands/navigator-4.json",
      "markdown": "https://archicad-api.com/commands/navigator-4.md",
-     "commandCount": 17
+     "commandCount": 16
     },
     {
      "json": "https://archicad-api.com/commands/navigator-5.json",
      "markdown": "https://archicad-api.com/commands/navigator-5.md",
-     "commandCount": 3
+     "commandCount": 4
     }
    ]
   },
@@ -1462,7 +1462,7 @@
    "name": "GetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.",
+   "description": "Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.",
    "groupFile": "https://archicad-api.com/commands/project-3.json",
    "groupMarkdown": "https://archicad-api.com/commands/project-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectNotes"
@@ -1471,7 +1471,7 @@
    "name": "SetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Changes the Project Notes of the project (File > Info > Project Notes).",
+   "description": "Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write.",
    "groupFile": "https://archicad-api.com/commands/project-3.json",
    "groupMarkdown": "https://archicad-api.com/commands/project-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetProjectNotes"
@@ -2038,7 +2038,7 @@
    "name": "SetElementFields",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command.",
+   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command.",
    "groupFile": "https://archicad-api.com/commands/element-5.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-5.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetElementFields"
@@ -2947,7 +2947,7 @@
    "name": "GetGridElements",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters.",
+   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters.",
    "groupFile": "https://archicad-api.com/commands/element-14.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGridElements"
@@ -3127,7 +3127,7 @@
    "name": "ModifyShells",
    "group": "Element Commands",
    "version": "1.8.0",
-   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
+   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
    "groupFile": "https://archicad-api.com/commands/element-17.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyShells"
@@ -3281,8 +3281,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "groupFile": "https://archicad-api.com/commands/element-20.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
+   "groupFile": "https://archicad-api.com/commands/element-21.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateDoors"
   },
   {
@@ -3407,8 +3407,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetSplineMaxDistances"
   },
   {
@@ -3419,6 +3419,24 @@
    "groupFile": "https://archicad-api.com/commands/element-22.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements"
+  },
+  {
+   "name": "GetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included.",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRenovationStatusOfElements"
+  },
+  {
+   "name": "SetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does.",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetRenovationStatusOfElements"
   },
   {
    "name": "CreateGroups",
@@ -5261,8 +5279,8 @@
    "group": "Library Commands",
    "version": "2.0.0",
    "description": "Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.",
-   "groupFile": "https://archicad-api.com/commands/library-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/library-1.md",
+   "groupFile": "https://archicad-api.com/commands/library-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/library-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetGDLDate"
   },
   {
@@ -5468,8 +5486,8 @@
    "group": "Library Commands",
    "version": "2.0.0",
    "description": "Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.",
-   "groupFile": "https://archicad-api.com/commands/library-2.json",
-   "groupMarkdown": "https://archicad-api.com/commands/library-2.md",
+   "groupFile": "https://archicad-api.com/commands/library-3.json",
+   "groupMarkdown": "https://archicad-api.com/commands/library-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLibraryPartFromElements"
   },
   {
@@ -5890,7 +5908,7 @@
    "name": "SetViewOptions",
    "group": "Navigator Commands",
    "version": "1.8.0",
-   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options.",
+   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.",
    "groupFile": "https://archicad-api.com/commands/navigator-2.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetViewOptions"
@@ -6080,8 +6098,8 @@
    "group": "Navigator Commands",
    "version": "1.7.2",
    "description": "Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).",
-   "groupFile": "https://archicad-api.com/commands/navigator-2.json",
-   "groupMarkdown": "https://archicad-api.com/commands/navigator-2.md",
+   "groupFile": "https://archicad-api.com/commands/navigator-3.json",
+   "groupMarkdown": "https://archicad-api.com/commands/navigator-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DProjectionSettings"
   },
   {
@@ -6097,7 +6115,7 @@
    "name": "GetCameras",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.",
+   "description": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.",
    "groupFile": "https://archicad-api.com/commands/navigator-3.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetCameras"
@@ -6340,7 +6358,7 @@
    "name": "GetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.",
+   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.",
    "groupFile": "https://archicad-api.com/commands/navigator-4.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetSectionsAndElevationsDetails"
@@ -6349,7 +6367,7 @@
    "name": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item).",
+   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item).",
    "groupFile": "https://archicad-api.com/commands/navigator-4.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetSectionsAndElevationsDetails"
@@ -6449,8 +6467,8 @@
    "group": "Navigator Commands",
    "version": "1.8.0",
    "description": "Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).",
-   "groupFile": "https://archicad-api.com/commands/navigator-4.json",
-   "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
+   "groupFile": "https://archicad-api.com/commands/navigator-5.json",
+   "groupMarkdown": "https://archicad-api.com/commands/navigator-5.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpoints"
   },
   {
@@ -7258,7 +7276,7 @@
    "name": "ModifyMEPPreferenceTables",
    "group": "MEP Commands",
    "version": "1.8.0",
-   "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29).",
+   "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to the reference set (first, so a new circular segment table has their rows) and deletes them from it, and adds and deletes angles of the angle set (from Archicad 29).",
    "groupFile": "https://archicad-api.com/commands/mep-2.json",
    "groupMarkdown": "https://archicad-api.com/commands/mep-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMEPPreferenceTables"

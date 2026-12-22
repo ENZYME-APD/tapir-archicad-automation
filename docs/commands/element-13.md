@@ -166,7 +166,7 @@ Parameters:
   - `origin` (Coordinate2D, required)
   - `radius` (number, required): Radius of the arc; an arc of radius 0 or less is refused.
   - `begAngle` (number, required): Beginning angle of the arc in radians.
-  - `endAngle` (number, required): End angle of the arc in radians.
+  - `endAngle` (number, required): End angle of the arc in radians. An end angle equal to begAngle, or a whole turn (2*pi, or a multiple of it) away from it, would make an arc of zero length and is refused; use CreateCircles for a whole circle.
   - `angle` (number): Optional angle of the ellipse's 'a' axis in radians. Defaults to 0.0.
   - `ratio` (number): Optional 'a/b' ratio of the ellipse, as GetDetailsOfElements returns it. Defaults to 1.0, a circular arc.
   - `reflected` (boolean): Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept.
@@ -301,7 +301,7 @@ Parameters:
   - `foregroundColor` (ColorRGB): Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables.
   - `backgroundColor` (ColorRGB): Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.
   - `fillId` (AttributeId): Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written.
-  - `buildingMaterialId` (AttributeId): Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch.
+  - `buildingMaterialId` (AttributeId): Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch.
   - `roomSpecial` (integer): The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.
   - `showArea` (boolean): Optional: show the area text of the hatch.
   - `areaTextPen` (integer): Optional pen index of the area text (the Fill Settings' area text pen).
@@ -332,6 +332,9 @@ Parameters:
   - `coordinates` (array of Coordinate2D): The new outline of the hatch, replacing the whole polygon, as CreateHatches takes it. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored. Optional parameter.
   - `arcs` (array of PolyArc): The arcs of the new outline, with indices into coordinates. Only taken with coordinates; without it the new outline has straight edges only.
   - `holes` (Holes2D): The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes.
+  - `areaTextLeaderPoints` (object): The points of the leader line of the area text (note.begC, midC and endC of the Archicad API), as GetElementFields reads them. Written on their own, first, with every write path of the API, and read back: Archicad keeps none of them, so the item fails, naming them, and the hatch is put back as it was (see the limits page).
+  - `areaTextContent` (string): The text of the area text (note.content), at most 63 bytes. Written and read back as areaTextLeaderPoints: Archicad keeps none (it writes the area itself).
+  - `areaTextLayerId` (AttributeId): The layer of the area text (note.noteLayer). Written and read back as areaTextLeaderPoints: Archicad keeps none.
   - `contourPenIndex` (integer): Optional pen index for the contour; 0 switches the contour off.
   - `contourPenWeight` (number): Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page).
   - `contourLineTypeId` (AttributeId): Optional line type of the contour.
@@ -340,7 +343,7 @@ Parameters:
   - `foregroundColor` (ColorRGB): Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables.
   - `backgroundColor` (ColorRGB): Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.
   - `fillId` (AttributeId): Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written.
-  - `buildingMaterialId` (AttributeId): Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch.
+  - `buildingMaterialId` (AttributeId): Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch.
   - `roomSpecial` (integer): The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.
   - `showArea` (boolean): Optional: show the area text of the hatch.
   - `areaTextPen` (integer): Optional pen index of the area text (the Fill Settings' area text pen).
@@ -515,8 +518,8 @@ boolean: Are the size and pen of the start and end arrowheads linked (Archicad 2
 object: An arrowhead at one end of a Line, Polyline, Arc or Spline. Archicad 29 and later keep a separate type, size and pen for each end (ends given a different size or pen are unlinked, unless linkedArrowAttributes is given; see LinkedArrowAttributes). Before Archicad 29 both ends share one type, size and pen: a value given for one end applies to both, two ends given different values are refused, and both ends read back the same type, size and pen.
 - `visible` (boolean): Is the arrowhead shown? When the object is given without it, the arrowhead is shown.
 - `type` (LineArrowheadType)
-- `size` (number): The arrowhead size in mm.
-- `pen` (integer): The pen index of the arrowhead.
+- `size` (number): The arrowhead size in mm. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is.
+- `pen` (integer): The pen index of the arrowhead. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is.
 
 ### LineArrowheadType
 

@@ -97,6 +97,9 @@ Parameters:
   - `edgeTrims` (array of object): The cut of each edge of the roof's polygon (polygonOutline: a single-plane roof's outline, a multi-plane roof's contour), one item per edge in the order GetDetailsOfElements reports them in edgeTrims: item i is the edge from vertex i to vertex i + 1 of polygonOutline, then the edges of each hole in the same way, hole by hole. Only the given fields change; an empty item keeps its edge, so one edge is set by sending an empty item for every other edge. On a multi-plane roof this is the cut of the finished contour edge, not its roof plane (pivotEdges). Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with pivotEdges, eavesOverhang, segmentType, segmentsByArc or segmentsByCircle, which move the contour.
   - `edgeTypes` (array of RoofEdgeType): The Edge Type (Custom Edge Settings) of each edge of the roof's polygon, which schedules use, e.g. to list the length of the Eaves or Gable edges; on a multi-plane roof of its contour (GetDetailsOfElements' polygonOutline, the edges Archicad makes from the pivot polygon and the eaves overhang), not of the pivot polygon. One item per edge in the order GetDetailsOfElements reports them in edgeTypes and edgeTrims (the outline, then each hole); send the list read back with the items to change replaced. Changes neither the polygon nor the edge cuts; on a multi-plane roof the pivot polygon, pivotEdges and the edge surfaces are sent back unchanged and the edge types are read back after writing. Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with eavesOverhang, pivotEdges or the segmentation, which make the contour again.
   - `pivotEdges` (array of RoofPivotEdgeChange): Multi-plane roofs only: the roof planes of each edge of the pivot polygon, one item per edge in the order GetDetailsOfElements reports them (the outline, then each hole). Only the given fields change; an item without levels keeps its edge. Cannot be combined with polygonOutline or holes.
+  - `junctionOrder` (integer): The new Junction Order: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: an element of the default settings reads 5200. The item fails when Archicad does not keep it.
+  - `linkToSettings` (LinkToSettings): The home story link: homeStoryDifference, as GetDetailsOfElements returns it. newCreationMode only applies when an element is created and is refused here. The item fails when Archicad does not keep it.
+  - `edgeTrim` (ShellEdgeTrim): The edge trim Archicad keeps for the element as a whole (API_ShellBaseType::edgeTrim), as GetDetailsOfElements returns it: its type and, for CustomAngle, its angle in radians. The item fails when Archicad does not keep it.
   - `displayOption` (DisplayOption): Floor Plan Display of the element.
   - `viewDepthLimitation` (ViewDepthLimitation): Show Projection: how far the element is shown on the floor plan.
   - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes 'visibility' and 'fillVisibility' from the element's vertical extent and ignores values set for them. Setting 'visibility' or 'fillVisibility' without this field turns it off.
@@ -122,7 +125,7 @@ Example: [archicad-addon/Examples/Element/ModifyRoofs.py](https://github.com/ENZ
 
 ### ModifyShells
 
-Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters. The reference surface stays in place when the thickness changes; a thickness for a Composite shell is refused, as it comes from the composite.
+Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters. The reference surface stays in place when the thickness changes; a thickness for a Composite shell is refused, as it comes from the composite.
 
 Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#ModifyShells
 
@@ -157,12 +160,16 @@ Parameters:
   - `beginAngle` (number): Revolved shells only: the new angle the revolution starts at, in radians.
   - `slantAngle` (number): Revolved shells only: the new slant of the profile, in radians.
   - `distortionAngle` (number): Revolved shells only: the new shear of the revolution, in radians, between 0 and pi; pi/2 is no shear.
+  - `distortionDirection` (Coordinate2D): Revolved shells only: the shear as GetDetailsOfElements returns it (API_RevolvedShellData::distortionVector): its direction in the XY plane of axis, and its length the cotangent of the shear angle, which Archicad makes distortionAngle from. Not together with distortionAngle. The item fails when Archicad does not keep it.
+  - `level` (number): The new base level of the shell (API_ShellBaseType::level), in meters: it lifts the whole shell above its base plane. GetDetailsOfElements returns it with the same key. The item fails when Archicad does not keep it.
   - `segmentType` (ShellSegmentType): Revolved shells only: how the curve is resolved into segments, by the segments of a full circle (segmentsByCircle) or of the revolution arc (segmentsByArc).
   - `segmentsByCircle` (integer): Revolved shells only: the number of segments a full circle is resolved into, used when segmentType is ByCircle.
   - `segmentsByArc` (integer): Revolved shells only: the number of segments the revolution arc is resolved into, used when segmentType is ByArc.
   - `segmentedSurfaces` (boolean): Revolved shells only: whether the revolved surface is broken into planes along the revolution arc.
   - `cutBodyType` (ShellCutBodyTypeUpdate)
-  - `junctionOrder` (integer): The new Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: a shell of the default settings reads 5200. The item fails when Archicad does not keep it.
+  - `junctionOrder` (integer): The new Junction Order: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: an element of the default settings reads 5200. The item fails when Archicad does not keep it.
+  - `linkToSettings` (LinkToSettings): The home story link: homeStoryDifference, as GetDetailsOfElements returns it. newCreationMode only applies when an element is created and is refused here. The item fails when Archicad does not keep it.
+  - `edgeTrim` (ShellEdgeTrim): The edge trim Archicad keeps for the element as a whole (API_ShellBaseType::edgeTrim), as GetDetailsOfElements returns it: its type and, for CustomAngle, its angle in radians. The item fails when Archicad does not keep it.
   - `displayOption` (DisplayOption): Floor Plan Display of the element.
   - `viewDepthLimitation` (ViewDepthLimitation): Show Projection: how far the element is shown on the floor plan.
   - `isAutoOnStoryVisibility` (boolean): When true, Archicad recomputes 'visibility' and 'fillVisibility' from the element's vertical extent and ignores values set for them. Setting 'visibility' or 'fillVisibility' without this field turns it off.
@@ -286,6 +293,12 @@ object: A coordinate system in 3D: an origin and three axes. What is left out ke
 - `xAxis` (Coordinate3D): The X axis of the coordinate system.
 - `yAxis` (Coordinate3D): The Y axis of the coordinate system.
 - `zAxis` (Coordinate3D): The Z axis of the coordinate system.
+
+### ShellEdgeTrim
+
+object: How a shell edge is cut.
+- `trimType` (EdgeTrimTypeUpdate, required): Vertical, Perpendicular or Horizontal to the shell, or at 'angle' (CustomAngle).
+- `angle` (number): The trim angle in radians. Only CustomAngle uses it; pi/2 by default.
 
 ### ShellContourEdgeType
 
@@ -427,7 +440,7 @@ string ("Paired", "Smooth"): Ruled only: how the two profiles are joined, segmen
 
 ### ShellCutBodyTypeUpdate
 
-string ("UpwardsExtrusion", "DownwardsExtrusion"): The Trimming Body of the shell (Model panel of Shell Settings): Upward Extrusion or Downward Extrusion. GetDetailsOfElements reports it as cutBodyType. An Editable trimming body cannot be set yet.
+string ("Editable", "UpwardsExtrusion", "DownwardsExtrusion"): The Trimming Body of the shell (Model panel of Shell Settings): Editable, Upward Extrusion or Downward Extrusion, as GetDetailsOfElements reports it (cutBodyType), so the value read can be written back. The value the shell already has is left as it is (an Editable trimming body keeps its shape); another value is written and read back, and the item fails when Archicad did not keep it.
 
 ### ShellEdgeMaterials
 
@@ -444,6 +457,7 @@ string ("SurfaceOnlyWithoutSkirt", "WithSkirt", "SolidBodyWithSkirt"): The type 
 ### MeshModificationData
 
 object: The fields to modify on the Mesh. Only provided fields are changed; omitted fields are left as-is.
+- `linkToSettings` (LinkToSettings): The link of the mesh to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the mesh is put back as it was.
 - `floorIndex` (integer)
 - `level` (number): The Z reference level of coordinates.
 - `skirtType` (MeshSkirtType)
@@ -550,7 +564,7 @@ object: Orientation and distortion parameters of a fill. When modifying an eleme
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 

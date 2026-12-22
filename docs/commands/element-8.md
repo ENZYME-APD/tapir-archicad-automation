@@ -156,7 +156,7 @@ Example: [archicad-addon/Examples/Element/SetMarkerLibraryPartOfElements.py](htt
 
 ### RunParameterScriptOfElements
 
-Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements.
+Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements. An element that is not placed from a library part (a wall, a slab) has no parameter script and gets an error item.
 
 Group: Element Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#RunParameterScriptOfElements
 
@@ -196,7 +196,7 @@ Parameters:
   - `width` (number): Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.
   - `depth` (number): Cross section depth (height) of the column. Applied to all segments. Only effective for rectangular columns. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the depth; give buildingMaterialId to make a basic cross section of this size.
   - `coreAnchor` (ColumnCoreAnchor)
-  - `circleBased` (boolean): True for a round column cross section, false for rectangular. Ignored if profileId is also given. Applied to all segments.
+  - `circleBased` (boolean): True for a round column cross section, false for rectangular. A round cross section has one size, its diameter: the width, or else the depth, sets both. Ignored if profileId is also given. Applied to all segments.
   - `isWidthAndHeightLinked` (boolean): When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the tool default (or favoriteName) is used. Applied to all segments.
   - `buildingMaterialId` (AttributeId): Cross section building material (round or rectangular, per circleBased). Applied to all segments.
   - `profileId` (AttributeId): Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.
@@ -616,7 +616,7 @@ object: Orientation and distortion parameters of a cover fill.
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 

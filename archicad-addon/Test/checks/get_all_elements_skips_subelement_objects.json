@@ -38,6 +38,28 @@
       ]
     },
     {
+      "id": "what the template has on story 1",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {
+        "filters": [ "OnActualFloor" ]
+      },
+      "save": {
+        "before": "elements[*].elementId.guid"
+      }
+    },
+    {
+      "id": "what the template has on story 1 with sub-element objects",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {
+        "filters": [ "OnActualFloor", "IncludeSubElemObjects" ]
+      },
+      "save": {
+        "beforeWithSubElemObjects": "elements[*].elementId.guid"
+      }
+    },
+    {
       "id": "zone on story 1",
       "command": "CreateZones",
       "params": {
@@ -63,7 +85,10 @@
           "exists": true,
           "name": "zone created"
         }
-      ]
+      ],
+      "save": {
+        "zone": "elements[0].elementId.guid"
+      }
     },
     {
       "id": "all elements on story 1",
@@ -75,8 +100,13 @@
       "expect": [
         {
           "path": "elements",
-          "len": 1,
+          "len": "count(${before}) + 1",
           "name": "only the zone, not its stamp"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${zone}",
+          "name": "the zone is listed"
         }
       ]
     },
@@ -90,8 +120,13 @@
       "expect": [
         {
           "path": "elements",
-          "len": 2,
+          "len": "count(${beforeWithSubElemObjects}) + 2",
           "name": "the zone and its stamp"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${zone}",
+          "name": "the zone is listed with sub-element objects"
         }
       ]
     },

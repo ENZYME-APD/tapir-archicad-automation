@@ -278,6 +278,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigator और views',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
+        'पता करना कि कोई एलिमेंट 3D विंडो के कटअवे या किसी सेक्शन प्लेन से कटा है या नहीं',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> बताता है कि किसी एलिमेंट की 3D मॉडल में बॉडी है या नहीं; कटा हुआ एलिमेंट जिसकी बॉडी बची है, मौजूद दिखाया जाता है।',
     'Add an item to a publisher set': 'किसी publisher set में item जोड़ना',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Archicad के Organizer में items जोड़ें, फिर <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से set को publish करें।',
@@ -288,6 +292,10 @@
         'Model View Options का कोई saved combination बदलना, उसका नाम बदलना या नया बनाना',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Combinations को <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> से पढ़ें; मौजूदा window के options <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> से बदलें।',
+    'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
+        'Floor plan में railing के कौन-से components दिखें, यह बदलना (Model View Options &gt; Railing Options)',
+    'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
+        'Archicad में मनचाहे components वाला combination सेव करें और <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex) से window को उस पर ले जाएँ। <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> उन्हें पढ़ता है।',
     'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
         'Dimension standard बनाना, बदलना या import करना (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
@@ -304,6 +312,10 @@
         'किसी view में saved floor plan cut plane या structural analytical model settings पढ़ना या सेट करना',
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'इन्हें Archicad में view की View Settings में सेट करें। Project का floor plan cut plane <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> से सेट किया जा सकता है।',
+    'Change a view’s own (custom) Model View Options, or switch a view from a combination to custom ones':
+        'किसी view के अपने (custom) Model View Options बदलना, या view को combination से custom options पर ले जाना',
+    'Give the view a stored combination with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> and create the view with <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: it stores the options of the window.':
+        '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> से view को कोई saved combination दें। Custom options वाले नए view के लिए उन्हें <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> से window में सेट करें और <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> से view बनाएँ: वह window के options रखता है।',
     'Tell a clone folder of the View Map from a normal folder':
         'View Map के clone folder को सामान्य folder से अलग पहचानना',
     'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
@@ -376,6 +388,10 @@
         'Archicad 26 में आख़िरी खुला project बंद करना, जैसे बाद के versions में File &gt; Close करता है',
     'Replace the project with <a href="../archicad-addon/#OpenProject">OpenProject</a> or <a href="../archicad-addon/#NewProject">NewProject</a>, or quit with <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. <a href="../archicad-addon/#CloseProject">CloseProject</a> fails there and says the project is still open.':
         'Project को <a href="../archicad-addon/#OpenProject">OpenProject</a> या <a href="../archicad-addon/#NewProject">NewProject</a> से बदलें, या <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a> से बंद करें। वहाँ <a href="../archicad-addon/#CloseProject">CloseProject</a> विफल होता है और बताता है कि project अभी भी खुला है।',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        'Save 3D dialog के बिना 3D view को FBX file में export करना (हर element का एक mesh, embedded textures)',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '3D window में File &gt; Save As और उसके FBX options से FBX को हाथ से save करें। कोई script हर element का mesh <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> से पढ़कर खुद file लिख सकती है, हर face की surface के साथ, पर textures के बिना।',
 
     // Documents and publishing
     'Documents and publishing': 'Documents और publishing',

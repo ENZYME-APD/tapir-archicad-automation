@@ -145,6 +145,12 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
 // in Archicad 26, 29 and 30). This answers API_CircleID for such an arc, so a circle stays a Circle.
 API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element);
 
+// The reason an Arc with these angles (radians) would be no arc, or empty when it is one. Archicad keeps an
+// end angle a whole turn from the beginning as the beginning itself, so a full turn (0 to 2*pi) became an arc
+// of zero length that answered success (#4366); equal angles make the same. CreateArcs and SetDetailsOfElements
+// refuse both.
+GS::UniString GetDegenerateArcSweepReason (double begAngle, double endAngle);
+
 // Compares the polygon memo parts of a Zone or a Mesh given back to PutElementBack: the corners of
 // each contour in order (a start at another corner of the same contour counts as the same, as
 // Archicad may store it so), with the heights of a mesh's corners (meshPolyZ) and its level lines

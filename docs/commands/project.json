@@ -535,14 +535,14 @@
    "name": "GetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.",
+   "description": "Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.",
    "part": 3
   },
   {
    "name": "SetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Changes the Project Notes of the project (File > Info > Project Notes).",
+   "description": "Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write.",
    "part": 3
   },
   {

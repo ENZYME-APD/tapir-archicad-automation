@@ -22,6 +22,52 @@
  },
  "commands": [
   {
+   "name": "Get3DProjectionSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isPersp": {
+      "type": "boolean",
+      "description": "True for a perspective projection, false for an axonometric one."
+     },
+     "cameraElementId": {
+      "$ref": "#/ElementId",
+      "description": "The Camera element the projection was set from. Missing when the projection does not come from a camera."
+     },
+     "activeCameraSetElementId": {
+      "$ref": "#/ElementId",
+      "description": "The active Camera Set element. Missing when there is none."
+     },
+     "perspective": {
+      "$ref": "#/PerspectiveProjectionParameters",
+      "description": "The perspective parameters. Present only when isPersp is true."
+     },
+     "axonometric": {
+      "$ref": "#/AxonometricProjectionParameters",
+      "description": "Present only when isPersp is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isPersp"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DProjectionSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DProjectionSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DProjectionSettings.py",
+    "description": "Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.",
+    "code": "\"\"\"Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DProjectionSettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DProjectionSettings"
+  },
+  {
    "name": "Set3DProjectionSettings",
    "group": "Navigator Commands",
    "version": "1.7.2",
@@ -93,14 +139,38 @@
    "name": "GetCameras",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
-   "inputSchema": null,
+   "description": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cameraSets": {
+      "type": "array",
+      "description": "The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "cameraSetElementId": {
+         "$ref": "#/ElementId",
+         "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "cameraSetElementId"
+       ]
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
    "outputSchema": {
     "type": "object",
     "properties": {
      "cameraSets": {
       "type": "array",
-      "description": "The Camera Sets (camera paths) of the project, each with its cameras.",
+      "description": "The Camera Sets (camera paths) of the project, each with its cameras; only those asked for, in their order, when cameraSets is given.",
       "items": {
        "type": "object",
        "properties": {
@@ -1094,7 +1164,7 @@
      },
      "rebuild": {
       "type": "boolean",
-      "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false."
+      "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. When no setting changes, the settings are left as they are and the 3D window, if it is the current window, is rebuilt and regenerated at once. Default: false."
      }
     },
     "additionalProperties": false,
@@ -1518,6 +1588,39 @@
     }
    },
    "additionalProperties": false
+  },
+  "AxonometricProjectionParameters": {
+   "type": "object",
+   "description": "The parameters of an axonometric projection.",
+   "properties": {
+    "projectionType": {
+     "$ref": "#/AxonometryProjectionType"
+    },
+    "azimuth": {
+     "type": "number",
+     "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
+    },
+    "transformationMatrix": {
+     "type": "array",
+     "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers).",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "sun": {
+     "$ref": "#/ProjectionSunSettings",
+     "description": "The sun position of the axonometry."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectionType",
+    "azimuth",
+    "transformationMatrix",
+    "sun"
+   ]
   },
   "Filter3DMode": {
    "type": "string",

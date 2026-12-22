@@ -446,7 +446,7 @@
    "name": "Get3DBoundingBoxes",
    "group": "Element Commands",
    "version": "1.1.2",
-   "description": "Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones and Stairs are measured on their 3D model, so the box of a Wall includes its connections to other walls. The current window does not need to show the element: it works with a layout or a section open as well.",
+   "description": "Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones, Stairs, Objects and Lamps are measured on their 3D model, so the box of a Wall includes its connections to other walls and the box of an Object is the body its 3D script builds. The current window does not need to show the element: it works with a layout or a section open as well.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1418,13 +1418,13 @@
        0
       ]
      },
-     "description": "The arrowhead size in mm."
+     "description": "The arrowhead size in mm. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
     },
     "pen": {
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen index of the arrowhead."
+     "description": "The pen index of the arrowhead. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
     }
    },
    "additionalProperties": false,
@@ -1813,6 +1813,20 @@
    },
    "additionalProperties": false,
    "required": []
+  },
+  "StairSubelementSettings": {
+   "type": "object",
+   "description": "Settings for modifying one placed tread, riser or structure of a stair (StairTread, StairRiser, StairStructure; GetSubelementsOfHierarchicalElements lists them). Only visible: whether this one part is shown. It is read back, and a value Archicad did not keep is an error. The settings of all treads, risers and structures of a role are those of the stair (treads, risers and structures of ModifyStairs).",
+   "properties": {
+    "visible": {
+     "type": "boolean",
+     "description": "Whether this placed tread, riser or structure is shown."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "visible"
+   ]
   },
   "HotspotSettings": {
    "type": "object",
@@ -2234,6 +2248,9 @@
     },
     {
      "$ref": "#/TextSettings"
+    },
+    {
+     "$ref": "#/StairSubelementSettings"
     }
    ]
   },

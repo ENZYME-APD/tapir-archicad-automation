@@ -1,0 +1,18 @@
+{
+    "slug": "door-window-numbering-by-zone-and-position",
+    "name": "Door and Window Numbering by Zone and Position",
+    "summary": "Numbers doors and windows from the zone they open into, separately or together, filtered by Position and layers; repeats get a letter.",
+    "category": "element-data-properties",
+    "tags": ["doors", "windows", "zones", "numbering", "element-id", "position"],
+    "author": { "name": "Shoegnome", "discord": "_shoegnome_" },
+    "license": "MIT",
+    "entry": "DoorandWindowNumberingByZone.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "First version, based on Door and Window Numbering by Zone: numbers doors only, windows only or both, only those with a chosen Position and on visible or all layers, and adds a letter or number to repeated IDs."
+        }
+    ]
+}

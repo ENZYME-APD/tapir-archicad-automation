@@ -1,6 +1,7 @@
 #include "AttributeCommands.hpp"
 #include "ApplicationCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "GraphicOverrideCriterion.hpp"
 #include "ObjectStateJSONConversion.hpp"
 #include "GSUnID.hpp"
 #include "ProfileVectorImage.hpp"
@@ -6068,93 +6069,7 @@ GS::Optional<GS::UniString> CreateBuildingMaterialsCommand::GetInputParametersSc
             "buildingMaterialDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Building Materials.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Building Material.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Building Material to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Building Material to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "id": {
-                            "type": "string",
-                            "description": "Identifier."
-                        },
-                        "manufacturer": {
-                            "type": "string",
-                            "description": "Manufacturer."
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "Decription."
-                        },
-                        "connPriority": {
-                            "type": "integer",
-                            "description": "Intersection priority."
-                        },
-                        "cutFillIndex": {
-                            "type": "integer",
-                            "description": "Index of the Cut Fill."
-                        },
-                        "cutFillPen": {
-                            "type": "integer",
-                            "description": "Cut Fill Foreground Pen."
-                        },
-                        "cutFillBackgroundPen": {
-                            "type": "integer",
-                            "description": "Cut Fill Background Pen."
-                        },
-                        "cutSurfaceIndex": {
-                            "type": "integer",
-                            "description": "Index of the Cut Surface."
-                        },
-                        "thermalConductivity": {
-                            "type": "number",
-                            "description": "Thermal Conductivity."
-                        },
-                        "density": {
-                            "type": "number",
-                            "description": "Density."
-                        },
-                        "heatCapacity": {
-                            "type": "number",
-                            "description": "Heat Capacity."
-                        },
-                        "embodiedEnergy": {
-                            "type": "number",
-                            "description": "Embodied Energy."
-                        },
-                        "embodiedCarbon": {
-                            "type": "number",
-                            "description": "Embodied Carbon."
-                        },
-                        "showUncutLines": {
-                            "type": "boolean",
-                            "description": "Show Contours in Model Views."
-                        },
-                        "collisionDetection": {
-                            "type": "boolean",
-                            "description": "Whether the Building Material participates in collision detection."
-                        },
-                        "cutFillOrientation": {
-                            "$ref": "#/CutFillOrientation",
-                            "description": "ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/BuildingMaterialCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -6268,45 +6183,7 @@ GS::Optional<GS::UniString> CreateLayersCommand::GetInputParametersSchema () con
             "layerDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Layers.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Layer.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Layer to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Layer to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "isHidden": {
-                            "type": "boolean",
-                            "description": "Hide/Show."
-                        },
-                        "isLocked": {
-                            "type": "boolean",
-                            "description": "Lock/Unlock."
-                        },
-                        "isWireframe": {
-                            "type": "boolean",
-                            "description": "Force the model to wireframe."
-                        },
-                        "intersectionGroupNr": {
-                            "type": "integer",
-                            "description": "Intersection group. Elements on layers having the same group will be intersected."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/LayerCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -6537,63 +6414,7 @@ GS::Optional<GS::UniString> CreateLinesCommand::GetInputParametersSchema () cons
             "lineDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Lines.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Line.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Line to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Line to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "scaleWithPlan": {
-                            "type": "boolean",
-                            "description": "If true, the line type parameters are defined in meters at the given defineScale and scale on printout with the actual plan scale. If false (default), the parameters are fixed values in millimeters as the line will appear on the printout."
-                        },
-                        "defineScale": {
-                            "type": "number",
-                            "description": "The floor plan scale the line type is defined with. Only used if scaleWithPlan is true."
-                        },
-                        "lineType": {
-                            "$ref": "#/LineTypeKind",
-                            "description": "Solid, Dashed, or Symbol. Defaults to Solid."
-                        },
-                        "period": {
-                            "type": "number",
-                            "description": "The length of one period (Dashed and Symbol line types)."
-                        },
-                        "height": {
-                            "type": "number",
-                            "description": "The height of the symbol line (Symbol line type only)."
-                        },
-                        "dashItems": {
-                            "type": "array",
-                            "description": "Dash-gap pairs describing one period (Dashed line type only).",
-                            "items": {
-                                "$ref": "#/LineDashItem"
-                            }
-                        },
-                        "lineItems": {
-                            "type": "array",
-                            "description": "Symbol items describing one period (Symbol line type only).",
-                            "items": {
-                                "$ref": "#/LineSymbolItemData"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/LineAttributeCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -6747,124 +6568,7 @@ GS::Optional<GS::UniString> CreateFillsCommand::GetInputParametersSchema () cons
             "fillDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Fills.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Fill.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Fill to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Fill to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "subType": {
-                            "$ref": "#/FillSubType",
-                            "description": "Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part."
-                        },
-                        "scaleWithPlan": {
-                            "type": "boolean",
-                            "description": "The fill is scale dependent."
-                        },
-                        "useForWalls": {
-                            "type": "boolean",
-                            "description": "This fill can be used for cut fills."
-                        },
-                        "useForDraft": {
-                            "type": "boolean",
-                            "description": "This fill can be used for drafting fills."
-                        },
-                        "useForCover": {
-                            "type": "boolean",
-                            "description": "This fill can be used for cover fills."
-                        },
-                        "horizontalSpacing": {
-                            "type": "number",
-                            "description": "The fill's spacing factor in the X direction (Vector fills)."
-                        },
-                        "verticalSpacing": {
-                            "type": "number",
-                            "description": "The fill's spacing factor in the Y direction (Vector fills)."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "The angle of the fill in radians (Vector, Symbol, and gradient fills)."
-                        },
-                        "bitPattern": {
-                            "type": "string",
-                            "description": "16 hex characters (8 bytes) describing the fill's bitmap pattern, one line of the pattern per byte, matching the Pattern field of the Attribute Manager XML export."
-                        },
-                        "gradientStart": {
-                            "description": "Gradient start point (LinearGradient/RadialGradient fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "gradientEnd": {
-                            "description": "Gradient end point (LinearGradient/RadialGradient fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "symbolOffset1": {
-                            "description": "First offset vector of the repeating symbol motif, X1/Y1 in the Fill Types dialog (Symbol fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "symbolOffset2": {
-                            "description": "Second offset vector of the repeating symbol motif, X2/Y2 in the Fill Types dialog (Symbol fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "percent": {
-                            "type": "number",
-                            "description": "Translucency percentage [0..1] (gradient and Solid fills). A Solid fill with a percent below 1 is created as a percent fill (like the 25 % fill), 1 makes it a full Solid fill."
-                        },
-                        "texture": {
-                            "description": "Used for Image and gradient fills. Only name, rotationAngle, xSize, ySize, mirrorX, and mirrorY are used for Fills.",
-                            "$ref": "#/Texture"
-                        },
-                        "lineItems": {
-                            "type": "array",
-                            "description": "Vectorial fill line items (Vector fills only).",
-                            "items": {
-                                "$ref": "#/FillLineItem"
-                            }
-                        },
-                        "symbolLines": {
-                            "type": "array",
-                            "description": "Line items of the fill's repeating symbol pattern (Symbol fills only).",
-                            "items": {
-                                "$ref": "#/FillSymbolLine"
-                            }
-                        },
-                        "symbolArcs": {
-                            "type": "array",
-                            "description": "Arc items of the fill's repeating symbol pattern (Symbol fills only).",
-                            "items": {
-                                "$ref": "#/FillSymbolArc"
-                            }
-                        },
-                        "symbolHotspots": {
-                            "type": "array",
-                            "description": "Hotspot coordinates of the fill's repeating symbol pattern (Symbol fills only).",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            }
-                        },
-                        "symbolSolidFills": {
-                            "type": "array",
-                            "description": "Filled polygons of the fill's repeating symbol pattern (Symbol fills only), as GetFills returns them.",
-                            "items": {
-                                "$ref": "#/FillSymbolSolidFill"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/FillCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7298,48 +7002,7 @@ GS::Optional<GS::UniString> CreateZoneCategoriesCommand::GetInputParametersSchem
             "zoneCategoryDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Zone Categories.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Zone Category.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Zone Category to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Zone Category to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "categoryCode": {
-                            "type": "string",
-                            "description": "Code of the Zone Category."
-                        },
-                        "color": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "stampName": {
-                            "type": "string",
-                            "description": "Document name of the zone stamp library part (GSM) to use, e.g. the value returned by GetZoneCategories or shown as StampDocumentName in an Attribute Manager XML export. Only used together with stampMainGuid/stampRevGuid; ignored otherwise."
-                        },
-                        "stampMainGuid": {
-                            "type": "string",
-                            "description": "Main GUID of the zone stamp library part to use, e.g. the value returned by GetZoneCategories for an existing Zone Category or shown as MainGuid in an Attribute Manager XML export. If omitted, the stamp is copied from the Zone Category being overwritten, or from an existing Zone Category of the project when creating a new one."
-                        },
-                        "stampRevGuid": {
-                            "type": "string",
-                            "description": "Revision GUID of the zone stamp library part to use, e.g. the value shown as RevGuid in an Attribute Manager XML export. Required together with stampMainGuid."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/ZoneCategoryCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7479,65 +7142,7 @@ GS::Optional<GS::UniString> CreateMEPSystemsCommand::GetInputParametersSchema ()
             "mepSystemDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new MEP Systems.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create an MEP System.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing MEP System to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing MEP System to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "domain": {
-                            "$ref": "#/MEPDomain",
-                            "description": "Only elements belonging to the same domain can use this system."
-                        },
-                        "contourPen": {
-                            "type": "integer",
-                            "description": "The index of the contour pen [1..255]."
-                        },
-                        "fillPen": {
-                            "type": "integer",
-                            "description": "The index of the fill (foreground) pen [1..255]."
-                        },
-                        "fillBackgroundPen": {
-                            "type": "integer",
-                            "description": "The index of the background pen [0..255]. 0 means transparent background."
-                        },
-                        "centerLinePen": {
-                            "type": "integer",
-                            "description": "The index of the center line pen [1..255]."
-                        },
-                        "fillId": {
-                            "description": "Identifier of the fill pattern attribute.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "centerLineTypeId": {
-                            "description": "Identifier of the center line type attribute.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "materialId": {
-                            "description": "Identifier of the surface (material) attribute applied to the 3D model of the elements of the system.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "insulationMaterialId": {
-                            "description": "Identifier of the surface (material) attribute applied to the insulation of the elements of the system.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/MEPSystemCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7628,75 +7233,7 @@ GS::Optional<GS::UniString> CreateSurfacesCommand::GetInputParametersSchema () c
             "surfaceDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new surfaces.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a surface.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Surface to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing surface to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "materialType": {
-                            "$ref": "#/SurfaceType"
-                        },
-                        "ambientReflection": {
-                            "type": "number",
-                            "description": "Ambient percentage [0..100]."
-                        },
-                        "diffuseReflection": {
-                            "type": "number",
-                            "description": "Diffuse percentage [0..100]."
-                        },
-                        "specularReflection": {
-                            "type": "number",
-                            "description": "Specular percentage [0..100]."
-                        },
-                        "transparency": {
-                            "type": "number",
-                            "description": "Transparency percentage [0..100]."
-                        },
-                        "shine": {
-                            "type": "number",
-                            "description": "The shininess factor multiplied by 100 [0..10000]."
-                        },
-                        "transparencyAttenuation": {
-                            "type": "number",
-                            "description": "Transparency attenuation multiplied by 100 [0..10000]."
-                        },
-                        "emissionAttenuation": {
-                            "type": "number",
-                            "description": "Emission attenuation multiplied by 100 [0..10000]."
-                        },
-                        "surfaceColor": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "specularColor": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "emissionColor": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "fillId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "texture": {
-                            "$ref": "#/Texture"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/SurfaceCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7865,48 +7402,7 @@ GS::Optional<GS::UniString> CreatePenTablesCommand::GetInputParametersSchema () 
             "penTableDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Pen Tables.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Pen Table.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Pen Table to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Pen Table to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "isActiveForModel": {
-                            "type": "boolean",
-                            "description": "Make this the active Pen Table for the model window. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one."
-                        },
-                        "isActiveForLayout": {
-                            "type": "boolean",
-                            "description": "Make this the active Pen Table for layouts. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one."
-                        },
-                        "sourceAttributeId": {
-                            "description": "Identifier of the Pen Table whose 255 pens are used as the starting point, before the pens listed in the pens array are applied on top. Defaults to the Pen Table being overwritten itself (so unlisted pens keep their current color/width/description), or an arbitrary existing Pen Table in the project when creating a brand new one (or a plain black, 0.1 mm pen for all 255 if the project has no Pen Table at all yet).",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "pens": {
-                            "type": "array",
-                            "description": "The pens to set in the Pen Table, on top of the 255 pens copied from sourceAttributeId (or the current Pen Table, or an arbitrary existing one - see sourceAttributeId). Only list the pens you actually want to change.",
-                            "items": {
-                                "$ref": "#/PenData"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/PenTableCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -8374,40 +7870,7 @@ GS::Optional<GS::UniString> ModifyLayersCommand::GetInputParametersSchema () con
             "layers": {
                 "type": "array",
                 "description": "The layers to change. Only the given fields of a layer are changed; every other setting of it is kept.",
-                "items": {
-                    "type": "object",
-                    "description": "An existing layer and the settings to change.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Identifier of the existing Layer to change.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "New name. It must not be empty, and no other Layer may have it."
-                        },
-                        "isHidden": {
-                            "type": "boolean",
-                            "description": "Hide/Show."
-                        },
-                        "isLocked": {
-                            "type": "boolean",
-                            "description": "Lock/Unlock."
-                        },
-                        "isWireframe": {
-                            "type": "boolean",
-                            "description": "Force the model to wireframe."
-                        },
-                        "intersectionGroupNr": {
-                            "type": "integer",
-                            "description": "Intersection group. Elements on layers having the same group will be intersected."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId"
-                    ]
-                }
+                "items": { "$ref": "#/LayerModificationData" }
             }
         },
         "additionalProperties": false,
@@ -8534,201 +7997,7 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
             "profileDataArray": {
                 "type": "array",
                 "description": "Array of data to create new Profiles.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Profile to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Profile to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "sourceAttributeId": {
-                            "description": "Identifier of an existing Profile whose geometry (cross-section shape) will be copied as the starting point. Optional if newSkins is given: omit it to build the Profile's geometry entirely from newSkins instead of copying anything (AC27+ only).",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "wallType": {
-                            "type": "boolean",
-                            "description": "Profile available for walls. Defaults to the source Profile's value."
-                        },
-                        "beamType": {
-                            "type": "boolean",
-                            "description": "Profile available for beams. Defaults to the source Profile's value."
-                        },
-                        "coluType": {
-                            "type": "boolean",
-                            "description": "Profile available for columns. Defaults to the source Profile's value."
-                        },
-                        "handrailType": {
-                            "type": "boolean",
-                            "description": "Profile available for handrails. Defaults to the source Profile's value."
-                        },
-                        "otherGDLObjectType": {
-                            "type": "boolean",
-                            "description": "Profile available for other GDL based objects. Defaults to the source Profile's value."
-                        },
-                        "skinOverrides": {
-                            "type": "array",
-                            "description": "Modifications to apply to specific skins of the copied geometry, e.g. to change a skin's building material without rebuilding the profile's shape. Each skinId comes from a prior GetProfiles call's skins[].skinId on the source Profile (or, when overwriteExisting is true, on the Profile being overwritten).",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "skinId": {
-                                        "type": "string",
-                                        "description": "Identifies which skin to modify, from GetProfiles' skins[].skinId."
-                                    },
-                                    "buildingMaterialId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "surfaceId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "fillId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "contourPen": {
-                                        "type": "integer"
-                                    },
-                                    "contourLineTypeId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "isCore": {
-                                        "type": "boolean"
-                                    },
-                                    "isFinish": {
-                                        "type": "boolean"
-                                    },
-                                    "visibleCutEndLines": {
-                                        "type": "boolean"
-                                    },
-                                    "cutEndLinePen": {
-                                        "type": "integer"
-                                    },
-                                    "cutEndLineTypeId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "areaMethod": {
-                                        "$ref": "#/ProfileAreaMethod",
-                                        "description": "Sets the component area method of this skin (read it with GetProfiles' skins[].areaMethod). None removes it."
-                                    },
-                                    "edgeOverrides": {
-                                        "type": "array",
-                                        "description": "Modifications to specific edges of this skin, targeted by their position (0-based) in GetProfiles' skins[].edges.",
-                                        "items": {
-                                            "$ref": "#/ProfileEdgeOverride"
-                                        }
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "skinId"
-                                ]
-                            }
-                        },
-                        "moveVertices": {
-                            "type": "array",
-                            "description": "Moves vertices of the copied (or, when overwriting, the preserved existing) geometry in place, e.g. to change the height of a wall profile by moving its top band, without rebuilding its skins: the skins keep their skinIds, edges and edge settings, so the profileModifiers, the stretch zones and every edge flag are kept. Applied in order, after skinOverrides and before newSkins. Hotspots and fixed modifier anchors inside the region are moved too, and so is a stretch zone limit inside it: a vertical stretch zone limit (a height) when the region has no xMin/xMax, a horizontal one when it has no yMin/yMax.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "region": {
-                                        "type": "object",
-                                        "description": "Selects the vertices to move: those with xMin <= x <= xMax and yMin <= y <= yMax, in the coordinates GetProfiles reports in skins[].outlineCoords. Each omitted bound leaves that side open, so { \"yMin\": 2.5 } selects every vertex at or above 2.5. Omit region to move every vertex.",
-                                        "properties": {
-                                            "xMin": {
-                                                "type": "number"
-                                            },
-                                            "xMax": {
-                                                "type": "number"
-                                            },
-                                            "yMin": {
-                                                "type": "number"
-                                            },
-                                            "yMax": {
-                                                "type": "number"
-                                            }
-                                        },
-                                        "additionalProperties": false
-                                    },
-                                    "vector": {
-                                        "$ref": "#/Coordinate2D",
-                                        "description": "The displacement of the selected vertices."
-                                    },
-                                    "skinIds": {
-                                        "type": "array",
-                                        "description": "Moves only the vertices of these skins (GetProfiles' skins[].skinId). Omit to move the vertices of every skin.",
-                                        "items": {
-                                            "type": "string"
-                                        }
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "vector"
-                                ]
-                            }
-                        },
-                        "newSkins": {
-                            "type": "array",
-                            "description": "AC27+ only. Adds brand-new skins built from caller-supplied polygon geometry, instead of (or in addition to) whatever was copied from sourceAttributeId. Combine with sourceAttributeId to add skins to a copied Profile, or omit sourceAttributeId to build a Profile's geometry entirely from newSkins.",
-                            "items": {
-                                "$ref": "#/ProfileSkinData"
-                            }
-                        },
-                        "replaceSkins": {
-                            "type": "boolean",
-                            "description": "AC27+ only. When overwriteExisting targets an existing Profile, discard every one of its existing skins (and any sourceAttributeId geometry given alongside it) before applying newSkins, instead of adding newSkins on top of the preserved existing geometry. Use this to fully replace a Profile's cross-section with a caller-authored shape while keeping its guid and scalar fields (wallType etc.) - e.g. to sync a Profile's geometry from another project, where sourceAttributeId can't be used because it only resolves within the same file. Also discards any existing profileModifiers, since those are tied to the specific geometry being replaced. Ignored when creating a brand-new Profile (there is nothing to discard yet)."
-                        },)" // split: MSVC limits one string literal to 16380 characters
-                        R"(
-                        "openingReferenceLines": {
-                            "type": "array",
-                            "description": "Replaces every opening reference line of the Profile (Profile Editor, \"Opening Reference\"; read them with GetProfiles' openingReferenceLines) with these lines; an empty array removes them all, so doors and windows in walls with this Profile are placed by its bounding box again. Omit to keep the lines the copied or overwritten Profile has. A wall profile normally has two, one on each side. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates; the new lines take the pen and line type of the Profile's existing opening reference lines.",
-                            "items": {
-                                "$ref": "#/ProfileOpeningReferenceLine"
-                            }
-                        },
-                        "newProfileModifiers": {
-                            "type": "array",
-                            "description": "Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.",
-                            "items": {
-                                "$ref": "#/ProfileModifierCreationData"
-                            }
-                        },
-                        "renameProfileModifiers": {
-                            "type": "array",
-                            "description": "Renames offset modifiers of the Profile. Applied before newProfileModifiers.",
-                            "items": {
-                                "$ref": "#/ProfileModifierRename"
-                            }
-                        },
-                        "stretchZones": {
-                            "$ref": "#/ProfileStretchZonesData"
-                        },
-                        "nominalSize": {
-                            "$ref": "#/ProfileNominalSize",
-                            "description": "Sets the nominal width and height lines of the Profile (Profile Editor; read them with GetProfiles' nominalSize) at these positions, replacing the ones it has. right must be greater than left and top greater than bottom. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates. Omit to keep the Profile's nominal size lines."
-                        },
-                        "addHotspots": {
-                            "type": "array",
-                            "description": "Adds hotspots to the Profile at these positions (Profile Editor; read them with GetProfiles' hotspots), in the final coordinates after skinOverrides, moveVertices and newSkins. The Profile's existing hotspots are kept: Archicad ties a hotspot on a skin vertex to that vertex, and the Archicad API cannot tie it again once removed, so hotspots cannot be removed or moved here. New hotspots take the settings of the Profile's first hotspot.",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/ProfileCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -9097,97 +8366,13 @@ GS::String CreateCompositesCommand::GetName () const
 
 GS::Optional<GS::UniString> CreateCompositesCommand::GetInputParametersSchema () const
 {
-    return R"SCHEMA({
+    return R"({
         "type": "object",
         "properties": {
             "compositeDataArray": {
                 "type": "array",
-                "description" : "Array of data to create Composites.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Composite.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Composite to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Composite to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "useWith": {
-                            "type": "array",
-                            "description" : "Array of types the composite can used with. If omitted when overwriting an existing Composite, its current setting is kept.",
-                            "items": {
-                                "type": "string",
-                                "description": "Element type (Wall, Slab, Roof, or Shell)"
-                            }
-                        },
-                        "skins": {
-                            "type": "array",
-                            "description" : "Array of skin data. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current skins are kept.",
-                            "items" : {
-                                "type": "object",
-                                "description" : "Data to represent a skin.",
-                                "properties" : {
-                                    "type": {
-                                        "type": "string",
-                                        "description" : "Skin type (Core, Finish, or Other)"
-                                    },
-                                    "buildingMaterialId" : {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "framePen" : {
-                                        "type": "integer",
-                                        "description" : "Skin frame pen index."
-                                    },
-                                    "thickness" : {
-                                        "type": "number",
-                                        "description" : "Skin thickness (in meters)."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required" : [
-                                    "type",
-                                    "buildingMaterialId",
-                                    "framePen",
-                                    "thickness"
-                                ]
-                            }
-                        },
-                        "separators": {
-                            "type": "array",
-                            "description" : "Array of skin separator data. The number of items must be the number of skins plus one. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current separators are kept (only possible if the number of skins does not change).",
-                            "items" : {
-                                "type": "object",
-                                "description" : "Data to represent a skin separator.",
-                                "properties" : {
-                                    "lineTypeId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "linePen" : {
-                                        "type": "integer",
-                                            "description" : "Separator line pen index."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required" : [
-                                    "lineTypeId",
-                                    "linePen"
-                                ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "description": "Array of data to create Composites.",
+                "items": { "$ref": "#/CompositeCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -9195,10 +8380,10 @@ GS::Optional<GS::UniString> CreateCompositesCommand::GetInputParametersSchema ()
             }
         },
         "additionalProperties": false,
-        "required" : [
+        "required": [
             "compositeDataArray"
         ]
-    })SCHEMA";
+    })";
 }
 
 GS::Optional<GS::UniString> CreateCompositesCommand::GetRawResponseSchema () const
@@ -10028,7 +9213,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetInputParametersSchema () co
             },
             "dryRun": {
                 "type": "boolean",
-                "description": "Only list what would change (the elements on each layer, the tools whose default layer it is, the elements that block the move) without changing anything. The default is false."
+                "description": "Only list what would change (the elements on each layer, the tools whose default layer it is, the graphic override rules whose criterion refers to it, the elements that block the move) without changing anything. The default is false."
             },
             "maxPlaceholders": {
                 "type": "integer",
@@ -10079,6 +9264,13 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetRawResponseSchema () const
                                     "description": "The element types whose tool default is on this layer. They are set to the new layer unless dryRun is true.",
                                     "items": {
                                         "$ref": "#/ElementType"
+                                    }
+                                },
+                                "overrideRules": {
+                                    "type": "array",
+                                    "description": "The names of the graphic override rules whose criterion refers to the layer (\"Layer is\" or \"is not\": Archicad keeps the layer's index there). Rewritten to the new index unless dryRun is true.",
+                                    "items": {
+                                        "type": "string"
                                     }
                                 },
                                 "placeholders": {
@@ -10483,6 +9675,32 @@ GS::UniString ListElementGuids (const GS::Array<ElementInDatabase>& elements)
 
 // Moves one layer to newIndex, as described in the command's registration. On any failure, everything done so far
 // for this layer is undone, and the old layer with its elements is kept.
+// The graphic override rules whose criterion holds the layer's index (the "Layer is" condition): their names. With
+// apply, the index is rewritten to newIndex; a rule that cannot be written is named in warnings.
+GS::Array<GS::UniString> UpdateLayerInOverrideRules (API_AttributeIndex oldIndex, API_AttributeIndex newIndex, bool apply, GS::Array<GS::UniString>& warnings)
+{
+    GS::Array<GS::UniString> names;
+    GS::Array<API_Guid> ruleIds;
+    if (ACAPI_GraphicalOverride_GetOverrideRuleList (ruleIds) != NoError) {
+        warnings.Push ("The graphic override rules could not be listed, so their criteria were not checked.");
+        return names;
+    }
+    for (const API_Guid& ruleId : ruleIds) {
+        API_OverrideRule rule = {};
+        rule.guid = ruleId;
+        if (ACAPI_GraphicalOverride_GetOverrideRuleById (rule) != NoError ||
+            RewriteCriterionAttributeIndex (rule.criterionXML, API_LayerID, GetAttributeIndex (oldIndex), GetAttributeIndex (newIndex)) == 0) {
+            continue;
+        }
+        if (!apply || ACAPI_GraphicalOverride_ChangeOverrideRule (rule) == NoError) {
+            names.Push (rule.name);
+        } else {
+            warnings.Push (GS::UniString::Printf ("The criterion of the graphic override rule '%T' still refers to the old index.", rule.name.ToPrintf ()));
+        }
+    }
+    return names;
+}
+
 GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, const API_Guid& layerGuid, Int32 newIndexValue, bool dryRun, Int32 maxPlaceholders)
 {
     GS::UniString name;
@@ -10565,6 +9783,7 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
         for (API_ElemTypeID typeID : UpdateToolDefaultsOnLayer (oldIndex, GS::NoValue)) {
             toolDefaults (GetElementTypeNonLocalizedName (typeID));
         }
+        result.Add ("overrideRules", oldIndex == newIndex ? GS::Array<GS::UniString> () : UpdateLayerInOverrideRules (oldIndex, newIndex, false, warnings));
         if (!warnings.IsEmpty ()) {
             result.Add ("warnings", warnings);
         }
@@ -10668,6 +9887,8 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     }
 
     const GS::Array<API_ElemTypeID> toolDefaults = UpdateToolDefaultsOnLayer (oldIndex, newIndex);
+    // Archicad keeps the layer's index in a rule's criterion and does not follow the layer to its new index.
+    const GS::Array<GS::UniString> overrideRules = UpdateLayerInOverrideRules (oldIndex, newIndex, true, warnings);
 
     // The folder is looked up before the old layer is deleted; the copy is moved there afterwards.
     API_AttributeFolder root = {};
@@ -10681,6 +9902,8 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     err = DeleteLayer (oldIndex);
     if (err != NoError) {
         UpdateToolDefaultsOnLayer (newIndex, oldIndex);
+        GS::Array<GS::UniString> rollbackWarnings;
+        UpdateLayerInOverrideRules (newIndex, oldIndex, true, rollbackWarnings);
         for (const ElementInDatabase& element : moved) {
             SetLayerOfElementInDatabase (element, oldIndex);
         }
@@ -10709,6 +9932,7 @@ GS::ObjectState ReindexLayer (const GS::Array<API_DatabaseInfo>& databases, cons
     for (API_ElemTypeID typeID : toolDefaults) {
         toolDefaultNames (GetElementTypeNonLocalizedName (typeID));
     }
+    result.Add ("overrideRules", overrideRules);
     if (!warnings.IsEmpty ()) {
         result.Add ("warnings", warnings);
     }
@@ -12050,6 +11274,12 @@ void ScanOverrideRules (const ReindexJob& job, bool apply, ReferenceScan& scan)
                 rule.style.surfaceOverride.value = surface;
                 changed = true;
             }
+        }
+        // The criterion holds attribute indices too ("Building Material contains", "Zone Category is", ...), which
+        // Archicad does not follow when the attribute moves. Not in collect mode (GetUnusedAttributes,
+        // GetMissingAttributes), whose results stay as they were.
+        if (job.used == nullptr && RewriteCriterionAttributeIndex (rule.criterionXML, job.type, GetAttributeIndex (job.from), GetAttributeIndex (job.to)) > 0) {
+            changed = true;
         }
         if (changed) {
             if (!apply || ACAPI_GraphicalOverride_ChangeOverrideRule (rule) == NoError) {

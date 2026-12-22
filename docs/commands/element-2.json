@@ -1115,6 +1115,17 @@
     "Unknown"
    ]
   },
+  "ElementOrMEPElementType": {
+   "description": "The type of an element, as ElementType names it; an MEP element (Archicad 28 or later) is named by its MEP type, as GetMEPElements names it, instead of Unknown.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementType"
+    },
+    {
+     "$ref": "#/MEPElementType"
+    }
+   ]
+  },
   "ElementTypeFloorLayerFilter": {
    "type": "object",
    "description": "A server-side element filter. An element matches when its type, its home story and its layer are each among the listed ones; an omitted or empty list does not filter.",
@@ -1267,6 +1278,85 @@
     "None",
     "FromBottomLeftToTopRight",
     "FromTopLeftToBottomRight"
+   ]
+  },
+  "CurtainWallLibraryPart": {
+   "type": "object",
+   "description": "The library part of a curtain wall frame, junction or accessory (API_CWFrameType, API_CWJunctionType or API_CWAccessoryType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo, junctionInfo, accessoryInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep.",
+   "properties": {
+    "hasLibraryPart": {
+     "type": "boolean",
+     "description": "True when it is a GDL object (hasSymbol)."
+    },
+    "libraryPartGuid": {
+     "$ref": "#/Guid",
+     "description": "The object identifier of the library part (symbolID)."
+    },
+    "libraryPartIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the library part in the loaded libraries (libInd)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallFrameClassFields": {
+   "type": "object",
+   "description": "The class fields of a curtain wall frame (API_CWFrameType): of the curtain wall's corner or boundary frames, or of a placed frame. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.",
+   "properties": {
+    "className": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "description": "The name of the frame's class (className)."
+    },
+    "deleteFlag": {
+     "type": "boolean",
+     "description": "The flag that marks a class for deletion (deleteFlag)."
+    },
+    "isDefaultSubElement": {
+     "type": "boolean",
+     "description": "Whether it is the default frame of the curtain wall (defaultSubElem)."
+    },
+    "libraryPart": {
+     "$ref": "#/CurtainWallLibraryPart"
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallFrameGeometry": {
+   "type": "object",
+   "description": "The geometry of a placed curtain wall frame (API_CWFrameType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the frame back.",
+   "properties": {
+    "begCoordinate": {
+     "$ref": "#/Coordinate3D",
+     "description": "The first point of the frame's reference line (begC)."
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate3D",
+     "description": "The second point of the frame's reference line (endC)."
+    },
+    "orientationVector": {
+     "$ref": "#/Coordinate3D",
+     "description": "The orientation of the frame (orientation)."
+    },
+    "begRel": {
+     "$ref": "#/Coordinate2D",
+     "description": "The first point relative to its cell (begRel)."
+    },
+    "endRel": {
+     "$ref": "#/Coordinate2D",
+     "description": "The second point relative to its cell (endRel)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallJunctionPlacement": {
+   "type": "string",
+   "description": "Where the junctions of a curtain wall are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand.",
+   "enum": [
+    "AllGridPoints",
+    "Manual"
    ]
   },
   "CurtainWallBoundaryFramePosition": {
@@ -1452,7 +1542,7 @@
     "Modified",
     "Unknown"
    ],
-   "description": "The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source). Unknown also covers a status Archicad has not worked out yet, as right after the project is opened or after a model change; opening the Drawing Manager (or its Check Status button) works it out without opening a layout. Opening a layout (ChangeWindow) updates its auto-update drawings, so a read afterwards shows them UpToDate, not their real status."
+   "description": "The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source). Unknown also covers a status Archicad has not worked out yet, as right after the project is opened or after a model change; opening the Drawing Manager (or its Check Status button) works it out without opening a layout. Opening a layout (ChangeWindow) updates its auto-update drawings, so a read afterwards shows them UpToDate, not their real status. The status is the one Archicad last worked out, not a fresh comparison with the source: after UpdateDrawings a drawing reads UpToDate until Archicad checks its source again (the Drawing Manager's Check Status button), also when its source view was changed since, by a command or by hand, and opening the layout does not check it either. So UpToDate does not prove that the drawing shows the current source; after changing a source, call UpdateDrawings for its drawings."
   },
   "DrawingLinkType": {
    "type": "string",
@@ -1583,6 +1673,29 @@
    ],
    "description": "Direction of a label's text (API_LabelType textWay), the same for Text and Symbol labels: 'Parallel' follows the labelled element, 'Horizontal' and 'Vertical' are fixed, 'General' is a custom angle (for a Text label style.angle, with style.fixedAngle keeping it when the element is rotated). The Archicad API offers no other direction for labels (it documents only these four), so there is no 'Perpendicular'."
   },
+  "DimensionTextLeaderLine": {
+   "type": "object",
+   "description": "The leader line of one dimension text, in the coordinates GetDimensionData returns the witness points in (API note begC, midC, endC). The text is placed at its end.",
+   "properties": {
+    "begin": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the leader line starts (API note begC)."
+    },
+    "middle": {
+     "$ref": "#/Coordinate2D",
+     "description": "The leader line's middle point (API note midC), where it bends. When written, optional: halfway between begin and end, a straight leader line."
+    },
+    "end": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the leader line ends, at the text (API note endC)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begin",
+    "end"
+   ]
+  },
   "InteriorElevationStoryVisibility": {
    "type": "string",
    "enum": [
@@ -1637,6 +1750,19 @@
   "NavigatorItemId": {
    "type": "object",
    "description": "The identifier of a navigator item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "DatabaseId": {
+   "type": "object",
+   "description": "The identifier of a database",
    "properties": {
     "guid": {
      "$ref": "#/Guid"
@@ -2438,11 +2564,15 @@
     },
     "junctionOrder": {
      "type": "integer",
-     "description": "The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. Read only: Archicad does not keep a written value as given (it stores a multiple of it), so CreateRoofs and ModifyRoofs do not take it."
+     "description": "The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. It is the value Archicad keeps, not the number the dialog shows: a roof of the default settings reads 5200. ModifyRoofs takes the same key."
     },
     "linkToSettings": {
      "$ref": "#/LinkToSettings",
-     "description": "The link of the roof to its home story. Read only: the home story is set with floorIndex or level."
+     "description": "The link of the roof to its home story. ModifyRoofs takes homeStoryDifference with the same key; the home story itself is set with floorIndex or level."
+    },
+    "edgeTrim": {
+     "$ref": "#/RoofEdgeTrim",
+     "description": "The edge trim Archicad keeps for the roof as a whole (API_ShellBaseType::edgeTrim): its type and, for CustomAngle, its angle in radians. ModifyRoofs takes the same key. The trims of the roof's own edges are edgeTrims."
     },
     "buildingMaterialId": {
      "$ref": "#/AttributeId"
@@ -2660,6 +2790,10 @@
     "thickness": {
      "type": "number"
     },
+    "level": {
+     "type": "number",
+     "description": "The base level of the shell (API_ShellBaseType::level), in meters: how far the whole shell is lifted above its base plane. ModifyShells takes the same key."
+    },
     "isFlipped": {
      "type": "boolean",
      "description": "The side of the shell's reference surface the thickness is applied to (API_ShellType::isFlipped), as CreateShells and ModifyShells take it."
@@ -2782,7 +2916,7 @@
     },
     "distortionDirection": {
      "$ref": "#/Coordinate2D",
-     "description": "Revolved only: the direction of the shear in the XY plane of axis (API_RevolvedShellData::distortionVector), which Archicad keeps with distortionAngle. Read only."
+     "description": "Revolved only: the shear as Archicad keeps it (API_RevolvedShellData::distortionVector): its direction in the XY plane of axis, and its length the cotangent of distortionAngle. ModifyShells takes the same key."
     },
     "segmentType": {
      "$ref": "#/ShellSegmentType"
@@ -2856,11 +2990,27 @@
     },
     "linkToSettings": {
      "$ref": "#/LinkToSettings",
-     "description": "The link of the shell to its home story; only homeStoryDifference is reported. Read only."
+     "description": "The link of the shell to its home story; only homeStoryDifference is reported. ModifyShells takes the same key."
     },
     "edgeTrim": {
      "$ref": "#/RoofEdgeTrim",
-     "description": "The edge trim Archicad keeps for the shell as a whole (API_ShellBaseType::edgeTrim): its type and, for CustomAngle, its angle in radians. Read only. The trims of the shell's own edges are given to CreateShells as begShapeEdgeTrim, endShapeEdgeTrim, begSideEdgeTrim and endSideEdgeTrim."
+     "description": "The edge trim Archicad keeps for the shell as a whole (API_ShellBaseType::edgeTrim): its type and, for CustomAngle, its angle in radians. ModifyShells takes the same key. The trims of the shell's own edges are begShapeEdgeTrim, endShapeEdgeTrim, begSideEdgeTrim and endSideEdgeTrim."
+    },
+    "begShapeEdgeTrim": {
+     "$ref": "#/RoofEdgeTrim",
+     "description": "The trim of the profile's edges at the start of the shell. CreateShells takes the same key."
+    },
+    "endShapeEdgeTrim": {
+     "$ref": "#/RoofEdgeTrim",
+     "description": "The trim of the profile's edges at the end of the shell. CreateShells takes the same key."
+    },
+    "begSideEdgeTrim": {
+     "$ref": "#/RoofEdgeTrim",
+     "description": "The trim of the edge that the profile's first point sweeps. CreateShells takes the same key."
+    },
+    "endSideEdgeTrim": {
+     "$ref": "#/RoofEdgeTrim",
+     "description": "The trim of the edge that the profile's last point sweeps. CreateShells takes the same key."
     }
    },
    "additionalProperties": false,
@@ -3612,6 +3762,14 @@
      "type": "boolean",
      "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the detail/worksheet (API_DetailType::constructionElementsOnly)."
     },
+    "penIndex": {
+     "type": "integer",
+     "description": "The pen of the boundary as Archicad reads it (API_DetailType::pen): the pen of the marker symbol, as Archicad keeps no other (see penIndex of ModifyDetailMarkers)."
+    },
+    "lineTypeIndex": {
+     "type": "integer",
+     "description": "Attribute index of the line type of the boundary (API_DetailType::ltypeInd), the lineTypeIndex ModifyDetailMarkers writes."
+    },
     "clipPolygon": {
      "type": "array",
      "description": "The clip polygon of the detail/worksheet",
@@ -3633,19 +3791,19 @@
       },
       "referredPMViewPoint": {
        "$ref": "#/ElementId",
-       "description": "Guid of the referred view point. Only if the marker refers to a view point."
+       "description": "Guid of the referred view point: that of a source marker, the one a linked marker refers to, or the viewpoint of referredView."
       },
       "sourceMarker": {
        "type": "boolean",
-       "description": "True for a source marker, the one that makes its own detail or worksheet viewpoint (API_MarkerLinkDataType::sourceMarker). Only read."
+       "description": "True for a source marker, the one that makes its own detail or worksheet viewpoint (API_MarkerLinkDataType::sourceMarker). ModifyDetailMarkers writes it through markerReference."
       },
       "customMarker": {
        "type": "boolean",
-       "description": "True for an unlinked marker, which refers to nothing; a marker that is neither a source nor an unlinked one is a linked marker (API_MarkerLinkDataType::customMarker). Only read."
+       "description": "True for an unlinked marker, which refers to nothing; a marker that is neither a source nor an unlinked one is a linked marker (API_MarkerLinkDataType::customMarker). ModifyDetailMarkers writes it through markerReference."
       },
       "referToDrawing": {
        "type": "boolean",
-       "description": "Whether a source or linked marker refers to the drawing placed from the viewpoint rather than to the viewpoint itself (API_MarkerLinkDataType::referToDrawing). Only read."
+       "description": "Whether a source or linked marker refers to the drawing placed from the viewpoint rather than to the viewpoint itself (API_MarkerLinkDataType::referToDrawing). ModifyDetailMarkers writes it through markerReference."
       }
      },
      "additionalProperties": false,
@@ -3933,23 +4091,23 @@
     },
     "jambDepthHead": {
      "type": "number",
-     "description": "Read only. Inset on top (API_WindowType::jambDepthHead)."
+     "description": "Inset on top (API_WindowType::jambDepthHead). ModifyWindows and ModifyDoors write it and read it back."
     },
     "jambDepthSill": {
      "type": "number",
-     "description": "Read only. Inset on bottom (API_WindowType::jambDepthSill)."
+     "description": "Inset on bottom (API_WindowType::jambDepthSill). ModifyWindows and ModifyDoors write it and read it back."
     },
     "jambDepthLeft": {
      "type": "number",
-     "description": "Read only. Inset on the left (API_WindowType::jambDepth)."
+     "description": "Inset on the left (API_WindowType::jambDepth). ModifyWindows and ModifyDoors write it and read it back."
     },
     "jambDepthRight": {
      "type": "number",
-     "description": "Read only. Inset on the right (API_WindowType::jambDepth2)."
+     "description": "Inset on the right (API_WindowType::jambDepth2). ModifyWindows and ModifyDoors write it and read it back."
     },
     "wallCutUsing": {
      "type": "boolean",
-     "description": "Read only. Whether the opening inherits the gables of its owner wall (API_OpeningBaseType::wallCutUsing)."
+     "description": "Whether the opening inherits the gables of its owner wall (API_OpeningBaseType::wallCutUsing). ModifyWindows and ModifyDoors write it and read it back."
     },
     "startPoint": {
      "$ref": "#/Coordinate2D",
@@ -4124,6 +4282,10 @@
     },
     "useObjectSectionAttributes": {
      "type": "boolean"
+    },
+    "wallCutUsing": {
+     "type": "boolean",
+     "description": "Whether the skylight inherits the gables of its owner (API_OpeningBaseType::wallCutUsing). Read only: Archicad keeps no new value through any write path of the API, so ModifySkylights fails an item that changes it and puts the skylight back (see the limits page)."
     }
    },
    "additionalProperties": false,
@@ -4231,13 +4393,13 @@
        0
       ]
      },
-     "description": "The arrowhead size in mm."
+     "description": "The arrowhead size in mm. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
     },
     "pen": {
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen index of the arrowhead."
+     "description": "The pen index of the arrowhead. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
     }
    },
    "additionalProperties": false,
@@ -4685,7 +4847,7 @@
     },
     "lateralOffset": {
      "type": "number",
-     "description": "The sideways offset of the segments made from the model from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right (Archicad 30 INT: 0.08 written, -0.08 read back)."
+     "description": "The sideways offset of the segments made from the model from the reference line (API_RailingSegmentType::yOffset), as ModifyRailings takes it in defaultSegment, so a value read here and written back changes nothing. Archicad keeps it only while referenceLineLocation is Left or Right."
     },
     "referenceLineLocation": {
      "$ref": "#/RailingReferenceLineLocation"
@@ -4965,7 +5127,7 @@
   },
   "RailingComponentLibPart": {
    "$ref": "#/LibPartDetails",
-   "description": "The library part the component is placed from: its name and unique IDs. Left out when Archicad reports no library part for the component or the library part is not in the loaded libraries."
+   "description": "The library part the component is placed from: its name and unique IDs, found by the unique ID Archicad reports for the component, or else by its symbolId (Archicad reports none for a placed post or top rail). Left out when neither is a loaded library part."
   },
   "RailingVerticalPosition": {
    "type": "object",
@@ -5695,23 +5857,19 @@
     },
     "boundaryFramePosition": {
      "$ref": "#/CurtainWallBoundaryFramePosition",
-     "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition). Read only: ModifyCurtainWalls does not set it, as Archicad kept its value when a test changed it through the API. Omitted when Archicad reports it as unknown."
+     "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition). Read only: ModifyCurtainWalls takes it, but Archicad does not keep a new value, so the item fails (see the limits page). Omitted when Archicad reports it as unknown."
     },
     "linkToSettings": {
      "$ref": "#/LinkToSettings",
-     "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings). Read only: Archicad fills homeStoryDifference from the home story, and newCreationMode is an instruction for creating an element; ModifyCurtainWalls moves a curtain wall to another story with floorIndex."
+     "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings), as ModifyCurtainWalls takes it: homeStoryDifference is kept, newCreationMode is refused (see the limits page)."
     },
     "junctionPlacement": {
-     "type": "string",
-     "enum": [
-      "AllGridPoints",
-      "Manual"
-     ],
-     "description": "Where the curtain wall's junctions are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand. Read only: the DevKit marks it a default-only member, kept for the Curtain Wall tool defaults."
+     "$ref": "#/CurtainWallJunctionPlacement",
+     "description": "Where the curtain wall's junctions are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand. Read only: ModifyCurtainWalls takes it, but Archicad does not keep a new value, so the item fails (see the limits page)."
     },
     "segmentDefaults": {
      "type": "object",
-     "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. Read only.",
+     "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. ModifyCurtainWalls takes it in segmentDefaults: pen and gridAngle are kept, category and segmentType are refused (see the limits page).",
      "properties": {
       "pen": {
        "type": "integer",
@@ -6039,10 +6197,18 @@
     },
     "pen": {
      "type": "integer",
-     "description": "The pen index of the segment (API_CWSegmentType::pen). Read only."
+     "description": "The pen index of the segment (API_CWSegmentType::pen), as the settings of segment of ModifyCurtainWalls take it."
     },
     "category": {
      "$ref": "#/CurtainWallSegmentCategory"
+    },
+    "segmentType": {
+     "type": "string",
+     "enum": [
+      "Line",
+      "Arc"
+     ],
+     "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid."
     },
     "contourCount": {
      "type": "integer",
@@ -6185,6 +6351,10 @@
      "type": "boolean",
      "description": "Indicates if the panel is hidden (deleted panels remain in the database)."
     },
+    "isDefaultSubElement": {
+     "type": "boolean",
+     "description": "Whether it is the default panel of the curtain wall (API_CWPanelType::defaultSubElem)."
+    },
     "isDegenerate": {
      "type": "boolean",
      "description": "Indicates if the panel is degenerate. Omitted when Archicad cannot tell."
@@ -6290,7 +6460,7 @@
   },
   "CurtainWallFrameSettings": {
    "type": "object",
-   "description": "The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.",
+   "description": "The settings of a curtain wall frame (an API_CWFrameType): of a kind of default frame of the curtain wall itself (cornerFrameData or boundaryFrameData), which ModifyCurtainWalls writes, or of a placed frame, which ModifyCurtainWallFrames writes; GetDetailsOfElements reads both. Lengths are in meters. When written, only the given keys are changed.",
    "properties": {
     "cutLinePen": {
      "type": "integer",
@@ -6312,7 +6482,7 @@
     },
     "surfaceId": {
      "$ref": "#/AttributeId",
-     "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface written to the boundary frames but not one written to the corner frames: ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back (the corner frames kept none on Archicad 26, 28 and 30; see the limits page)."
+     "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface only on frames whose library part has a surface of its own. The corner frames of the template may have a part without one (Regular Double Frame with Cap): ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back; give them another frame part first with cornerFrameClass.libraryPart.libraryPartIndex (see the limits page)."
     },
     "panelConnectionHole": {
      "$ref": "#/CurtainWallFramePanelConnectionHoleUpdate"
@@ -6501,6 +6671,18 @@
     "objectType": {
      "$ref": "#/CurtainWallFrameObjectType",
      "description": "The object type of the frame, as ModifyCurtainWallFrames takes it in type."
+    },
+    "settings": {
+     "$ref": "#/CurtainWallFrameSettings",
+     "description": "The settings of the frame (its API_CWFrameType) as ModifyCurtainWallFrames takes them in settings, under the names of the curtain wall's cornerFrame and boundaryFrame."
+    },
+    "geometry": {
+     "$ref": "#/CurtainWallFrameGeometry",
+     "description": "The geometry of the frame as ModifyCurtainWallFrames takes it in geometry."
+    },
+    "classFields": {
+     "$ref": "#/CurtainWallFrameClassFields",
+     "description": "The class fields of the frame as ModifyCurtainWallFrames takes them in classFields."
     }
    },
    "additionalProperties": false,
@@ -7473,6 +7655,14 @@
      "type": "integer",
      "description": "Pen index of the dimension text."
     },
+    "textContent": {
+     "$ref": "#/LevelDimensionTextContent",
+     "description": "Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as CreateAngleDimensions and ModifyAngleDimensions take it."
+    },
+    "customText": {
+     "type": "string",
+     "description": "The custom content of the dimension text, with its Autotext keys as keys (read with the autotext flag off), in the form CreateAngleDimensions and ModifyAngleDimensions take. Present when textContent is 'Custom'."
+    },
     "onlyDimensionText": {
      "type": "boolean",
      "description": "Whether only the dimension text is shown, without the dimension arc and the witness lines (API onlyDimensionText)."
@@ -7687,7 +7877,7 @@
   },
   "DimensionWitnessPointText": {
    "type": "object",
-   "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, customText for a custom text and textPosition for a text moved by hand).",
+   "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one).",
    "properties": {
     "index": {
      "type": "integer",
@@ -7711,7 +7901,15 @@
     },
     "textPosition": {
      "$ref": "#/Coordinate2D",
-     "description": "Optional: moves the text there and fixes it, as dragging it by hand does (API note pos, fixPos true). In the coordinates GetDimensionData returns the witness points and the textPosition of each text in, so a text can be moved relative to where it is. GetDetailsOfElements reads it only for a text that was moved by hand (fixed), so the texts read can be sent back without fixing the automatic ones."
+     "description": "Optional: moves the text there and fixes it, as dragging it by hand does (API note pos, fixPos true). In the coordinates GetDimensionData returns the witness points and the textPosition of each text in, so a text can be moved relative to where it is. For a text with a leader line it moves the leader's end (API note endC), where the text is placed, and a leader line turned on by useLeaderLine runs from where the text was to there. Cannot be given with leaderLine. GetDetailsOfElements reads it only for a text that was moved by hand (fixed) and has no leader line, so the texts read can be sent back without fixing the automatic ones."
+    },
+    "useLeaderLine": {
+     "type": "boolean",
+     "description": "Optional: whether this witness point's text has a leader line of its own (API note useLeaderLine), as Archicad gives a text dragged away by hand; the text is fixed (API note fixPos). Turning it on needs textPosition (the leader runs from where the text was to there) or leaderLine. A dimension's textBox.useLeaderLine is the default of every text instead. GetDetailsOfElements reads it for every witness point."
+    },
+    "leaderLine": {
+     "$ref": "#/DimensionTextLeaderLine",
+     "description": "Optional: the points of this text's leader line (API note begC, midC, endC); the text is placed at its end. Only for a text with a leader line: give useLeaderLine true with it unless the text has one. GetDetailsOfElements reads it for a text with a leader line."
     }
    },
    "additionalProperties": false,
@@ -8097,11 +8295,11 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the frame, used while frame is true (API framePen)."
+     "description": "The pen of the frame, used while frame is true (API framePen). GetDetailsOfElements leaves it out when Archicad stores 0 (a frame pen never set, as on a level dimension's second text), so the text box read can be written back as it is."
     },
     "layerId": {
      "$ref": "#/AttributeId",
-     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
+     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. The commands that take a textBox write it and read it back: where Archicad keeps the text on the dimension's layer, the item fails naming textBox.layerId and the dimension is put back (a new one is deleted)."
     },
     "justification": {
      "$ref": "#/Justification",
@@ -8126,7 +8324,7 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the leader line (API leaderPen)."
+     "description": "The pen of the leader line (API leaderPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     },
     "leaderLineTypeId": {
      "$ref": "#/AttributeId",
@@ -8147,7 +8345,7 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+     "description": "The pen of the arrowhead (API arrowData.arrowPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     },
     "arrowSize": {
      "type": "number",
@@ -8157,7 +8355,7 @@
        0
       ]
      },
-     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
+     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     }
    },
    "additionalProperties": false
@@ -10598,7 +10796,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,
@@ -11060,7 +11259,7 @@
     },
     "isAutoOnStoryVisibility": {
      "type": "boolean",
-     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
+     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
     },
     "linkToSettings": {
      "$ref": "#/LinkToSettings",
@@ -11266,7 +11465,7 @@
      "description": "The identifier of the element. Returned when elementId is listed in fields, and always when no elements are given."
     },
     "type": {
-     "$ref": "#/ElementType"
+     "$ref": "#/ElementOrMEPElementType"
     },
     "id": {
      "type": "string"
@@ -11347,7 +11546,7 @@
      "$ref": "#/ElementId"
     },
     "type": {
-     "$ref": "#/ElementType"
+     "$ref": "#/ElementOrMEPElementType"
     },
     "floorIndex": {
      "type": "number"
@@ -11375,7 +11574,7 @@
   },
   "SectionMarkerReference": {
    "type": "object",
-   "description": "The marker reference of a Section or an Elevation (API_CutPlaneType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
+   "description": "The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
    "properties": {
     "markerType": {
      "type": "string",
@@ -11384,7 +11583,7 @@
       "Linked",
       "Unlinked"
      ],
-     "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. Read only: a marker cannot be made a linked one or linked to something else, as Archicad does not keep that link (it is set in the marker's settings dialog); a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+     "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
     },
     "referToDrawing": {
      "type": "boolean",
@@ -11398,11 +11597,11 @@
       "View",
       "Drawing"
      ],
-     "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Read only, like markerType Linked: a write that would change it is refused."
+     "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
     },
     "referredId": {
      "$ref": "#/ElementId",
-     "description": "The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Read only, like referringLevel."
+     "description": "The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Written with markerType Linked; a guid that is not a viewpoint (referringLevel Viewpoint) or a view (View) is refused before anything is written."
     }
    },
    "additionalProperties": false
@@ -11729,31 +11928,31 @@
     },
     "solidOperationsOnZones": {
      "type": "boolean",
-     "description": "Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "excludeViewBlockingWalls": {
      "type": "boolean",
-     "description": "Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "showCutElements": {
      "type": "boolean",
-     "description": "Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "detectByLimitLinesOnly": {
      "type": "boolean",
-     "description": "Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+     "description": "Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back."
     },
     "distantAreaShadowFillId": {
      "$ref": "#/AttributeId",
-     "description": "Read-only: fill attribute for shadow polygons in the distant area. Confirmed live on Archicad 27: this always mirrors shadowFillId and cannot be set independently through the API (ACAPI_Element_CreateExt/ACAPI_Element_Change silently ignore an explicit value here and copy it from shadowFillId instead)."
+     "description": "Fill attribute for shadow polygons in the distant area. It mirrors shadowFillId: Archicad 27 and 30 keep no value of its own written through the API (SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse it)."
     },
     "distantAreaShadowFillPenIndex": {
      "type": "integer",
-     "description": "Read-only: fill pen index for shadow polygons in the distant area. Confirmed live on Archicad 27: always mirrors shadowFillPenIndex, cannot be set independently (see distantAreaShadowFillId)."
+     "description": "Fill pen index for shadow polygons in the distant area. It mirrors shadowFillPenIndex, and a value of its own is refused (see distantAreaShadowFillId)."
     },
     "distantAreaShadowFillBackgroundPenIndex": {
      "type": "integer",
-     "description": "Read-only: fill background pen index for shadow polygons in the distant area. Confirmed live on Archicad 27: always mirrors shadowFillBackgroundPenIndex, cannot be set independently (see distantAreaShadowFillId)."
+     "description": "Fill background pen index for shadow polygons in the distant area. A value of its own is refused (see distantAreaShadowFillId)."
     },
     "distantAreaUncutSurfaceFillType": {
      "type": "string",
@@ -11762,7 +11961,7 @@
       "MaterialColorShaded",
       "MaterialColorNonShaded"
      ],
-     "description": "Read-only: method for displaying fills of uncut surfaces in the distant area. Confirmed live on Archicad 27: cannot be set independently through the API, always reads back as PenColor regardless of the value written (see distantAreaShadowFillId)."
+     "description": "Method for displaying fills of uncut surfaces in the distant area. It reads back PenColor whatever is written (Archicad 27 and 30), so a write is refused (see distantAreaShadowFillId)."
     },
     "markerReference": {
      "$ref": "#/SectionMarkerReference",
@@ -11783,7 +11982,7 @@
     },
     "isActive": {
      "type": "boolean",
-     "description": "Read-only: whether the segment is turned off or active."
+     "description": "Whether the segment is turned off or active. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep."
     },
     "isSourceMarker": {
      "type": "boolean",
@@ -11791,7 +11990,11 @@
     },
     "isInDrawingMode": {
      "type": "boolean",
-     "description": "Read-only: whether the section is in drawing mode."
+     "description": "Whether the section is in drawing mode. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep."
+    },
+    "databaseId": {
+     "$ref": "#/DatabaseId",
+     "description": "Read-only: the database of the viewpoint this Section, Elevation or Interior Elevation segment made, under the same id GetDatabases returns. Pass it to ChangeWindow, GetSectionElements or the databaseId of a creation command to work in its window. Left out when Archicad keeps no database for the segment."
     },
     "beginMarkerElementId": {
      "$ref": "#/ElementIdArrayItem",

@@ -2,7 +2,7 @@
 
 # Tapir commands: Element Commands, part 20 of 22
 
-6 commands of this group (ModifyStairs to RecreateDoors), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+5 commands of this group (ModifyStairs to RecreateWindows), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Element Commands
 
@@ -38,6 +38,7 @@ Parameters:
   - `uniformFinish` (boolean): Whether the flights and the landings share one finish setting.
   - `uniformMonolithAttributes` (boolean): Whether the monolithic structures of the flights and the landings share one set of attributes.
   - `uniformDrainings` (boolean): Whether the flights and the landings share one draining setting.
+  - `linkToSettings` (LinkToSettings): The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back.
   - `structureVisibility` (boolean): Whether the structure of the stair is shown.
   - `stairDisplayType` (StairDisplayTypeInput)
   - `floorPlanLayout` (StairLayoutSettings): The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout.
@@ -155,27 +156,6 @@ Grasshopper: `RecreateWindowsComponent`
 
 Example: [archicad-addon/Examples/Element/RecreateWindows.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateWindows.py): Creates two walls and a window in the first one, then moves the window into the second wall with RecreateWindows. Archicad does not move a window into another wall through ModifyWindows (ACAPI_Element_Change keeps its owner), so RecreateWindows creates it again in ownerWallId, at centerOffset along it (or at its old centerOffset), with the old window's settings, library part and GDL parameters, and deletes the old one. The result gives the new window and lists what could not be carried over (labels, dimensions, group); the new window keeps the Element ID, classifications and property values.
 
-### RecreateDoors
-
-Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new door is created as CreateDoors creates one, from the Door tool defaults with the tool's marker, with the old door's settings (size, sill, anchor, reveal, sides, pens, line types, surfaces and the rest of API_DoorType), library part and GDL parameters, layer and renovation status; its marker gets the old marker's parameters when both are of the same marker library part. It also gets the old door's Element ID, classifications, element categories and property values, and the old door is then deleted. Each door is recreated in its own undo step, and when any step fails nothing is changed for that door. The new door has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old door, group).
-
-Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#RecreateDoors
-
-Parameters:
-
-- `doors` (array of object, required): The doors to recreate in another wall.
-  - `elementId` (ElementId, required): The door to recreate.
-  - `ownerWallId` (ElementId, required): The wall to place the new door in, as CreateDoors takes it: a wall that is not polygonal. It may also be the door's own wall.
-  - `centerOffset` (number): Optional position of the center of the new door along the wall, from the wall's beginning (API_WindowType::objLoc), as CreateDoors and ModifyDoors take it and GetDetailsOfElements returns it. When omitted, the old door's centerOffset is kept.
-
-Returns:
-
-- `results` (RecreatedElementsOrErrors, required): One item per input door: the new door, or an error. After an error nothing was changed for that door. Labels of the old door are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.
-
-Grasshopper: `RecreateDoorsComponent`
-
-Example: [archicad-addon/Examples/Element/RecreateDoors.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateDoors.py): Creates two walls and a door in the first one, then moves the door into the second wall with RecreateDoors, keeping its position along the wall. Archicad does not move a door into another wall through ModifyDoors (ACAPI_Element_Change keeps its owner), so RecreateDoors creates it again in ownerWallId with the old door's settings, library part and GDL parameters, and deletes the old one. Without centerOffset the door keeps its old position along the wall. The result gives the new door and lists what could not be carried over (labels, dimensions, group).
-
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
@@ -193,6 +173,12 @@ object: The identifier of an attribute.
 ### Guid
 
 string: A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.
+
+### LinkToSettings
+
+object: Mode of linking an element to its home story.
+- `homeStoryDifference` (integer): Difference of the home story from the current story.
+- `newCreationMode` (boolean): Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode.
 
 ### PolyArc
 
@@ -506,7 +492,7 @@ string ("NotRelevant", "WithSingleBreaklineFull", "NoBreaklineFull", "BelowBreak
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 

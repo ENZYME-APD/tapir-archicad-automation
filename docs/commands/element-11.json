@@ -388,7 +388,7 @@
         },
         "anchorPosition": {
          "$ref": "#/Coordinate2D",
-         "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified."
+         "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point. CreateSkylights puts it on the plane of a multi-plane roof whose outline holds this point (API_SkylightType::vertexID); moving it onto another plane with ModifySkylights has not been verified."
         },
         "anchorPoint": {
          "$ref": "#/SkylightAnchorPoint"
@@ -569,7 +569,7 @@
         },
         "anchorPosition": {
          "$ref": "#/Coordinate2D",
-         "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point; moving it onto another plane of a multi-plane roof has not been verified."
+         "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point. CreateSkylights puts it on the plane of a multi-plane roof whose outline holds this point (API_SkylightType::vertexID); moving it onto another plane with ModifySkylights has not been verified."
         },
         "anchorPoint": {
          "$ref": "#/SkylightAnchorPoint"
@@ -693,6 +693,10 @@
         "useObjectSectionAttributes": {
          "type": "boolean",
          "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
+        },
+        "wallCutUsing": {
+         "type": "boolean",
+         "description": "Whether the skylight inherits the gables of its owner (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Written on its own, first, and read back: Archicad keeps no new value, so an item that changes it fails, naming it, and the skylight is put back as it was (see the limits page)."
         }
        },
        "additionalProperties": false,

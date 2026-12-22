@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog",
+    "de": "Die 3D-Ansicht ohne den Dialog „3D speichern“ als FBX-Datei exportieren (ein Netz pro Element, eingebettete Texturen)",
+    "es": "Exportar la vista 3D a un archivo FBX (una malla por elemento, texturas incrustadas) sin el cuadro de diálogo Guardar 3D",
+    "fr": "Exporter la vue 3D dans un fichier FBX (un maillage par élément, textures incorporées) sans le dialogue Enregistrer 3D",
+    "hi": "Save 3D dialog के बिना 3D view को FBX file में export करना (हर element का एक mesh, embedded textures)",
+    "it": "Esportare la vista 3D in un file FBX (una mesh per elemento, texture incorporate) senza la finestra di dialogo Salva 3D",
+    "ja": "「3D を保存」ダイアログなしで 3D ビューを FBX ファイルに書き出す（要素ごとに 1 つのメッシュ、テクスチャを埋め込み）",
+    "zh": "不经过“保存 3D”对话框，将 3D 视图导出为 FBX 文件（每个元素一个网格，嵌入纹理）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.",
+    "de": "Speichern Sie die FBX-Datei von Hand mit Ablage &gt; Sichern unter im 3D-Fenster und dessen FBX-Optionen. Ein Script kann das Netz jedes Elements mit <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> lesen und selbst eine Datei schreiben, mit der Oberfläche jeder Fläche, aber ohne Texturen.",
+    "es": "Guarde el FBX a mano con Archivo &gt; Guardar como en la ventana 3D y sus opciones FBX. Un script puede leer la malla de cada elemento con <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> y escribir el archivo él mismo, con la superficie de cada cara pero sin texturas.",
+    "fr": "Enregistrez le FBX à la main avec Fichier &gt; Enregistrer sous dans la fenêtre 3D et ses options FBX. Un script peut lire le maillage de chaque élément avec <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> et écrire lui-même un fichier, avec la surface de chaque face mais sans textures.",
+    "hi": "3D window में File &gt; Save As और उसके FBX options से FBX को हाथ से save करें। कोई script हर element का mesh <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> से पढ़कर खुद file लिख सकती है, हर face की surface के साथ, पर textures के बिना।",
+    "it": "Salvate l’FBX a mano con Archivio &gt; Salva con nome nella finestra 3D e le sue opzioni FBX. Uno script può leggere la mesh di ogni elemento con <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> e scrivere da sé un file, con la superficie di ogni faccia ma senza texture.",
+    "ja": "3D ウィンドウで［ファイル］&gt;［名前を付けて保存］と FBX オプションを使い、FBX を手作業で保存してください。スクリプトは <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> で各要素のメッシュを読み、自分でファイルを書けます。各面の表面材質は含まれますが、テクスチャは含まれません。",
+    "zh": "在 3D 窗口中用“文件 &gt; 另存为”及其 FBX 选项手动保存 FBX。脚本可以用 <a href=\"../archicad-addon/#Get3DGeometryOfElements\">Get3DGeometryOfElements</a> 读取每个元素的网格并自行写出文件，带有每个面的表面，但不含纹理。"
+  },
+  "evidence": "<code>API_FTypeID</code> (<code>APIdefs_Automate.h</code>, AC25&ndash;AC30), the formats <code>ACAPI_ProjectOperation_Save</code> writes, has Archicad project, archive and library part files, pictures, PDF, IFC and SAF, and no FBX or other 3D model format; the save takes format options only as <code>API_SavePars_Archive</code>, <code>_Ifc</code>, <code>_PlanDump</code>, <code>_Object</code>, <code>_Picture</code>, <code>_Pdf</code> and <code>_Saf</code>. <code>Save3DProc</code> of <code>API_SaveMethod</code> (<code>APIdefs_Registration.h</code>) lets an add-on register a publish format of its own, not call Archicad&rsquo;s. No header of the AC25&ndash;AC30 DevKits names FBX.",
+  "issues": [
+    4384
+  ]
+}
