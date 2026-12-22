@@ -46,7 +46,9 @@
 //
 // The details end with the script's README, formatted, and its screenshots, in one scrollable browser control. The
 // page fetches them itself from the folder of the newest version's url (jsDelivr's CDN at its pinned commit), so
-// selecting a script never keeps Archicad waiting for the network.
+// selecting a script never keeps Archicad waiting for the network. A script on disk shows <script name>.md next to it,
+// formatted the same way, with its own images where they are written (#4424), read from disk when it is selected;
+// without one, its docstring.
 class ScriptManager final : public DG::Palette,
     public DG::PanelObserver,
     public DG::ButtonItemObserver,
@@ -55,7 +57,8 @@ class ScriptManager final : public DG::Palette,
     public DG::CheckItemObserver,
     public DG::RadioItemObserver,
     public DG::PopUpObserver,
-    public DG::StaticTextObserver
+    public DG::StaticTextObserver,
+    public DG::SplitterObserver
 {
 public:
     // A version of a script, as in the catalogue. commit, url and sha256 are empty for a version that was never the
@@ -193,6 +196,19 @@ private:
     DG::LeftText         categoryLabel;
     DG::LeftText         categoryValue;     // a link to the category's scripts (#4426)
     DG::LeftText         versionStateText;  // under the author: the version available, or installed
+    // Between the list and the details (wide layout): dragging it sets the details' width, a double-click gives it back
+    // to the automatic layout (#4399). Made here, not in the resource, so the translations need no new item.
+    DG::Splitter         detailsSplitter;
+
+    // The widths the user dragged (#4399), kept in palette.json (PaletteState): the details column, and the list's
+    // second and status columns (the name takes what they leave); 0: the automatic layout. Reset columns sets them to 0.
+    short                savedDetailsWidth = 0;
+    short                savedSecondWidth = 0;
+    short                savedStatusWidth = 0;
+    // The widths LayoutScriptListColumns gave the name, second and status columns last, which a header drag changes.
+    short                shownNameWidth = 0;
+    short                shownSecondWidth = 0;
+    short                shownStatusWidth = 0;
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -202,6 +218,7 @@ private:
     bool                hiddenByArchicad = false;
     MarketplaceInstalls::State installs;     // installed.json
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
+    bool                shownLocalPageHasText = false;   // My scripts: the page of a script on disk has a README, a docstring or a note
 
     // My scripts
     LocalScriptActions       localActions;
@@ -377,6 +394,13 @@ private:
     // The rank of the script's status in the Status order: an update, New, kept, installed, then the others.
     int GetStatusRank (const Script& script) const;
     void LayoutScriptListColumns ();
+    // The details column's width in the wide layout: the one the user dragged, kept inside what the window leaves, else
+    // the automatic one.
+    short GetDetailsWidth () const;
+    // Writes the dragged widths to palette.json.
+    void SaveWidths ();
+    // Reset columns: the automatic widths of the list's columns and of the details again.
+    void ResetColumns ();
 
     const Script* GetSelectedScript () const;
     // The catalogue's script the details show: the selected one on Get scripts, a marketplace script's on My scripts.
@@ -418,6 +442,10 @@ private:
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
     virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
     virtual void ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev) override;
+    // A column's border dragged in the list's header: the widths are kept (#4399).
+    virtual short ListBoxHeaderItemResizeExited (const DG::ListBoxHeaderItemResizeEvent& ev) override;
+    virtual void SplitterDragExited (const DG::SplitterDragEvent& ev) override;
+    virtual void SplitterDoubleClicked (const DG::SplitterDoubleClickEvent& ev) override;
     // Both overloads of ListBoxDragEntered, so that whichever DG calls accepts the files.
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour) override;
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour,

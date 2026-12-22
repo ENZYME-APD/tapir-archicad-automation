@@ -16,6 +16,16 @@ static GS::Array<GS::UniString> WithoutEmptyAndDuplicates (const GS::Array<GS::U
     return result;
 }
 
+// A width in pixels under key; 0 when it is missing or not a sensible width.
+static short ReadWidth (const GS::ObjectState& os, const char* key)
+{
+    Int32 value = 0;
+    if (os.Contains (key) && os.Get (key, value) && value > 0 && value < 10000) {
+        return static_cast<short> (value);
+    }
+    return 0;
+}
+
 IO::Location PaletteState::GetFileLocation ()
 {
     IO::Location fileLoc;
@@ -34,6 +44,9 @@ void PaletteState::Clear ()
     knownScripts.Clear ();
     selected.Clear ();
     width = 0;
+    managerDetailsWidth = 0;
+    managerSecondWidth = 0;
+    managerStatusWidth = 0;
 }
 
 void PaletteState::Load ()
@@ -100,6 +113,9 @@ void PaletteState::Load ()
         if (os.Contains ("width") && os.Get ("width", readWidth) && readWidth > 0 && readWidth < 10000) {
             width = static_cast<short> (readWidth);
         }
+        managerDetailsWidth = ReadWidth (os, "managerDetailsWidth");
+        managerSecondWidth = ReadWidth (os, "managerSecondWidth");
+        managerStatusWidth = ReadWidth (os, "managerStatusWidth");
     } catch (...) {
         Clear ();
     }
@@ -121,6 +137,13 @@ void PaletteState::Save () const
         os.Add ("selected", selected);
         if (width > 0) {
             os.Add ("width", static_cast<Int32> (width));
+        }
+        if (managerDetailsWidth > 0) {
+            os.Add ("managerDetailsWidth", static_cast<Int32> (managerDetailsWidth));
+        }
+        if (managerSecondWidth > 0 && managerStatusWidth > 0) {
+            os.Add ("managerSecondWidth", static_cast<Int32> (managerSecondWidth));
+            os.Add ("managerStatusWidth", static_cast<Int32> (managerStatusWidth));
         }
         const auto& hiddenList = os.AddList<GS::UniString> ("hidden");
         for (const GS::UniString& path : hidden) {

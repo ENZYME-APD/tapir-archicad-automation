@@ -23,6 +23,7 @@
 #include "VersionChecker.hpp"
 #include "OnlineChecks.hpp"
 #include "ShareDialog.hpp"
+#include "SettingsDialog.hpp"
 
 #include "ApplicationCommands.hpp"
 #include "AppCommandCommands.hpp"
@@ -144,16 +145,10 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                     break;
             }
             break;
-        case ID_ADDON_MENU_FOR_ONLINE_CHECKS:
+        case ID_ADDON_MENU_FOR_SETTINGS:
             switch (menuParams->menuItemRef.itemIndex) {
-                case ID_ADDON_MENU_ONLINE_EVERY_START:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::EveryStart);
-                    break;
-                case ID_ADDON_MENU_ONLINE_DAILY:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::Daily);
-                    break;
-                case ID_ADDON_MENU_ONLINE_ON_REQUEST:
-                    OnlineChecks::SetSetting (OnlineChecksSetting::OnRequest);
+                case ID_ADDON_MENU_SETTINGS:
+                    SettingsDialog::Open ();
                     break;
             }
             break;
@@ -210,7 +205,7 @@ GSErrCode RegisterInterface (void)
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_UPDATE, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU, 0, MenuCode_UserDef, MenuFlag_Default);
-    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_ONLINE_CHECKS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
+    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SETTINGS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHARE, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_MY_SHARES, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHORTCUTS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
@@ -237,7 +232,7 @@ GSErrCode Initialize (void)
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_UPDATE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU, MenuCommandHandler);
-    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_ONLINE_CHECKS, MenuCommandHandler);
+    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SETTINGS, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHARE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_MY_SHARES, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHORTCUTS, MenuCommandHandler);
@@ -3953,10 +3948,9 @@ GSErrCode Initialize (void)
     // starts or opens a project (#798). Once the result is in, the palette shows the "run with update" icon and
     // the "update available" icon with "Update to <version>" as its tooltip on its update button, and the menu item
     // reads "Update Tapir to <version>...".
-    // The onlineChecks setting of config.json (Tapir menu, OnlineChecks.hpp) leaves the lookup out of the starts
-    // after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last lookup
-    // saved is shown instead, and Check for Updates looks up the latest release.
-    OnlineChecks::ApplyMenuItemStates ();
+    // The onlineChecks setting of config.json (Tapir > Settings..., OnlineChecks.hpp) leaves the lookup out of the
+    // starts after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last
+    // lookup saved is shown instead, and Check for Updates looks up the latest release.
     TapirPalette::StartUpdateCheckAtStart ();
 
     // Loading the palette singleton applies the custom shortcut menu labels and the enabled state
