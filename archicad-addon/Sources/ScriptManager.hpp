@@ -40,7 +40,8 @@
 // before anything is written, asks once per author whether their scripts may run, and writes it to
 // Documents/Tapir/marketplace/<slug>/<version>/ (see MarketplaceInstalls.hpp). Installing another version of an
 // installed script removes the old version's folder afterwards; shown or hidden is kept, and a Tapir Palette shortcut
-// slot that pointed at the old version points at the new one.
+// slot that pointed at the old version points at the new one. Get scripts' Install / Update and Uninstall buttons act
+// on every selected script at once (#4412).
 //
 // The installed scripts are listed in the Tapir Palette's Marketplace section, with "(update available)" after the
 // name of one that has an update (NotifyPalette).
@@ -143,7 +144,8 @@ private:
     DG::Button           refreshButton;
     DG::SingleSelListBox categoryList;   // the filters: sources and categories, then Updates, Hidden, New, Not installed
     DG::CheckBox         fitsCheckBox;
-    // Several scripts can be selected, for the eye of My scripts (#4412); the details show the first of them.
+    // Several scripts can be selected, for the eye of My scripts and the Install / Update and Uninstall buttons of Get
+    // scripts (#4412); the details show the first of them.
     DG::MultiSelListBox  scriptList;
     DG::LeftText         nameText;
     DG::LeftText         bylineText;
@@ -187,14 +189,17 @@ private:
     DG::SingleSelListBox creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
     DG::PopUp            creatorPopUp;   // the creators, in place of creatorList when the window is narrow
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
-    DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
-    DG::Button           discardButton;  // the tick boxes back to what is installed
+    DG::Button           applyButton;    // Get scripts: Install / Update, for the selected scripts (#4412)
+    DG::Button           discardButton;  // Get scripts: Uninstall, for the selected installed scripts (#4412)
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
     std::time_t         catalogueTime = 0;   // when the shown catalogue was fetched
     std::vector<size_t> shownScripts;       // Get scripts: the index in scripts of each row of scriptList
     GS::UniString       selectedSlug;       // the script selected last, selected again when the list is rebuilt
+    // Get scripts: every script selected with it, selected again with it when the list is rebuilt; only while it holds
+    // selectedSlug (#4412).
+    GS::Array<GS::UniString> selectedSlugs;
     bool                hiddenByArchicad = false;
     MarketplaceInstalls::State installs;     // installed.json
     GS::UniString       shownReadmeFolder;  // the folder whose README the browser shows; empty: none
@@ -230,9 +235,6 @@ private:
     GS::UniString            selectedCreator;
     std::vector<GS::UniString> shownCreators;
     bool                     isFillingCreators = false;
-    // Get scripts' tick boxes that differ from what is installed (#3480): the slug, and true to install it, false to
-    // uninstall it. Apply changes does it; Discard empties it.
-    std::vector<std::pair<GS::UniString, bool>> pendingChanges;
     bool                     isFillingCategories = false;   // filling the filters sends no selection change here
     bool                     isFillingVersions = false;
     // The order of Get scripts' list, as the Scripts page offers them; the items of sortPopUp in this order.
@@ -317,15 +319,15 @@ private:
     void SetFollowing (const Script& script, bool follow);
     // A script of a followed creator the user selects is not New any more.
     void MarkSeen (const Script& script);
-    // The tick boxes of Get scripts (#3480): ticked is installed, or to be installed by Apply changes. An installed
-    // script can always be unticked; one that is not only when its newest version can be downloaded and fits.
-    bool IsTicked (const Script& script) const;
-    bool CanTick (const Script& script) const;
-    void ToggleTick (const Script& script);
-    // Asks once, listing them, then uninstalls the unticked scripts and installs the newest version of the ticked ones.
-    void ApplyPendingChanges ();
-    // Apply changes with their number, and Discard: on Get scripts, enabled when a tick box was changed.
-    void RefreshApplyButtons ();
+    // Get scripts acts on its selected scripts (#4412): Install / Update installs the newest version of those that are
+    // not installed (when it can be downloaded and fits) and updates those that have an update; Uninstall asks once,
+    // listing them, and uninstalls those that are installed.
+    bool CanInstall (const Script& script) const;
+    std::vector<Script> GetSelectedScripts () const;   // copies: installing rebuilds the list
+    void InstallSelected ();
+    void UninstallSelected ();
+    // The two buttons with their numbers; a button that applies to none of the selected scripts is disabled.
+    void RefreshBatchButtons ();
     // One of the Tapir palette's favourites (PaletteState): the star column and the Favourites filter (#3480).
     bool IsFavourite (const Script& script) const;
     void ToggleFavourite (short row);
