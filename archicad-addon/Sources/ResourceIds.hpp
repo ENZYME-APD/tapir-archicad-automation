@@ -194,6 +194,8 @@
 #define ID_PALETTE_STRINGS_FAVOURITES            41
 #define ID_PALETTE_STRINGS_MY_SCRIPTS            42
 #define ID_PALETTE_STRINGS_CHOOSE_SCRIPT         43
+// A script that needs a newer Tapir than the latest one (#4426)
+#define ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH     44
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
@@ -399,11 +401,14 @@
 #define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
 #define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs the ticked scripts, uninstalls the unticked
 #define ID_SCRIPT_MANAGER_DISCARD                53   // the tick boxes back to what is installed
+#define ID_SCRIPT_MANAGER_CATEGORY_LABEL         54   // the details' Category row (#4426)
+#define ID_SCRIPT_MANAGER_CATEGORY_VALUE         55   // a link: selects the category in the filters
+#define ID_SCRIPT_MANAGER_VERSION_STATE          56   // under the author: the version available, installed
 // My scripts: the selected script's shortcut slot and the slot's menu name (#4416)
-#define ID_SCRIPT_MANAGER_SHORTCUT_LABEL         54
-#define ID_SCRIPT_MANAGER_SHORTCUT_POPUP         55   // None, then the six slots with the script on each
-#define ID_SCRIPT_MANAGER_MENU_NAME_LABEL        56
-#define ID_SCRIPT_MANAGER_MENU_NAME_EDIT         57   // the slot's menu name; empty: "Run Script Shortcut N"
+#define ID_SCRIPT_MANAGER_SHORTCUT_LABEL         57
+#define ID_SCRIPT_MANAGER_SHORTCUT_POPUP         58   // None, then the six slots with the script on each
+#define ID_SCRIPT_MANAGER_MENU_NAME_LABEL        59
+#define ID_SCRIPT_MANAGER_MENU_NAME_EDIT         60   // the slot's menu name; empty: "Run Script Shortcut N"
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -550,11 +555,36 @@
 // Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
 #define ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS  144   // the script list's right-click menu: the automatic widths (#4399)
+// The details (#4426): the author and the category as links with their number of scripts, the version under the author,
+// the requirements checked against this Archicad and Tapir, and the links' tooltips. BYLINE, BYLINE_INSTALLED and
+// BYLINE_LATEST are no longer used: the author line and the version line took their place.
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR      145
+#define ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR_ONE  146
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_AVAILABLE 147
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_INSTALLED 148
+#define ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST   149
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT 150
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COUNT_ONE 151
+#define ID_SCRIPT_MANAGER_STRINGS_ARCHICAD_CHECK 152
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK    153
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_CHECK_UPDATE 154
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_AUTHOR     155
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_CATEGORY   156
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_LICENCE    157
+// A version that needs a newer Tapir (#4426): the Tapir row says what the update offers (TAPIR_CHECK_UPDATE: the latest
+// Tapir is not known), and the Install or Update button updates Tapir or looks for its latest version.
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_UPDATE_AVAILABLE 158
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_ENOUGH   159
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_NOT_FOR_AC   160
+#define ID_SCRIPT_MANAGER_STRINGS_TAPIR_PENDING      161
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_TAPIR_TO    162
+#define ID_SCRIPT_MANAGER_STRINGS_CHECK_TAPIR_UPDATES 163
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR   164
 // My scripts' Shortcut column and pop-up (#4416)
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 145
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  146
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  147   // a slot of the pop-up and the script on it
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  148   // the column: a slot and its keys from Work Environment
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 165
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  166
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  167   // a slot of the pop-up and the script on it
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  168   // the column: a slot and its keys from Work Environment
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
