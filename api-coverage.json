@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-21 16:09 UTC",
+ "generatedAt": "2026-12-22 00:59 UTC",
  "versions": [
   25,
   26,
@@ -11,8 +11,9 @@
  "counts": {
   "not applicable": 563,
   "done": 2283,
-  "skipped": 30,
-  "open": 3
+  "skipped": 29,
+  "open": 3,
+  "merged": 1
  },
  "items": [
   {
@@ -2916,12 +2917,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7241,12 +7237,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10664,12 +10655,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13475,10 +13461,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -13519,12 +13501,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -17701,12 +17678,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20349,14 +20321,9 @@
     26
    ],
    "olderNames": [],
-   "status": "skipped",
-   "reason": "Archicad 25/26 only, with no counterpart in Archicad 27-30, and a bare count without element context (#1067)",
-   "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    }
-   ],
+   "status": "merged",
+   "reason": "",
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25436,10 +25403,6 @@
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
     },
     {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    },
-    {
      "number": 4353,
      "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
     },
@@ -26918,10 +26881,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -31099,10 +31058,6 @@
     {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
     },
     {
      "number": 4353,
@@ -37739,6 +37694,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4404,
+     "title": "ModifyObjects/ModifyLamps: name the refused all-stories-below visibility the same way in every Archicad version"
+    },
+    {
      "number": 4396,
      "title": "ModifyMorphs: write the cover fill type with its matrix; beam check compares with what it was"
     },
@@ -37749,10 +37708,6 @@
     {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
     },
     {
      "number": 4353,
@@ -44576,10 +44531,6 @@
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
     },
     {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    },
-    {
      "number": 4353,
      "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
     },
@@ -47772,10 +47723,6 @@
     {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
     },
     {
      "number": 4353,
@@ -55321,10 +55268,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4392,
-     "title": "Add Get3DModelBodiesOfElements: list the bodies of the current 3D model by element"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"

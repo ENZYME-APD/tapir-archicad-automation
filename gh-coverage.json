@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-21 16:09 UTC",
+ "generatedAt": "2026-12-22 00:59 UTC",
  "counts": {
   "done": 840,
-  "open": 4,
+  "open": 5,
   "not applicable": 4
  },
  "parameters": {
@@ -3932,6 +3932,21 @@
    ],
    "parameters": "all",
    "parameterCount": 0,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "Get3DModelBodiesOfElements",
+   "group": "Element Commands",
+   "version": "3.1.1",
+   "brief": "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an element that does not exist gets an error item. An element behind another one still has its bodies. Also gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a cutaway or section plane cannot be read from the model.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 2,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
