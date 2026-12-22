@@ -8,17 +8,37 @@
  "date": "2026-12-28",
  "groups": [
   {
+   "key": "archicad",
+   "lines": [
+    {
+     "text": "In the Script Manager you can drag the widths of the script list's columns and of the details column, which are remembered, and Reset columns in the list's right-click menu brings back the automatic layout.",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager shows a formatted README with its images for your own scripts and those of a local or shared folder: put Numbering.md next to Numbering.py.",
+     "highlight": false
+    }
+   ],
+   "count": 0
+  },
+  {
    "key": "commands",
    "lines": [
     {
      "text": "Get3DModelBodiesOfElements lists which elements have bodies in the current 3D window and how many faces, edges and surfaces each has, and says why a listed element is missing (a hidden layer, the renovation filter, the 3D filter), without rebuilding the 3D view.",
+     "highlight": false
+    },
+    {
+     "text": "Tapir Settings... sets when Tapir goes online, when it asks about a new version and where uv and Python are; a customised menu gets it in Options Work Environment.",
      "highlight": false
     }
    ],
    "count": 1
   }
  ],
- "fixes": [],
+ "fixes": [
+  "The Tapir palette shows its Script Manager button and resize grip again after an update from Tapir 2.x, instead of opening cut off on the right."
+ ],
  "newScripts": [],
  "newCommands": [
   {
