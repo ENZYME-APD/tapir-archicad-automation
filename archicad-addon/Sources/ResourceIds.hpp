@@ -118,14 +118,37 @@
 #define ID_ADDON_MENU_FOR_MY_SHARES          32134
 #define ID_ADDON_MENU_MY_SHARES                   1
 
-// When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
-// A menu resource with more than one item puts them in a submenu whose title is the string after the menu's
-// ("Online Checks"); without it the first item became the title, showing its ^E codes, and the items were
-// counted from the second, so each pick set the setting of the item above it.
-#define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
-#define ID_ADDON_MENU_ONLINE_EVERY_START          1
-#define ID_ADDON_MENU_ONLINE_DAILY                2
-#define ID_ADDON_MENU_ONLINE_ON_REQUEST           3
+// Tapir > Settings... (SettingsDialog): the settings of config.json a user sets by hand. It replaces the Online
+// Checks submenu, whose menu id 32136 is not used again.
+#define ID_SETTINGS_DIALOG                   32137
+#define ID_SETTINGS_DIALOG_OK_BUTTON              1
+#define ID_SETTINGS_DIALOG_CANCEL_BUTTON          2
+#define ID_SETTINGS_DIALOG_ONLINE_LABEL           3
+#define ID_SETTINGS_DIALOG_ONLINE_POPUP           4
+#define ID_SETTINGS_DIALOG_ASK_UPDATE_CHECK       5
+#define ID_SETTINGS_DIALOG_UV_LABEL               6
+#define ID_SETTINGS_DIALOG_UV_EDIT                7
+#define ID_SETTINGS_DIALOG_UV_BROWSE_BUTTON       8
+#define ID_SETTINGS_DIALOG_PYTHON_LABEL           9
+#define ID_SETTINGS_DIALOG_PYTHON_EDIT           10
+#define ID_SETTINGS_DIALOG_PYTHON_BROWSE_BUTTON  11
+#define ID_SETTINGS_DIALOG_LOCATIONS_HINT        12
+#define ID_SETTINGS_DIALOG_UPDATE_FOUND_LABEL    13
+#define ID_SETTINGS_DIALOG_ASK_UPDATE_START_CHECK 14
+
+#define ID_ADDON_MENU_FOR_SETTINGS           32138
+#define ID_ADDON_MENU_SETTINGS                    1
+
+#define ID_SETTINGS_STRINGS                  32139
+#define ID_SETTINGS_STRINGS_ONLINE_EVERY_START    1
+#define ID_SETTINGS_STRINGS_ONLINE_DAILY          2
+#define ID_SETTINGS_STRINGS_ONLINE_ON_REQUEST     3
+#define ID_SETTINGS_STRINGS_SELECT_UV_TITLE       4
+#define ID_SETTINGS_STRINGS_SELECT_PYTHON_TITLE   5
+#define ID_SETTINGS_STRINGS_SELECT_BUTTON         6
+#define ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE     7
+#define ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT      8
+#define ID_SETTINGS_STRINGS_OK                    9
 
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
@@ -526,11 +549,12 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
 // Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
+#define ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS  144   // the script list's right-click menu: the automatic widths (#4399)
 // My scripts' Shortcut column and pop-up (#4416)
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 144
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  145
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  146   // a slot of the pop-up and the script on it
-#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  147   // the column: a slot and its keys from Work Environment
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 145
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  146
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  147   // a slot of the pop-up and the script on it
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  148   // the column: a slot and its keys from Work Environment
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

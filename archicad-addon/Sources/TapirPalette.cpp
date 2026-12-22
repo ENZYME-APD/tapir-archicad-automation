@@ -765,6 +765,8 @@ void TapirPalette::Show ()
 {
     isHiddenByArchicad = false;
     DG::Palette::Show ();
+    // Shown again from the menu it gets no PanelOpened, and Archicad may give it its kept size again (#4417).
+    FitPaletteToItemsForAWhile ();
     SetMenuItemCheckedState (true);
 }
 
@@ -799,6 +801,8 @@ void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool*
 
 void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
 {
+    // First the window fits what is in it, whatever size Archicad kept for it (#4417), then the saved width.
+    FitPaletteToItemsForAWhile ();
     // Only now: a palette that opens docked gets the width it is made with.
     if (paletteState.Width () > 0) {
         SetPaletteWidth (paletteState.Width ());
@@ -4066,6 +4070,15 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
             return;
         }
 
+        // A script's README, <script name>.md next to it, which the Script Manager shows (#4424), is no script.
+#ifdef ServerMainVers_3000
+        if (name.GetExtension ().GetLowerCased () == "md") {
+#else
+        if (name.GetExtension ().ToLowerCase () == "md") {
+#endif
+            return;
+        }
+
         hasCustomScript = true;
 
         // Each one goes first, as when they were inserted at the top of the dropdown.
@@ -4241,12 +4254,15 @@ void TapirPalette::ApplyUpdateMenuItemState ()
 
 // Asked for by CheckForUpdates while the lookup ran: it tells the result once the lookup is done.
 static bool updateResultRequested = false;
+// The lookup was started by Archicad's start (StartUpdateCheckAtStart), not by Check for Updates.
+static bool updateLookupAtStart = false;
 
 // On the main thread, once the lookup of the latest release is done.
 static void UpdateLookupCompleted ()
 {
     VersionChecker::Release release;
-    if (VersionChecker::GetLookupResult (release)) {
+    const bool answered = VersionChecker::GetLookupResult (release);
+    if (answered) {
         OnlineChecks::RecordUpdateCheck (release);
     }
     TapirPalette::ApplyUpdateMenuItemState ();
@@ -4255,8 +4271,14 @@ static void UpdateLookupCompleted ()
         if (updateResultRequested) {
             updateResultRequested = false;
             TapirPalette::Instance ().CheckForUpdates ();
+        } else if (updateLookupAtStart && answered && Config::Instance ().AskUpdatingAddOnAtStart () &&
+                   !VersionChecker::IsUsingLatestVersion ()) {
+            // "Ask when Archicad starts" (Tapir > Settings...): one dialog, once the start's online check found the
+            // update. UpdateAddOn asks nothing while an update already waits for Archicad to close.
+            TapirPalette::Instance ().UpdateAddOn ();
         }
     }
+    updateLookupAtStart = false;
 }
 
 void TapirPalette::StartUpdateLookup (bool showResult)
@@ -4279,6 +4301,7 @@ void TapirPalette::StartUpdateCheckAtStart ()
     atStart.updateCheckOnline = due;
     atStart.updateCheckUsedEarlierResult = hasEarlier && !due;
     if (due) {
+        updateLookupAtStart = true;
         StartUpdateLookup (false);
     } else {
         ApplyUpdateMenuItemState ();
