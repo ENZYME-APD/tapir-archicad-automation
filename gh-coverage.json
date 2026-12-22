@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-22 17:06 UTC",
+ "generatedAt": "2026-12-22 19:54 UTC",
  "counts": {
   "done": 840,
   "open": 5,
   "not applicable": 4
  },
  "parameters": {
-  "all": 752,
-  "partial": 25,
-  "json": 63
+  "all": 790,
+  "partial": 21,
+  "json": 29
  },
  "items": [
   {
@@ -1169,10 +1169,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "projectInfoGroups",
-    "projectInfoGroups.name"
+    "projectInfoGroups"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -2768,11 +2767,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 10,
+   "parameterCount": 8,
    "coveredParameters": [
     "columns",
-    "columns.field",
-    "columns.propertyId",
     "databases",
     "elements",
     "filter",
@@ -5400,43 +5397,12 @@
      "path": "Components/ElementsComponents/CreateColumnsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 31,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "columnsData",
-    "columnsData.axisRotationAngle",
-    "columnsData.buildingMaterialId",
-    "columnsData.circleBased",
-    "columnsData.coordinates",
-    "columnsData.coordinates.x",
-    "columnsData.coordinates.y",
-    "columnsData.coordinates.z",
-    "columnsData.coreAnchor",
-    "columnsData.coverFill",
-    "columnsData.cutFillBackgroundPen",
-    "columnsData.cutFillPen",
-    "columnsData.depth",
-    "columnsData.drawIndex",
-    "columnsData.favoriteName",
-    "columnsData.floorIndex",
-    "columnsData.height",
-    "columnsData.id",
-    "columnsData.isSlanted",
-    "columnsData.isWidthAndHeightLinked",
-    "columnsData.layerIndex",
-    "columnsData.profileId",
-    "columnsData.relativeTopStory",
-    "columnsData.slantAngle",
-    "columnsData.slantDirectionAngle",
-    "columnsData.topOffset",
-    "columnsData.veneer",
-    "columnsData.width"
+    "columnsData"
    ],
-   "missingParameters": [
-    "columnsData.begCut",
-    "columnsData.endCut",
-    "columnsData.zoneRel"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -5461,65 +5427,12 @@
      "path": "Components/DesignToolsComponents/WallsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 53,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "wallsData",
-    "wallsData.aboveViewLinePen",
-    "wallsData.aboveViewLineTypeId",
-    "wallsData.alignTexture",
-    "wallsData.arcAngle",
-    "wallsData.begCoordinate",
-    "wallsData.begThickness",
-    "wallsData.belowViewLineTypeId",
-    "wallsData.buildingMaterialId",
-    "wallsData.compositeId",
-    "wallsData.contourLineTypeId",
-    "wallsData.contourPen",
-    "wallsData.contourPen3D",
-    "wallsData.cutFillBackgroundPen",
-    "wallsData.cutFillPen",
-    "wallsData.displayOption",
-    "wallsData.drawIndex",
-    "wallsData.endCoordinate",
-    "wallsData.favoriteName",
-    "wallsData.flipped",
-    "wallsData.floorIndex",
-    "wallsData.geometryType",
-    "wallsData.height",
-    "wallsData.id",
-    "wallsData.inheritEndSurface",
-    "wallsData.isAutoOnStoryVisibility",
-    "wallsData.layerIndex",
-    "wallsData.linkToSettings",
-    "wallsData.logDetails",
-    "wallsData.logHeight",
-    "wallsData.materialsChained",
-    "wallsData.offset",
-    "wallsData.oppositeMaterial",
-    "wallsData.polyCanChange",
-    "wallsData.polygonArcs",
-    "wallsData.polygonOutline",
-    "wallsData.profileId",
-    "wallsData.profileType",
-    "wallsData.referenceLineLocation",
-    "wallsData.referenceMaterial",
-    "wallsData.relativeTopStory",
-    "wallsData.sideMaterial",
-    "wallsData.slantAlpha",
-    "wallsData.slantBeta",
-    "wallsData.structureType",
-    "wallsData.thickness",
-    "wallsData.topOffset",
-    "wallsData.useCompositePriority",
-    "wallsData.viewDepthLimitation",
-    "wallsData.visibility",
-    "wallsData.zCoordinate",
-    "wallsData.zoneRel"
+    "wallsData"
    ],
-   "missingParameters": [
-    "wallsData.endThickness"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -5540,43 +5453,12 @@
      "path": "Components/ElementsComponents/CreateBeamsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 31,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "beamsData",
-    "beamsData.anchorPoint",
-    "beamsData.arcAngle",
-    "beamsData.begCoordinate",
-    "beamsData.buildingMaterialId",
-    "beamsData.circleBased",
-    "beamsData.coverFill",
-    "beamsData.cutFillBackgroundPen",
-    "beamsData.cutFillPen",
-    "beamsData.drawIndex",
-    "beamsData.endCoordinate",
-    "beamsData.favoriteName",
-    "beamsData.floorIndex",
-    "beamsData.height",
-    "beamsData.holes",
-    "beamsData.id",
-    "beamsData.isSlanted",
-    "beamsData.isWidthAndHeightLinked",
-    "beamsData.layerIndex",
-    "beamsData.offset",
-    "beamsData.profileAngle",
-    "beamsData.profileId",
-    "beamsData.slantAngle",
-    "beamsData.verticalCurveHeight",
-    "beamsData.width",
-    "beamsData.zCoordinate"
+    "beamsData"
    ],
-   "missingParameters": [
-    "beamsData.begCut",
-    "beamsData.endCut",
-    "beamsData.holeDefaults",
-    "beamsData.segmentCount",
-    "beamsData.segments"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -5593,63 +5475,12 @@
      "path": "Components/ElementsComponents/CreateStairsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 51,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "stairsData",
-    "stairsData.baseLineArcs",
-    "stairsData.baseLinePoints",
-    "stairsData.favoriteName",
-    "stairsData.finishVisible",
-    "stairsData.flightWidth",
-    "stairsData.floorIndex",
-    "stairsData.riserHeight",
-    "stairsData.stepNum",
-    "stairsData.totalHeight",
-    "stairsData.treadDepth",
-    "stairsData.zCoordinate"
+    "stairsData"
    ],
-   "missingParameters": [
-    "stairsData.baseLineEdges",
-    "stairsData.baseLineVertices",
-    "stairsData.baselineOffset",
-    "stairsData.baselinePosition",
-    "stairsData.centerWalkingLine",
-    "stairsData.customWalkingLine",
-    "stairsData.drawIndex",
-    "stairsData.extraBottomTread",
-    "stairsData.extraTopTread",
-    "stairsData.floorPlanLayout",
-    "stairsData.headroom",
-    "stairsData.id",
-    "stairsData.inputDirection",
-    "stairsData.layerIndex",
-    "stairsData.leftBoundary",
-    "stairsData.linkToSettings",
-    "stairsData.monolithStructureSymbols",
-    "stairsData.numberingType",
-    "stairsData.reflectedCeilingPlanLayout",
-    "stairsData.relativeTopStory",
-    "stairsData.rightBoundary",
-    "stairsData.risers",
-    "stairsData.rules",
-    "stairsData.stairDisplayType",
-    "stairsData.structureSymbols",
-    "stairsData.structureVisibility",
-    "stairsData.structureVisibilityOnStories",
-    "stairsData.structures",
-    "stairsData.topOffset",
-    "stairsData.totalHeightLocked",
-    "stairsData.treadDepthLocked",
-    "stairsData.treads",
-    "stairsData.uniformDrainings",
-    "stairsData.uniformFinish",
-    "stairsData.uniformMonolithAttributes",
-    "stairsData.walkingLine",
-    "stairsData.walkingLineOffset",
-    "stairsData.walkingLinePosition",
-    "stairsData.walkingLineSymbolPosition"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -5692,44 +5523,12 @@
      "path": "Components/DesignToolsComponents/SlabsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 32,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "slabsData",
-    "slabsData.bottomMaterial",
-    "slabsData.buildingMaterialId",
-    "slabsData.compositeId",
-    "slabsData.cutFillBackgroundPen",
-    "slabsData.cutFillPen",
-    "slabsData.drawIndex",
-    "slabsData.favoriteName",
-    "slabsData.floorFill",
-    "slabsData.floorIndex",
-    "slabsData.holes",
-    "slabsData.id",
-    "slabsData.layerIndex",
-    "slabsData.level",
-    "slabsData.polygonArcs",
-    "slabsData.polygonCoordinates",
-    "slabsData.referencePlaneLocation",
-    "slabsData.sideMaterial",
-    "slabsData.structureType",
-    "slabsData.thickness",
-    "slabsData.topMaterial"
+    "slabsData"
    ],
-   "missingParameters": [
-    "slabsData.contourLineTypeId",
-    "slabsData.contourPen",
-    "slabsData.fillVisibility",
-    "slabsData.hiddenContourLinePen",
-    "slabsData.hiddenContourLineTypeId",
-    "slabsData.isAutoOnStoryVisibility",
-    "slabsData.linkToSettings",
-    "slabsData.materialsChained",
-    "slabsData.sectionContourLineTypeId",
-    "slabsData.sectionContourPen",
-    "slabsData.visibility"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -5746,50 +5545,12 @@
      "path": "Components/DesignToolsComponents/WindowsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 38,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "windowsData",
-    "windowsData.aboveViewLinePen",
-    "windowsData.aboveViewLineTypeId",
-    "windowsData.belowViewLinePen",
-    "windowsData.belowViewLineTypeId",
-    "windowsData.centerOffset",
-    "windowsData.cutLineTypeId",
-    "windowsData.displayOption",
-    "windowsData.favoriteName",
-    "windowsData.height",
-    "windowsData.id",
-    "windowsData.layerIndex",
-    "windowsData.libraryPartName",
-    "windowsData.lineTypeId",
-    "windowsData.oSide",
-    "windowsData.ownerWallId",
-    "windowsData.pen",
-    "windowsData.refSide",
-    "windowsData.reflected",
-    "windowsData.reveal",
-    "windowsData.revealDepthOffset",
-    "windowsData.sectionContourPen",
-    "windowsData.sectionFillBackgroundPen",
-    "windowsData.sectionFillId",
-    "windowsData.sectionFillPen",
-    "windowsData.sillHeight",
-    "windowsData.useObjectLineTypes",
-    "windowsData.useObjectPens",
-    "windowsData.useObjectSectionAttributes",
-    "windowsData.width"
+    "windowsData"
    ],
-   "missingParameters": [
-    "windowsData.directionType",
-    "windowsData.fixPoint",
-    "windowsData.revealDepthLocation",
-    "windowsData.subFloorThickness",
-    "windowsData.surfaceId",
-    "windowsData.useObjectMaterials",
-    "windowsData.verticalLink",
-    "windowsData.verticalLinkStoryIndex"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -5806,50 +5567,12 @@
      "path": "Components/DesignToolsComponents/DoorsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 38,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "doorsData",
-    "doorsData.aboveViewLinePen",
-    "doorsData.aboveViewLineTypeId",
-    "doorsData.belowViewLinePen",
-    "doorsData.belowViewLineTypeId",
-    "doorsData.centerOffset",
-    "doorsData.cutLineTypeId",
-    "doorsData.displayOption",
-    "doorsData.favoriteName",
-    "doorsData.height",
-    "doorsData.id",
-    "doorsData.layerIndex",
-    "doorsData.libraryPartName",
-    "doorsData.lineTypeId",
-    "doorsData.oSide",
-    "doorsData.ownerWallId",
-    "doorsData.pen",
-    "doorsData.refSide",
-    "doorsData.reflected",
-    "doorsData.reveal",
-    "doorsData.revealDepthOffset",
-    "doorsData.sectionContourPen",
-    "doorsData.sectionFillBackgroundPen",
-    "doorsData.sectionFillId",
-    "doorsData.sectionFillPen",
-    "doorsData.sillHeight",
-    "doorsData.useObjectLineTypes",
-    "doorsData.useObjectPens",
-    "doorsData.useObjectSectionAttributes",
-    "doorsData.width"
+    "doorsData"
    ],
-   "missingParameters": [
-    "doorsData.directionType",
-    "doorsData.fixPoint",
-    "doorsData.revealDepthLocation",
-    "doorsData.subFloorThickness",
-    "doorsData.surfaceId",
-    "doorsData.useObjectMaterials",
-    "doorsData.verticalLink",
-    "doorsData.verticalLinkStoryIndex"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -5867,13 +5590,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "openingsData",
-    "openingsData.basePoint",
-    "openingsData.height",
-    "openingsData.ownerElementId",
-    "openingsData.width"
+    "openingsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -5936,13 +5655,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "openingsData",
-    "openingsData.extrusionParameters",
-    "openingsData.floorPlanParameters",
-    "openingsData.parentElementId",
-    "openingsData.point"
+    "openingsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -6098,49 +5813,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 41,
+   "parameterCount": 1,
    "coveredParameters": [
-    "morphsData",
-    "morphsData.basePoint",
-    "morphsData.body",
-    "morphsData.buildingMaterialId",
-    "morphsData.castShadow",
-    "morphsData.coverFillBGPen",
-    "morphsData.coverFillOrientation",
-    "morphsData.coverFillPen",
-    "morphsData.coverFillType",
-    "morphsData.cutFillBackgroundPen",
-    "morphsData.cutFillPen",
-    "morphsData.cutLinePen",
-    "morphsData.cutLineType",
-    "morphsData.displayOption",
-    "morphsData.favoriteName",
-    "morphsData.floorIndex",
-    "morphsData.id",
-    "morphsData.isAutoOnStoryVisibility",
-    "morphsData.layerIndex",
-    "morphsData.level",
-    "morphsData.linkToSettings",
-    "morphsData.outlineContourDisplay",
-    "morphsData.overheadLinePen",
-    "morphsData.overheadLineType",
-    "morphsData.receiveShadow",
-    "morphsData.showContour",
-    "morphsData.showFill",
-    "morphsData.size",
-    "morphsData.surfaceId",
-    "morphsData.textureProjectionCoords",
-    "morphsData.textureProjectionType",
-    "morphsData.topExpansion",
-    "morphsData.uncutLinePen",
-    "morphsData.uncutLineType",
-    "morphsData.use3DHatching",
-    "morphsData.useCoverFillType",
-    "morphsData.useDistortedCoverFill",
-    "morphsData.viewDepthLimitation",
-    "morphsData.xAxis",
-    "morphsData.yAxis",
-    "morphsData.zAxis"
+    "morphsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -6163,30 +5838,12 @@
      "path": "Components/DesignToolsComponents/RoofsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 18,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "roofsData",
-    "roofsData.angle",
-    "roofsData.buildingMaterialId",
-    "roofsData.compositeId",
-    "roofsData.eavesOverhang",
-    "roofsData.floorIndex",
-    "roofsData.holes",
-    "roofsData.id",
-    "roofsData.layerIndex",
-    "roofsData.level",
-    "roofsData.levels",
-    "roofsData.pivotEdges",
-    "roofsData.pivotLine",
-    "roofsData.polygonArcs",
-    "roofsData.polygonCoordinates",
-    "roofsData.structureType",
-    "roofsData.thickness"
+    "roofsData"
    ],
-   "missingParameters": [
-    "roofsData.fitSkylightToCurve"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6203,49 +5860,12 @@
      "path": "Components/ElementsComponents/CreateShellsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 37,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "shellsData",
-    "shellsData.buildingMaterialId",
-    "shellsData.compositeId",
-    "shellsData.extrusionVector",
-    "shellsData.floorIndex",
-    "shellsData.holes",
-    "shellsData.isFlipped",
-    "shellsData.profile",
-    "shellsData.revolutionAngle",
-    "shellsData.shellClass",
-    "shellsData.slantAngle",
-    "shellsData.structureType",
-    "shellsData.thickness"
+    "shellsData"
    ],
-   "missingParameters": [
-    "shellsData.axis",
-    "shellsData.basePlane",
-    "shellsData.begPlaneTilt",
-    "shellsData.begShapeEdgeTrim",
-    "shellsData.begSideEdgeTrim",
-    "shellsData.beginAngle",
-    "shellsData.contour",
-    "shellsData.defaultEdgeType",
-    "shellsData.distortionAngle",
-    "shellsData.drawIndex",
-    "shellsData.endPlaneTilt",
-    "shellsData.endShapeEdgeTrim",
-    "shellsData.endSideEdgeTrim",
-    "shellsData.extrusionStart",
-    "shellsData.favoriteName",
-    "shellsData.id",
-    "shellsData.junctionOrder",
-    "shellsData.morphingRule",
-    "shellsData.profilePlane",
-    "shellsData.secondProfile",
-    "shellsData.secondProfilePlane",
-    "shellsData.segmentsByCircle",
-    "shellsData.shapeDirection",
-    "shellsData.shapePlaneTilt"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6262,44 +5882,12 @@
      "path": "Components/ElementsComponents/CreateSkylightsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 32,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "skylightsData",
-    "skylightsData.anchorPoint",
-    "skylightsData.anchorPosition",
-    "skylightsData.azimuthAngle",
-    "skylightsData.elevationAngle",
-    "skylightsData.favoriteName",
-    "skylightsData.fixMode",
-    "skylightsData.height",
-    "skylightsData.libraryPartName",
-    "skylightsData.ownerId",
-    "skylightsData.pen",
-    "skylightsData.reflected",
-    "skylightsData.width"
+    "skylightsData"
    ],
-   "missingParameters": [
-    "skylightsData.aboveViewLinePen",
-    "skylightsData.aboveViewLineTypeId",
-    "skylightsData.belowViewLinePen",
-    "skylightsData.belowViewLineTypeId",
-    "skylightsData.cutLineTypeId",
-    "skylightsData.displayOption",
-    "skylightsData.id",
-    "skylightsData.lineTypeId",
-    "skylightsData.oSide",
-    "skylightsData.refSide",
-    "skylightsData.sectionContourPen",
-    "skylightsData.sectionFillBackgroundPen",
-    "skylightsData.sectionFillId",
-    "skylightsData.sectionFillPen",
-    "skylightsData.surfaceId",
-    "skylightsData.useObjectLineTypes",
-    "skylightsData.useObjectMaterials",
-    "skylightsData.useObjectPens",
-    "skylightsData.useObjectSectionAttributes"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6368,21 +5956,12 @@
      "path": "Components/DesignToolsComponents/RailingsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 9,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "railingsData",
-    "railingsData.bottomOffset",
-    "railingsData.coordinates",
-    "railingsData.drawIndex",
-    "railingsData.favoriteName",
-    "railingsData.floorIndex",
-    "railingsData.height",
-    "railingsData.id"
+    "railingsData"
    ],
-   "missingParameters": [
-    "railingsData.templateElementId"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6399,20 +5978,12 @@
      "path": "Components/ElementsComponents/CreateRailingsFromPolylineComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 8,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "railingsData",
-    "railingsData.favoriteName",
-    "railingsData.floorIndex",
-    "railingsData.height",
-    "railingsData.id",
-    "railingsData.polylineCoordinates"
+    "railingsData"
    ],
-   "missingParameters": [
-    "railingsData.polylineArcs",
-    "railingsData.templateElementId"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6433,27 +6004,12 @@
      "path": "Components/DesignToolsComponents/CurtainWallsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 15,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "curtainWallsData",
-    "curtainWallsData.angle",
-    "curtainWallsData.cells",
-    "curtainWallsData.coordinates",
-    "curtainWallsData.drawIndex",
-    "curtainWallsData.favoriteName",
-    "curtainWallsData.flipped",
-    "curtainWallsData.floorIndex",
-    "curtainWallsData.height",
-    "curtainWallsData.id",
-    "curtainWallsData.offset",
-    "curtainWallsData.primaryPattern",
-    "curtainWallsData.secondaryPattern",
-    "curtainWallsData.zCoordinate"
+    "curtainWallsData"
    ],
-   "missingParameters": [
-    "curtainWallsData.templateElementId"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6470,41 +6026,12 @@
      "path": "Components/ElementsComponents/CreateAssociativeDimensionsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 29,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "dimensionsData",
-    "dimensionsData.direction",
-    "dimensionsData.referencePoint",
-    "dimensionsData.witnessPoints"
+    "dimensionsData"
    ],
-   "missingParameters": [
-    "dimensionsData.appearance",
-    "dimensionsData.clipDimensionLine",
-    "dimensionsData.clipWitnessLine",
-    "dimensionsData.defaultWitnessForm",
-    "dimensionsData.defaultWitnessVal",
-    "dimensionsData.elevationMarker",
-    "dimensionsData.elevationOrigin",
-    "dimensionsData.favoriteName",
-    "dimensionsData.floorIndex",
-    "dimensionsData.layerIndex",
-    "dimensionsData.layeredElementDimensions",
-    "dimensionsData.linePen",
-    "dimensionsData.marker",
-    "dimensionsData.onlyDimensionText",
-    "dimensionsData.openingHeightsInChain",
-    "dimensionsData.openingHeightsNominal",
-    "dimensionsData.staticDimension",
-    "dimensionsData.textBox",
-    "dimensionsData.textFillOrder",
-    "dimensionsData.textFrame",
-    "dimensionsData.textHeight",
-    "dimensionsData.textPen",
-    "dimensionsData.textPlacement",
-    "dimensionsData.textStyle",
-    "dimensionsData.witnessExtensionLine"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6521,47 +6048,12 @@
      "path": "Components/ElementsComponents/CreateAssociativeDimensionsOnSectionComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 35,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "dimensionsData",
-    "dimensionsData.direction",
-    "dimensionsData.preset",
-    "dimensionsData.referencePoint",
-    "dimensionsData.sectionElementId"
+    "dimensionsData"
    ],
-   "missingParameters": [
-    "dimensionsData.appearance",
-    "dimensionsData.beginPlane",
-    "dimensionsData.clipDimensionLine",
-    "dimensionsData.clipWitnessLine",
-    "dimensionsData.defaultWitnessForm",
-    "dimensionsData.defaultWitnessVal",
-    "dimensionsData.elevationMarker",
-    "dimensionsData.elevationOrigin",
-    "dimensionsData.favoriteName",
-    "dimensionsData.layerIndex",
-    "dimensionsData.layeredElementDimensions",
-    "dimensionsData.linePen",
-    "dimensionsData.marker",
-    "dimensionsData.mergeCoincidentPoints",
-    "dimensionsData.onlyDimensionText",
-    "dimensionsData.openingHeightsInChain",
-    "dimensionsData.openingHeightsNominal",
-    "dimensionsData.placeOnTop",
-    "dimensionsData.sectionElementIds",
-    "dimensionsData.skinBorderIndices",
-    "dimensionsData.staticDimension",
-    "dimensionsData.textBox",
-    "dimensionsData.textFillOrder",
-    "dimensionsData.textFrame",
-    "dimensionsData.textHeight",
-    "dimensionsData.textPen",
-    "dimensionsData.textPlacement",
-    "dimensionsData.textStyle",
-    "dimensionsData.totalSizePlane",
-    "dimensionsData.witnessExtensionLine"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6578,40 +6070,12 @@
      "path": "Components/ElementsComponents/CreateWallThicknessDimensionsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 28,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "dimensionsData",
-    "dimensionsData.direction",
-    "dimensionsData.referencePoint",
-    "dimensionsData.wallId"
+    "dimensionsData"
    ],
-   "missingParameters": [
-    "dimensionsData.appearance",
-    "dimensionsData.clipDimensionLine",
-    "dimensionsData.clipWitnessLine",
-    "dimensionsData.defaultWitnessForm",
-    "dimensionsData.defaultWitnessVal",
-    "dimensionsData.elevationMarker",
-    "dimensionsData.elevationOrigin",
-    "dimensionsData.favoriteName",
-    "dimensionsData.layerIndex",
-    "dimensionsData.layeredElementDimensions",
-    "dimensionsData.linePen",
-    "dimensionsData.marker",
-    "dimensionsData.onlyDimensionText",
-    "dimensionsData.openingHeightsInChain",
-    "dimensionsData.openingHeightsNominal",
-    "dimensionsData.staticDimension",
-    "dimensionsData.textBox",
-    "dimensionsData.textFillOrder",
-    "dimensionsData.textFrame",
-    "dimensionsData.textHeight",
-    "dimensionsData.textPen",
-    "dimensionsData.textPlacement",
-    "dimensionsData.textStyle",
-    "dimensionsData.witnessExtensionLine"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6679,10 +6143,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elements",
-    "elements.elementId"
+    "elements"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -6727,39 +6190,12 @@
      "path": "Components/DesignToolsComponents/ZonesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 27,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "zonesData",
-    "zonesData.allowOverlap",
-    "zonesData.bottomOffset",
-    "zonesData.categoryAttributeId",
-    "zonesData.contourLine",
-    "zonesData.coverFill",
-    "zonesData.drawIndex",
-    "zonesData.favoriteName",
-    "zonesData.fixedStampAngle",
-    "zonesData.floorIndex",
-    "zonesData.floorThickness",
-    "zonesData.geometry",
-    "zonesData.height",
-    "zonesData.id",
-    "zonesData.layerIndex",
-    "zonesData.name",
-    "zonesData.numberStr",
-    "zonesData.relativeTopStory",
-    "zonesData.stampAngle",
-    "zonesData.stampPosition",
-    "zonesData.topOffset"
+    "zonesData"
    ],
-   "missingParameters": [
-    "zonesData.linkToSettings",
-    "zonesData.polygonDisplay",
-    "zonesData.reducePercent",
-    "zonesData.roomLSize",
-    "zonesData.stampPen",
-    "zonesData.surface"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6781,29 +6217,12 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 19,
+   "parameterCount": 2,
    "coveredParameters": [
-    "polylinesData",
-    "polylinesData.arcs",
-    "polylinesData.coordinates",
-    "polylinesData.drawIndex",
-    "polylinesData.favoriteName",
-    "polylinesData.floorInd",
-    "polylinesData.id",
-    "polylinesData.layerIndex",
-    "polylinesData.linePenIndex",
-    "polylinesData.lineTypeIndex",
-    "polylinesData.penWeightMm",
-    "polylinesData.roomSeparator"
+    "polylinesData"
    ],
    "missingParameters": [
-    "databaseId",
-    "polylinesData.drawSegmentMode",
-    "polylinesData.endArrow",
-    "polylinesData.lineCategory",
-    "polylinesData.lineTypeId",
-    "polylinesData.linkedArrowAttributes",
-    "polylinesData.startArrow"
+    "databaseId"
    ],
    "pullRequests": [],
    "issues": []
@@ -6861,26 +6280,12 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 16,
+   "parameterCount": 2,
    "coveredParameters": [
-    "linesData",
-    "linesData.begCoordinate",
-    "linesData.drawIndex",
-    "linesData.endCoordinate",
-    "linesData.favoriteName",
-    "linesData.floorInd",
-    "linesData.id",
-    "linesData.layerIndex",
-    "linesData.linePenIndex",
-    "linesData.lineTypeId",
-    "linesData.roomSeparator"
+    "linesData"
    ],
    "missingParameters": [
-    "databaseId",
-    "linesData.endArrow",
-    "linesData.lineCategory",
-    "linesData.linkedArrowAttributes",
-    "linesData.startArrow"
+    "databaseId"
    ],
    "pullRequests": [],
    "issues": []
@@ -6903,30 +6308,11 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 21,
+   "parameterCount": 2,
    "coveredParameters": [
-    "arcsData",
-    "arcsData.angle",
-    "arcsData.begAngle",
-    "arcsData.drawIndex",
-    "arcsData.endAngle",
-    "arcsData.favoriteName",
-    "arcsData.floorInd",
-    "arcsData.id",
-    "arcsData.layerIndex",
-    "arcsData.linePenIndex",
-    "arcsData.lineTypeId",
-    "arcsData.origin",
-    "arcsData.radius",
-    "arcsData.roomSeparator"
+    "arcsData"
    ],
    "missingParameters": [
-    "arcsData.endArrow",
-    "arcsData.lineCategory",
-    "arcsData.linkedArrowAttributes",
-    "arcsData.ratio",
-    "arcsData.reflected",
-    "arcsData.startArrow",
     "databaseId"
    ],
    "pullRequests": [],
@@ -6950,22 +6336,11 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 13,
+   "parameterCount": 2,
    "coveredParameters": [
-    "circlesData",
-    "circlesData.drawIndex",
-    "circlesData.favoriteName",
-    "circlesData.floorInd",
-    "circlesData.id",
-    "circlesData.layerIndex",
-    "circlesData.linePenIndex",
-    "circlesData.lineTypeId",
-    "circlesData.origin",
-    "circlesData.radius",
-    "circlesData.roomSeparator"
+    "circlesData"
    ],
    "missingParameters": [
-    "circlesData.lineCategory",
     "databaseId"
    ],
    "pullRequests": [],
@@ -6989,17 +6364,9 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 10,
+   "parameterCount": 2,
    "coveredParameters": [
-    "hotspotsData",
-    "hotspotsData.drawIndex",
-    "hotspotsData.favoriteName",
-    "hotspotsData.floorInd",
-    "hotspotsData.height",
-    "hotspotsData.id",
-    "hotspotsData.layerIndex",
-    "hotspotsData.penIndex",
-    "hotspotsData.position"
+    "hotspotsData"
    ],
    "missingParameters": [
     "databaseId"
@@ -7021,23 +6388,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 15,
+   "parameterCount": 2,
    "coveredParameters": [
     "databaseId",
-    "picturesData",
-    "picturesData.anchorPoint",
-    "picturesData.angle",
-    "picturesData.drawIndex",
-    "picturesData.floorInd",
-    "picturesData.height",
-    "picturesData.imageData",
-    "picturesData.layerIndex",
-    "picturesData.mirrored",
-    "picturesData.name",
-    "picturesData.path",
-    "picturesData.position",
-    "picturesData.transparent",
-    "picturesData.width"
+    "picturesData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -7061,36 +6415,12 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 26,
+   "parameterCount": 2,
    "coveredParameters": [
-    "hatchesData",
-    "hatchesData.arcs",
-    "hatchesData.backgroundColor",
-    "hatchesData.buildingMaterialId",
-    "hatchesData.contourPenIndex",
-    "hatchesData.coordinates",
-    "hatchesData.drawIndex",
-    "hatchesData.favoriteName",
-    "hatchesData.fillBackgroundPenIndex",
-    "hatchesData.fillId",
-    "hatchesData.fillPenIndex",
-    "hatchesData.floorInd",
-    "hatchesData.foregroundColor",
-    "hatchesData.holes",
-    "hatchesData.id",
-    "hatchesData.layerIndex",
-    "hatchesData.roomSpecial",
-    "hatchesData.showArea"
+    "hatchesData"
    ],
    "missingParameters": [
-    "databaseId",
-    "hatchesData.areaTextLeaderLine",
-    "hatchesData.areaTextPen",
-    "hatchesData.areaTextSize",
-    "hatchesData.contourLineTypeId",
-    "hatchesData.contourPenWeight",
-    "hatchesData.fillCategory",
-    "hatchesData.fillOrientation"
+    "databaseId"
    ],
    "pullRequests": [],
    "issues": []
@@ -7163,26 +6493,12 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 16,
+   "parameterCount": 2,
    "coveredParameters": [
-    "splinesData",
-    "splinesData.closed",
-    "splinesData.coordinates",
-    "splinesData.drawIndex",
-    "splinesData.favoriteName",
-    "splinesData.floorInd",
-    "splinesData.id",
-    "splinesData.layerIndex",
-    "splinesData.linePenIndex",
-    "splinesData.lineTypeId",
-    "splinesData.roomSeparator"
+    "splinesData"
    ],
    "missingParameters": [
-    "databaseId",
-    "splinesData.endArrow",
-    "splinesData.lineCategory",
-    "splinesData.linkedArrowAttributes",
-    "splinesData.startArrow"
+    "databaseId"
    ],
    "pullRequests": [],
    "issues": []
@@ -7205,39 +6521,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 31,
+   "parameterCount": 2,
    "coveredParameters": [
     "databaseId",
-    "objectsData",
-    "objectsData.angle",
-    "objectsData.coordinates",
-    "objectsData.dimensions",
-    "objectsData.drawIndex",
-    "objectsData.favoriteName",
-    "objectsData.fixPoint",
-    "objectsData.floorIndex",
-    "objectsData.id",
-    "objectsData.isAutoOnStoryVisibility",
-    "objectsData.layerIndex",
-    "objectsData.libraryPartName",
-    "objectsData.lineTypeId",
-    "objectsData.linkToSettings",
-    "objectsData.offset",
-    "objectsData.parameters",
-    "objectsData.pen",
-    "objectsData.reflected",
-    "objectsData.sectionContourPen",
-    "objectsData.sectionFillBackgroundPen",
-    "objectsData.sectionFillId",
-    "objectsData.sectionFillPen",
-    "objectsData.surfaceId",
-    "objectsData.useFixSize",
-    "objectsData.useFixedAngle",
-    "objectsData.useObjectLineTypes",
-    "objectsData.useObjectMaterials",
-    "objectsData.useObjectPens",
-    "objectsData.useObjectSectionAttributes",
-    "objectsData.visibility"
+    "objectsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -7261,41 +6548,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 33,
+   "parameterCount": 2,
    "coveredParameters": [
     "databaseId",
-    "lampsData",
-    "lampsData.angle",
-    "lampsData.coordinates",
-    "lampsData.dimensions",
-    "lampsData.drawIndex",
-    "lampsData.favoriteName",
-    "lampsData.fixPoint",
-    "lampsData.floorIndex",
-    "lampsData.id",
-    "lampsData.isAutoOnStoryVisibility",
-    "lampsData.layerIndex",
-    "lampsData.libraryPartName",
-    "lampsData.lightColor",
-    "lampsData.lightIsOn",
-    "lampsData.lineTypeId",
-    "lampsData.linkToSettings",
-    "lampsData.offset",
-    "lampsData.parameters",
-    "lampsData.pen",
-    "lampsData.reflected",
-    "lampsData.sectionContourPen",
-    "lampsData.sectionFillBackgroundPen",
-    "lampsData.sectionFillId",
-    "lampsData.sectionFillPen",
-    "lampsData.surfaceId",
-    "lampsData.useFixSize",
-    "lampsData.useFixedAngle",
-    "lampsData.useObjectLineTypes",
-    "lampsData.useObjectMaterials",
-    "lampsData.useObjectPens",
-    "lampsData.useObjectSectionAttributes",
-    "lampsData.visibility"
+    "lampsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -7356,19 +6612,12 @@
      "path": "Components/ElementsComponents/CreateGridElementsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 7,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "gridElements",
-    "gridElements.begCoordinate",
-    "gridElements.endCoordinate",
-    "gridElements.floorIndex",
-    "gridElements.layerIndex",
-    "gridElements.parameters"
+    "gridElements"
    ],
-   "missingParameters": [
-    "gridElements.lengthMode"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -7390,37 +6639,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 29,
+   "parameterCount": 1,
    "coveredParameters": [
-    "meshesData",
-    "meshesData.bottomMaterial",
-    "meshesData.buildingMaterialId",
-    "meshesData.contourPen",
-    "meshesData.cutFillBackgroundPen",
-    "meshesData.cutFillPen",
-    "meshesData.drawIndex",
-    "meshesData.favoriteName",
-    "meshesData.fillVisibility",
-    "meshesData.floorFill",
-    "meshesData.floorIndex",
-    "meshesData.holes",
-    "meshesData.id",
-    "meshesData.layerIndex",
-    "meshesData.level",
-    "meshesData.levelPen",
-    "meshesData.lineTypeIndex",
-    "meshesData.materialsChained",
-    "meshesData.polygonArcs",
-    "meshesData.polygonCoordinates",
-    "meshesData.ridges",
-    "meshesData.sectionContourPen",
-    "meshesData.showLines",
-    "meshesData.sideMaterial",
-    "meshesData.skirtLevel",
-    "meshesData.skirtType",
-    "meshesData.sublines",
-    "meshesData.topMaterial",
-    "meshesData.visibility"
+    "meshesData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -7444,29 +6665,12 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 19,
+   "parameterCount": 2,
    "coveredParameters": [
-    "labelsData",
-    "labelsData.begCoordinate",
-    "labelsData.drawIndex",
-    "labelsData.endCoordinate",
-    "labelsData.favoriteName",
-    "labelsData.floorInd",
-    "labelsData.id",
-    "labelsData.labelClass",
-    "labelsData.layerIndex",
-    "labelsData.leaderLine",
-    "labelsData.libraryPartName",
-    "labelsData.midCoordinate",
-    "labelsData.parentElementId",
-    "labelsData.runs",
-    "labelsData.style",
-    "labelsData.symbolStyle",
-    "labelsData.text"
+    "labelsData"
    ],
    "missingParameters": [
-    "databaseId",
-    "labelsData.textWay"
+    "databaseId"
    ],
    "pullRequests": [],
    "issues": []
@@ -7489,23 +6693,9 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 16,
+   "parameterCount": 2,
    "coveredParameters": [
-    "textsData",
-    "textsData.angle",
-    "textsData.coordinate",
-    "textsData.drawIndex",
-    "textsData.favoriteName",
-    "textsData.floorIndex",
-    "textsData.height",
-    "textsData.id",
-    "textsData.justification",
-    "textsData.layerIndex",
-    "textsData.pen",
-    "textsData.runs",
-    "textsData.style",
-    "textsData.text",
-    "textsData.width"
+    "textsData"
    ],
    "missingParameters": [
     "databaseId"
@@ -7527,37 +6717,9 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 30,
+   "parameterCount": 2,
    "coveredParameters": [
-    "levelDimensionsData",
-    "levelDimensionsData.angle",
-    "levelDimensionsData.bold",
-    "levelDimensionsData.customText",
-    "levelDimensionsData.dimForm",
-    "levelDimensionsData.drawIndex",
-    "levelDimensionsData.favoriteName",
-    "levelDimensionsData.floorIndex",
-    "levelDimensionsData.fontIndex",
-    "levelDimensionsData.fontName",
-    "levelDimensionsData.hideWithBaseElem",
-    "levelDimensionsData.id",
-    "levelDimensionsData.italic",
-    "levelDimensionsData.layerIndex",
-    "levelDimensionsData.level",
-    "levelDimensionsData.markerSize",
-    "levelDimensionsData.needPlus",
-    "levelDimensionsData.origin",
-    "levelDimensionsData.parentElementId",
-    "levelDimensionsData.pen",
-    "levelDimensionsData.position",
-    "levelDimensionsData.secondCustomText",
-    "levelDimensionsData.secondTextBox",
-    "levelDimensionsData.secondTextContent",
-    "levelDimensionsData.textBox",
-    "levelDimensionsData.textContent",
-    "levelDimensionsData.textHeight",
-    "levelDimensionsData.textPen",
-    "levelDimensionsData.underline"
+    "levelDimensionsData"
    ],
    "missingParameters": [
     "databaseId"
@@ -7578,35 +6740,13 @@
      "path": "Components/ElementsComponents/CreateAngleDimensionsComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 23,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "angleDimensionsData",
-    "angleDimensionsData.arcPosition",
-    "angleDimensionsData.drawIndex",
-    "angleDimensionsData.favoriteName",
-    "angleDimensionsData.firstLine",
-    "angleDimensionsData.floorIndex",
-    "angleDimensionsData.id",
-    "angleDimensionsData.layerIndex",
-    "angleDimensionsData.marker",
-    "angleDimensionsData.onlyDimensionText",
-    "angleDimensionsData.pen",
-    "angleDimensionsData.secondLine",
-    "angleDimensionsData.smallArc",
-    "angleDimensionsData.textBox",
-    "angleDimensionsData.textDirection",
-    "angleDimensionsData.textHeight",
-    "angleDimensionsData.textPen",
-    "angleDimensionsData.textPosition",
-    "angleDimensionsData.witnessForm",
-    "angleDimensionsData.witnessValue",
     "databaseId"
    ],
-   "missingParameters": [
-    "angleDimensionsData.customText",
-    "angleDimensionsData.textContent"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -7624,31 +6764,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 23,
+   "parameterCount": 2,
    "coveredParameters": [
     "databaseId",
-    "radialDimensionsData",
-    "radialDimensionsData.basePoint",
-    "radialDimensionsData.customText",
-    "radialDimensionsData.dimensionLineEnd",
-    "radialDimensionsData.drawIndex",
-    "radialDimensionsData.elementId",
-    "radialDimensionsData.favoriteName",
-    "radialDimensionsData.id",
-    "radialDimensionsData.layerIndex",
-    "radialDimensionsData.linePen",
-    "radialDimensionsData.marker",
-    "radialDimensionsData.onlyDimensionText",
-    "radialDimensionsData.ownerElementInIndex",
-    "radialDimensionsData.ownerElementLine",
-    "radialDimensionsData.prefix",
-    "radialDimensionsData.showOrigin",
-    "radialDimensionsData.textBox",
-    "radialDimensionsData.textContent",
-    "radialDimensionsData.textDirection",
-    "radialDimensionsData.textHeight",
-    "radialDimensionsData.textPen",
-    "radialDimensionsData.textPosition"
+    "radialDimensionsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -8077,51 +7196,12 @@
      "path": "Components/DesignToolsComponents/WindowsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 39,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "windowsWithDetails",
-    "windowsWithDetails.aboveViewLinePen",
-    "windowsWithDetails.aboveViewLineTypeId",
-    "windowsWithDetails.belowViewLinePen",
-    "windowsWithDetails.belowViewLineTypeId",
-    "windowsWithDetails.centerOffset",
-    "windowsWithDetails.cutLineTypeId",
-    "windowsWithDetails.displayOption",
-    "windowsWithDetails.elementId",
-    "windowsWithDetails.height",
-    "windowsWithDetails.lineTypeId",
-    "windowsWithDetails.oSide",
-    "windowsWithDetails.pen",
-    "windowsWithDetails.refSide",
-    "windowsWithDetails.reflected",
-    "windowsWithDetails.reveal",
-    "windowsWithDetails.revealDepthOffset",
-    "windowsWithDetails.sectionContourPen",
-    "windowsWithDetails.sectionFillBackgroundPen",
-    "windowsWithDetails.sectionFillId",
-    "windowsWithDetails.sectionFillPen",
-    "windowsWithDetails.sillHeight",
-    "windowsWithDetails.useObjectLineTypes",
-    "windowsWithDetails.useObjectPens",
-    "windowsWithDetails.useObjectSectionAttributes",
-    "windowsWithDetails.width"
+    "windowsWithDetails"
    ],
-   "missingParameters": [
-    "windowsWithDetails.directionType",
-    "windowsWithDetails.fixPoint",
-    "windowsWithDetails.jambDepthHead",
-    "windowsWithDetails.jambDepthLeft",
-    "windowsWithDetails.jambDepthRight",
-    "windowsWithDetails.jambDepthSill",
-    "windowsWithDetails.revealDepthLocation",
-    "windowsWithDetails.subFloorThickness",
-    "windowsWithDetails.surfaceId",
-    "windowsWithDetails.useObjectMaterials",
-    "windowsWithDetails.verticalLink",
-    "windowsWithDetails.verticalLinkStoryIndex",
-    "windowsWithDetails.wallCutUsing"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -8138,51 +7218,12 @@
      "path": "Components/DesignToolsComponents/DoorsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 39,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "doorsWithDetails",
-    "doorsWithDetails.aboveViewLinePen",
-    "doorsWithDetails.aboveViewLineTypeId",
-    "doorsWithDetails.belowViewLinePen",
-    "doorsWithDetails.belowViewLineTypeId",
-    "doorsWithDetails.centerOffset",
-    "doorsWithDetails.cutLineTypeId",
-    "doorsWithDetails.displayOption",
-    "doorsWithDetails.elementId",
-    "doorsWithDetails.height",
-    "doorsWithDetails.lineTypeId",
-    "doorsWithDetails.oSide",
-    "doorsWithDetails.pen",
-    "doorsWithDetails.refSide",
-    "doorsWithDetails.reflected",
-    "doorsWithDetails.reveal",
-    "doorsWithDetails.revealDepthOffset",
-    "doorsWithDetails.sectionContourPen",
-    "doorsWithDetails.sectionFillBackgroundPen",
-    "doorsWithDetails.sectionFillId",
-    "doorsWithDetails.sectionFillPen",
-    "doorsWithDetails.sillHeight",
-    "doorsWithDetails.useObjectLineTypes",
-    "doorsWithDetails.useObjectPens",
-    "doorsWithDetails.useObjectSectionAttributes",
-    "doorsWithDetails.width"
+    "doorsWithDetails"
    ],
-   "missingParameters": [
-    "doorsWithDetails.directionType",
-    "doorsWithDetails.fixPoint",
-    "doorsWithDetails.jambDepthHead",
-    "doorsWithDetails.jambDepthLeft",
-    "doorsWithDetails.jambDepthRight",
-    "doorsWithDetails.jambDepthSill",
-    "doorsWithDetails.revealDepthLocation",
-    "doorsWithDetails.subFloorThickness",
-    "doorsWithDetails.surfaceId",
-    "doorsWithDetails.useObjectMaterials",
-    "doorsWithDetails.verticalLink",
-    "doorsWithDetails.verticalLinkStoryIndex",
-    "doorsWithDetails.wallCutUsing"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -8838,7 +7879,7 @@
     }
    ],
    "parameters": "partial",
-   "parameterCount": 15,
+   "parameterCount": 11,
    "coveredParameters": [
     "curtainWallsWithClasses",
     "curtainWallsWithClasses.elementId",
@@ -8850,10 +7891,6 @@
     "curtainWallsWithClasses.frameClasses.classIndex",
     "curtainWallsWithClasses.frameClasses.className",
     "curtainWallsWithClasses.frameClasses.frameContour",
-    "curtainWallsWithClasses.frameClasses.frameContour.a1",
-    "curtainWallsWithClasses.frameClasses.frameContour.a2",
-    "curtainWallsWithClasses.frameClasses.frameContour.b1",
-    "curtainWallsWithClasses.frameClasses.frameContour.b2",
     "curtainWallsWithClasses.panelClasses.edgeSurfaceId",
     "curtainWallsWithClasses.panelClasses.innerSurfaceId",
     "curtainWallsWithClasses.panelClasses.outerSurfaceId"
@@ -9762,10 +8799,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 2,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementSets",
-    "elementSets.elements"
+    "elementSets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -12182,16 +11218,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 9,
+   "parameterCount": 2,
    "coveredParameters": [
     "layerDataArray",
-    "layerDataArray.attributeId",
-    "layerDataArray.index",
-    "layerDataArray.intersectionGroupNr",
-    "layerDataArray.isHidden",
-    "layerDataArray.isLocked",
-    "layerDataArray.isWireframe",
-    "layerDataArray.name",
     "overwriteExisting"
    ],
    "missingParameters": [],
@@ -12240,24 +11269,13 @@
      "path": "Components/AttributesComponents/CreateLinesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 12,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "lineDataArray",
-    "lineDataArray.attributeId",
-    "lineDataArray.height",
-    "lineDataArray.name",
     "overwriteExisting"
    ],
-   "missingParameters": [
-    "lineDataArray.dashItems",
-    "lineDataArray.defineScale",
-    "lineDataArray.index",
-    "lineDataArray.lineItems",
-    "lineDataArray.lineType",
-    "lineDataArray.period",
-    "lineDataArray.scaleWithPlan"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12274,37 +11292,13 @@
      "path": "Components/AttributesComponents/CreateFillsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 25,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "fillDataArray",
-    "fillDataArray.angle",
-    "fillDataArray.attributeId",
-    "fillDataArray.name",
     "overwriteExisting"
    ],
-   "missingParameters": [
-    "fillDataArray.bitPattern",
-    "fillDataArray.gradientEnd",
-    "fillDataArray.gradientStart",
-    "fillDataArray.horizontalSpacing",
-    "fillDataArray.index",
-    "fillDataArray.lineItems",
-    "fillDataArray.percent",
-    "fillDataArray.scaleWithPlan",
-    "fillDataArray.subType",
-    "fillDataArray.symbolArcs",
-    "fillDataArray.symbolHotspots",
-    "fillDataArray.symbolLines",
-    "fillDataArray.symbolOffset1",
-    "fillDataArray.symbolOffset2",
-    "fillDataArray.symbolSolidFills",
-    "fillDataArray.texture",
-    "fillDataArray.useForCover",
-    "fillDataArray.useForDraft",
-    "fillDataArray.useForWalls",
-    "fillDataArray.verticalSpacing"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12321,22 +11315,13 @@
      "path": "Components/AttributesComponents/CreateZoneCategoriesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 10,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "overwriteExisting",
-    "zoneCategoryDataArray",
-    "zoneCategoryDataArray.attributeId",
-    "zoneCategoryDataArray.name"
+    "zoneCategoryDataArray"
    ],
-   "missingParameters": [
-    "zoneCategoryDataArray.categoryCode",
-    "zoneCategoryDataArray.color",
-    "zoneCategoryDataArray.index",
-    "zoneCategoryDataArray.stampMainGuid",
-    "zoneCategoryDataArray.stampName",
-    "zoneCategoryDataArray.stampRevGuid"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12353,26 +11338,13 @@
      "path": "Components/AttributesComponents/CreateMEPSystemsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 14,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "mepSystemDataArray",
-    "mepSystemDataArray.attributeId",
-    "mepSystemDataArray.name",
     "overwriteExisting"
    ],
-   "missingParameters": [
-    "mepSystemDataArray.centerLinePen",
-    "mepSystemDataArray.centerLineTypeId",
-    "mepSystemDataArray.contourPen",
-    "mepSystemDataArray.domain",
-    "mepSystemDataArray.fillBackgroundPen",
-    "mepSystemDataArray.fillId",
-    "mepSystemDataArray.fillPen",
-    "mepSystemDataArray.index",
-    "mepSystemDataArray.insulationMaterialId",
-    "mepSystemDataArray.materialId"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12389,21 +11361,13 @@
      "path": "Components/AttributesComponents/CreatePenTablesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 9,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "overwriteExisting",
-    "penTableDataArray",
-    "penTableDataArray.attributeId",
-    "penTableDataArray.name"
+    "penTableDataArray"
    ],
-   "missingParameters": [
-    "penTableDataArray.index",
-    "penTableDataArray.isActiveForLayout",
-    "penTableDataArray.isActiveForModel",
-    "penTableDataArray.pens",
-    "penTableDataArray.sourceAttributeId"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12443,53 +11407,13 @@
      "path": "Components/AttributesComponents/CreateProfilesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 41,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "overwriteExisting",
-    "profileDataArray",
-    "profileDataArray.attributeId",
-    "profileDataArray.name",
-    "profileDataArray.skinOverrides.buildingMaterialId"
+    "profileDataArray"
    ],
-   "missingParameters": [
-    "profileDataArray.addHotspots",
-    "profileDataArray.beamType",
-    "profileDataArray.coluType",
-    "profileDataArray.handrailType",
-    "profileDataArray.index",
-    "profileDataArray.moveVertices",
-    "profileDataArray.moveVertices.region",
-    "profileDataArray.moveVertices.region.xMax",
-    "profileDataArray.moveVertices.region.xMin",
-    "profileDataArray.moveVertices.region.yMax",
-    "profileDataArray.moveVertices.region.yMin",
-    "profileDataArray.moveVertices.skinIds",
-    "profileDataArray.moveVertices.vector",
-    "profileDataArray.newProfileModifiers",
-    "profileDataArray.newSkins",
-    "profileDataArray.nominalSize",
-    "profileDataArray.openingReferenceLines",
-    "profileDataArray.otherGDLObjectType",
-    "profileDataArray.renameProfileModifiers",
-    "profileDataArray.replaceSkins",
-    "profileDataArray.skinOverrides",
-    "profileDataArray.skinOverrides.areaMethod",
-    "profileDataArray.skinOverrides.contourLineTypeId",
-    "profileDataArray.skinOverrides.contourPen",
-    "profileDataArray.skinOverrides.cutEndLinePen",
-    "profileDataArray.skinOverrides.cutEndLineTypeId",
-    "profileDataArray.skinOverrides.edgeOverrides",
-    "profileDataArray.skinOverrides.fillId",
-    "profileDataArray.skinOverrides.isCore",
-    "profileDataArray.skinOverrides.isFinish",
-    "profileDataArray.skinOverrides.skinId",
-    "profileDataArray.skinOverrides.surfaceId",
-    "profileDataArray.skinOverrides.visibleCutEndLines",
-    "profileDataArray.sourceAttributeId",
-    "profileDataArray.stretchZones",
-    "profileDataArray.wallType"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12506,33 +11430,13 @@
      "path": "Components/AttributesComponents/CreateBuildingMaterialsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 21,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "buildingMaterialDataArray",
-    "buildingMaterialDataArray.attributeId",
-    "buildingMaterialDataArray.description",
-    "buildingMaterialDataArray.name",
     "overwriteExisting"
    ],
-   "missingParameters": [
-    "buildingMaterialDataArray.collisionDetection",
-    "buildingMaterialDataArray.connPriority",
-    "buildingMaterialDataArray.cutFillBackgroundPen",
-    "buildingMaterialDataArray.cutFillIndex",
-    "buildingMaterialDataArray.cutFillOrientation",
-    "buildingMaterialDataArray.cutFillPen",
-    "buildingMaterialDataArray.cutSurfaceIndex",
-    "buildingMaterialDataArray.density",
-    "buildingMaterialDataArray.embodiedCarbon",
-    "buildingMaterialDataArray.embodiedEnergy",
-    "buildingMaterialDataArray.heatCapacity",
-    "buildingMaterialDataArray.id",
-    "buildingMaterialDataArray.index",
-    "buildingMaterialDataArray.manufacturer",
-    "buildingMaterialDataArray.showUncutLines",
-    "buildingMaterialDataArray.thermalConductivity"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12549,26 +11453,13 @@
      "path": "Components/AttributesComponents/CreateCompositesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 14,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "compositeDataArray",
-    "compositeDataArray.attributeId",
-    "compositeDataArray.name",
-    "compositeDataArray.skins.buildingMaterialId",
-    "compositeDataArray.skins.thickness",
     "overwriteExisting"
    ],
-   "missingParameters": [
-    "compositeDataArray.index",
-    "compositeDataArray.separators",
-    "compositeDataArray.separators.linePen",
-    "compositeDataArray.separators.lineTypeId",
-    "compositeDataArray.skins",
-    "compositeDataArray.skins.framePen",
-    "compositeDataArray.skins.type",
-    "compositeDataArray.useWith"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -12585,30 +11476,13 @@
      "path": "Components/AttributesComponents/CreateSurfacesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 18,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "overwriteExisting",
-    "surfaceDataArray",
-    "surfaceDataArray.attributeId",
-    "surfaceDataArray.name"
+    "surfaceDataArray"
    ],
-   "missingParameters": [
-    "surfaceDataArray.ambientReflection",
-    "surfaceDataArray.diffuseReflection",
-    "surfaceDataArray.emissionAttenuation",
-    "surfaceDataArray.emissionColor",
-    "surfaceDataArray.fillId",
-    "surfaceDataArray.index",
-    "surfaceDataArray.materialType",
-    "surfaceDataArray.shine",
-    "surfaceDataArray.specularColor",
-    "surfaceDataArray.specularReflection",
-    "surfaceDataArray.surfaceColor",
-    "surfaceDataArray.texture",
-    "surfaceDataArray.transparency",
-    "surfaceDataArray.transparencyAttenuation"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -13191,14 +12065,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 6,
+   "parameterCount": 1,
    "coveredParameters": [
-    "graphicOverrideRules",
-    "graphicOverrideRules.criterion",
-    "graphicOverrideRules.criterionXML",
-    "graphicOverrideRules.name",
-    "graphicOverrideRules.ruleGroupName",
-    "graphicOverrideRules.style"
+    "graphicOverrideRules"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -13287,11 +12156,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "graphicOverrideCombinations",
-    "graphicOverrideCombinations.graphicOverrideRuleIds",
-    "graphicOverrideCombinations.name"
+    "graphicOverrideCombinations"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -15614,11 +14481,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "detailsData",
-    "detailsData.name",
-    "detailsData.referenceId"
+    "detailsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -15638,11 +14503,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "worksheetsData",
-    "worksheetsData.name",
-    "worksheetsData.referenceId"
+    "worksheetsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -15662,11 +14525,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "documentsData",
-    "documentsData.name",
-    "documentsData.referenceId"
+    "documentsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -15685,21 +14546,12 @@
      "path": "Components/NavigatorComponents/CreateDetailMarkersComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 9,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "detailMarkersData",
-    "detailMarkersData.angle",
-    "detailMarkersData.clipPolygon",
-    "detailMarkersData.floorIndex",
-    "detailMarkersData.id",
-    "detailMarkersData.markerCoordinate",
-    "detailMarkersData.name",
-    "detailMarkersData.polygonArcs"
+    "detailMarkersData"
    ],
-   "missingParameters": [
-    "detailMarkersData.constructionElementsOnly"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -15716,21 +14568,12 @@
      "path": "Components/NavigatorComponents/CreateWorksheetMarkersComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 9,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "worksheetMarkersData",
-    "worksheetMarkersData.angle",
-    "worksheetMarkersData.clipPolygon",
-    "worksheetMarkersData.floorIndex",
-    "worksheetMarkersData.id",
-    "worksheetMarkersData.markerCoordinate",
-    "worksheetMarkersData.name",
-    "worksheetMarkersData.polygonArcs"
+    "worksheetMarkersData"
    ],
-   "missingParameters": [
-    "worksheetMarkersData.constructionElementsOnly"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -15782,32 +14625,12 @@
      "path": "Components/NavigatorComponents/CreateLayoutComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 20,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "layoutsData",
-    "layoutsData.layoutName",
-    "layoutsData.layoutParameters",
-    "layoutsData.masterLayoutName",
-    "layoutsData.masterNavigatorItemId",
-    "layoutsData.parentNavigatorItemId",
-    "layoutsData.position"
+    "layoutsData"
    ],
-   "missingParameters": [
-    "layoutsData.layoutParameters.bottomMargin",
-    "layoutsData.layoutParameters.customLayoutNumber",
-    "layoutsData.layoutParameters.customLayoutNumbering",
-    "layoutsData.layoutParameters.displayMasterLayoutBelow",
-    "layoutsData.layoutParameters.doNotIncludeInNumbering",
-    "layoutsData.layoutParameters.horizontalSize",
-    "layoutsData.layoutParameters.leftMargin",
-    "layoutsData.layoutParameters.rightMargin",
-    "layoutsData.layoutParameters.topMargin",
-    "layoutsData.layoutParameters.verticalSize",
-    "layoutsData.paperHeight",
-    "layoutsData.paperWidth",
-    "layoutsData.previousNavigatorItemId"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -15825,20 +14648,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 12,
+   "parameterCount": 1,
    "coveredParameters": [
-    "subsetsData",
-    "subsetsData.addOwnPrefix",
-    "subsetsData.continueNumbering",
-    "subsetsData.customNumber",
-    "subsetsData.customNumbering",
-    "subsetsData.includeToIDSequence",
-    "subsetsData.name",
-    "subsetsData.numberingStyle",
-    "subsetsData.ownPrefix",
-    "subsetsData.parentNavigatorItemId",
-    "subsetsData.startAt",
-    "subsetsData.useUpperPrefix"
+    "subsetsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -15905,25 +14717,12 @@
      "path": "Components/DocumentToolsComponents/DrawingsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 13,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "drawingsData",
-    "drawingsData.anchorPoint",
-    "drawingsData.angle",
-    "drawingsData.clipPolygon",
-    "drawingsData.drawingScale",
-    "drawingsData.layoutDatabaseId",
-    "drawingsData.modelOffset",
-    "drawingsData.name",
-    "drawingsData.nameType",
-    "drawingsData.navigatorItemId",
-    "drawingsData.position",
-    "drawingsData.scale"
+    "drawingsData"
    ],
-   "missingParameters": [
-    "drawingsData.useOwnOriginAsAnchor"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -15989,30 +14788,12 @@
      "path": "Components/NavigatorComponents/SetLayoutSettingsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 18,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
     "layoutsData"
    ],
-   "missingParameters": [
-    "layoutsData.bottomMargin",
-    "layoutsData.customData",
-    "layoutsData.customLayoutNumber",
-    "layoutsData.customLayoutNumbering",
-    "layoutsData.doNotIncludeInNumbering",
-    "layoutsData.horizontalSize",
-    "layoutsData.layoutDatabaseId",
-    "layoutsData.layoutName",
-    "layoutsData.layoutNavigatorItemId",
-    "layoutsData.leftMargin",
-    "layoutsData.masterLayoutDatabaseId",
-    "layoutsData.masterLayoutName",
-    "layoutsData.masterNavigatorItemId",
-    "layoutsData.rightMargin",
-    "layoutsData.showMasterBelow",
-    "layoutsData.topMargin",
-    "layoutsData.verticalSize"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -16451,11 +15232,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "viewsData",
-    "viewsData.navigatorItemId",
-    "viewsData.parentNavigatorItemId"
+    "viewsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16475,12 +15254,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "viewsData",
-    "viewsData.name",
-    "viewsData.navigatorItemId",
-    "viewsData.parentNavigatorItemId"
+    "viewsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16705,11 +15481,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "cameraSets",
-    "cameraSets.isActive",
-    "cameraSets.name"
+    "cameraSets"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16753,22 +15527,12 @@
      "path": "Components/NavigatorComponents/CreateCamerasComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 10,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "cameras",
-    "cameras.cameraPosition",
-    "cameras.cameraSetElementId",
-    "cameras.isTwoPointPersp",
-    "cameras.pen",
-    "cameras.rollAngle",
-    "cameras.sun",
-    "cameras.targetPosition",
-    "cameras.viewCone"
+    "cameras"
    ],
-   "missingParameters": [
-    "cameras.waitFrames"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -17227,22 +15991,12 @@
      "path": "Components/NavigatorComponents/CreateSectionsComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 10,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "sectionsData",
-    "sectionsData.depth",
-    "sectionsData.endCoordinate",
-    "sectionsData.favoriteName",
-    "sectionsData.floorIndex",
-    "sectionsData.id",
-    "sectionsData.name",
-    "sectionsData.startCoordinate"
+    "sectionsData"
    ],
-   "missingParameters": [
-    "sectionsData.details",
-    "sectionsData.mainCoordinates"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -17311,20 +16065,12 @@
      "path": "Components/NavigatorComponents/CreateElevationsComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 8,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "elevationsData",
-    "elevationsData.depth",
-    "elevationsData.endCoordinate",
-    "elevationsData.floorIndex",
-    "elevationsData.id",
-    "elevationsData.name",
-    "elevationsData.startCoordinate"
+    "elevationsData"
    ],
-   "missingParameters": [
-    "elevationsData.details"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -17640,15 +16386,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 7,
+   "parameterCount": 1,
    "coveredParameters": [
-    "viewpoints",
-    "viewpoints.data",
-    "viewpoints.displayId",
-    "viewpoints.displayName",
-    "viewpoints.itemType",
-    "viewpoints.parentViewpointId",
-    "viewpoints.viewSettingsFlags"
+    "viewpoints"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18214,19 +16954,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 11,
+   "parameterCount": 1,
    "coveredParameters": [
-    "changeMarkersData",
-    "changeMarkersData.angle",
-    "changeMarkersData.changeDescription",
-    "changeMarkersData.changeId",
-    "changeMarkersData.createChange",
-    "changeMarkersData.horizontalMarker",
-    "changeMarkersData.layerIndex",
-    "changeMarkersData.markerComponent",
-    "changeMarkersData.markerPosition",
-    "changeMarkersData.polygon",
-    "changeMarkersData.position"
+    "changeMarkersData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -18981,12 +17711,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "foldersData",
-    "foldersData.key",
-    "foldersData.parentFolderId",
-    "foldersData.title"
+    "foldersData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -19006,14 +17733,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 6,
+   "parameterCount": 1,
    "coveredParameters": [
-    "itemsData",
-    "itemsData.description",
-    "itemsData.key",
-    "itemsData.parentFolderId",
-    "itemsData.reference",
-    "itemsData.title"
+    "itemsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -19130,12 +17852,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "labelsData",
-    "labelsData.contentFields",
-    "labelsData.keynoteItemId",
-    "labelsData.position"
+    "labelsData"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -20428,11 +19147,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 2,
    "coveredParameters": [
     "domain",
-    "tables",
-    "tables.name"
+    "tables"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -21296,12 +20014,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "operations",
-    "operations.operation",
-    "operations.operatorId",
-    "operations.targetId"
+    "operations"
    ],
    "missingParameters": [],
    "pullRequests": [],
