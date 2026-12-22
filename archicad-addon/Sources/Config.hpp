@@ -88,8 +88,9 @@ public:
     bool AskUpdatingAddOnAtStart () const { return askUpdatingAddOnAtStart; }
     const GS::UniString& uvLocation() const { return uvLocationStr; }
     const GS::UniString& pythonLocation () const { return pythonLocationStr; }
-    // Optional, for testing: the address the Script Manager reads the marketplace catalogue from instead of the
-    // site-data branch (empty: the default address, see ScriptManager.cpp).
+    // Optional: the address the Script Manager reads the marketplace catalogue from instead of the site-data branch
+    // (empty: the default address, see ScriptManager.cpp): a web address, a path (UNC or a mounted volume) or a file://
+    // address. The catalogue of an office policy's marketplace source (OfficePolicy.hpp, #3040) goes before it.
     const GS::UniString& MarketplaceCatalogueUrl () const { return marketplaceCatalogueUrlStr; }
     // When Tapir goes online by itself: "everyStart", "daily" or "onRequest" (OnlineCheckRules.hpp). Empty when
     // the file has no such key, which reads as "daily".

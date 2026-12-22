@@ -211,6 +211,10 @@ private:
         GS::UniString marketplaceSlug;   // a marketplace script's slug in installed.json
         bool marketplaceHidden = false;  // a marketplace script not "enabled" in installed.json: not in the dropdown
         GS::UniString keptBuiltInEntry;  // a kept copy of a built-in script (#3047): the built-in script's file name
+        GS::UniString marketplaceVersion;   // a marketplace script's installed version
+        // Not allowed by the office policy (#3040, OfficePolicy.hpp): neither listed nor run. Set by ApplyOfficePolicy;
+        // the script stays in its list, so a script added with Add scripts is still saved in the preferences.
+        bool heldByPolicy = false;
 
         explicit PopUpItemData (
             const IO::Location& _fileLocation,
@@ -418,6 +422,17 @@ private:
     void SetScriptHidden (const LocalScript& script, bool isHidden);
     void ReloadAllScripts (bool download);
     bool IsHiddenInDropdown (const PopUpItemData& popUpItemData) const;
+    // The office policy (#3040): sets heldByPolicy of every listed script; IsAllowedByOfficePolicy is its rule for one
+    // script of the list it is in. heldByPolicyCount: how many it held back, for the dropdown's note.
+    void ApplyOfficePolicy ();
+    bool IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, const ScriptList& list) const;
+    UInt32 heldByPolicyCount = 0;
+    // The slugs of the office policy's marketplace catalogue (ScriptManager::KnownCatalogueSlugs); readAgain reads a
+    // catalogue on a file server, or the cached copy, again. officeCatalogueKnown: false while it is not known, when
+    // the installed marketplace scripts are held back.
+    void ReadOfficeCatalogue (bool readAgain);
+    std::vector<GS::UniString> officeCatalogueSlugs;
+    bool officeCatalogueKnown = false;
     static GS::UniString GetScriptWebUrl (const PopUpItemData& popUpItemData);   // its page on GitHub; empty for a local file
     bool IsSelectedScriptFromGitHub () const;
     void RefreshScriptListShortcutLabels ();   // appends "  [Shortcut N]" to scripts assigned to a slot
