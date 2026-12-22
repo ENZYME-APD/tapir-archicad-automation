@@ -4235,12 +4235,15 @@ void TapirPalette::ApplyUpdateMenuItemState ()
 
 // Asked for by CheckForUpdates while the lookup ran: it tells the result once the lookup is done.
 static bool updateResultRequested = false;
+// The lookup was started by Archicad's start (StartUpdateCheckAtStart), not by Check for Updates.
+static bool updateLookupAtStart = false;
 
 // On the main thread, once the lookup of the latest release is done.
 static void UpdateLookupCompleted ()
 {
     VersionChecker::Release release;
-    if (VersionChecker::GetLookupResult (release)) {
+    const bool answered = VersionChecker::GetLookupResult (release);
+    if (answered) {
         OnlineChecks::RecordUpdateCheck (release);
     }
     TapirPalette::ApplyUpdateMenuItemState ();
@@ -4249,8 +4252,14 @@ static void UpdateLookupCompleted ()
         if (updateResultRequested) {
             updateResultRequested = false;
             TapirPalette::Instance ().CheckForUpdates ();
+        } else if (updateLookupAtStart && answered && Config::Instance ().AskUpdatingAddOnAtStart () &&
+                   !VersionChecker::IsUsingLatestVersion ()) {
+            // "Ask when Archicad starts" (Tapir > Settings...): one dialog, once the start's online check found the
+            // update. UpdateAddOn asks nothing while an update already waits for Archicad to close.
+            TapirPalette::Instance ().UpdateAddOn ();
         }
     }
+    updateLookupAtStart = false;
 }
 
 void TapirPalette::StartUpdateLookup (bool showResult)
@@ -4273,6 +4282,7 @@ void TapirPalette::StartUpdateCheckAtStart ()
     atStart.updateCheckOnline = due;
     atStart.updateCheckUsedEarlierResult = hasEarlier && !due;
     if (due) {
+        updateLookupAtStart = true;
         StartUpdateLookup (false);
     } else {
         ApplyUpdateMenuItemState ();

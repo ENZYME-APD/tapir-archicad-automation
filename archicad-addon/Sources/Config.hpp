@@ -84,6 +84,8 @@ public:
     const std::vector<Repository>& Repositories () const { return repositories; }
     const std::vector<LocalFolder>& LocalFolders () const { return localFolders; }
     bool AskUpdatingAddOnBeforeEachExecution () const { return askUpdatingAddOnBeforeEachExecution; }
+    // Offer an update that the online check of Archicad's start found, once, as soon as that check is done.
+    bool AskUpdatingAddOnAtStart () const { return askUpdatingAddOnAtStart; }
     const GS::UniString& uvLocation() const { return uvLocationStr; }
     const GS::UniString& pythonLocation () const { return pythonLocationStr; }
     // Optional, for testing: the address the Script Manager reads the marketplace catalogue from instead of the
@@ -116,6 +118,7 @@ private:
     std::vector<Repository> repositories;
     std::vector<LocalFolder> localFolders;
     bool askUpdatingAddOnBeforeEachExecution;
+    bool askUpdatingAddOnAtStart = false;
     GS::UniString uvLocationStr;
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;

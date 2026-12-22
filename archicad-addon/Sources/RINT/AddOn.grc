@@ -717,19 +717,21 @@
 }
 
 /* Tapir > Settings... (SettingsDialog.cpp): the settings of Documents/Tapir/config.json. */
-'GDLG' ID_SETTINGS_DIALOG Modal | noGrow    80   80  560  214  "Tapir Settings" {
-/* [  1] */ Button       370  180   85   24    LargePlain  "OK"
-/* [  2] */ Button       465  180   85   24    LargePlain  "Cancel"
+'GDLG' ID_SETTINGS_DIALOG Modal | noGrow    80   80  560  256  "Tapir Settings" {
+/* [  1] */ Button       370  222   85   24    LargePlain  "OK"
+/* [  2] */ Button       465  222   85   24    LargePlain  "Cancel"
 /* [  3] */ LeftText      10   14  140   20    LargePlain  vCenter  "Online checks:"
 /* [  4] */ PopupControl 160   13  300   22    80  3
-/* [  5] */ CheckBox     160   46  390   18    LargePlain  "Offer a Tapir update before each script runs"
-/* [  6] */ LeftText      10   82  140   20    LargePlain  vCenter  "uv location:"
-/* [  7] */ TextEdit     160   81  290   22    LargePlain  1024
-/* [  8] */ Button       460   80   90   24    LargePlain  "Browse..."
-/* [  9] */ LeftText      10  114  140   20    LargePlain  vCenter  "Python location:"
-/* [ 10] */ TextEdit     160  113  290   22    LargePlain  1024
-/* [ 11] */ Button       460  112   90   24    LargePlain  "Browse..."
-/* [ 12] */ LeftText     160  142  390   32    SmallPlain  "Leave a location empty to use the default. Python also takes a version, such as 3.12."
+/* [  5] */ CheckBox     180   88  370   18    LargePlain  "Ask before each script runs"
+/* [  6] */ LeftText      10  124  140   20    LargePlain  vCenter  "uv location:"
+/* [  7] */ TextEdit     160  123  290   22    LargePlain  1024
+/* [  8] */ Button       460  122   90   24    LargePlain  "Browse..."
+/* [  9] */ LeftText      10  156  140   20    LargePlain  vCenter  "Python location:"
+/* [ 10] */ TextEdit     160  155  290   22    LargePlain  1024
+/* [ 11] */ Button       460  154   90   24    LargePlain  "Browse..."
+/* [ 12] */ LeftText     160  184  390   32    SmallPlain  "Leave a location empty to use the default. Python also takes a version, such as 3.12."
+/* [ 13] */ LeftText     160   44  390   18    LargePlain  vCenter  "When a Tapir update is found:"
+/* [ 14] */ CheckBox     180   66  370   18    LargePlain  "Ask when Archicad starts"
 }
 
 'DLGH' ID_SETTINGS_DIALOG Tapir_Settings_Dialog {
@@ -737,7 +739,7 @@
 2    ""        CancelButton
 3    ""        OnlineChecksLabel
 4    "When Tapir looks for updates and downloads your script repositories by itself. Check for Updates, Reload scripts and the Script Manager always go online."        OnlineChecksPopUp
-5    "Before a palette script runs, ask whether to update Tapir when a newer release is out"        AskUpdateCheckBox
+5    "Before a palette script runs, ask whether to update Tapir when an online check found a newer release. Not available while Online checks is Only when I ask."        AskUpdateCheckBox
 6    ""        UvLocationLabel
 7    "The uv program the palette runs scripts with; empty: Tapir finds or installs it"        UvLocationEdit
 8    ""        UvBrowseButton
@@ -745,6 +747,8 @@
 10   "The Python interpreter uv runs scripts with; empty: uv chooses"        PythonLocationEdit
 11   ""        PythonBrowseButton
 12   ""        LocationsHint
+13   ""        UpdateFoundLabel
+14   "Ask once whether to update Tapir when the online check of Archicad's start finds a newer release. The palette's update button and the Update Tapir menu item show it in any case."        AskUpdateAtStartCheckBox
 }
 
 'STR#' ID_SETTINGS_STRINGS "Settings Dialog Strings" {

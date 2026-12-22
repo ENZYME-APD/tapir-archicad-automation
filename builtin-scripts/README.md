@@ -103,6 +103,13 @@ for its own add-on file, so each keeps its own result). What you ask for always 
 setting: *Check for Updates...*, *Reload scripts...*, and opening the Script Manager. When each last
 succeeded is kept in `Documents/Tapir/online-checks.json`; delete it to make the next start go online.
 
+When an online check finds a newer Tapir, the update button and the *Update Tapir to ...* menu item
+say so. Under *When a Tapir update is found* in *Tapir > Settings...*, Tapir can also ask you: *Ask
+when Archicad starts* (`askUpdatingAddOnAtStart`) once the start's online check found it, and *Ask
+before each script runs* (`askUpdatingAddOnBeforeEachExecution`). Both are off by default and
+unavailable with *Only when I ask*. With a customised Work Environment, *Settings...* may be missing
+from the Tapir menu: add it in *Options > Work Environment*.
+
 ## How a script runs
 
 The palette runs a `.py` file with [uv](https://docs.astral.sh/uv/):

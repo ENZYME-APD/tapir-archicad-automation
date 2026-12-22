@@ -55,6 +55,7 @@ SettingsDialog::SettingsDialog () :
     okButton (GetReference (), ID_SETTINGS_DIALOG_OK_BUTTON),
     cancelButton (GetReference (), ID_SETTINGS_DIALOG_CANCEL_BUTTON),
     onlineChecksPopUp (GetReference (), ID_SETTINGS_DIALOG_ONLINE_POPUP),
+    askUpdateAtStartCheckBox (GetReference (), ID_SETTINGS_DIALOG_ASK_UPDATE_START_CHECK),
     askUpdateCheckBox (GetReference (), ID_SETTINGS_DIALOG_ASK_UPDATE_CHECK),
     uvLocationEdit (GetReference (), ID_SETTINGS_DIALOG_UV_EDIT),
     uvBrowseButton (GetReference (), ID_SETTINGS_DIALOG_UV_BROWSE_BUTTON),
@@ -65,6 +66,7 @@ SettingsDialog::SettingsDialog () :
     cancelButton.Attach (*this);
     uvBrowseButton.Attach (*this);
     pythonBrowseButton.Attach (*this);
+    onlineChecksPopUp.Attach (*this);
 
     // What config.json holds now (Config::Instance reads it again when it was edited by hand since).
     const Config& config = Config::Instance ();
@@ -76,7 +78,9 @@ SettingsDialog::SettingsDialog () :
             onlineChecksPopUp.SelectItem (static_cast<short> (i + 1));
         }
     }
+    askUpdateAtStartCheckBox.SetState (config.AskUpdatingAddOnAtStart ());
     askUpdateCheckBox.SetState (config.AskUpdatingAddOnBeforeEachExecution ());
+    EnableUpdateQuestions ();
     uvLocationEdit.SetText (config.uvLocation ());
     pythonLocationEdit.SetText (config.pythonLocation ());
 }
@@ -87,6 +91,30 @@ SettingsDialog::~SettingsDialog ()
     cancelButton.Detach (*this);
     uvBrowseButton.Detach (*this);
     pythonBrowseButton.Detach (*this);
+    onlineChecksPopUp.Detach (*this);
+}
+
+OnlineChecksSetting SettingsDialog::SelectedOnlineChecksSetting () const
+{
+    const short selected = onlineChecksPopUp.GetSelectedItem ();
+    return (selected >= 1 && selected <= OnlineChecksItemCount) ?
+        OnlineChecksItems[selected - 1] : CurrentOnlineChecksSetting ();
+}
+
+void SettingsDialog::EnableUpdateQuestions ()
+{
+    // With "Only when I ask" Tapir does not look for a new version by itself, so there is nothing to ask about. The
+    // boxes keep their state, which is saved as it is.
+    const bool looksByItself = SelectedOnlineChecksSetting () != OnlineChecksSetting::OnRequest;
+    askUpdateAtStartCheckBox.SetStatus (looksByItself);
+    askUpdateCheckBox.SetStatus (looksByItself);
+}
+
+void SettingsDialog::PopUpChanged (const DG::PopUpChangeEvent& ev)
+{
+    if (ev.GetSource () == &onlineChecksPopUp) {
+        EnableUpdateQuestions ();
+    }
 }
 
 void SettingsDialog::Open ()
@@ -140,19 +168,19 @@ bool SettingsDialog::Save ()
 {
     Config& config = Config::Instance ();
 
-    const short selected = onlineChecksPopUp.GetSelectedItem ();
-    const OnlineChecksSetting setting = (selected >= 1 && selected <= OnlineChecksItemCount) ?
-        OnlineChecksItems[selected - 1] : CurrentOnlineChecksSetting ();
+    const OnlineChecksSetting setting = SelectedOnlineChecksSetting ();
+    const bool askUpdateAtStart = askUpdateAtStartCheckBox.IsChecked ();
     const bool askUpdate = askUpdateCheckBox.IsChecked ();
     const GS::UniString uvLocation = Trimmed (uvLocationEdit.GetText ());
     const GS::UniString pythonLocation = Trimmed (pythonLocationEdit.GetText ());
 
     // Only the members whose value changed are written: a file without a key keeps going without it.
     const bool onlineChanged = setting != CurrentOnlineChecksSetting ();
+    const bool askAtStartChanged = askUpdateAtStart != config.AskUpdatingAddOnAtStart ();
     const bool askChanged = askUpdate != config.AskUpdatingAddOnBeforeEachExecution ();
     const bool uvChanged = uvLocation != config.uvLocation ();
     const bool pythonChanged = pythonLocation != config.pythonLocation ();
-    if (!onlineChanged && !askChanged && !uvChanged && !pythonChanged) {
+    if (!onlineChanged && !askAtStartChanged && !askChanged && !uvChanged && !pythonChanged) {
         return true;
     }
 
@@ -160,6 +188,12 @@ bool SettingsDialog::Save ()
         std::string result;
         if (onlineChanged) {
             if (!SetTopLevelJsonString (text, "onlineChecks", OnlineChecksSettingName (setting), result)) {
+                return false;
+            }
+            text = result;
+        }
+        if (askAtStartChanged) {
+            if (!SetTopLevelJsonBool (text, "askUpdatingAddOnAtStart", askUpdateAtStart, result)) {
                 return false;
             }
             text = result;

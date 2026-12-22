@@ -86,6 +86,7 @@ void Config::GetDefaults ()
     });
     localFolders.clear ();
     askUpdatingAddOnBeforeEachExecution = false;
+    askUpdatingAddOnAtStart = false;
     uvLocationStr = GS::EmptyUniString;
     pythonLocationStr = GS::EmptyUniString;
     onlineChecksStr = "daily";
@@ -124,6 +125,9 @@ void Config::LoadFromFile (IO::File& file)
     }
 
     os.Get ("askUpdatingAddOnBeforeEachExecution", askUpdatingAddOnBeforeEachExecution);
+    // Optional: a config file written before this key existed does not ask at start.
+    askUpdatingAddOnAtStart = false;
+    os.Get ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
     os.Get ("uvLocation", uvLocationStr);
     os.Get ("pythonLocation", pythonLocationStr);
     // Only read, never written: a config file without it uses the default catalogue.
@@ -154,6 +158,7 @@ void Config::SaveToFile (IO::File& file) const
     }
 
     os.Add ("askUpdatingAddOnBeforeEachExecution", askUpdatingAddOnBeforeEachExecution);
+    os.Add ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
     os.Add ("uvLocation", uvLocationStr);
     os.Add ("pythonLocation", pythonLocationStr);
     os.Add ("onlineChecks", onlineChecksStr);
