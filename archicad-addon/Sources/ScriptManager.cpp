@@ -2,6 +2,7 @@
 #include "ResourceIds.hpp"
 #include "AddOnVersion.hpp"
 #include "Config.hpp"
+#include "OfficePolicy.hpp"
 #include "VersionChecker.hpp"
 #include "ScriptRequirements.hpp"
 #include "Sha256.hpp"
@@ -42,7 +43,8 @@ const GS::Guid          ScriptManager::paletteGuid ("{8C1F4E27-5B3A-4D96-A0E2-7F
 GS::Ref<ScriptManager>  ScriptManager::instance;
 
 // The catalogue tools/generate_catalogue.py writes, read from the site-data branch on raw.githubusercontent.com,
-// never through GitHub's API. Documents/Tapir/config.json's marketplaceCatalogueUrl overrides it for testing.
+// never through GitHub's API. The catalogue of the office policy's marketplace source overrides it (#3040), else
+// Documents/Tapir/config.json's marketplaceCatalogueUrl; either may be a web address, a path or a file:// address.
 static const char* const DefaultCatalogueUrl = "https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/catalogue.json";
 static const char* const ScriptsPageUrl = "https://archicad-api.com/scripts/";
 
@@ -401,6 +403,20 @@ static FetchResult FetchUrl (const GS::UniString& url, std::vector<char>& body, 
 {
     body.clear ();
     statusCode = 0;
+    // An office catalogue, and the scripts it lists, may be on a file server (#3040): a UNC path, a mounted volume or
+    // a file:// address is read from disk, and answers as a web server would (200, or 404 when it cannot be read).
+    if (OfficePolicy::IsLocalPath (url)) {
+        const IO::Location location = OfficePolicy::LocationOf (url);
+        if (MarketplaceInstalls::ReadFileBytes (location, body, true)) {
+            statusCode = 200;
+            return FetchResult::Answered;
+        }
+        body.clear ();
+        GS::UniString path;
+        location.ToPath (&path);
+        exceptionText = path;
+        return FetchResult::Failed;
+    }
     GS::UniString origin;
     GS::UniString pathAndQuery;
     if (!SplitUrl (url, origin, pathAndQuery)) {
@@ -486,7 +502,14 @@ static bool DownloadBytes (const GS::UniString& url, std::vector<char>& body, GS
 }
 
 // The last good catalogue, kept as {"fetchedAt": <seconds since 1970>, "catalogue": <the catalogue as fetched>}.
-static void WriteCatalogueCache (const std::vector<char>& catalogue, std::time_t fetchedAt)
+// Which address the cached catalogue was read from: the SHA-256 of the address, so no text needs escaping.
+static std::string CatalogueUrlKey (const GS::UniString& url)
+{
+    const std::string bytes (url.ToCStr (CC_UTF8).Get ());
+    return Sha256::HexDigest (bytes.data (), bytes.size ());
+}
+
+static void WriteCatalogueCache (const std::vector<char>& catalogue, std::time_t fetchedAt, const GS::UniString& url)
 {
     IO::Location folder = MarketplaceInstalls::GetMarketplaceFolder ();
     IO::fileSystem.CreateFolderTree (folder);
@@ -495,7 +518,8 @@ static void WriteCatalogueCache (const std::vector<char>& catalogue, std::time_t
     if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
         return;
     }
-    const std::string prefix = "{\"fetchedAt\": " + std::to_string (static_cast<long long> (fetchedAt)) + ", \"catalogue\": ";
+    const std::string prefix = "{\"fetchedAt\": " + std::to_string (static_cast<long long> (fetchedAt)) +
+        ", \"from\": \"" + CatalogueUrlKey (url) + "\", \"catalogue\": ";
     const std::string suffix = "}\n";
     file.WriteBin (prefix.data (), static_cast<USize> (prefix.size ()));
     file.WriteBin (catalogue.data (), static_cast<USize> (catalogue.size ()));
@@ -558,9 +582,68 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
         if (script.name.IsEmpty ()) {
             script.name = script.slug;
         }
+        // The "scripts" of the office policy's marketplace source (#3040): only the scripts it names are offered, and of a pinned one only
+        // that version, so it is the one installed and the one an update leads to (FindUpdate).
+        const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+        if (policy.hasAllowedScripts) {
+            const OfficePolicy::AllowedScript* allowed = policy.FindAllowed (script.slug);
+            if (allowed == nullptr) {
+                continue;
+            }
+            if (!allowed->version.IsEmpty ()) {
+                std::vector<ScriptManager::ScriptVersion> pinned;
+                for (const ScriptManager::ScriptVersion& version : script.versions) {
+                    if (version.version == allowed->version) {
+                        pinned.push_back (version);
+                    }
+                }
+                if (pinned.empty ()) {
+                    continue;
+                }
+                script.versions = pinned;
+            }
+        }
         result.push_back (script);
     }
     return true;
+}
+
+// The slugs of the catalogue the main thread read last, with its address (#3040): the palette holds back the
+// installed marketplace scripts an office catalogue does not list (ScriptManager::KnownCatalogueSlugs).
+static GS::UniString            lastCatalogueUrl;
+static std::vector<GS::UniString> lastCatalogueSlugs;
+static bool                     hasLastCatalogue = false;
+
+static void RememberCatalogue (const GS::UniString& url, const std::vector<ScriptManager::Script>& scripts)
+{
+    lastCatalogueUrl = url;
+    lastCatalogueSlugs.clear ();
+    for (const ScriptManager::Script& script : scripts) {
+        lastCatalogueSlugs.push_back (script.slug);
+    }
+    hasLastCatalogue = true;
+}
+
+// The cached catalogue. With anyAddress false only when it was read from url (a cache of an older Tapir names no
+// address): an office policy's catalogue (#3040) never falls back to another one, which may list other scripts.
+static bool ReadCachedCatalogue (const GS::UniString& url, bool anyAddress, std::vector<ScriptManager::Script>& result, double& fetchedAt)
+{
+    std::vector<char> cached;
+    GS::ObjectState cacheOS;
+    GS::ObjectState cachedCatalogueOS;
+    GS::UniString from;
+    if (!MarketplaceInstalls::ReadFileBytes (GetCatalogueCacheLocation (), cached) ||
+        !BytesToObjectState (cached, cacheOS) ||
+        !cacheOS.Get ("catalogue", cachedCatalogueOS))
+    {
+        return false;
+    }
+    if (!anyAddress && (!cacheOS.Get ("from", from) || from != GS::UniString (CatalogueUrlKey (url).c_str ()))) {
+        return false;
+    }
+    fetchedAt = 0.0;
+    cacheOS.Get ("fetchedAt", fetchedAt);
+    return ParseCatalogue (cachedCatalogueOS, result);
 }
 
 // "today 10:42", or the date and time for an earlier day.
@@ -1805,8 +1888,39 @@ void ScriptManager::Hide ()
 
 GS::UniString ScriptManager::CatalogueUrl ()
 {
+    const GS::UniString& officeUrl = OfficePolicy::Current ().catalogueUrl;
+    if (!officeUrl.IsEmpty ()) {
+        return officeUrl;
+    }
     const GS::UniString& configuredUrl = Config::Instance ().MarketplaceCatalogueUrl ();
     return configuredUrl.IsEmpty () ? GS::UniString (DefaultCatalogueUrl) : configuredUrl;
+}
+
+bool ScriptManager::KnownCatalogueSlugs (const GS::UniString& url, bool readAgain, std::vector<GS::UniString>& slugs)
+{
+    if (readAgain || !hasLastCatalogue || lastCatalogueUrl != url) {
+        std::vector<Script> catalogueScripts;
+        bool read = false;
+        // An office catalogue on a file server is read as it is now; any other from the last copy kept of it.
+        if (OfficePolicy::IsLocalPath (url)) {
+            std::vector<char> body;
+            GS::ObjectState catalogueOS;
+            read = MarketplaceInstalls::ReadFileBytes (OfficePolicy::LocationOf (url), body, true) &&
+                BytesToObjectState (body, catalogueOS) && ParseCatalogue (catalogueOS, catalogueScripts);
+        }
+        if (!read) {
+            double fetchedAt = 0.0;
+            catalogueScripts.clear ();
+            read = ReadCachedCatalogue (url, false, catalogueScripts, fetchedAt);
+        }
+        if (read) {
+            RememberCatalogue (url, catalogueScripts);
+        } else if (!hasLastCatalogue || lastCatalogueUrl != url) {
+            return false;
+        }
+    }
+    slugs = lastCatalogueSlugs;
+    return true;
 }
 
 bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>& catalogue)
@@ -1823,14 +1937,15 @@ bool ScriptManager::FetchCatalogue (const GS::UniString& url, std::vector<char>&
     return false;
 }
 
-void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
+void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue, const GS::UniString& url)
 {
     GS::ObjectState catalogueOS;
     std::vector<Script> fetchedScripts;
     if (!BytesToObjectState (catalogue, catalogueOS) || !ParseCatalogue (catalogueOS, fetchedScripts)) {
         return;
     }
-    WriteCatalogueCache (catalogue, std::time (nullptr));
+    WriteCatalogueCache (catalogue, std::time (nullptr), url);
+    RememberCatalogue (url, fetchedScripts);
 
     const MarketplaceInstalls::State state = MarketplaceInstalls::Load ();
     GS::Array<GS::UniString> updatableSlugs;
@@ -1844,6 +1959,19 @@ void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
 
 void ScriptManager::LoadCatalogue ()
 {
+    // The office policy turns the marketplace off (#3040): nothing is fetched, there is no Get scripts tab and one line
+    // says why (LayoutTabs). The installed scripts stay listed under My scripts, as far as the policy allows them.
+    if (OfficePolicy::Current ().marketplaceHidden) {
+        shownScripts.clear ();   // the rows point into the old list
+        scripts.clear ();
+        hasCatalogue = false;
+        scriptsPageButton.Hide ();
+        LoadInstalls ();
+        RefreshAll ();
+        NotifyPalette ();
+        return;
+    }
+
     const GS::UniString url = CatalogueUrl ();
 
     std::vector<char> body;
@@ -1860,30 +1988,32 @@ void ScriptManager::LoadCatalogue ()
     }
 
     if (fetched) {
+        RememberCatalogue (url, fetchedScripts);
         shownScripts.clear ();   // the rows point into the old list
         scripts = std::move (fetchedScripts);
         hasCatalogue = true;
         catalogueTime = std::time (nullptr);
-        WriteCatalogueCache (body, catalogueTime);
+        WriteCatalogueCache (body, catalogueTime, url);
     } else {
         ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FETCH_FAILED_REPORT), false, url.ToPrintf (), fetchError.ToPrintf ());
 
-        // The cached copy, with the time it was fetched. Without one, the window keeps what it shows already.
-        std::vector<char> cached;
-        GS::ObjectState cacheOS;
-        GS::ObjectState cachedCatalogueOS;
+        // The cached copy, with the time it was fetched. Without one, the window keeps what it shows already, and
+        // with an office policy's catalogue (#3040) only a copy of that one.
+        const bool officeCatalogue = !OfficePolicy::Current ().catalogueUrl.IsEmpty ();
         std::vector<Script> cachedScripts;
-        if (MarketplaceInstalls::ReadFileBytes (GetCatalogueCacheLocation (), cached) &&
-            BytesToObjectState (cached, cacheOS) &&
-            cacheOS.Get ("catalogue", cachedCatalogueOS) &&
-            ParseCatalogue (cachedCatalogueOS, cachedScripts))
-        {
-            double fetchedAt = 0.0;
-            cacheOS.Get ("fetchedAt", fetchedAt);
+        double fetchedAt = 0.0;
+        if (ReadCachedCatalogue (url, !officeCatalogue, cachedScripts, fetchedAt)) {
+            if (officeCatalogue) {
+                RememberCatalogue (url, cachedScripts);
+            }
             shownScripts.clear ();
             scripts = std::move (cachedScripts);
             hasCatalogue = true;
             catalogueTime = static_cast<std::time_t> (fetchedAt);
+        } else if (officeCatalogue) {
+            shownScripts.clear ();
+            scripts.clear ();
+            hasCatalogue = false;
         }
     }
 
@@ -1965,8 +2095,27 @@ const ScriptManager::ScriptVersion* ScriptManager::GetUpdate (const Script& scri
 
 const ScriptManager::ScriptVersion* ScriptManager::FindUpdate (const Script& script, const MarketplaceInstalls::InstalledScript* installed)
 {
+    if (installed == nullptr || installed->builtIn || !script.inCatalogue) {
+        return nullptr;
+    }
+    // A version the office policy pins (#3040) is the only one offered, also in place of a newer or a kept one, so a
+    // new pin moves everyone to it with Update.
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    const OfficePolicy::AllowedScript* allowed = policy.hasAllowedScripts ? policy.FindAllowed (script.slug) : nullptr;
+    if (allowed != nullptr && !allowed->version.IsEmpty ()) {
+        if (installed->version == allowed->version) {
+            return nullptr;
+        }
+        for (const ScriptVersion& version : script.versions) {
+            GS::UniString reason;
+            if (version.version == allowed->version && !version.url.IsEmpty () && !version.sha256.IsEmpty () && FitsThisArchicad (version, reason)) {
+                return &version;
+            }
+        }
+        return nullptr;
+    }
     // A script kept at its version, and a kept built-in script, are never offered an update.
-    if (installed == nullptr || installed->keep || installed->builtIn || !script.inCatalogue) {
+    if (installed->keep) {
         return nullptr;
     }
     // The catalogue lists the versions newest first, so the ones before the installed version are newer. When the
@@ -2306,6 +2455,16 @@ void ScriptManager::RefreshAll ()
 
 void ScriptManager::RefreshTabTexts ()
 {
+    // The office policy turns the marketplace off (#3040): there is no Get scripts tab, so the window shows My scripts
+    // (LayoutTabs hides both tabs). A policy read again with Reload scripts... brings them back.
+    if (OfficePolicy::Current ().marketplaceHidden && GetCurrentTab () != Tab::Mine) {
+        scriptsTab.Select ();
+        LayoutItems ();
+    }
+    // "personalScripts": false: nothing that makes a script of the user's own (CanMakeOwnScripts).
+    const bool canMakeOwnScripts = OfficePolicy::Current ().personalScripts;
+    newScriptButton.SetStatus (canMakeOwnScripts);
+    addScriptButton.SetStatus (canMakeOwnScripts);
     const GS::UniString search = ToLowerCased (searchEdit.GetText ());
     const bool onlyFitting = fitsCheckBox.IsChecked ();
     int getCount = 0;
@@ -2907,6 +3066,7 @@ void ScriptManager::RefreshVersions (const Script* script)
         short updateItem = 0;
         short installedItem = 0;
         short newestFittingItem = 0;
+        const GS::UniString pinnedVersion = OfficePolicy::Current ().PinnedVersion (script->slug);
         for (size_t i = 0; i < script->versions.size (); ++i) {
             const ScriptVersion& version = script->versions[i];
             const bool isInstalled = installed != nullptr && installed->version == version.version;
@@ -2915,8 +3075,14 @@ void ScriptManager::RefreshVersions (const Script* script)
             }
             GS::UniString text = version.date.IsEmpty () ? version.version :
                 GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_ITEM), version.version.ToPrintf (), version.date.ToPrintf ());
-            if (isInstalled) {
+            const bool isPinned = !pinnedVersion.IsEmpty () && version.version == pinnedVersion;
+            if (isInstalled && isPinned) {
+                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
+            } else if (isInstalled) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_INSTALLED), text.ToPrintf ());
+            } else if (isPinned) {
+                // The only version offered, as the office policy pins it (#3040): not the newest one.
+                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
             } else if (i == 0) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_NEWEST), text.ToPrintf ());
             }
@@ -3135,7 +3301,12 @@ void ScriptManager::ShowVersionState (const Script& script)
 {
     const MarketplaceInstalls::InstalledScript* installed = GetInstalled (script);
     const ScriptVersion& newest = script.versions.front ();
-    if (installed != nullptr && installed->version == newest.version) {
+    const GS::UniString pinnedVersion = OfficePolicy::Current ().PinnedVersion (script.slug);
+    if (installed != nullptr && !pinnedVersion.IsEmpty () && installed->version == pinnedVersion) {
+        // The version the office policy pins (#3040), not necessarily the latest one, as the Version pop-up says.
+        versionStateText.SetText (GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_STATE_PINNED, ACAPI_GetOwnResModule ()),
+            installed->version.ToPrintf ()));
+    } else if (installed != nullptr && installed->version == newest.version) {
         versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST), installed->version.ToPrintf ()));
     } else if (installed != nullptr) {
         versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_INSTALLED),
@@ -3773,7 +3944,9 @@ void ScriptManager::RefreshLocalScriptList ()
             itemsToSelect.Push (item);
         }
     }
-    if (itemsToSelect.IsEmpty () && scriptList.GetItemCount () > 0) {
+    // The first script only when none was selected before: a script that is no longer listed (moved, renamed, removed,
+    // or left out by the filter or the search) leaves nothing selected, so Run never starts another script (#4437).
+    if (itemsToSelect.IsEmpty () && selectedLocalLocation.IsEmpty () && scriptList.GetItemCount () > 0) {
         itemsToSelect.Push (1);
     }
     for (short item : itemsToSelect) {
@@ -3812,6 +3985,19 @@ static bool CanReport (const LocalScript& script)
 static bool IsOwnFile (const LocalScript& script)
 {
     return script.kind == LocalScriptKind::Added || script.kind == LocalScriptKind::Custom || script.kind == LocalScriptKind::LocalFolder;
+}
+
+// The office policy (#3040). Edit: not a script of one of its folder sources, which is the office's file on a shared
+// folder, so one person's edit would change it for everyone (Show in folder stays). Make my own copy, New script... and
+// Add scripts...: not with "personalScripts": false, which holds back at once what they make.
+static bool CanEditInPlace (const LocalScript& script)
+{
+    return IsOwnFile (script) && !OfficePolicy::Current ().IsInPolicyFolder (script.fileLocation);
+}
+
+static bool CanMakeOwnScripts ()
+{
+    return OfficePolicy::Current ().personalScripts;
 }
 
 // The details of the selected script of My scripts: what it is, its versions for a marketplace script, and what can be
@@ -3984,6 +4170,7 @@ void ScriptManager::RefreshLocalDetails ()
 
     // Edit for the user's own file, else Make my own copy.
     copyButton.SetText (ManagerText (IsOwnFile (*script) ? ID_SCRIPT_MANAGER_STRINGS_EDIT : ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
+    copyButton.SetStatus (IsOwnFile (*script) ? CanEditInPlace (*script) : CanMakeOwnScripts ());
     // Uninstall (Use Tapir's version for a kept built-in script), Delete or Remove from list. A script of a folder or
     // repository leaves with its source (the right-click menus), a built-in script cannot be removed.
     Int32 removeText = 0;
@@ -4060,8 +4247,10 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 
     if (ev.GetSource () == &copyButton) {
         if (IsOwnFile (script)) {
-            localActions.editFile (fileLocation);
-        } else {
+            if (CanEditInPlace (script)) {
+                localActions.editFile (fileLocation);
+            }
+        } else if (CanMakeOwnScripts ()) {
             MakeOwnCopy (script);
         }
     } else if (ev.GetSource () == &removeButton) {
@@ -4193,8 +4382,10 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY), shortcutKeys.ToPrintf ()));
     items.emplace_back (0, GS::EmptyUniString);
     if (IsOwnFile (script)) {
-        items.emplace_back (EditCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT));
-    } else {
+        if (CanEditInPlace (script)) {
+            items.emplace_back (EditCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT));
+        }
+    } else if (CanMakeOwnScripts ()) {
         items.emplace_back (CopyCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
     }
     if (script.webUrl.IsEmpty ()) {
@@ -4626,7 +4817,7 @@ void ScriptManager::ListBoxDropped (const DG::ListBoxDropTargetEvent& ev, DG::Dr
         return;
     }
     const GS::Array<IO::Location> files = GetDroppedScripts (ev);
-    const bool accepted = GetCurrentTab () == Tab::Mine && !files.IsEmpty ();
+    const bool accepted = GetCurrentTab () == Tab::Mine && !files.IsEmpty () && CanMakeOwnScripts ();
     if (effect != nullptr) {
         *effect = accepted ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
     }
@@ -4824,12 +5015,30 @@ void ScriptManager::LayoutItems ()
 }
 
 // The two tabs side by side. Wide: after the search, then the catalogue's time on Get scripts (when there is room for
-// it), up to Refresh. Narrow: a row of their own under the search, sharing its width.
+// it), up to Refresh. Narrow: a row of their own under the search, sharing its width. When the office policy turns the
+// marketplace off (#3040), neither tab is shown, as one tab has nothing to switch to, and the line that says why takes
+// their place.
 void ScriptManager::LayoutTabs ()
 {
     DG::RadioButton* const tabs[] = { &scriptsTab, &availableTab };
     const short width = GetClientWidth ();
     constexpr short margin = 8;
+    const bool marketplaceOff = OfficePolicy::Current ().marketplaceHidden;
+    for (DG::RadioButton* tab : tabs) {
+        tab->SetVisibility (!marketplaceOff);
+    }
+    if (marketplaceOff) {
+        if (isNarrow) {
+            PlaceItem (catalogueTimeText, margin, 36, static_cast<short> (width - 2 * margin), 18);
+        } else {
+            const short noteWidth = static_cast<short> (width - 120 - 240);
+            PlaceItem (catalogueTimeText, 240, 12, static_cast<short> (noteWidth > 1 ? noteWidth : 1), 18);
+        }
+        catalogueTimeText.SetText (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN, ACAPI_GetOwnResModule ()));
+        catalogueTimeText.SetVisibility (true);
+        catalogueTimeText.Invalidate ();
+        return;
+    }
     const short tabWidth = static_cast<short> (isNarrow ? (width - 2 * margin) / 2 : 140);
     short x = static_cast<short> (isNarrow ? margin : 240);
     for (DG::RadioButton* tab : tabs) {
@@ -4940,9 +5149,13 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     } else if (ev.GetSource () == &closeButton) {
         Hide ();
     } else if (ev.GetSource () == &newScriptButton) {
-        NewScript ();
+        if (CanMakeOwnScripts ()) {
+            NewScript ();
+        }
     } else if (ev.GetSource () == &addScriptButton) {
-        ShowAddMenu ();
+        if (CanMakeOwnScripts ()) {
+            ShowAddMenu ();
+        }
     } else if (ev.GetSource () == &undoButton) {
         Undo ();
     } else if (ev.GetSource () == &reportButton) {

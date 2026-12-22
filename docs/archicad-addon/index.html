@@ -203,7 +203,70 @@ print(response)</code></pre>
                         <tr><td class="params_name"><code>askUpdatingAddOnAtStart</code></td><td class="params_type">boolean</td><td class="params_description">When true, Tapir offers to update the add-on once, as soon as the online check of Archicad's start found a newer release (<em>Ask when Archicad starts</em> in <em>Tapir &gt; Settings...</em>). Default: false.</td></tr>
                         <tr><td class="params_name"><code>uvLocation</code></td><td class="params_type">string</td><td class="params_description">The path of the <a href="https://docs.astral.sh/uv/">uv</a> executable that runs the scripts. Empty: Tapir looks for uv itself and offers to install it. A path that isn't a recent enough uv is reported once, and Tapir then looks for uv itself.</td></tr>
                         <tr><td class="params_name"><code>pythonLocation</code></td><td class="params_type">string</td><td class="params_description">The Python that uv runs the scripts with: the path of an interpreter, or a version request such as <code>3.12</code>, passed to uv as it is. Empty: uv chooses.</td></tr>
-                        <tr><td class="params_name"><code>marketplaceCatalogueUrl</code></td><td class="params_type">string</td><td class="params_description">For testing only, and never written by Tapir: the address the Script Manager reads the marketplace catalogue from instead of the default one.</td></tr>
+                        <tr><td class="params_name"><code>marketplaceCatalogueUrl</code></td><td class="params_type">string</td><td class="params_description">Never written by Tapir: the <code>catalogue.json</code> the Script Manager reads the marketplace from instead of the default one, for example an office's own catalogue. A web address, a path on a file server (<code>\\\\server\\share\\catalogue.json</code> in JSON, or <code>/Volumes/share/catalogue.json</code>) or a <code>file://</code> address. The scripts the catalogue lists may be on a file server too. The <code>catalogue</code> of an office policy's marketplace source goes before it.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sec-head ref">
+                <h2 id="office-policy">The office <em>policy.</em></h2>
+            </div>
+            <p>
+                An office can choose which scripts Tapir offers with a <code>policy.json</code> file. Without one, nothing
+                changes, and an empty policy, <code>{}</code>, restricts nothing either. The policy lists where the
+                office's scripts come from, its <em>sources</em>; what no source lists is not offered, and nothing in
+                <code>config.json</code> loosens it.
+            </p>
+            <div class="callout"><p><span class="callout-label"><span aria-hidden="true">&#9432;</span> Note</span> The policy is a guardrail for an office, not a security boundary. Someone who can edit the file, has administrator rights, or runs Python outside Tapir can still run any script.</p></div>
+            <p>Tapir uses the first of these files it finds, each time it loads its scripts (at the start and with <em>Reload scripts...</em>):</p>
+            <ol>
+                <li>For the whole computer, which only an administrator can change: <code>C:\ProgramData\Tapir\policy.json</code> on Windows, <code>/Library/Application Support/Tapir/policy.json</code> on a Mac.</li>
+                <li>For one person: <code>Documents/Tapir/policy.json</code>, next to <code>config.json</code>. For an office without IT, which copies the file to each person; they could remove it.</li>
+            </ol>
+            <p>
+                To keep one policy for the whole office, a file holds either the whole policy or only
+                <code>policyPath</code>, the policy's place on a file server:
+                <code>{"policyPath": "\\\\server\\BIM\\tapir-policy.json"}</code> (or
+                <code>/Volumes/BIM/tapir-policy.json</code>, or a <code>file://</code> address). Any other key next to
+                <code>policyPath</code> is ignored, and the Report window says so. Tapir keeps a copy of the last policy
+                it read there in <code>Documents/Tapir/policy-last-read.json</code>. When the file server can't be reached
+                (a laptop away from the office network), that copy applies, and the palette's script list says so.
+                Without a copy, or when a policy file is not a JSON object, the strictest policy applies until the policy
+                can be read: only the built-in scripts are listed and the marketplace is hidden, as with
+                <code>{"sources": [{"builtIn": true}], "personalScripts": false}</code>. The Report window says which
+                policy Tapir read, and names a key it does not know.
+            </p>
+            <p>
+                The usual office setup: each computer has <code>{"policyPath": ...}</code> in its machine-wide
+                <code>policy.json</code>, and the file server holds the policy, the office's scripts and, when it
+                chooses which marketplace scripts its people get, its own catalogue:
+            </p>
+<pre><code class="language-json">{
+    "sources": [
+        { "name": "Office", "folder": "\\\\server\\BIM\\tapir-scripts" },
+        { "name": "Tapir", "builtIn": true },
+        { "name": "Marketplace", "catalogue": "\\\\server\\BIM\\tapir\\catalogue.json", "scripts": [
+            { "id": "door-window-numbering-by-zone", "version": "1.0.0" },
+            { "id": "room-stamps" }
+        ] }
+    ],
+    "personalScripts": false,
+    "updates": "manual"
+}</code></pre>
+            <div class="params_wrapper">
+                <table class="params">
+                    <thead>
+                        <tr><th>Key</th><th>Type</th><th>What it does</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="params_name"><code>policyPath</code></td><td class="params_type">string</td><td class="params_description">Read the policy from this file instead, for example on a file server. Every other key of the file is then ignored, and the Report window says so.</td></tr>
+                        <tr><td class="params_name"><code>sources</code></td><td class="params_type">array</td><td class="params_description">Where the office's scripts come from; what no source lists is not offered. Left out: where scripts come from is not limited, as without a policy. Each source has an optional <code>name</code> and is one of the three below. Without a marketplace source, the marketplace is turned off: the Script Manager has no <em>Get scripts</em> tab and no tab buttons, opens on the installed scripts and says in one line that the office policy turned the marketplace off (the Report window says so too), no catalogue is fetched, and the installed marketplace scripts are not listed. After <em>Reload scripts...</em> with a policy that lists a marketplace source, the tabs come back.</td></tr>
+                        <tr><td class="params_name"><code>sources[].folder</code></td><td class="params_type">string</td><td class="params_description">A folder source: a path, a path on a file server or a <code>file://</code> address. Tapir lists the <code>.py</code> files in it, as it lists a <code>localFolders</code> entry of <code>config.json</code>, so no computer's <code>config.json</code> needs it, and every script in it is offered, in the palette under the source's <code>name</code>. Its scripts are the office's files, so <em>Edit</em> is turned off for them in the palette and the Script Manager (<em>Show in folder</em> stays): one person's edit would change them for everyone.</td></tr>
+                        <tr><td class="params_name"><code>sources[].builtIn</code></td><td class="params_type">boolean</td><td class="params_description"><code>true</code>: the built-in scripts, and the kept copies of them, are offered.</td></tr>
+                        <tr><td class="params_name"><code>sources[].catalogue</code></td><td class="params_type">string</td><td class="params_description">A source with neither <code>folder</code> nor <code>builtIn</code> is the marketplace. Its optional <code>catalogue</code> is the office's own <code>catalogue.json</code>, in the format of <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/generate_catalogue.py">tools/generate_catalogue.py</a>: a web address, a path on a file server or a <code>file://</code> address. There is one marketplace: the office catalogue <strong>replaces</strong> the official one and is not shown next to it, so colleagues see only the scripts the office listed there, its own and any official ones it copied into it (each version with its address and SHA-256). A marketplace script installed before the policy came, which the office catalogue does not list, is not offered either; until Tapir has read the office catalogue once (from the file server, or a web address after its first download), no installed marketplace script is. Left out: <code>marketplaceCatalogueUrl</code> of <code>config.json</code>, else the official catalogue.</td></tr>
+                        <tr><td class="params_name"><code>sources[].scripts</code></td><td class="params_type">array</td><td class="params_description">Of the marketplace source, optional: only the marketplace scripts whose slug is here as <code>id</code> are offered, installed and listed (left out: all of them). With <code>version</code>, only that version is offered, labelled <em>(set by your office policy)</em> in the Script Manager, also once installed, and an installed script of another version is not listed until <em>Update</em> moves it to that version.</td></tr>
+                        <tr><td class="params_name"><code>personalScripts</code></td><td class="params_type">boolean</td><td class="params_description">Whether the person's own scripts are offered too: the custom-scripts folder, <em>Add scripts</em>, and the <code>localFolders</code> and <code>repositories</code> of <code>config.json</code>. Default: true. When false, only the sources' scripts are offered, and the Script Manager's <em>New script...</em>, <em>Add scripts...</em> and <em>Make my own copy</em> are turned off, as what they make would not be offered. Scripts added with <em>Add scripts</em> are kept, and come back when the policy allows them.</td></tr>
+                        <tr><td class="params_name"><code>updates</code></td><td class="params_type">string</td><td class="params_description"><code>auto</code> (default) or <code>manual</code>. Manual: the repositories of <code>config.json</code> are not downloaded at the start, only with <em>Reload scripts...</em>, so the office decides when they change. The built-in scripts change only with a Tapir update; <em>Keep this version</em> in the Script Manager keeps one as it is. Marketplace scripts are only ever updated with <em>Update</em>.</td></tr>
                     </tbody>
                 </table>
             </div>
