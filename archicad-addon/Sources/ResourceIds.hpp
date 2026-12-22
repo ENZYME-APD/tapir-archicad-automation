@@ -417,8 +417,8 @@
 #define ID_SCRIPT_MANAGER_CREATORS               49   // Marketplace: the creators, under the filters (#3480)
 #define ID_SCRIPT_MANAGER_CREATOR_POPUP          50   // the creators as a dropdown, for the narrow layout
 #define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
-#define ID_SCRIPT_MANAGER_APPLY                  52   // Marketplace: installs the ticked scripts, uninstalls the unticked
-#define ID_SCRIPT_MANAGER_DISCARD                53   // the tick boxes back to what is installed
+#define ID_SCRIPT_MANAGER_APPLY                  52   // Marketplace: installs or updates the selected scripts (#4412)
+#define ID_SCRIPT_MANAGER_DISCARD                53   // Marketplace: uninstalls the selected installed scripts (#4412)
 #define ID_SCRIPT_MANAGER_CATEGORY_LABEL         54   // the details' Category row (#4426)
 #define ID_SCRIPT_MANAGER_CATEGORY_VALUE         55   // a link: selects the category in the filters
 #define ID_SCRIPT_MANAGER_VERSION_STATE          56   // under the author: the version available, installed
@@ -555,16 +555,16 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALLED  131
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_NO_DOWNLOAD 132
 #define ID_SCRIPT_MANAGER_STRINGS_BYLINE_LATEST  133   // the byline of a script whose newest version is installed
-// Marketplace's tick boxes, Apply changes and Discard (#3480)
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_BUTTON   134
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_COUNT    135
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_QUESTION 136
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_INSTALL_LINE 137
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY_REMOVE_LINE 138
-#define ID_SCRIPT_MANAGER_STRINGS_APPLY          139
-#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_INSTALL 140
-#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_REMOVE 141
-#define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
+// Marketplace's Install / Update and Uninstall buttons for the selected scripts (#4412; the tick boxes of #3480 before)
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL_BUTTON 134   // the button when none of the selected can be installed
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL  135
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UPDATE   136
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL_AND_UPDATE 137
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL 138
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL_QUESTION 139
+#define ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL_LINE 140
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_BATCH_INSTALL 141
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_BATCH_UNINSTALL 142
 // Marketplace's filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
 #define ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS  144   // the script list's right-click menu: the automatic widths (#4399)
@@ -611,6 +611,9 @@
 #define ID_RUN_DISABLED_BUTTON_ICON     32511
 // The Script Manager's button on the palette bar (#2408, icons 32540-32549)
 #define ID_SCRIPTMANAGER_BUTTON_ICON    32540
+// The eye of My scripts' list: shown in the Tapir palette, or hidden (#4412)
+#define ID_SCRIPTMANAGER_EYE_ICON       32541
+#define ID_SCRIPTMANAGER_EYE_HIDDEN_ICON 32542
 
 // The Tapir Palette's favourites: icons 32520-32529 and the 'STR#' list 32100
 #define ID_STAR_BUTTON_ICON             32520
