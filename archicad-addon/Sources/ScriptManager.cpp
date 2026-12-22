@@ -2536,7 +2536,7 @@ void ScriptManager::RefreshVersionButton (const Script* script)
     const MarketplaceInstalls::InstalledScript* installed = script != nullptr ? GetInstalled (*script) : nullptr;
     if (chosen == nullptr) {
         button.SetText (installLabelText);
-        button.SetVisibility (onGet && script != nullptr);
+        button.SetVisibility (false);
         button.Disable ();
         return;
     }
@@ -2568,7 +2568,15 @@ void ScriptManager::RefreshVersionButton (const Script* script)
     }
     button.SetText (text);
     button.SetStatus (enabled);
-    button.SetVisibility (onGet || installed == nullptr || installed->version != chosen->version);
+    if (onGet) {
+        // Get scripts' Install / Update under the list installs the newest version and updates to the update (#4412),
+        // so the details' button is only there for another version: "Install 1.0.0", "Go back to 1.0.0".
+        const ScriptVersion* listVersion = installed != nullptr ? GetUpdate (*script) :
+            CanInstall (*script) ? &script->versions.front () : nullptr;
+        button.SetVisibility (chosen != listVersion && (installed == nullptr || installed->version != chosen->version));
+    } else {
+        button.SetVisibility (installed == nullptr || installed->version != chosen->version);
+    }
 }
 
 void ScriptManager::RefreshGetDetails ()
@@ -3981,7 +3989,15 @@ void ScriptManager::LayoutItems ()
         PlaceItem (creatorList, 10, static_cast<short> (44 + categoriesHeight + 8), 200, static_cast<short> (filtersHeight - categoriesHeight - 8));
         const short detailsWidth = GetDetailsWidth (width);
         const short listWidth = static_cast<short> (width - 240 - detailsWidth);
-        PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
+        // On Get scripts Install / Update and Uninstall act on the list's selection, so they sit in a row under it (#4412).
+        PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (onMine ? height - 118 : height - 148));
+        const short uninstallWidth = 96;
+        short batchInstallWidth = static_cast<short> (listWidth - uninstallWidth - 4 < 170 ? listWidth - uninstallWidth - 4 : 170);
+        if (batchInstallWidth < 60) {
+            batchInstallWidth = 60;
+        }
+        PlaceItem (applyButton, static_cast<short> (220 + listWidth - batchInstallWidth), static_cast<short> (height - 74), batchInstallWidth, 24);
+        PlaceItem (discardButton, static_cast<short> (220 + listWidth - batchInstallWidth - 4 - uninstallWidth), static_cast<short> (height - 74), uninstallWidth, 24);
         // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
         if (sortWidth < 90) {
@@ -4020,8 +4036,6 @@ void ScriptManager::LayoutItems ()
         PlaceItem (shareButton, 248, static_cast<short> (height - 40), 130, 24);
         PlaceItem (scriptsPageButton, 382, static_cast<short> (height - 40), 180, 24);
         PlaceItem (closeButton, static_cast<short> (width - 110), static_cast<short> (height - 40), 100, 24);
-        PlaceItem (applyButton, static_cast<short> (width - 284), static_cast<short> (height - 40), 170, 24);
-        PlaceItem (discardButton, static_cast<short> (width - 378), static_cast<short> (height - 40), 90, 24);
         categoryList.SetVisibility (true);
         categoryPopUp.SetVisibility (false);
         creatorList.SetVisibility (!onMine);
