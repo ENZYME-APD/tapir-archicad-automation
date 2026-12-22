@@ -553,7 +553,7 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
 }
 
 TestProgressRingCommand::TestProgressRingCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -606,11 +606,7 @@ GS::Optional<GS::UniString> TestProgressRingCommand::GetRawResponseSchema () con
                 "type": "boolean",
                 "description": "Esc or the Stop button stopped the count."
             },
-            "cancelledBy": {
-                "type": "string",
-                "enum": ["Esc", "StopButton", "None"],
-                "description": "What stopped it."
-            },
+            "cancelledBy": { "$ref": "#/ProgressRingCancellationSource" },
             "paletteShown": {
                 "type": "boolean",
                 "description": "The Tapir Palette was open, so the ring was drawn in it. Whether Archicad also showed it while the command ran only a person can tell."

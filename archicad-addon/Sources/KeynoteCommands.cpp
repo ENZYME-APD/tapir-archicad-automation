@@ -536,28 +536,7 @@ GS::Optional<GS::UniString> ModifyKeynoteFoldersCommand::GetInputParametersSchem
             "foldersData": {
                 "type": "array",
                 "description": "Array of data to modify keynote folders. Only provided fields are changed.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "keynoteFolderId": {
-                            "$ref": "#/KeynoteFolderId"
-                        },
-                        "key": {
-                            "type": "string",
-                            "minLength": 1
-                        },
-                        "title": {
-                            "type": "string"
-                        },
-                        "reference": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "keynoteFolderId"
-                    ]
-                }
+                "items": { "$ref": "#/KeynoteFolderModificationData" }
             }
         },
         "additionalProperties": false,
@@ -668,31 +647,7 @@ GS::Optional<GS::UniString> ModifyKeynoteItemsCommand::GetInputParametersSchema 
             "itemsData": {
                 "type": "array",
                 "description": "Array of data to modify keynote items. Only provided fields are changed.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "keynoteItemId": {
-                            "$ref": "#/KeynoteItemId"
-                        },
-                        "key": {
-                            "type": "string",
-                            "minLength": 1
-                        },
-                        "title": {
-                            "type": "string"
-                        },
-                        "description": {
-                            "type": "string"
-                        },
-                        "reference": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "keynoteItemId"
-                    ]
-                }
+                "items": { "$ref": "#/KeynoteItemModificationData" }
             }
         },
         "additionalProperties": false,

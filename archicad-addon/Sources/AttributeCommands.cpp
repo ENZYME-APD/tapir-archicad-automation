@@ -7870,40 +7870,7 @@ GS::Optional<GS::UniString> ModifyLayersCommand::GetInputParametersSchema () con
             "layers": {
                 "type": "array",
                 "description": "The layers to change. Only the given fields of a layer are changed; every other setting of it is kept.",
-                "items": {
-                    "type": "object",
-                    "description": "An existing layer and the settings to change.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Identifier of the existing Layer to change.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "New name. It must not be empty, and no other Layer may have it."
-                        },
-                        "isHidden": {
-                            "type": "boolean",
-                            "description": "Hide/Show."
-                        },
-                        "isLocked": {
-                            "type": "boolean",
-                            "description": "Lock/Unlock."
-                        },
-                        "isWireframe": {
-                            "type": "boolean",
-                            "description": "Force the model to wireframe."
-                        },
-                        "intersectionGroupNr": {
-                            "type": "integer",
-                            "description": "Intersection group. Elements on layers having the same group will be intersected."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId"
-                    ]
-                }
+                "items": { "$ref": "#/LayerModificationData" }
             }
         },
         "additionalProperties": false,
