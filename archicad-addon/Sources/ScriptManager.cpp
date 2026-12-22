@@ -1338,7 +1338,7 @@ static GS::UniString AuthorKey (const ScriptManager::Script& script)
     return "name:" + script.authorName;
 }
 
-// The codes of the filters, the items of the filter list and its pop-up. The sources of My scripts and the categories
+// The codes of the filters, the items of the filter list and its pop-up. The sources of Installed and the categories
 // of both tabs are numbered from their first code. Each group of filters starts with its own All row (#4429): All
 // sources, All categories and All statuses, which clears the filters of its group.
 static constexpr DGUserData FilterUpdates = 2;
@@ -1804,7 +1804,7 @@ ScriptManager::ScriptManager ()
     // A script that was started from the bar, a shortcut or this window changes the result line shown here.
     ScriptRunResults::Instance ().SetChangedHandler ([this] () { ShowRunResult (); });
 
-    // Without this DG sends no drag and drop events, and a .py file dropped on My scripts' list does nothing
+    // Without this DG sends no drag and drop events, and a .py file dropped on the Installed tab's list does nothing
     EnableDragAndDropEvent ();
 
     BeginEventProcessing ();
@@ -1966,7 +1966,7 @@ void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue, c
 void ScriptManager::LoadCatalogue ()
 {
     // The office policy turns the marketplace off (#3040): nothing is fetched, there is no Get scripts tab and one line
-    // says why (LayoutTabs). The installed scripts stay listed under My scripts, as far as the policy allows them.
+    // says why (LayoutTabs). The installed scripts stay listed under Installed, as far as the policy allows them.
     if (OfficePolicy::Current ().marketplaceHidden) {
         shownScripts.clear ();   // the rows point into the old list
         scripts.clear ();
@@ -2274,7 +2274,7 @@ void ScriptManager::MarkSeen (const Script& script)
     RefreshFilterList ();
 }
 
-// My scripts' search: the name, the file name, what the script does and where it comes from.
+// The Installed tab's search: the name, the file name, what the script does and where it comes from.
 static bool MatchesLocalSearch (const LocalScript& script, const GS::UniString& lowerCasedSearch)
 {
     return lowerCasedSearch.IsEmpty () || ToLowerCased (script.name).Contains (lowerCasedSearch) ||
@@ -2461,7 +2461,7 @@ void ScriptManager::RefreshAll ()
 
 void ScriptManager::RefreshTabTexts ()
 {
-    // The office policy turns the marketplace off (#3040): there is no Get scripts tab, so the window shows My scripts
+    // The office policy turns the marketplace off (#3040): there is no Get scripts tab, so the window shows Installed
     // (LayoutTabs hides both tabs). A policy read again with Reload scripts... brings them back.
     if (OfficePolicy::Current ().marketplaceHidden && GetCurrentTab () != Tab::Mine) {
         scriptsTab.Select ();
@@ -2509,8 +2509,8 @@ void ScriptManager::RefreshTabTexts ()
 }
 
 // The filter list and its pop-up, in groups, each under its own All row in bold with its filters indented (#4429).
-// My scripts: All sources and each source, All categories and each category (which the Scripts tab had until 2.1.0
-// and My scripts lost, #4157), All statuses with Favourites, Updates available and Hidden. Get scripts: All
+// Installed: All sources and each source, All categories and each category (which the Scripts tab had until 2.1.0
+// and Installed lost, #4157), All statuses with Favourites, Updates available and Hidden. Get scripts: All
 // categories and each category, All statuses with Favourites, New, Not installed and Built-in before Tapir 2.2
 // (WasBuiltInSlugs). A filter without scripts on this tab with this search is left out, except a selected one, so
 // that it does not vanish while it is shown, and a group without a filter to show is left out with its All row
@@ -2838,13 +2838,13 @@ void ScriptManager::SetupScriptListColumns ()
     LayoutScriptListColumns ();
 }
 
-// The favourite star (click it to star the script or take the star away), the name, then on My scripts the source
+// The favourite star (click it to star the script or take the star away), the name, then on Installed the source
 // and on Get scripts what the list is ordered by (the category when it is the name), then the status: an update,
 // Kept, Hidden, Installed or New. The name takes what the others leave. The second and status columns have the
 // widths the user dragged (#4399), made smaller together when the list leaves the name less than its least.
 void ScriptManager::LayoutScriptListColumns ()
 {
-    const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // My scripts has none
+    const short tickWidth = GetCurrentTab () == Tab::Get ? TickColumnWidth : static_cast<short> (0);   // Installed has none
     const short starStart = tickWidth;
     const short width = static_cast<short> (scriptList.GetItemWidth () - tickWidth - StarColumnWidth);
     short secondWidth = 150;
@@ -3125,8 +3125,8 @@ static bool NeedsNewerTapir (const ScriptManager::ScriptVersion& version)
         ScriptRequirements::MinTapirVersionResult::TooOld;
 }
 
-// Install on Get scripts, the Update button on My scripts: Install, Install <version>, Update to <version> or Go back
-// to <version>, for the version chosen in the Version pop-up. My scripts leaves it out while the installed version
+// Install on Get scripts, the Update button on Installed: Install, Install <version>, Update to <version> or Go back
+// to <version>, for the version chosen in the Version pop-up. Installed leaves it out while the installed version
 // is chosen.
 void ScriptManager::RefreshVersionButton (const Script* script)
 {
@@ -3190,7 +3190,7 @@ void ScriptManager::RefreshVersionButton (const Script* script)
 
 void ScriptManager::RefreshGetDetails ()
 {
-    // The controls of My scripts
+    // The controls of Installed
     DG::Item* const mineItems[] = {
         &resultText, &runButton, &stopButton, &outputButton, &fixButton, &copyButton, &removeButton, &updateButton,
         &enabledCheckBox, &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText
@@ -3701,7 +3701,7 @@ void ScriptManager::KeepBuiltIn (const LocalScript& localScript)
     ReplaceShortcutSlots (localScript.fileLocation, false, keptEntry);
     selectedLocalLocation = keptEntry;
     LoadInstalls ();
-    NotifyPalette ();   // the palette lists the kept copy in place of the built-in script, and refills My scripts
+    NotifyPalette ();   // the palette lists the kept copy in place of the built-in script, and refills Installed
     RefreshAll ();
 }
 
@@ -3741,7 +3741,7 @@ bool ScriptManager::UpdateAll ()
     return anyUpdated;
 }
 
-// ---- My scripts ----
+// ---- Installed ----
 
 void ScriptManager::LoadLocalScripts ()
 {
@@ -3831,7 +3831,7 @@ const ScriptManager::Script* ScriptManager::GetMarketplaceScript (const LocalScr
     return FindScript (script.marketplaceSlug);
 }
 
-// My scripts' list, by the filter and the search, by name; the row's value is the script's index + 1. The columns:
+// The Installed tab's list, by the filter and the search, by name; the row's value is the script's index + 1. The columns:
 // the name, where it comes from (with the installed version of a marketplace script) and its status.
 void ScriptManager::RefreshLocalScriptList ()
 {
@@ -3969,7 +3969,7 @@ static bool CanMakeOwnScripts ()
     return OfficePolicy::Current ().personalScripts;
 }
 
-// The details of the selected script of My scripts: what it is, its versions for a marketplace script, and what can be
+// The details of the selected script of Installed: what it is, its versions for a marketplace script, and what can be
 // done with it.
 void ScriptManager::RefreshLocalDetails ()
 {
@@ -4035,7 +4035,7 @@ void ScriptManager::RefreshLocalDetails ()
     }
 
     // What it changes and its category; a row without a value is left out. The category of the script's own header,
-    // which My scripts' filters go by, else the catalogue's.
+    // which the Installed tab's filters go by, else the catalogue's.
     const GS::UniString badge = GetChangesBadge (script->info.changes);
     changesLabel.SetVisibility (!badge.IsEmpty ());
     changesValue.SetVisibility (!badge.IsEmpty ());
@@ -4195,7 +4195,7 @@ void ScriptManager::ShowRunResult ()
     ApplyNarrowVisibility ();
 }
 
-// Run, Stop, Details, the fix button and the buttons of My scripts' details. True when the button was one of them.
+// Run, Stop, Details, the fix button and the buttons of the Installed tab's details. True when the button was one of them.
 bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 {
     const bool isRunButton = ev.GetSource () == &runButton;
@@ -4267,8 +4267,8 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
     return true;
 }
 
-// Right-click on My scripts' list: the menu of the script under the mouse. On the filter list: Remove from the list
-// for an added folder or repository. On Get scripts' list, or below My scripts' rows: Reset columns (#4399).
+// Right-click on the Installed tab's list: the menu of the script under the mouse. On the filter list: Remove from the list
+// for an added folder or repository. On Get scripts' list, or below the Installed tab's rows: Reset columns (#4399).
 void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed)
 {
     if (ev.GetSource () == &scriptList && (GetCurrentTab () == Tab::Get || GetLocalScriptOfRow (ev.GetItem ()) == nullptr)) {
@@ -4471,7 +4471,7 @@ void ScriptManager::Undo ()
     }
     if (action.hasInstalled) {
         LoadInstalls ();
-        NotifyPalette ();   // refills My scripts
+        NotifyPalette ();   // refills Installed
         RefreshAll ();
     } else {
         localActions.reload (false);
@@ -4516,7 +4516,7 @@ void ScriptManager::RemoveLocalScript (const LocalScript& script)
         const Script copy = *marketplaceScript;
         if (Uninstall (copy)) {
             LoadInstalls ();
-            NotifyPalette ();   // refills My scripts
+            NotifyPalette ();   // refills Installed
             RefreshAll ();
         }
     } else if (script.kind == LocalScriptKind::Custom) {
@@ -4748,7 +4748,7 @@ GS::Array<IO::Location> ScriptManager::GetDroppedScripts (const DG::ListBoxDropT
     return files;
 }
 
-// Copy when .py files are dragged over My scripts' list, else Reject.
+// Copy when .py files are dragged over the Installed tab's list, else Reject.
 DG::DragDrop::Effect ScriptManager::GetDropEffect (const DG::ListBoxDropTargetEvent& ev) const
 {
     return (GetCurrentTab () == Tab::Mine && !GetDroppedScripts (ev).IsEmpty ()) ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
@@ -4840,7 +4840,7 @@ void ScriptManager::LayoutItems ()
         // In the gap between the list and the details, from the top of the details to their bottom row (#4399).
         PlaceItem (detailsSplitter, static_cast<short> (width - 18 - detailsWidth), 44, 6, static_cast<short> (height - 94));
         detailsSplitter.SetVisibility (true);
-        // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
+        // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on Installed.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
         if (sortWidth < 90) {
             sortWidth = 90;
@@ -5559,7 +5559,7 @@ bool ScriptManager::IsFavourite (const Script& script) const
     return localActions.paletteState != nullptr && localActions.paletteState ().IsFavourite (PaletteState::MarketplaceKey (script.slug));
 }
 
-// The palette lists its dropdown again when an installed script's star changes, which lists My scripts again here
+// The palette lists its dropdown again when an installed script's star changes, which lists Installed again here
 // (LocalScriptsChanged); a script that is not installed only changes palette.json.
 void ScriptManager::ToggleFavourite (short row)
 {
@@ -5591,7 +5591,7 @@ void ScriptManager::ToggleFavourite (short row)
     if (rowScript == nullptr || localActions.setFavourite == nullptr) {
         return;
     }
-    const LocalScript copy = *rowScript;   // the palette's change lists My scripts again
+    const LocalScript copy = *rowScript;   // the palette's change lists Installed again
     localActions.setFavourite (copy, !copy.isFavourite);
 }
 
@@ -5771,7 +5771,7 @@ void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
     }
 }
 
-// Only the creator's scripts on Get scripts, every category; from My scripts the window goes to Get scripts, with the
+// Only the creator's scripts on Get scripts, every category; from Installed the window goes to Get scripts, with the
 // script selected there.
 void ScriptManager::ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug)
 {
