@@ -324,6 +324,9 @@ static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Pol
         GS::Array<GS::ObjectState> sourcesOS;
         os.Get ("sources", sourcesOS);
         ApplySources (sourcesOS, policy);
+        if (policy.marketplaceHidden) {
+            ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_MARKETPLACE_OFF), false, path.ToPrintf ());
+        }
     }
     if (os.Contains ("personalScripts")) {
         os.Get ("personalScripts", policy.personalScripts);

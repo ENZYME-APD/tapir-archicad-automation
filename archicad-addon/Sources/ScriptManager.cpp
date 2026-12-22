@@ -1575,13 +1575,12 @@ void ScriptManager::ApplyFetchedCatalogue (const std::vector<char>& catalogue)
 
 void ScriptManager::LoadCatalogue ()
 {
-    // The office policy hides the marketplace (#3040): nothing is fetched, and Get scripts says why it is empty. The
-    // installed scripts stay listed under My scripts, as far as the policy allows them.
+    // The office policy turns the marketplace off (#3040): nothing is fetched, there is no Get scripts tab and one line
+    // says why (LayoutTabs). The installed scripts stay listed under My scripts, as far as the policy allows them.
     if (OfficePolicy::Current ().marketplaceHidden) {
         shownScripts.clear ();   // the rows point into the old list
         scripts.clear ();
         hasCatalogue = false;
-        catalogueTimeText.SetText (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN, ACAPI_GetOwnResModule ()));
         scriptsPageButton.Hide ();
         LoadInstalls ();
         RefreshAll ();
@@ -2017,6 +2016,12 @@ void ScriptManager::RefreshAll ()
 
 void ScriptManager::RefreshTabTexts ()
 {
+    // The office policy turns the marketplace off (#3040): there is no Get scripts tab, so the window shows My scripts
+    // (LayoutTabs hides both tabs). A policy read again with Reload scripts... brings them back.
+    if (OfficePolicy::Current ().marketplaceHidden && GetCurrentTab () != Tab::Mine) {
+        scriptsTab.Select ();
+        LayoutItems ();
+    }
     const GS::UniString search = ToLowerCased (searchEdit.GetText ());
     const bool onlyFitting = fitsCheckBox.IsChecked ();
     int getCount = 0;
@@ -4174,12 +4179,30 @@ void ScriptManager::LayoutItems ()
 }
 
 // The two tabs side by side. Wide: after the search, then the catalogue's time on Get scripts (when there is room for
-// it), up to Refresh. Narrow: a row of their own under the search, sharing its width.
+// it), up to Refresh. Narrow: a row of their own under the search, sharing its width. When the office policy turns the
+// marketplace off (#3040), neither tab is shown, as one tab has nothing to switch to, and the line that says why takes
+// their place.
 void ScriptManager::LayoutTabs ()
 {
     DG::RadioButton* const tabs[] = { &scriptsTab, &availableTab };
     const short width = GetClientWidth ();
     constexpr short margin = 8;
+    const bool marketplaceOff = OfficePolicy::Current ().marketplaceHidden;
+    for (DG::RadioButton* tab : tabs) {
+        tab->SetVisibility (!marketplaceOff);
+    }
+    if (marketplaceOff) {
+        if (isNarrow) {
+            PlaceItem (catalogueTimeText, margin, 36, static_cast<short> (width - 2 * margin), 18);
+        } else {
+            const short noteWidth = static_cast<short> (width - 120 - 240);
+            PlaceItem (catalogueTimeText, 240, 12, static_cast<short> (noteWidth > 1 ? noteWidth : 1), 18);
+        }
+        catalogueTimeText.SetText (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN, ACAPI_GetOwnResModule ()));
+        catalogueTimeText.SetVisibility (true);
+        catalogueTimeText.Invalidate ();
+        return;
+    }
     const short tabWidth = static_cast<short> (isNarrow ? (width - 2 * margin) / 2 : 140);
     short x = static_cast<short> (isNarrow ? margin : 240);
     for (DG::RadioButton* tab : tabs) {
