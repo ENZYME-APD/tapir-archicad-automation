@@ -3041,11 +3041,12 @@ void ScriptManager::ApplyNarrowVisibility ()
     if (!isNarrow) {
         return;
     }
+    // Only what the wide layout has room for and purely informative rows: every action and setting of the details has a
+    // place in the narrow layout too (#4449).
     DG::Item* const wideOnlyItems[] = {
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle,
-        &changelogText, &catalogueTimeText, &versionLabel, &versionPopUp, &keepCheckBox, &copyButton, &removeButton,
-        &folderButton, &reportButton, &undoText, &undoButton, &updateAllButton, &shareButton,
-        &scriptsPageButton, &creatorList, &categoryLabel, &categoryValue, &versionStateText
+        &changelogText, &catalogueTimeText, &shareButton, &scriptsPageButton, &creatorList, &categoryLabel,
+        &categoryValue, &versionStateText
     };
     for (DG::Item* item : wideOnlyItems) {
         item->SetVisibility (false);
@@ -4367,7 +4368,7 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
 
 // Run (Stop while it runs) and Assign Shortcut; Edit or Make my own copy, Show in folder or Open on GitHub; Show or
 // Hide in the Tapir palette; Report a problem; then Uninstall, Delete, Remove from list, or Remove its folder or
-// repository from the list. The narrow layout has only this menu for most of them.
+// repository from the list.
 void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
 {
     std::vector<std::pair<ULong, GS::UniString>> items;
@@ -4843,10 +4844,49 @@ static void PlaceItem (DG::Item& item, short x, short y, short w, short h)
     item.SetSize (w, h > 0 ? h : static_cast<short> (1));
 }
 
+// The rows of the single column layout, from the bottom up: the window's buttons, Run or Install / Uninstall under the
+// list's selection, how the last run ended or Compatible scripts only, the details' buttons two to a row, as in the wide
+// layout (#4449), and above them the details. The list's height leaves room for every row the details may have, so it
+// does not change with the selection; the README takes what the selected script's rows leave.
+struct NarrowRows {
+    short listTop = 90;
+    short listHeight = 0;
+    short undoTop = 0;          // Undo and Update all, under the list on Installed
+    short detailsTop = 0;
+    short detailsBottom = 0;    // above the details' buttons
+    short firstButtonRow = 0;   // Installed: Make my own copy and Uninstall; Get scripts: Install <version> and Report a problem
+    short secondButtonRow = 0;  // Installed: Show in folder and Report a problem
+    short rowA = 0;
+    short rowB = 0;
+    short rowC = 0;
+};
+
+static NarrowRows GetNarrowRows (short height, bool onMine)
+{
+    NarrowRows rows;
+    rows.rowC = static_cast<short> (height - 34);
+    rows.rowB = static_cast<short> (height - 62);
+    rows.rowA = static_cast<short> (height - 86);
+    rows.secondButtonRow = static_cast<short> (rows.rowA - 28);
+    rows.firstButtonRow = onMine ? static_cast<short> (rows.secondButtonRow - 28) : rows.secondButtonRow;
+    rows.detailsBottom = static_cast<short> (rows.firstButtonRow - 4);
+    constexpr short undoRow = 26;
+    // The name, the author line, the summary, the Version row, Keep this version and what it changes
+    constexpr short detailsRows = 20 + 18 + 50 + 26 + 22 + 20;
+    const short rest = static_cast<short> (rows.detailsBottom - rows.listTop - (onMine ? undoRow : 0) - detailsRows - 6);
+    rows.listHeight = static_cast<short> (rest * 55 / 100);
+    if (rows.listHeight < 50) {
+        rows.listHeight = 50;
+    }
+    rows.undoTop = static_cast<short> (rows.listTop + rows.listHeight + 4);
+    rows.detailsTop = static_cast<short> (rows.listTop + rows.listHeight + (onMine ? undoRow : 0) + 6);
+    return rows;
+}
+
 // Wide: the filters on the left, the list in the middle and the details on the right; the list and the README follow
 // the window's size, the buttons stay at its right and bottom edges. Narrow: one column, so that the window can be
 // docked in a side panel: the search and the tabs on top, the filters as a dropdown, the list, then the details and
-// the buttons under it; the right-click menu has what the narrow layout leaves out.
+// the buttons under it; only purely informative rows are left out there (#4449).
 void ScriptManager::LayoutItems ()
 {
     const short width = GetClientWidth ();
@@ -4940,33 +4980,32 @@ void ScriptManager::LayoutItems ()
         detailsSplitter.SetVisibility (false);   // the details are under the list
         sortPopUp.SetVisibility (!onMine);
 
-        // The bottom rows: how the last run ended or Compatible scripts only, Run or Install, and the window's buttons.
-        const short rowC = static_cast<short> (height - 34);
-        const short rowB = static_cast<short> (height - 62);
-        const short rowA = static_cast<short> (height - 86);
-        const short bottomTop = static_cast<short> (rowA - 4);
-        constexpr short listTop = 90;
-        constexpr short detailsHeader = 110;   // name, author line, summary and what it changes
-        short listHeight = static_cast<short> ((bottomTop - listTop - detailsHeader - 6) * 55 / 100);
-        if (listHeight < 70) {
-            listHeight = 70;
+        // The list, Undo and Update all under it on Installed; LayoutDetails places the details under them.
+        const NarrowRows rows = GetNarrowRows (height, onMine);
+        const short rowA = rows.rowA;
+        const short rowB = rows.rowB;
+        const short rowC = rows.rowC;
+        PlaceItem (scriptList, margin, rows.listTop, contentWidth, rows.listHeight);
+        short undoTextWidth = static_cast<short> (contentWidth - 130 - 84 - 4);
+        if (undoTextWidth < 40) {
+            undoTextWidth = 40;
         }
-        PlaceItem (scriptList, margin, listTop, contentWidth, listHeight);
-        const short detailsTop = static_cast<short> (listTop + listHeight + 6);
-        PlaceItem (nameText, margin, detailsTop, contentWidth, 20);
-        const short bylineWidth = static_cast<short> (onMine ? contentWidth : contentWidth - 80);   // Follow beside it
-        PlaceItem (bylineText, margin, static_cast<short> (detailsTop + 20), bylineWidth, 16);
-        PlaceItem (followCheckBox, static_cast<short> (width - margin - 76), static_cast<short> (detailsTop + 19), 76, 18);
-        PlaceItem (summaryText, margin, static_cast<short> (detailsTop + 38), contentWidth, 48);
-        PlaceItem (changesLabel, margin, static_cast<short> (detailsTop + 88), 100, 18);
-        PlaceItem (changesValue, static_cast<short> (margin + 105), static_cast<short> (detailsTop + 88), static_cast<short> (contentWidth - 105), 18);
-        const short browserTop = static_cast<short> (detailsTop + detailsHeader);
-        short browserHeight = static_cast<short> (bottomTop - browserTop);
-        if (browserHeight < 40) {
-            browserHeight = 40;
-        }
-        PlaceItem (readmeBrowser, margin, browserTop, contentWidth, browserHeight);
+        PlaceItem (undoText, margin, static_cast<short> (rows.undoTop + 3), undoTextWidth, 18);
+        PlaceItem (undoButton, static_cast<short> (margin + undoTextWidth + 4), rows.undoTop, 80, 22);
+        PlaceItem (updateAllButton, static_cast<short> (width - margin - 130), rows.undoTop, 130, 22);
 
+        // The details' buttons two to a row, in the places they have in the wide layout.
+        const short half = static_cast<short> ((contentWidth - 4) / 2);
+        const short secondX = static_cast<short> (margin + half + 4);
+        const short secondWidth = static_cast<short> (contentWidth - half - 4);
+        PlaceItem (copyButton, margin, rows.firstButtonRow, half, 24);
+        PlaceItem (removeButton, secondX, rows.firstButtonRow, secondWidth, 24);
+        PlaceItem (folderButton, margin, rows.secondButtonRow, half, 24);
+        PlaceItem (reportButton, secondX, rows.secondButtonRow, secondWidth, 24);
+        PlaceItem (installButton, margin, rows.firstButtonRow, half, 24);   // Get scripts: Install <another version>
+
+        // The bottom rows: how the last run ended or Compatible scripts only, Run or Install / Uninstall, and the
+        // window's buttons.
         PlaceItem (resultText, margin, rowA, static_cast<short> (contentWidth - 138), 20);
         PlaceItem (fixButton, static_cast<short> (width - margin - 130), static_cast<short> (rowA - 2), 130, 24);
         // Get scripts: Compatible scripts only, and the creators beside it.
@@ -4981,7 +5020,6 @@ void ScriptManager::LayoutItems ()
         PlaceItem (updateButton, static_cast<short> (width - margin - 140), rowB, 140, 24);
         PlaceItem (applyButton, margin, rowB, 120, 24);   // Get scripts, where Run, Stop and Details are not
         PlaceItem (discardButton, static_cast<short> (margin + 124), rowB, 80, 24);
-        PlaceItem (installButton, static_cast<short> (width - margin - 140), rowB, 140, 24);
         PlaceItem (newScriptButton, margin, rowC, 110, 24);
         PlaceItem (addScriptButton, static_cast<short> (margin + 114), rowC, 120, 24);
         PlaceItem (closeButton, static_cast<short> (width - margin - 80), rowC, 80, 24);
@@ -5060,10 +5098,11 @@ void ScriptManager::LayoutTabs ()
 }
 
 // The details' rows, one under the other from the top, leaving out the hidden ones; the README fills what is left
-// above the bottom rows (wide layout only).
+// above the bottom rows.
 void ScriptManager::LayoutDetails ()
 {
     if (isNarrow) {
+        LayoutNarrowDetails ();
         return;
     }
     const short height = GetClientHeight ();
@@ -5124,6 +5163,46 @@ void ScriptManager::LayoutDetails ()
     }
     const short readmeBottom = static_cast<short> (GetCurrentTab () == Tab::Mine ? height - 164 : height - 80);   // above the run result
     PlaceItem (readmeBrowser, x, y, w, static_cast<short> (readmeBottom - y > 20 ? readmeBottom - y : 20));
+}
+
+// The single column's details under the list: the name, the author line with Follow beside it, the summary, the
+// Version row, Keep this version and what it changes, leaving out the hidden ones; the README takes what is left above
+// the details' buttons (#4449). The purely informative rows (Archicad, Tapir needed, Licence, What's new) are left out
+// here, as the README has room for little else.
+void ScriptManager::LayoutNarrowDetails ()
+{
+    constexpr short margin = 8;
+    const short width = GetClientWidth ();
+    const short w = static_cast<short> (width - 2 * margin);
+    const short x = margin;
+    const short valueX = static_cast<short> (x + 105);
+    const short valueWidth = static_cast<short> (w - 105);
+    const NarrowRows rows = GetNarrowRows (GetClientHeight (), GetCurrentTab () == Tab::Mine);
+    short y = rows.detailsTop;
+    PlaceItem (nameText, x, y, w, 20);
+    y = static_cast<short> (y + 20);
+    PlaceItem (bylineText, x, y, static_cast<short> (followCheckBox.IsVisible () ? w - 80 : w), 16);
+    PlaceItem (followCheckBox, static_cast<short> (x + w - 76), static_cast<short> (y - 1), 76, 18);
+    y = static_cast<short> (y + 18);
+    if (summaryText.IsVisible ()) {
+        PlaceItem (summaryText, x, y, w, 48);
+        y = static_cast<short> (y + 50);
+    }
+    if (versionPopUp.IsVisible ()) {
+        PlaceItem (versionLabel, x, static_cast<short> (y + 2), 100, 18);
+        PlaceItem (versionPopUp, valueX, y, valueWidth, 22);
+        y = static_cast<short> (y + 26);
+    }
+    if (keepCheckBox.IsVisible ()) {
+        PlaceItem (keepCheckBox, x, y, w, 18);
+        y = static_cast<short> (y + 22);
+    }
+    if (changesLabel.IsVisible ()) {
+        PlaceItem (changesLabel, x, y, 100, 18);
+        PlaceItem (changesValue, valueX, y, valueWidth, 18);
+        y = static_cast<short> (y + 20);
+    }
+    PlaceItem (readmeBrowser, x, y, w, static_cast<short> (rows.detailsBottom - y > 20 ? rows.detailsBottom - y : 20));
 }
 
 void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)

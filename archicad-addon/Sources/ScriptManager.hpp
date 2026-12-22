@@ -399,10 +399,11 @@ private:
     // in a side panel, say).
     void LayoutItems ();
     void LayoutTabs ();
-    // The rows of the details, one under the other, leaving out the hidden ones (wide layout).
+    // The rows of the details, one under the other, leaving out the hidden ones.
     void LayoutDetails ();
-    // The items that only the wide layout has room for stay hidden when the window is narrow; the right-click menu
-    // has their commands.
+    void LayoutNarrowDetails ();
+    // The items that only the wide layout has room for (the share buttons, the creators' list, purely informative rows)
+    // stay hidden when the window is narrow; every action and setting of the details stays (#4449).
     void ApplyNarrowVisibility ();
     void RefreshDetails ();
     void RefreshGetDetails ();
