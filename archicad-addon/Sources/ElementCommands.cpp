@@ -2865,37 +2865,11 @@ GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () 
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "field": {
-                                    "type": "string",
-                                    "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it; for an MEP element its MEP type, as GetMEPElements gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
-                                    "enum": [
-                                        "ElementID",
-                                        "ElementType",
-                                        "Layer",
-                                        "Story",
-                                        "RenovationStatus"
-                                    ]
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "field"
-                            ]
+                            "$ref": "#/ElementTableFieldColumn"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "propertyId": {
-                                    "$ref": "#/PropertyId",
-                                    "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "propertyId"
-                            ]
+                            "$ref": "#/PropertyIdArrayItem",
+                            "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
                         }
                     ]
                 },

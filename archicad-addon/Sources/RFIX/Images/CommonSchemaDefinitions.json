@@ -8093,32 +8093,35 @@
             "Unknown"
         ]
     },
+    "WindowByNavigatorItem": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            },
+            "windowType": {
+                "$ref": "#/WindowType",
+                "description": "Ignored when navigatorItemId is given."
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Ignored when navigatorItemId is given."
+            },
+            "storyIndex": {
+                "type": "integer",
+                "description": "Ignored when navigatorItemId is given."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId"
+        ]
+    },
     "NavigatorItemIdOrDatabaseIdAndWindowType": {
         "description": "Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
         "anyOf": [
             {
-                "type": "object",
-                "properties": {
-                    "navigatorItemId": {
-                        "$ref": "#/NavigatorItemId"
-                    },
-                    "windowType": {
-                        "$ref": "#/WindowType",
-                        "description": "Ignored when navigatorItemId is given."
-                    },
-                    "databaseId": {
-                        "$ref": "#/DatabaseId",
-                        "description": "Ignored when navigatorItemId is given."
-                    },
-                    "storyIndex": {
-                        "type": "integer",
-                        "description": "Ignored when navigatorItemId is given."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "navigatorItemId"
-                ]
+                "$ref": "#/WindowByNavigatorItem"
             },
             {
                 "$ref": "#/DatabaseIdAndWindowType"
@@ -10468,6 +10471,29 @@
         "additionalProperties": false,
         "required": [
             "guid"
+        ]
+    },
+    "ElementTableField": {
+        "type": "string",
+        "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it; for an MEP element its MEP type, as GetMEPElements gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
+        "enum": [
+            "ElementID",
+            "ElementType",
+            "Layer",
+            "Story",
+            "RenovationStatus"
+        ]
+    },
+    "ElementTableFieldColumn": {
+        "type": "object",
+        "properties": {
+            "field": {
+                "$ref": "#/ElementTableField"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "field"
         ]
     },
     "PropertyIdArrayItem": {
@@ -15148,41 +15174,47 @@
         ],
         "description": "Marker parameter changes for one element."
     },
+    "MarkerParameterUpdateByName": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the marker parameter."
+            },
+            "value": {
+                "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "value"
+        ]
+    },
+    "MarkerParameterUpdateByIndex": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
+            },
+            "value": {
+                "description": "The new value of the marker parameter, see the value given with a name."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "value"
+        ]
+    },
     "MarkerParameterUpdate": {
         "oneOf": [
             {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the marker parameter."
-                    },
-                    "value": {
-                        "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name",
-                    "value"
-                ]
+                "$ref": "#/MarkerParameterUpdateByName"
             },
             {
-                "type": "object",
-                "properties": {
-                    "index": {
-                        "type": "integer",
-                        "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
-                    },
-                    "value": {
-                        "description": "The new value of the marker parameter, see the value given with a name."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "index",
-                    "value"
-                ]
+                "$ref": "#/MarkerParameterUpdateByIndex"
             }
         ],
         "description": "A marker parameter update selected by name or index."
