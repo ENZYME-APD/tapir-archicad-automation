@@ -142,19 +142,10 @@
 /* [ 13] */ "%T installed (set by your office policy)"
 /* [ 14] */ "Office policy: the marketplace catalogue %T has not been read yet, so the installed marketplace scripts are held back until it is."
 /* [ 15] */ "%T (installed, set by your office policy)"
-/* [ 16] */ "Office policy: \"%T\" is not a value of addOn.updates this Tapir knows (offer, onRequest, office, prompt), so \"onRequest\" applies."
-/* [ 17] */ "Office policy: addOn.updates \"prompt\" needs addOn.version, so \"onRequest\" applies."
-/* [ 18] */ "Office policy: Tapir does not look for a new Tapir and offers none (addOn.updates \"office\"); your office installs Tapir updates."
-/* [ 19] */ "Office policy: your office uses Tapir %T, this is Tapir %T."
-/* [ 20] */ "Office policy: your office uses Tapir %T, this is the newer Tapir %T. It is not changed back."
-/* [ 21] */ "Tapir update"
-/* [ 22] */ "Your office is moving to Tapir {target} (you have {installed}). Save your work and close Archicad: the update installs when Archicad closes."
-/* [ 23] */ "Later"
-/* [ 24] */ "The update to Tapir %T waits for Archicad to close. Close all your Archicad sessions to finish it."
-/* [ 25] */ "Your office updates Tapir itself, so Tapir does not look for a new version."
-/* [ 26] */ "This is Tapir %T."
-/* [ 27] */ "Tapir %T, the version your office's policy names, could not be looked up on GitHub."
-/* [ 28] */ "Office policy: addOn.version \"%T\" is not a version number such as 3.1.0, so it is ignored."
+/* [ 16] */ "Office policy: \"%T\" is not a value of addOn.updates this Tapir knows (offer, onRequest, office), so \"onRequest\" applies."
+/* [ 17] */ "Office policy: Tapir does not look for a new Tapir and offers none (addOn.updates \"office\"); your office installs Tapir updates."
+/* [ 18] */ "Your office updates Tapir itself, so Tapir does not look for a new version."
+/* [ 19] */ "This is Tapir %T."
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {

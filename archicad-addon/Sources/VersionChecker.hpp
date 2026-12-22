@@ -23,13 +23,6 @@ public:
     static bool HasStarted ();
     // Whether the lookup started by StartCheck has finished (not an earlier result).
     static bool IsLookupCompleted ();
-    // The release an office policy names (OfficePolicy.hpp, "addOn.version", #4398): the lookup then asks for that
-    // release and its versioned installer instead of the latest ones. Set before StartCheck; empty: the latest release.
-    static void SetPinnedVersion (const GS::UniString& version);
-    static const GS::UniString& PinnedVersion ();
-    // How a version (such as 3.1.0) compares with the installed Tapir: negative when it is older, 0 when it is the
-    // same, positive when it is newer.
-    static int CompareWithInstalled (const GS::UniString& version);
 
     // The latest release as an earlier lookup found it (OnlineChecks saves it): the accessors report it until
     // a lookup of this session completes.
@@ -68,7 +61,7 @@ private:
 
     VersionChecker (GS::UInt16 acMainVersionIn);
 
-    static void          GetVersionFromGithub (GS::UInt16 acMainVersion, const GS::UniString& pinnedVersion, Result& result);
+    static void          GetVersionFromGithub (GS::UInt16 acMainVersion, Result& result);
     static const Result* GetCompletedResult ();
 
 private:
@@ -76,6 +69,5 @@ private:
     std::shared_ptr<Result> result;   // shared with the CheckTask, so the thread never writes into a destroyed object
     std::shared_ptr<Result> earlierResult;   // UseEarlierResult; never changed by the checker thread
     bool                    checkStarted = false;
-    GS::UniString           pinnedVersion;   // read on the main thread; the checker thread gets a copy
     GS::Thread              checkerThread;
 };

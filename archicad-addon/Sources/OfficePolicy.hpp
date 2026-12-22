@@ -28,8 +28,7 @@
 //                   "scripts": [{"id": "<marketplace slug>", "version": "<optional pin>"}]}],
 //      "personalScripts": true | false,
 //      "updates": "auto" | "manual",
-//      "addOn": {"updates": "offer" | "onRequest" | "office" | "prompt", "version": "<exact Tapir version>",
-//                "prompt": {"title": ..., "message": "... {target} ... {installed} ...", "allowRestartNow": false}}}
+//      "addOn": {"updates": "offer" | "onRequest" | "office"}}
 //
 // The sources are where the office's scripts come from; what no source lists is not offered. A source with "folder" is
 // a folder, listed in the palette as config.json's localFolders are (no config.json needs it) under the source's name,
@@ -45,18 +44,14 @@
 // "addOn" (#4398) decides what Tapir does about its own updates, apart from "updates", which is for the scripts. It only
 // narrows config.json's onlineChecks, never widens it. "updates": "offer" (default) is as without a policy; "onRequest"
 // looks for a new release only with Check for Updates; "office" never looks and offers nothing (the office installs
-// Tapir itself); "prompt" asks at each start, while the installed version is older than "version" (required with it,
-// else "onRequest" applies), with the office's own text. "version" is an exact release: with "offer", "onRequest" and
-// "prompt" it is the release Tapir looks up and updates to instead of the latest one, and a Tapir that is newer than it
-// is never changed back, the Report window only says so.
+// Tapir itself).
 namespace OfficePolicy {
 
 // What Tapir does about its own updates (the "addOn.updates" key).
 enum class AddOnUpdates {
     Offer,       // as without a policy: looks as onlineChecks says and offers what it finds
     OnRequest,   // looks only when the person chooses Check for Updates
-    Office,      // never looks, never offers: the office installs it
-    Prompt       // asks at each start while the installed version differs from "version"
+    Office       // never looks, never offers: the office installs it
 };
 
 struct AllowedScript {
@@ -92,10 +87,6 @@ struct Policy {
     bool          manualUpdates = false;       // "updates": "manual": the repositories are not downloaded by themselves
 
     AddOnUpdates  addOnUpdates = AddOnUpdates::Offer;
-    GS::UniString addOnVersion;                // "addOn.version" without a leading "v"; empty: none
-    GS::UniString promptTitle;                 // "addOn.prompt"; empty: the default text
-    GS::UniString promptMessage;
-    bool          promptAllowRestartNow = false;
 
     // Tapir looks for a new release by itself at start (and then only as onlineChecks says).
     bool LooksForAddOnUpdateByItself () const { return addOnUpdates == AddOnUpdates::Offer; }
@@ -114,9 +105,6 @@ const Policy& Current ();
 // Reads the policy files again (the palette lists its scripts again, Reload scripts...), and reports in the Report
 // window what it read. Only on the main thread.
 const Policy& Reload ();
-
-// text with {target} and {installed} replaced.
-GS::UniString FillPromptText (const GS::UniString& text, const GS::UniString& target, const GS::UniString& installed);
 
 // Whether text is a path or a file:// address rather than a web address: a UNC path (\\server\share), an absolute path
 // (/Volumes/..., C:\...) or file://...
