@@ -443,7 +443,7 @@
 #define ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN  68
 #define ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN 69
 // The two tabs (#3446)
-#define ID_SCRIPT_MANAGER_STRINGS_ALL_MINE       70
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES    70
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES 71
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN  72
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW     73
@@ -521,6 +521,8 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
 // Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
+// The All row of the group of Favourites, Updates available, Hidden, New, Not installed, ... (#4429)
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES   144
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

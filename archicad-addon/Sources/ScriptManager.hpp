@@ -217,15 +217,16 @@ private:
     };
     FilterSelection          mineSelection;
     FilterSelection          getSelection;
-    std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, 0 for the gap between groups
+    std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, the groups' All rows included
     // Get scripts' creator filter, combined with the other filters: the creators' keys (AuthorKey), none for All
     // creators; and the key of each item of the creators list and its pop-up.
     std::vector<GS::UniString> selectedCreators;
     std::vector<GS::UniString> shownCreators;
     bool                     isFillingCreators = false;
-    // The item of the filter list the mouse went down on with Shift, 0 for none: a Shift-click selects a range
-    // within the group of that item (#4429).
-    short                    filterShiftItem = 0;
+    // The item of the filter list the mouse went down on, 0 for none, and whether Shift was down (#4429): a click on
+    // a group's All row clears that group only, and a Shift-click selects a range within the group of that item.
+    short                    filterClickItem = 0;
+    bool                     filterClickShift = false;
     // Get scripts' tick boxes that differ from what is installed (#3480): the slug, and true to install it, false to
     // uninstall it. Apply changes does it; Discard empties it.
     std::vector<std::pair<GS::UniString, bool>> pendingChanges;
@@ -332,7 +333,7 @@ private:
     bool MatchesCreators (const Script& script) const;
     std::vector<DGUserData> GetSelectedFilters () const;
     void SetSelectedFilters (const std::vector<DGUserData>& filters);
-    // That one filter only, as a plain click selects it; All (or the gap) selects none.
+    // That one filter only, as a plain click selects it; an All row selects none.
     void SelectFilter (DGUserData filter);
     // The filters or creators selected in the list, after a click or a key there.
     void FilterListSelectionChanged ();

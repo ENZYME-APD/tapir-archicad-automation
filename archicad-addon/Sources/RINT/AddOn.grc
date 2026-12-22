@@ -334,7 +334,7 @@
 /* [ 67] */ "Category"
 /* [ 68] */ "Author"
 /* [ 69] */ "Updated"
-/* [ 70] */ "All my scripts"
+/* [ 70] */ "All sources"
 /* [ 71] */ "Updates available"
 /* [ 72] */ "Hidden"
 /* [ 73] */ "New"
@@ -408,6 +408,7 @@
 /* [141] */ "To uninstall"
 /* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 /* [143] */ "Built-in before Tapir 2.2"
+/* [144] */ "All statuses"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
