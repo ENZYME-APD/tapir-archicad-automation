@@ -2043,9 +2043,9 @@ void ScriptManager::RefreshTabTexts ()
 // that it does not vanish while it is shown, and a group without a filter to show is left out with its All row
 // (but for the first). Several filters can be selected: each filter's count is of the scripts it would show with the
 // filters of the other groups and the creators selected, and a filter that would show none is greyed out rather
-// than left out, so that the list does not jump while filters are picked. An All row is selected while none of its
-// group is, and counts the scripts of the other groups' filters. Both are filled again only when the filters they
-// list change; otherwise only their counts change.
+// than left out, so that the list does not jump while filters are picked. An All row is the heading of its group,
+// never shown selected (a group with nothing selected is all of it), and counts the scripts of the other groups'
+// filters. Both are filled again only when the filters they list change; otherwise only their counts change.
 void ScriptManager::RefreshFilterList ()
 {
     struct Filter {
@@ -2057,12 +2057,9 @@ void ScriptManager::RefreshFilterList ()
     const std::vector<size_t> tabScripts = GetScriptsOfTabAndSearch ();
     const std::vector<size_t> allCreatorsScripts = GetScriptsOfTabAndSearch (false);
     const std::vector<DGUserData> selected = GetSelectedFilters ();
+    // Only the filters picked are shown selected; an All row is a heading, never selected (#4429).
     const auto isSelected = [&] (DGUserData code) {
-        const int headGroup = HeadGroup (code);
-        if (headGroup >= 0) {
-            return std::none_of (selected.begin (), selected.end (), [&] (DGUserData other) { return FilterGroup (other) == headGroup; });
-        }
-        return std::find (selected.begin (), selected.end (), code) != selected.end ();
+        return HeadGroup (code) < 0 && std::find (selected.begin (), selected.end (), code) != selected.end ();
     };
     std::vector<Filter> filters;
     // The count of a filter, or of an All row: the scripts of the selection with this filter in place of the others of
@@ -2272,13 +2269,12 @@ void ScriptManager::RefreshCreatorList ()
     if (GetCurrentTab () == Tab::Get) {
         selectedCreators = listedCreators;   // a creator no longer in the catalogue is left out
     }
-    if (selectedItems.empty ()) {
-        selectedItems.push_back (1);
-    }
+    // Only the creators picked are shown selected; All creators is the heading, never selected (#4429). The pop-up
+    // shows All creators when none is picked.
     for (short item : selectedItems) {
         creatorList.SelectItem (item);
     }
-    creatorPopUp.SelectItem (selectedItems.front ());
+    creatorPopUp.SelectItem (selectedItems.empty () ? 1 : selectedItems.front ());
     creatorList.EnableDraw ();
     creatorList.Redraw ();
     isFillingCreators = false;
@@ -4357,8 +4353,7 @@ void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev
 
 // The list selects as lists do (#4429): a click selects that one filter, Ctrl-click (Cmd-click on a Mac) adds or removes
 // one, Shift-click a range. Here: a click on a group's All row (with Ctrl or not) clears the filters of that group only
-// and keeps the others; an All row selected with filters of its group is dropped, as another filter was added to
-// it; a Shift range keeps only the filters of the clicked one's group, in place of the filters of that group
+// and keeps the others, and is never left selected (it is the group's heading); a Shift range keeps only the filters of the clicked one's group, in place of the filters of that group
 // selected before.
 void ScriptManager::FilterListSelectionChanged ()
 {
@@ -4395,16 +4390,14 @@ void ScriptManager::FilterListSelectionChanged ()
     } else if (clickedHead) {
         filters = withoutGroup (clickGroup);   // an All row clears its own group
     } else {
-        // A click on a filter, or a key: what the list selects. An All row that was not selected before (its group had
-        // filters), reached with a key, clears its group.
+        // A click on a filter, or a key: what the list selects. An All row, never shown selected, reached with a key
+        // clears its group.
         int headGroup = -1;
         for (short item : categoryList.GetSelectedItems ()) {
             const DGUserData code = categoryList.GetItemValue (item);
             const int group = HeadGroup (code);
             if (group >= 0) {
-                if (withoutGroup (group).size () != before.size ()) {
-                    headGroup = group;
-                }
+                headGroup = group;
             } else if (FilterGroup (code) >= 0) {
                 filters.push_back (code);
             }
@@ -4418,10 +4411,9 @@ void ScriptManager::FilterListSelectionChanged ()
     RefreshScriptList ();
 }
 
-// All creators with others: as All in the filter list.
+// All creators: as an All row in the filter list, it clears the creators and is never left selected.
 void ScriptManager::CreatorListSelectionChanged ()
 {
-    const bool hadCreators = !selectedCreators.empty ();
     std::vector<GS::UniString> creators;
     bool hasAll = false;
     for (short item : creatorList.GetSelectedItems ()) {
@@ -4435,7 +4427,7 @@ void ScriptManager::CreatorListSelectionChanged ()
             creators.push_back (key);
         }
     }
-    if (hasAll && hadCreators) {
+    if (hasAll) {
         creators.clear ();   // All creators was clicked
     }
     selectedCreators = creators;
