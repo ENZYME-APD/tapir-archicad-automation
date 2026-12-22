@@ -442,6 +442,7 @@ private:
     void AttachResizeHandle ();
     void DetachResizeHandle ();
     void SetPaletteWidth (short width);
+    void FitPaletteToItems ();
     short GetPaletteWidth () const;
     short GetWidestPalette () const;
 

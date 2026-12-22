@@ -799,6 +799,8 @@ void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool*
 
 void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
 {
+    // First the window fits what is in it, whatever size Archicad kept for it (#4417), then the saved width.
+    FitPaletteToItems ();
     // Only now: a palette that opens docked gets the width it is made with.
     if (paletteState.Width () > 0) {
         SetPaletteWidth (paletteState.Width ());

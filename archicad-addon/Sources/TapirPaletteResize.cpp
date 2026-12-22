@@ -177,6 +177,17 @@ short TapirPalette::GetWidestPalette () const
     return MaxWidth;
 }
 
+// Archicad gives a palette back the size it last had, also one an older Tapir made narrower (382 in 2.1.0, #4417):
+// the items are where this one's resources put them, so the last buttons and the grip were outside the window.
+// The window is widened to end at the grip again; the items stay where they are.
+void TapirPalette::FitPaletteToItems ()
+{
+    const short missing = static_cast<short> (GetPaletteWidth () - GetClientWidth ());
+    if (missing > 0) {
+        Resize (missing, 0);
+    }
+}
+
 void TapirPalette::SetPaletteWidth (short width)
 {
     const short wanted = std::max (MinWidth, std::min (GetWidestPalette (), width));
