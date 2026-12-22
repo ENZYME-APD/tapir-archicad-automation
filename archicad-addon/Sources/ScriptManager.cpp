@@ -1385,7 +1385,7 @@ ScriptManager::ScriptManager ()
     shareButton.Attach (*this);
     scriptsPageButton.Attach (*this);
     closeButton.Attach (*this);
-    enabledCheckBox.Attach (*this);
+    enabledCheckBox.Hide ();   // the eye in My scripts' list shows and hides a script (#4412)
     installButton.Attach (*this);
     removeButton.Attach (*this);
     updateButton.Attach (*this);
@@ -1432,7 +1432,6 @@ ScriptManager::~ScriptManager ()
     shareButton.Detach (*this);
     scriptsPageButton.Detach (*this);
     closeButton.Detach (*this);
-    enabledCheckBox.Detach (*this);
     installButton.Detach (*this);
     removeButton.Detach (*this);
     updateButton.Detach (*this);
@@ -2299,11 +2298,18 @@ void ScriptManager::LayoutScriptListColumns ()
     scriptList.SetHeaderItemSize (ScriptThirdTab, statusWidth);
 
     // The arrow on the column the list is ordered by: up from A to Z (and for Recently updated, which starts with the
-    // newest), down when reversed.
+    // newest), down when reversed. The eye and the star columns are too narrow for an arrow next to their header, so
+    // none shows when the list is ordered by one of them (#4412).
     short sortColumn = ScriptNameTab;
     bool reversed = mineSortReversed;
     if (GetCurrentTab () == Tab::Mine) {
-        sortColumn = mineSortOrder == MineSortOrder::Source ? ScriptSecondTab : mineSortOrder == MineSortOrder::Status ? ScriptThirdTab : ScriptNameTab;
+        switch (mineSortOrder) {
+            case MineSortOrder::Source:    sortColumn = ScriptSecondTab; break;
+            case MineSortOrder::Status:    sortColumn = ScriptThirdTab;  break;
+            case MineSortOrder::Shown:
+            case MineSortOrder::Favourite: sortColumn = 0;               break;
+            default:                       sortColumn = ScriptNameTab;   break;
+        }
     } else {
         sortColumn = sortOrder == SortOrder::Name ? ScriptNameTab : sortOrder == SortOrder::Status ? ScriptThirdTab : ScriptSecondTab;
         reversed = sortReversed;
@@ -2440,7 +2446,7 @@ void ScriptManager::ApplyNarrowVisibility ()
     DG::Item* const wideOnlyItems[] = {
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle,
         &changelogText, &catalogueTimeText, &versionLabel, &versionPopUp, &keepCheckBox, &copyButton, &removeButton,
-        &folderButton, &reportButton, &enabledCheckBox, &undoText, &undoButton, &updateAllButton, &shareButton,
+        &folderButton, &reportButton, &undoText, &undoButton, &updateAllButton, &shareButton,
         &scriptsPageButton, &creatorList
     };
     for (DG::Item* item : wideOnlyItems) {
@@ -2569,7 +2575,7 @@ void ScriptManager::RefreshGetDetails ()
     // The controls of My scripts
     DG::Item* const mineItems[] = {
         &resultText, &runButton, &stopButton, &outputButton, &fixButton, &copyButton, &removeButton, &updateButton,
-        &enabledCheckBox, &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText
+        &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText
     };
     for (DG::Item* item : mineItems) {
         item->SetVisibility (false);
@@ -3046,12 +3052,18 @@ void ScriptManager::RefreshLocalScriptList ()
     SortByName (rows,
         [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].name; },
         [this] (size_t index) -> const GS::UniString& { return localScripts[static_cast<UIndex> (index)].info.category; });
-    // By the source or the status, the scripts of the same one by name; stable, so that they keep the order by name.
+    // By the source, the status, the eye or the star, the scripts of the same one by name; stable, so that they keep the order by name.
     if (mineSortOrder != MineSortOrder::Name) {
         const auto keyOf = [this] (size_t index) {
             const LocalScript& script = localScripts[static_cast<UIndex> (index)];
             if (mineSortOrder == MineSortOrder::Source) {
                 return std::string (ToLowerCased (script.source).ToCStr (CC_UTF8).Get ());
+            }
+            if (mineSortOrder == MineSortOrder::Shown) {
+                return std::string (script.isHidden ? "1" : "0");
+            }
+            if (mineSortOrder == MineSortOrder::Favourite) {
+                return std::string (script.isFavourite ? "0" : "1");
             }
             // An update, kept, then the others, as the Status column shows them.
             const Script* marketplaceScript = GetMarketplaceScript (script);
@@ -3173,8 +3185,7 @@ void ScriptManager::RefreshLocalDetails ()
     followCheckBox.SetVisibility (false);
 
     DG::Item* const detailItems[] = {
-        &nameText, &bylineText, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &copyButton, &folderButton,
-        &enabledCheckBox
+        &nameText, &bylineText, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &copyButton, &folderButton
     };
     for (DG::Item* item : detailItems) {
         item->SetVisibility (script != nullptr);
@@ -3306,7 +3317,6 @@ void ScriptManager::RefreshLocalDetails ()
         removeButton.SetText (ManagerText (removeText));
     }
     folderButton.SetText (ManagerText (script->webUrl.IsEmpty () ? ID_SCRIPT_MANAGER_STRINGS_SHOW_IN_FOLDER : ID_SCRIPT_MANAGER_STRINGS_OPEN_ON_GITHUB));
-    enabledCheckBox.SetState (!script->isHidden);
     ShowRunResult ();
 }
 
@@ -3991,7 +4001,6 @@ void ScriptManager::LayoutItems ()
         const short half = static_cast<short> ((detailsWidth - 4) / 2);
         const short secondX = static_cast<short> (x + half + 4);
         const short secondWidth = static_cast<short> (detailsWidth - half - 4);
-        PlaceItem (enabledCheckBox, x, static_cast<short> (height - 180), detailsWidth, 18);
         PlaceItem (resultText, x, static_cast<short> (height - 158), static_cast<short> (detailsWidth - 76), 18);
         PlaceItem (outputButton, static_cast<short> (x + detailsWidth - 70), static_cast<short> (height - 160), 70, 24);
         PlaceItem (runButton, x, static_cast<short> (height - 130), 70, 24);
@@ -4097,7 +4106,7 @@ void ScriptManager::LayoutItems ()
         &searchLabel, &searchEdit, &scriptsTab, &availableTab, &catalogueTimeText, &refreshButton, &categoryList,
         &categoryPopUp, &fitsCheckBox, &scriptList, &nameText, &bylineText, &summaryText, &changesLabel, &changesValue,
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
-        &shareButton, &scriptsPageButton, &closeButton, &enabledCheckBox, &installButton, &removeButton, &updateButton,
+        &shareButton, &scriptsPageButton, &closeButton, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
         &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
         &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton
@@ -4182,7 +4191,7 @@ void ScriptManager::LayoutDetails ()
         PlaceItem (changelogText, x, static_cast<short> (y + 20), w, changelogHeight);
         y = static_cast<short> (y + 24 + changelogHeight);
     }
-    const short readmeBottom = static_cast<short> (GetCurrentTab () == Tab::Mine ? height - 186 : height - 80);
+    const short readmeBottom = static_cast<short> (GetCurrentTab () == Tab::Mine ? height - 164 : height - 80);   // above the run result
     PlaceItem (readmeBrowser, x, y, w, static_cast<short> (readmeBottom - y > 20 ? readmeBottom - y : 20));
 }
 
@@ -4511,6 +4520,14 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
         return;
     }
     const short column = ev.GetHeaderItem ();
+    if (GetCurrentTab () == Tab::Mine && (column == ScriptEyeTab || column == ScriptStarTab)) {
+        // The eye: shown scripts first; the star: favourites first (#4412)
+        const MineSortOrder order = column == ScriptEyeTab ? MineSortOrder::Shown : MineSortOrder::Favourite;
+        mineSortReversed = order == mineSortOrder && !mineSortReversed;
+        mineSortOrder = order;
+        RefreshScriptList ();
+        return;
+    }
     if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab) {
         return;
     }
@@ -4589,15 +4606,6 @@ void ScriptManager::TextEditChanged (const DG::TextEditChangeEvent&)
 
 void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
 {
-    if (ev.GetSource () == &enabledCheckBox) {
-        // Show in the Tapir palette: unticked, the script stays where it is but leaves the palette's dropdown.
-        const LocalScript* local = GetSelectedLocalScript ();
-        if (local != nullptr) {
-            const LocalScript copy = *local;
-            ShowInPalette (copy, enabledCheckBox.IsChecked ());
-        }
-        return;
-    }
     if (ev.GetSource () == &followCheckBox) {
         const Script* script = GetSelectedScript ();
         if (script != nullptr) {

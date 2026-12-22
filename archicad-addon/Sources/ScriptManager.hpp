@@ -161,7 +161,8 @@ private:
     DG::Button           shareButton;
     DG::Button           scriptsPageButton;
     DG::Button           closeButton;
-    DG::CheckBox         enabledCheckBox;   // Show in the Tapir palette
+    DG::CheckBox         enabledCheckBox;   // Show in the Tapir palette: always hidden, the eye does it (#4412); its item
+                                            // stays in the dialog's resource, whose order numbers the items after it
     DG::Button           installButton;     // Get scripts: Install, Update to or Go back to the chosen version
     DG::Button           removeButton;      // Uninstall, Delete or Remove from list
     DG::Button           updateButton;      // My scripts: Update to or Go back to the chosen version
@@ -247,9 +248,11 @@ private:
     enum class MineSortOrder {
         Name,
         Source,
-        Status
+        Status,
+        Shown,      // the eye: the scripts in the palette's dropdown first, then the hidden ones (#4412)
+        Favourite   // the star: the favourites first (#4412)
     };
-    MineSortOrder            mineSortOrder = MineSortOrder::Name;
+    MineSortOrder           mineSortOrder = MineSortOrder::Name;
     // A second click on the same column header reverses the order, on either tab.
     bool                     sortReversed = false;
     bool                     mineSortReversed = false;
