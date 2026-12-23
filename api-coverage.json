@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-23 14:18 UTC",
+ "generatedAt": "2026-12-23 23:29 UTC",
  "versions": [
   25,
   26,
@@ -11957,6 +11957,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4468,
+     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
+    },
     {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
@@ -25430,6 +25434,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4468,
+     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
+    },
+    {
      "number": 4464,
      "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
     },
@@ -31098,6 +31106,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4468,
+     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
+    },
     {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
@@ -37744,6 +37756,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4468,
+     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
+    },
     {
      "number": 4466,
      "title": "Refuse a locked layerIndex in CreateTexts and the 2D creation commands"
@@ -44590,6 +44606,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4468,
+     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
+    },
+    {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
     },
@@ -47791,6 +47811,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4468,
+     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
+    },
     {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
