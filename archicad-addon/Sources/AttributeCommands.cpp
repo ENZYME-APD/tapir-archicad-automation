@@ -6043,6 +6043,28 @@ GS::ObjectState CreateAttributesCommandBase::Execute (const GS::ObjectState& par
             continue;
         }
 
+        // The attribute as it was, read on its own (SetTypeSpecificParameters may have released handles of attr),
+        // to write it back when the read-back below finds that Archicad did not keep what was asked.
+        API_Attribute original = {};
+        API_AttributeDef originalDef = {};
+        GS::UniString originalName;
+        bool hasOriginal = false;
+        if (doesExist && HasWrittenParametersCheck ()) {
+            original.header.typeID = attrTypeID;
+            original.header.guid = attr.header.guid;
+            original.header.uniStringNamePtr = &originalName;
+            hasOriginal = (ACAPI_Attribute_Get (&original) == NoError);
+            if (hasOriginal && ACAPI_Attribute_GetDef (attrTypeID, original.header.index, &originalDef) != NoError) {
+                originalDef = {};
+            }
+        }
+        const GS::OnExit disposeOriginal ([&] () {
+            if (hasOriginal) {
+                DisposeAttribute (original);
+                ACAPI_DisposeAttrDefsHdls (&originalDef);
+            }
+        });
+
         const GSErrCode err = doesExist ? ACAPI_Attribute_Modify (&attr, &attrDef) : ACAPI_Attribute_Create (&attr, &attrDef);
         ACAPI_DisposeAttrDefsHdls (&attrDef);
         if (err != NoError) {
@@ -6050,9 +6072,23 @@ GS::ObjectState CreateAttributesCommandBase::Execute (const GS::ObjectState& par
             continue;
         }
 
-        const GS::Optional<GS::ObjectState> notKept = CheckWrittenParameters (data, attr.header.guid);
+        const GS::Optional<GS::UniString> notKept = CheckWrittenParameters (data, attr.header.guid);
         if (notKept.HasValue ()) {
-            attributeIds (*notKept);
+            // A refused write is put back: a new attribute is deleted again, an overwritten one gets its old settings.
+            GS::UniString message = *notKept;
+            if (!doesExist) {
+                message += (DeleteAttribute (attrTypeID, attr.header.index) == NoError)
+                    ? " The new attribute was deleted again."
+                    : " The new attribute could not be deleted again.";
+            } else if (hasOriginal) {
+                original.header.uniStringNamePtr = &originalName;
+                message += (ACAPI_Attribute_Modify (&original, &originalDef) == NoError)
+                    ? " The attribute was put back as it was."
+                    : " The attribute could not be put back as it was.";
+            } else {
+                message += " The attribute could not be put back, as it could not be read before the change.";
+            }
+            attributeIds (CreateErrorResponse (APIERR_GENERAL, message));
             continue;
         }
 
@@ -6062,7 +6098,12 @@ GS::ObjectState CreateAttributesCommandBase::Execute (const GS::ObjectState& par
     return response;
 }
 
-GS::Optional<GS::ObjectState> CreateAttributesCommandBase::CheckWrittenParameters (const GS::ObjectState&, const API_Guid&) const
+bool CreateAttributesCommandBase::HasWrittenParametersCheck () const
+{
+    return false;
+}
+
+GS::Optional<GS::UniString> CreateAttributesCommandBase::CheckWrittenParameters (const GS::ObjectState&, const API_Guid&) const
 {
     return GS::NoValue;
 }
@@ -7387,7 +7428,12 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::SetTypeSpecificParameters (
     return {};
 }
 
-GS::Optional<GS::ObjectState> CreateSurfacesCommand::CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const
+bool CreateSurfacesCommand::HasWrittenParametersCheck () const
+{
+    return true;
+}
+
+GS::Optional<GS::UniString> CreateSurfacesCommand::CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const
 {
     GS::ObjectState textureObj;
     if (!parameters.Get ("texture", textureObj)) {
@@ -7398,7 +7444,7 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::CheckWrittenParameters (con
     written.header.typeID = API_MaterialID;
     written.header.guid = guid;
     if (ACAPI_Attribute_Get (&written) != NoError) {
-        return CreateErrorResponse (APIERR_GENERAL, "The surface was written, but it could not be read back to check its texture.");
+        return GS::UniString ("The surface was written, but it could not be read back to check its texture.");
     }
     const GS::UniString writtenName (written.material.texture.texName);
     const short writtenStatus = written.material.texture.status;
@@ -7436,7 +7482,7 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::CheckWrittenParameters (con
         message += notKept[i];
     }
     message += ".";
-    return CreateErrorResponse (APIERR_GENERAL, message);
+    return message;
 }
 
 CreatePenTablesCommand::CreatePenTablesCommand () :
