@@ -4421,14 +4421,22 @@ void TapirPalette::StartUpdateLookup (bool showResult)
 
 void TapirPalette::StartUpdateCheckAtStart ()
 {
+    OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
+    if (OfficePolicy::Current ().addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        // The office installs Tapir (#4398): no lookup and nothing offered, so no earlier result either.
+        atStart.decided = true;
+        ApplyUpdateMenuItemState ();
+        return;
+    }
+
     // What the last lookup found, shown until this start's lookup (if any) is done.
     VersionChecker::Release earlier;
     const bool hasEarlier = OnlineChecks::LastUpdateCheck (earlier);
     if (hasEarlier) {
         VersionChecker::UseEarlierResult (earlier);
     }
+    // With addOn.updates "onRequest" IsDue is false: nothing is looked up by itself (OnlineChecks.cpp, #4398).
     const bool due = OnlineChecks::IsDue (OnlineChecks::Check::UpdateCheck);
-    OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
     atStart.decided = true;
     atStart.updateCheckOnline = due;
     atStart.updateCheckUsedEarlierResult = hasEarlier && !due;
@@ -4442,6 +4450,15 @@ void TapirPalette::StartUpdateCheckAtStart ()
 
 void TapirPalette::CheckForUpdates ()
 {
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        // The office installs Tapir (#4398): nothing is looked up.
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
+            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()),
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        return;
+    }
     GS::UniString pendingVersion;
     if (GetPendingAddOnUpdate (pendingVersion)) {
         // An update waits for Archicad to close: no second download
@@ -5344,6 +5361,11 @@ bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
     // A second call during the download (e.g. from the menu) returns true, so the callers do not run a script
     if (isUpdatingAddOn) {
         return true;
+    }
+    // The office installs Tapir (#4398): nothing is offered, whoever asks (also askUpdatingAddOnBeforeEachExecution)
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        return false;
     }
     isUpdatingAddOn = true;
     const GS::OnExit resetIsUpdatingAddOn ([] () { isUpdatingAddOn = false; });

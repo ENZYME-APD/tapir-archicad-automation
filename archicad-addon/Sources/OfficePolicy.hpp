@@ -27,7 +27,8 @@
 //                  {"name": "Marketplace", "catalogue": "<optional: https:// address, path or file:// address>",
 //                   "scripts": [{"id": "<marketplace slug>", "version": "<optional pin>"}]}],
 //      "personalScripts": true | false,
-//      "updates": "auto" | "manual"}
+//      "updates": "auto" | "manual",
+//      "addOn": {"updates": "offer" | "onRequest" | "office"}}
 //
 // The sources are where the office's scripts come from; what no source lists is not offered. A source with "folder" is
 // a folder, listed in the palette as config.json's localFolders are (no config.json needs it) under the source's name,
@@ -39,7 +40,19 @@
 // are held back. Without a "sources" key, where scripts come from is not limited. "personalScripts" (default true)
 // offers the person's own scripts too: the custom-scripts folder, Add scripts, and the localFolders and repositories of
 // config.json; false also turns off what makes them (New script..., Add scripts..., Make my own copy).
+//
+// "addOn" (#4398) decides what Tapir does about its own updates, apart from "updates", which is for the scripts. It only
+// narrows config.json's onlineChecks, never widens it. "updates": "offer" (default) is as without a policy; "onRequest"
+// looks for a new release only with Check for Updates; "office" never looks and offers nothing (the office installs
+// Tapir itself).
 namespace OfficePolicy {
+
+// What Tapir does about its own updates (the "addOn.updates" key).
+enum class AddOnUpdates {
+    Offer,       // as without a policy: looks as onlineChecks says and offers what it finds
+    OnRequest,   // looks only when the person chooses Check for Updates
+    Office       // never looks, never offers: the office installs it
+};
 
 struct AllowedScript {
     GS::UniString id;
@@ -72,6 +85,11 @@ struct Policy {
     std::vector<AllowedScript> allowedScripts;
     bool          personalScripts = true;
     bool          manualUpdates = false;       // "updates": "manual": the repositories are not downloaded by themselves
+
+    AddOnUpdates  addOnUpdates = AddOnUpdates::Offer;
+
+    // Tapir looks for a new release by itself at start (and then only as onlineChecks says).
+    bool LooksForAddOnUpdateByItself () const { return addOnUpdates == AddOnUpdates::Offer; }
 
     bool IsSet () const { return source != Source::None; }
     const AllowedScript* FindAllowed (const GS::UniString& id) const;

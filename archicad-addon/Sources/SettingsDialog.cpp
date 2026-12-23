@@ -1,6 +1,7 @@
 #include "SettingsDialog.hpp"
 
 #include "Config.hpp"
+#include "OfficePolicy.hpp"
 #include "OnlineCheckRules.hpp"
 #include "ResourceIds.hpp"
 
@@ -105,7 +106,10 @@ void SettingsDialog::EnableUpdateQuestions ()
 {
     // With "Only when I ask" Tapir does not look for a new version by itself, so there is nothing to ask about. The
     // boxes keep their state, which is saved as it is.
-    const bool looksByItself = SelectedOnlineChecksSetting () != OnlineChecksSetting::OnRequest;
+    // An office policy's addOn.updates other than "offer" turns the start's lookup off whatever is chosen here, and
+    // this window never turns it back on (#4398).
+    const bool looksByItself = SelectedOnlineChecksSetting () != OnlineChecksSetting::OnRequest &&
+        OfficePolicy::Current ().LooksForAddOnUpdateByItself ();
     askUpdateAtStartCheckBox.SetStatus (looksByItself);
     askUpdateCheckBox.SetStatus (looksByItself);
 }

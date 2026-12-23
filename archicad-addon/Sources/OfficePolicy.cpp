@@ -267,7 +267,7 @@ static bool ReadLastCopy (const GS::UniString& source, GS::ObjectState& policyOS
 // The Report window names each key of the policy this Tapir does not know, as it does nothing.
 static void ReportUnknownKeys (const GS::ObjectState& os, const GS::UniString& path)
 {
-    static const char* const knownKeys[] = { "sources", "personalScripts", "updates", "policyPath", "policyVersion" };
+    static const char* const knownKeys[] = { "sources", "personalScripts", "updates", "addOn", "policyPath", "policyVersion" };
     os.EnumerateFields ([&] (const GS::String& key) {
         for (const char* knownKey : knownKeys) {
             if (key == knownKey) {
@@ -321,6 +321,35 @@ static void ApplySources (const GS::Array<GS::ObjectState>& sourcesOS, Policy& p
     }
 }
 
+// The "addOn" key (#4398): what Tapir does about its own updates.
+static void ApplyAddOn (const GS::ObjectState& os, Policy& policy)
+{
+    if (!os.Contains ("addOn")) {
+        return;
+    }
+    const GS::ObjectState* addOnOS = os.Get ("addOn");
+    if (addOnOS == nullptr) {
+        return;
+    }
+
+    GS::UniString updates;
+    addOnOS->Get ("updates", updates);
+    updates.Trim ();
+    const GS::UniString lowerUpdates = LowerCased (updates);
+    if (updates.IsEmpty () || lowerUpdates == "offer") {
+        policy.addOnUpdates = AddOnUpdates::Offer;
+    } else if (lowerUpdates == "onrequest") {
+        policy.addOnUpdates = AddOnUpdates::OnRequest;
+    } else if (lowerUpdates == "office") {
+        policy.addOnUpdates = AddOnUpdates::Office;
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_ADDON_OFFICE), false);
+    } else {
+        // A value this Tapir does not know narrows rather than widens.
+        policy.addOnUpdates = AddOnUpdates::OnRequest;
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_ADDON_UPDATES_UNKNOWN), false, updates.ToPrintf ());
+    }
+}
+
 static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Policy& policy)
 {
     ReportUnknownKeys (os, path);
@@ -341,6 +370,8 @@ static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Pol
     os.Get ("updates", updates);
     // A value other than "auto" narrows rather than widens.
     policy.manualUpdates = !updates.IsEmpty () && LowerCased (updates) != "auto";
+
+    ApplyAddOn (os, policy);
 }
 
 // The policy that applies when there is one but it cannot be read: {"sources": [{"builtIn": true}],

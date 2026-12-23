@@ -1,5 +1,6 @@
 #include "OnlineChecks.hpp"
 #include "Config.hpp"
+#include "OfficePolicy.hpp"
 #include "ResourceIds.hpp"
 #include "APIEnvir.h"
 #include "ACAPinc.h"
@@ -190,6 +191,11 @@ double LastSucceeded (Check check)
 
 bool IsDue (Check check)
 {
+    // The office policy only narrows the setting: with another addOn.updates than "offer" Tapir does not look for a
+    // new Tapir by itself (OfficePolicy.hpp, #4398).
+    if (check == Check::UpdateCheck && !OfficePolicy::Current ().LooksForAddOnUpdateByItself ()) {
+        return false;
+    }
     return IsAutomaticOnlineCheckDue (Setting (), LastSucceeded (check), NowSeconds ());
 }
 

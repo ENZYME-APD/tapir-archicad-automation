@@ -267,9 +267,19 @@ print(response)</code></pre>
                         <tr><td class="params_name"><code>sources[].scripts</code></td><td class="params_type">array</td><td class="params_description">Of the marketplace source, optional: only the marketplace scripts whose slug is here as <code>id</code> are offered, installed and listed (left out: all of them). With <code>version</code>, only that version is offered, labelled <em>(set by your office policy)</em> in the Script Manager, also once installed, and an installed script of another version is not listed until <em>Update</em> moves it to that version.</td></tr>
                         <tr><td class="params_name"><code>personalScripts</code></td><td class="params_type">boolean</td><td class="params_description">Whether the person's own scripts are offered too: the custom-scripts folder, <em>Add scripts</em>, and the <code>localFolders</code> and <code>repositories</code> of <code>config.json</code>. Default: true. When false, only the sources' scripts are offered, and the Script Manager's <em>New script...</em>, <em>Add scripts...</em> and <em>Make my own copy</em> are turned off, as what they make would not be offered. Scripts added with <em>Add scripts</em> are kept, and come back when the policy allows them.</td></tr>
                         <tr><td class="params_name"><code>updates</code></td><td class="params_type">string</td><td class="params_description"><code>auto</code> (default) or <code>manual</code>. Manual: the repositories of <code>config.json</code> are not downloaded at the start, only with <em>Reload scripts...</em>, so the office decides when they change. The built-in scripts change only with a Tapir update; <em>Keep this version</em> in the Script Manager keeps one as it is. Marketplace scripts are only ever updated with <em>Update</em>.</td></tr>
+                        <tr><td class="params_name"><code>addOn.updates</code></td><td class="params_type">string</td><td class="params_description">What Tapir does about its own updates, apart from <code>updates</code>, which is for the scripts. It only narrows the <code>onlineChecks</code> setting of <code>config.json</code>, never widens it, and <em>Tapir &gt; Settings...</em> cannot turn the lookup back on. <code>offer</code> (default): as without a policy. <code>onRequest</code>: Tapir looks for a new release only with <em>Check for Updates...</em>. <code>office</code>: Tapir never looks for one and offers none, whoever asks (also <code>askUpdatingAddOnBeforeEachExecution</code>); <em>Check for Updates...</em> says that the office updates Tapir.</td></tr>
                     </tbody>
                 </table>
             </div>
+            <p>
+                Example: the office installs Tapir itself with its own deployment, and Tapir offers no update:
+            </p>
+<pre><code class="language-json">{
+    "addOn": {
+        "updates": "office"
+    }
+}</code></pre>
+            <div class="callout"><p><span class="callout-label"><span aria-hidden="true">&#9432;</span> Note</span> The policy applies from the Tapir release that brings it. A Tapir installed before that updates as it did, whatever <code>policy.json</code> says. With <code>office</code> the office installs Tapir with its own deployment (the <code>tapir-office-update</code> scripts); Tapir offers nothing.</p></div>
         </section>
 
         <script type="text/javascript">
