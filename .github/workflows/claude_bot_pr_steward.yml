@@ -49,8 +49,12 @@ name: Claude Bot PR Steward
 #            every row main fails too ("new 0") is not handed over: the sweep
 #            parks the head on the open test-blocker issue that names one of
 #            its failing checks, and without one waits up to three days for
-#            baseline_failure_issues.yml to open it (#4443). A head that still
-#            fails the check of the test-blocker issue it fixes is handed over.
+#            baseline_failure_issues.yml to open it; when such an issue was
+#            fixed after the head's copy of main, main is merged in (#4443). A
+#            head that still fails the check of the test-blocker issue it fixes
+#            is handed over. No head waits for an issue or another pull request
+#            longer than BOT_PR_PARK_MAX_DAYS (repository variable, default 7):
+#            then a person looks, as the fix it waits for may itself wait for one.
 #            So is one parked on an
 #            issue whose fix is parked on this one's own issue: neither moves
 #            until one carries the other's change (#3663 and #3716). A part of
@@ -236,6 +240,8 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
       MAX_ROUNDS: ${{ vars.BOT_PR_MAX_FIX_ROUNDS || '6' }}
+      # How long a pull request may wait for another issue or pull request.
+      PARK_MAX_DAYS: ${{ vars.BOT_PR_PARK_MAX_DAYS || '7' }}
       # An empty review is a fault of the review run, not of the pull
       # request (they ran at about one in three), so it takes many of them
       # to hand a pull request over.
@@ -545,13 +551,14 @@ jobs:
           # $branch, $pj, $commit, $failedAt of the loop below) is parked on the
           # oldest open test-blocker issue that names one of the failing checks,
           # as the review parks one; the loop merges main in once that issue is
-          # fixed. While no issue names one, it waits for
-          # baseline_failure_issues.yml to open it, at most three days.
+          # fixed. When no open issue names one but one was fixed after the main
+          # this head carries, main is merged in at once for a new test. Else it
+          # waits for baseline_failure_issues.yml to open one, at most three days.
           # Returns 1 when the failure is a person's after all: a new row, a
           # result without the count, or the check of the test-blocker issue
           # this pull request fixes, which main fails too until the fix works.
           waitForMain() {
-            local failed ids id body files="" own dep
+            local failed ids id body files="" own dep fixed base
             failed=$(jq -c '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure")]' <<<"$commit")
             jq -e 'length > 0 and all(.[]; (.description // "") | test("^FAIL [0-9]+/[0-9]+ INT new 0, "))' <<<"$failed" >/dev/null || return 1
             if [ -z "$blockers" ]; then
@@ -586,12 +593,31 @@ jobs:
               if gh api "repos/$REPO/statuses/$head" -f state=pending -f context=steward-fix \
                   -f description="waits for #$dep" -f target_url="https://github.com/$REPO/issues/$dep" >/dev/null; then
                 echo "every failing row fails on main too - parked on #$dep"
-                gh pr comment "$pr" --repo "$REPO" --body "This pull request waits for #$dep: every failing row of its community test (${head:0:7}) fails on \`main\` too, so there is nothing to fix here. Once #$dep is closed as fixed, the steward merges main into this branch and the testers test it again; if #$dep is closed without a fix, a maintainer takes over." >/dev/null \
+                gh pr comment "$pr" --repo "$REPO" --body "This pull request waits for #$dep: every failing row of its community test (${head:0:7}) fails on \`main\` too, so there is nothing to fix here. Once #$dep is closed as fixed, the steward merges main into this branch and the testers test it again; if #$dep is closed without a fix, or is still open after $PARK_MAX_DAYS days, a maintainer takes over." >/dev/null \
                   || echo "::warning::could not comment on #$pr"
               else
                 echo "::warning::could not park #$pr on #$dep"
               fi
-            elif [[ "$failedAt" < "$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+              return 0
+            fi
+            # An issue that was fixed since this head last had main merged in: only
+            # then, so a check that fails on after the merge does not repeat it.
+            fixed=$(gh api "repos/$REPO/issues?labels=test-blocker&state=closed&sort=updated&direction=desc&per_page=100" \
+              --jq '[.[] | select(.pull_request == null and .state_reason == "completed") | {number, closed_at, text: ((.title // "") + "\n" + (.body // ""))}]') || fixed='[]'
+            fixed=$(jq -c --argjson f "$files" "$names"' [.[] | select(names($f)) | {number, closed_at}]' <<<"$fixed")
+            if [ "$fixed" != '[]' ]; then
+              base=$(gh api "repos/$REPO/compare/main...$head" --jq '.merge_base_commit.commit.committer.date // ""') || base=""
+              dep=$(jq -r --arg base "$base" '[.[] | select($base != "" and .closed_at > $base) | .number] | max // ""' <<<"$fixed")
+              if [ -n "$dep" ]; then
+                if updateBranch "$pr" "$head"; then
+                  echo "every failing row fails on main too, and #$dep is fixed since - merged main in for a new test"
+                  busy=$((busy + 1))
+                  return 0
+                fi
+                echo "::warning::could not merge main into #$pr"
+              fi
+            fi
+            if [[ "$failedAt" < "$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
               echo "every failing row fails on main too, but no test-blocker issue names one after three days"
               return 1
             else
@@ -790,6 +816,20 @@ jobs:
                   fi
                 fi
               fi
+              # No park lasts for ever: #dep may itself wait for a person (its fix
+              # labelled needs-maintainer, or no fix at all; #4090 waited nine days for
+              # #4064, which was a maintainer's to decide), and nothing here would say
+              # so. Counted from the park, or from when a person handed it back.
+              case "$depState" in
+                OPEN|ISSUE_OPEN_*|UNKNOWN)
+                  parkedAt=$(jq -r '[(.commits.nodes[0].commit.status.contexts[]? | select(.context == "steward-fix") | .createdAt),
+                                     (.timelineItems.nodes[]? | select(.label.name == "needs-maintainer") | .createdAt)] | max // ""' <<<"$pj")
+                  if [ -n "$parkedAt" ] && [[ "$parkedAt" < "$(date -u -d "$PARK_MAX_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+                    handOver "$pr" "it has waited for #$dep for $PARK_MAX_DAYS days, and #$dep is still open, so #$dep most likely needs a person first. Merge this one by hand if its own change is good, or fix #$dep, merge main into this branch and then remove the label"
+                    echo "::endgroup::"; continue
+                  fi
+                  ;;
+              esac
               case "$depState" in
                 LIFTED)
                   ;;
@@ -807,8 +847,14 @@ jobs:
                   # test. The merge is GitHub's Update branch (no checkout, no
                   # model), with STEWARD_MERGE_TOKEN, whose push starts the build
                   # checks itself, else this job's token, whose push starts none,
-                  # so a later sweep builds it; then the runners test it.
-                  if err=$(updateBranch "$pr" "$head"); then
+                  # so a later sweep builds it; then the runners test it. A head
+                  # that conflicts with main by now gets a fix round instead (step 0),
+                  # which merges main in too.
+                  if [ "$mergeable" = "CONFLICTING" ]; then
+                    echo "#$dep is fixed, and the branch conflicts with main - carrying on with the conflict"
+                    gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
+                      -f description="#$dep is fixed, main is merged in by a fix round" >/dev/null || echo "::warning::could not update the steward-fix status of #$pr"
+                  elif err=$(updateBranch "$pr" "$head"); then
                     echo "#$dep is fixed - merged main in for a new test"
                     gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
                       -f description="#$dep is fixed, main merged in for a new test" >/dev/null || echo "::warning::could not update the steward-fix status of #$pr"
@@ -816,7 +862,7 @@ jobs:
                   else
                     handOver "$pr" "it waited for #$dep, which is fixed now, but main could not be merged into it here ($(tr '\n' ' ' <<<"$err" | cut -c1-200)) - merge main into it with Update branch or by hand, then remove the label"
                   fi
-                  echo "::endgroup::"; continue
+                  if [ "$mergeable" != "CONFLICTING" ]; then echo "::endgroup::"; continue; fi
                   ;;
                 ISSUE_CLOSED_*)
                   handOver "$pr" "it waits for #$dep, which was closed without a fix (${depState#ISSUE_CLOSED_}), so the failed test that parked it still stands"
@@ -891,17 +937,26 @@ jobs:
                   # branch) waits for this one's own issue. Each failed its test only
                   # on the other's bug, so neither moves until one carries the other's
                   # fix (#3663 and #3716 waited on each other for a day): a person's.
+                  # Also over more steps: the fix of #dep waits for an issue whose fix
+                  # waits for this one's, and so on.
                   cycle=""
                   if [ -n "$own" ]; then
-                    cycle=$(jq -r --arg dep "$dep" --arg own "$own" '[.[]
-                        | select(.headRefName | startswith("claude/issue-" + $dep + "-"))
-                        | select(any(.commits.nodes[0].commit.status.contexts[]?;
-                            .context == "steward-fix" and (.state | ascii_downcase) == "pending"
-                            and ((.description // "") | test("^waits for #" + $own + "([^0-9]|$)"))))
-                        | .number] | first // ""' <<<"$prs")
+                    cycle=$(jq -r --arg dep "$dep" --arg own "$own" '
+                        [.[] | {number, issue: (.headRefName | capture("^claude/issue-(?<n>[0-9]+)-").n),
+                                on: (first(.commits.nodes[0].commit.status.contexts[]?
+                                     | select(.context == "steward-fix" and (.state | ascii_downcase) == "pending")
+                                     | (.description // "") | capture("^waits for #(?<n>[0-9]+)").n))}] as $parked
+                        | {todo: [$dep], seen: [], hit: null}
+                        | until(.hit != null or (.todo | length) == 0;
+                            .todo[0] as $i | .seen as $seen
+                            | [$parked[] | select(.issue == $i)] as $fixes
+                            | .hit = ([$fixes[] | select(.on == $own) | .number] | first)
+                            | .seen += [$i]
+                            | .todo = (.todo[1:] + [$fixes[].on | select(. as $o | ($seen + [$i]) | index($o) | not)] | unique))
+                        | .hit // ""' <<<"$prs")
                   fi
                   if [ -n "$cycle" ]; then
-                    handOver "$pr" "it waits for #$dep, whose fix #$cycle waits for #$own, the issue this pull request fixes - neither can move: carry one's change into the other (merge its branch in), close the other, then remove the label"
+                    handOver "$pr" "it waits for #$dep, and #$cycle, the fix of #$dep or of an issue that fix waits for in turn, waits for #$own, the issue this pull request fixes - neither can move: carry one's change into the other (merge its branch in), close the other, then remove the label"
                   else
                     echo "waits for #$dep ($depState)"
                   fi

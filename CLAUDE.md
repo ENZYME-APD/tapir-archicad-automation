@@ -952,7 +952,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   as nothing would merge it otherwise (#3676), except an INT failure whose every row `main` fails too (its status
   says `FAIL 3/5 INT new 0, ...`, #4443): the sweep parks that head on the open `test-blocker` issue that names one
   of its failing checks, or waits up to three days for one to be opened, unless the check is that of the
-  `test-blocker` issue the PR itself fixes. Handed over too is a PR parked on an issue whose fix is parked on this PR's own
+  `test-blocker` issue the PR itself fixes; when such an issue was fixed after the `main` the head carries, it merges
+  `main` in at once. No PR stays parked, on an issue or another PR, longer than `BOT_PR_PARK_MAX_DAYS` (default 7): it is
+  handed over then, as the fix it waits for may itself wait for a person. Handed over too is a PR parked on an issue whose fix is parked on this PR's own
   issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
   issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
