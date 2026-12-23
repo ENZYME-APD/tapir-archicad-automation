@@ -69,7 +69,6 @@
         "textFont": "detailsOfElements[0].details.style.fontIndex",
         "labelFont": "detailsOfElements[1].details.style.fontIndex",
         "labelTextWay": "detailsOfElements[1].details.textWay",
-        "dimensionFont": "detailsOfElements[2].details.textStyle.fontIndex",
         "dimensionPlacement": "detailsOfElements[2].details.textPlacement.method"
       },
       "expect": [
@@ -125,10 +124,10 @@
         { "path": "favoriteSettings[1].labelSettings.leaderLine.penIndex", "eq": 4, "name": "label favorite: leader line pen of the label" },
         { "path": "favoriteSettings[1].labelSettings.textWay", "eq": "${labelTextWay}", "name": "label favorite: text direction of the label" },
         { "path": "favoriteSettings[2].elementType", "eq": "Dimension", "name": "dimension favorite is a Dimension" },
-        { "path": "favoriteSettings[2].dimensionSettings.textHeight", "approx": 3.1, "tol": 0.001, "name": "dimension favorite: text height of the dimension" },
-        { "path": "favoriteSettings[2].dimensionSettings.textPen", "eq": 7, "name": "dimension favorite: text pen of the dimension" },
-        { "path": "favoriteSettings[2].dimensionSettings.textFrame", "eq": true, "name": "dimension favorite: text frame of the dimension" },
-        { "path": "favoriteSettings[2].dimensionSettings.textStyle.fontIndex", "eq": "${dimensionFont}", "name": "dimension favorite: font of the dimension" },
+        { "path": "favoriteSettings[2].dimensionSettings.textHeight", "exists": false, "name": "dimension favorite: no text height, which the API gives only as a default (#4461)" },
+        { "path": "favoriteSettings[2].dimensionSettings.textPen", "exists": false, "name": "dimension favorite: no text pen, which the API gives only as a default" },
+        { "path": "favoriteSettings[2].dimensionSettings.textFrame", "exists": false, "name": "dimension favorite: no text frame, which the API gives only as a default" },
+        { "path": "favoriteSettings[2].dimensionSettings.textStyle", "exists": false, "name": "dimension favorite: no font, which the API gives only as a default" },
         { "path": "favoriteSettings[2].dimensionSettings.linePen", "eq": 6, "name": "dimension favorite: line pen of the dimension" },
         { "path": "favoriteSettings[2].dimensionSettings.marker.type", "eq": "CrossLine", "name": "dimension favorite: marker of the dimension" },
         { "path": "favoriteSettings[2].dimensionSettings.marker.pen", "eq": 6, "name": "dimension favorite: marker pen of the dimension" },

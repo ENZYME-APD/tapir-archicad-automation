@@ -167,6 +167,10 @@
         'Para una cota estática, indique coordenadas como sus puntos de cota en <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; para una asociativa, indique elementos. Cambie las opciones de los elementos multicapa en Archicad, en la configuración de cotas de las cotas seleccionadas.',
     'Give the texts of a level or radial dimension a leader line':
         'Dar una línea de referencia a los textos de una cota de nivel o radial',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'Leer la altura, la pluma y la fuente del texto de un favorito de cota',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Coloque una cota con el favorito en Archicad y lea su configuración de texto con <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> devuelve la pluma de línea, el marcador y la colocación del texto del favorito.',
     'Set the position or the offset of a stair\'s walking line':
         'Definir la posición o el desfase de la línea de huella de una escalera',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':

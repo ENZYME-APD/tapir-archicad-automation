@@ -2604,11 +2604,17 @@ static void CheckWitnessPointCoordinates (const GS::Array<WitnessPointCoordinate
 
 // Defined OUTSIDE the anonymous namespace, like AddDimensionDetails: GetFavoriteSettings reads
 // a Dimension Favorite with it (#4461).
-void AddDimensionLineAndTextSettings (GS::ObjectState& details, const API_Element& element)
+void AddDimensionLineSettings (GS::ObjectState& details, const API_Element& element)
 {
     details.Add ("linePen", static_cast<Int32> (element.dimension.linPen));
     details.Add ("marker", CreateDimensionMarkerObjectState (element));
     details.Add ("textPlacement", CreateDimensionTextPlacementObjectState (element));
+}
+
+// The text settings of a placed dimension (its defNote). Not of a Favorite: ACAPI_Favorite_Get
+// gives a Dimension Favorite's defNote with default values (tested in Archicad 28, #4461).
+static void AddDimensionTextSettings (GS::ObjectState& details, const API_Element& element)
+{
     details.Add ("textHeight", element.dimension.defNote.noteSize);
     details.Add ("textPen", static_cast<Int32> (element.dimension.defNote.notePen));
     details.Add ("textFrame", element.dimension.defNote.frame);
@@ -2620,7 +2626,8 @@ void AddDimensionLineAndTextSettings (GS::ObjectState& details, const API_Elemen
 // GetDetailsOfElements in ElementCommands.cpp, so it needs external linkage.
 void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
 {
-    AddDimensionLineAndTextSettings (details, element);
+    AddDimensionLineSettings (details, element);
+    AddDimensionTextSettings (details, element);
     details.Add ("appearance", DimensionAppearanceToString (element.dimension.dimAppear));
     details.Add ("elevationOrigin", GS::UniString (DimensionOriginToString (element.dimension.ed_origin)));
     details.Add ("elevationMarker", CreateDimensionElevationMarkerObjectState (element));

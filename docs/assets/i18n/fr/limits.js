@@ -167,6 +167,10 @@
         'Pour une cotation statique, donnez des coordonnées comme points de cote dans <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> ; pour une cotation associative, donnez des éléments. Modifiez les options des éléments multicouches dans Archicad, dans les Paramètres de cotation des cotations sélectionnées.',
     'Give the texts of a level or radial dimension a leader line':
         'Donner une ligne de rappel aux textes d’une cote de niveau ou d’une cote radiale',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'Lire la hauteur, le stylo et la police du texte d’un favori de cotation',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Placez une cotation avec le favori dans Archicad et lisez ses paramètres de texte avec <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> renvoie le stylo de ligne, le marqueur et le placement du texte du favori.',
     'Set the position or the offset of a stair\'s walking line':
         'Définir la position ou le décalage de la ligne de foulée d’un escalier',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':

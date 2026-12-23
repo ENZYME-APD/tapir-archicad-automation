@@ -3995,10 +3995,12 @@ GS::ObjectState GetFavoriteSettingsCommand::Execute (const GS::ObjectState& para
         }
 
         // The text settings of a Dimension, Label or Text Favorite (#4461), with the keys
-        // GetDetailsOfElements reads them with from a placed element.
+        // GetDetailsOfElements reads them with from a placed element. A Dimension Favorite's
+        // defNote holds default values, not its text height, pen and font (tested in Archicad 28),
+        // so only its line pen, marker and text placement are returned.
         if (elemTypeId == API_DimensionID) {
             GS::ObjectState dimensionSettings;
-            AddDimensionLineAndTextSettings (dimensionSettings, favorite.element);
+            AddDimensionLineSettings (dimensionSettings, favorite.element);
             favoriteSettings.Add ("dimensionSettings", dimensionSettings);
         } else if (elemTypeId == API_LabelID) {
             const API_LabelType& label = favorite.element.label;

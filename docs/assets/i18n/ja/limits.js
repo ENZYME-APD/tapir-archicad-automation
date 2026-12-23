@@ -160,6 +160,9 @@
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
         '静的寸法にするには、<a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> で寸法点に座標を指定し、関連付け寸法にするには要素を指定してください。複層要素のオプションは、Archicad で選択した寸法の寸法設定で変更してください。',
     'Give the texts of a level or radial dimension a leader line': 'レベル寸法または半径寸法のテキストに引出線を付ける',
+    'Read the text height, text pen and font of a Dimension favorite': '寸法のお気に入りの文字の高さ、ペン、フォントを読み取る',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Archicad でお気に入りを使って寸法を配置し、その文字設定を <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取ってください。<a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> はお気に入りの線のペン、マーカー、文字の配置を返します。',
     'Set the position or the offset of a stair\'s walking line': '階段の歩行線の位置またはオフセットを設定する',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
         '断面図、立面図、展開図でのグリッド要素の表示を読み取る、または設定する：鉛直方向の範囲と上端・下端のマーカー',

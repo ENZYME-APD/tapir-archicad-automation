@@ -47051,7 +47051,7 @@
             },
             "dimensionSettings": {
                 "$ref": "#/DimensionFavoriteSettings",
-                "description": "The line, marker and text settings of a Dimension Favorite (the linear Dimension tool). Absent for the other types."
+                "description": "The line pen, marker and text placement of a Dimension Favorite (the linear Dimension tool); its text height, pen and font cannot be read. Absent for the other types."
             },
             "labelSettings": {
                 "$ref": "#/LabelFavoriteSettings",
@@ -47072,7 +47072,7 @@
     },
     "DimensionFavoriteSettings": {
         "type": "object",
-        "description": "The line, marker and text settings stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on.",
+        "description": "The line pen, marker and text placement stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on. The text height, pen, frame and font are not returned: the Archicad API gives a Dimension Favorite's text settings with default values, not the Favorite's (tested in Archicad 28).",
         "properties": {
             "linePen": {
                 "type": "integer",
@@ -47085,38 +47085,13 @@
             "textPlacement": {
                 "$ref": "#/DimensionTextPlacement",
                 "description": "The text placement method of the dimension texts, always with all of its fields."
-            },
-            "textHeight": {
-                "type": "number",
-                "description": "The text height in millimeters."
-            },
-            "textPen": {
-                "type": "integer",
-                "description": "The text pen."
-            },
-            "textFrame": {
-                "type": "boolean",
-                "description": "Whether the texts have a frame."
-            },
-            "textStyle": {
-                "$ref": "#/DimensionTextStyle",
-                "description": "The font and style of the texts."
-            },
-            "textBox": {
-                "$ref": "#/DimensionNote",
-                "description": "The text box of the settings (API defNote), always with all of its fields."
             }
         },
         "additionalProperties": false,
         "required": [
             "linePen",
             "marker",
-            "textPlacement",
-            "textHeight",
-            "textPen",
-            "textFrame",
-            "textStyle",
-            "textBox"
+            "textPlacement"
         ]
     },
     "LabelFavoriteSettings": {
