@@ -7408,8 +7408,10 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::CheckWrittenParameters (con
     GS::UniString textureName;
     if (textureObj.Get ("name", textureName)) {
         // Archicad may keep the name with the extension of the picture it found.
-        const GS::UniString writtenLower = writtenName.ToLowerCase ();
-        const GS::UniString askedLower = textureName.ToLowerCase ();
+        GS::UniString writtenLower = writtenName;
+        writtenLower.SetToLowerCase ();
+        GS::UniString askedLower = textureName;
+        askedLower.SetToLowerCase ();
         const bool sameName = writtenLower == askedLower ||
             (!askedLower.IsEmpty () && writtenLower.BeginsWith (GS::UniString (askedLower + ".")));
         if (!sameName) {
