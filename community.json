@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-22T10:08:00Z",
+ "generatedAt": "2026-12-23T09:55:10Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,14 +428,14 @@
   }
  ],
  "totals": {
-  "commits": 1913,
-  "discordMessages": 13491,
-  "discordMembers": 773,
+  "commits": 1922,
+  "discordMessages": 13510,
+  "discordMembers": 774,
   "discordMembersChange": {
-   "diff": 83,
+   "diff": 82,
    "days": 30
   },
-  "participants": 667
+  "participants": 669
  },
  "topContributors": [
   {
@@ -509,7 +509,7 @@
    ],
    "assisted": 72,
    "pulls": {
-    "count": 351,
+    "count": 353,
     "largest": [
      {
       "number": 4152,
@@ -552,7 +552,7 @@
    "login": "weltmaister",
    "commits": 72,
    "reports": 36,
-   "tests": 365,
+   "tests": 371,
    "since": "2026-05",
    "releases": 16,
    "commands": {
@@ -643,51 +643,10 @@
    "maintainerSince": "2024-08"
   },
   {
-   "name": "Ben Tristem",
-   "login": "BenTristem",
-   "commits": 139,
-   "reports": 32,
-   "tests": 0,
-   "since": "2026-10",
-   "releases": 7,
-   "commands": {
-    "built": {
-     "count": 3,
-     "areas": [
-      "Archicad and the add-on",
-      "MEP"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "tests",
-    "scripts"
-   ],
-   "pulls": {
-    "count": 41,
-    "largest": [
-     {
-      "number": 2710,
-      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
-     },
-     {
-      "number": 1750,
-      "title": "SetMEPRoutingParameters: make route preference table changes stick"
-     },
-     {
-      "number": 2817,
-      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
-     }
-    ]
-   },
-   "role": "contributor"
-  },
-  {
    "name": "MathiasJon",
    "login": "MathiasJon",
-   "commits": 132,
-   "reports": 30,
+   "commits": 146,
+   "reports": 40,
    "tests": 1,
    "since": "2025-11",
    "releases": 15,
@@ -734,7 +693,49 @@
      }
     ]
    },
-   "role": "maintainer"
+   "role": "maintainer",
+   "maintainerSince": "2026-12"
+  },
+  {
+   "name": "Ben Tristem",
+   "login": "BenTristem",
+   "commits": 139,
+   "reports": 32,
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 7,
+   "commands": {
+    "built": {
+     "count": 3,
+     "areas": [
+      "Archicad and the add-on",
+      "MEP"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 41,
+    "largest": [
+     {
+      "number": 2710,
+      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
+     },
+     {
+      "number": 1750,
+      "title": "SetMEPRoutingParameters: make route preference table changes stick"
+     },
+     {
+      "number": 2817,
+      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
+     }
+    ]
+   },
+   "role": "contributor"
   },
   {
    "name": "Cri5chan",
@@ -786,7 +787,7 @@
   {
    "name": "SzamosiMate",
    "login": "SzamosiMate",
-   "commits": 130,
+   "commits": 139,
    "reports": 6,
    "tests": 0,
    "since": "2025-04",
@@ -807,19 +808,19 @@
     "scripts"
    ],
    "pulls": {
-    "count": 53,
+    "count": 60,
     "largest": [
+     {
+      "number": 4453,
+      "title": "Name creation and placement records in command input schemas"
+     },
+     {
+      "number": 4454,
+      "title": "Name modification and recreation records and share writable renovation statuses"
+     },
      {
       "number": 1557,
       "title": "Refine API schemas following Tapir 1.7.3"
-     },
-     {
-      "number": 3221,
-      "title": "Refine API schemas following Tapir 2.0.2: preferences, records and 3D settings"
-     },
-     {
-      "number": 3124,
-      "title": "Refine API schemas following Tapir 2.0.1: Project navigation and utilities"
      }
     ]
    },
@@ -1931,6 +1932,10 @@
   {
    "date": "2026-12-22",
    "members": 773
+  },
+  {
+   "date": "2026-12-23",
+   "members": 774
   }
  ]
 }

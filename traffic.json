@@ -156,6 +156,12 @@
    "visitors": 288,
    "clones": 4184,
    "cloners": 377
+  },
+  "2026-12-21": {
+   "views": 828,
+   "visitors": 457,
+   "clones": 4493,
+   "cloners": 378
   }
  },
  "snapshots": [
@@ -1796,7 +1802,124 @@
      "visitors": 63
     }
    ]
+  },
+  {
+   "date": "2026-12-23",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 1090,
+     "visitors": 743
+    },
+    {
+     "site": "github.com",
+     "views": 793,
+     "visitors": 546
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 505,
+     "visitors": 360
+    },
+    {
+     "site": "youtube.com",
+     "views": 178,
+     "visitors": 111
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 175,
+     "visitors": 135
+    },
+    {
+     "site": "Bing",
+     "views": 112,
+     "visitors": 89
+    },
+    {
+     "site": "pypi.org",
+     "views": 74,
+     "visitors": 56
+    },
+    {
+     "site": "yandex.ru",
+     "views": 26,
+     "visitors": 20
+    },
+    {
+     "site": "DuckDuckGo",
+     "views": 25,
+     "visitors": 16
+    },
+    {
+     "site": "reddit.com",
+     "views": 21,
+     "visitors": 16
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3888,
+     "visitors": 2505
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2128,
+     "visitors": 1370
+    },
+    {
+     "path": "/releases/tag/3.0.0",
+     "title": "/releases/tag/3.0.0",
+     "views": 766,
+     "visitors": 591
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 730,
+     "visitors": 507
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 200,
+     "visitors": 156
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 132,
+     "visitors": 88
+    },
+    {
+     "path": "/tree/main",
+     "title": "/tree/main",
+     "views": 103,
+     "visitors": 66
+    },
+    {
+     "path": "/tree/main/archicad-addon/Installer",
+     "title": "/tree/main/archicad-addon/Installer",
+     "views": 91,
+     "visitors": 66
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 80,
+     "visitors": 36
+    },
+    {
+     "path": "/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py",
+     "title": "/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py",
+     "views": 78,
+     "visitors": 61
+    }
+   ]
   }
  ],
- "generatedAt": "2026-12-22T10:08:39Z"
+ "generatedAt": "2026-12-23T09:55:55Z"
 }
