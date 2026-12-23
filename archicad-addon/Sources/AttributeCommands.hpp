@@ -280,6 +280,9 @@ protected:
     // Fills the type specific fields of the attribute (and its definition handles) from the request. Returns an
     // error response to report for this item instead of creating/modifying it, or no value to go ahead.
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (const GS::ObjectState& parameters, API_Attribute& attribute, API_AttributeDef& attributeDef) const = 0;
+    // Reads the created or modified attribute back. Returns an error response to report for this item when
+    // Archicad did not keep what was asked, or no value when it did.
+    virtual GS::Optional<GS::ObjectState> CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const;
 protected:
     GS::String     commandName;
     API_AttrTypeID attrTypeID;
@@ -350,6 +353,7 @@ public:
     CreateSurfacesCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (const GS::ObjectState& parameters, API_Attribute& attribute, API_AttributeDef& attributeDef) const override;
+    virtual GS::Optional<GS::ObjectState> CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const override;
 };
 
 // Before AC27, API_Pen was named API_PenType with a different shape (index nested in an API_Attr_Head, char
