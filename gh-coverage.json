@@ -1,13 +1,13 @@
 {
- "generatedAt": "2026-12-23 06:30 UTC",
+ "generatedAt": "2026-12-23 14:18 UTC",
  "counts": {
   "done": 840,
   "open": 5,
   "not applicable": 4
  },
  "parameters": {
-  "all": 808,
-  "partial": 14,
+  "all": 809,
+  "partial": 13,
   "json": 18
  },
  "items": [
@@ -19195,18 +19195,12 @@
      "path": "Components/AnalyticalComponents/CreateAnalyticalLoadsComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 6,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "loads",
-    "loads.customData",
-    "loads.edgeLoad",
-    "loads.pointLoad",
-    "loads.surfaceLoad"
+    "loads"
    ],
-   "missingParameters": [
-    "loads.layerIndex"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },

@@ -4,7 +4,7 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 845** applicable Tapir commands have a Grasshopper component (99 %): ✅ 840 done, ⬜ 5 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 808 every parameter has an input, 🟡 18 the rest through a JSON input, 🟠 14 some parameters missing.
+Parameters of the 840 used commands: 🟢 809 every parameter has an input, 🟡 18 the rest through a JSON input, 🟠 13 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -29,12 +29,12 @@ Parameters of the 840 used commands: 🟢 808 every parameter has an input, 🟡
 | Project Data Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | MEP Commands | 100 % | 41 | 41 |  |  |  |  |  |  | 40 | 1 |  |
 | MEP Commands (extended) | 100 % | 6 | 6 |  |  |  |  |  |  | 6 |  |  |
-| Analytical Commands | 100 % | 35 | 35 |  |  |  |  |  |  | 32 |  | 3 |
+| Analytical Commands | 100 % | 35 | 35 |  |  |  |  |  |  | 33 |  | 2 |
 | Solid Element Operation Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-23 06:30 UTC.
+Updated 2026-12-23 14:18 UTC.
 
 | | Status |
 |---|---|
@@ -936,7 +936,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateAnalyticalLinks` 🟢 1/1 parameters – `CreateAnalyticalLinksComponent`
 - ✅ `ConvertAnalyticalLinksToNonShortest` 🟢 2/2 parameters – `ConvertAnalyticalLinksToNonShortestComponent`
 - ✅ `GetAnalyticalLoads` 🟢 2/2 parameters – `GetAnalyticalLoadsComponent`
-- ✅ `CreateAnalyticalLoads` 🟠 5/6 parameters – `CreateAnalyticalLoadsComponent`<br><sub>no input: `loads.layerIndex`</sub>
+- ✅ `CreateAnalyticalLoads` 🟢 1/1 parameters – `CreateAnalyticalLoadsComponent`
 - ✅ `CreateElementsFromAnalyticalMembers` 🟢 1/1 parameters – `CreateElementsFromAnalyticalMembersComponent`
 
 ## Solid Element Operation Commands

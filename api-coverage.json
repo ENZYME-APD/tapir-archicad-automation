@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-23 06:30 UTC",
+ "generatedAt": "2026-12-23 14:18 UTC",
  "versions": [
   25,
   26,
@@ -2917,8 +2917,18 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4464,
+     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4463,
+     "title": "CreateSurfaces: overwriting a surface keeps the old texture, and texture flags cannot be switched off"
+    }
+   ]
   },
   {
    "id": "ACAPI_Attribute_GetAttributesByType",
@@ -3079,7 +3089,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4464,
+     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
+    }
+   ],
    "issues": []
   },
   {
@@ -3407,8 +3422,18 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4464,
+     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4463,
+     "title": "CreateSurfaces: overwriting a surface keeps the old texture, and texture flags cannot be switched off"
+    }
+   ]
   },
   {
    "id": "ACAPI_Attribute_ModifyExt",
@@ -5700,7 +5725,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4464,
+     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
+    }
+   ],
    "issues": []
   },
   {
@@ -9262,7 +9292,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4462,
+     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
+    }
+   ],
    "issues": []
   },
   {
@@ -25395,6 +25430,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4464,
+     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
+    },
+    {
      "number": 4411,
      "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
     },
@@ -31059,6 +31098,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4462,
+     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
+    },
     {
      "number": 4411,
      "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
@@ -37701,6 +37744,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4466,
+     "title": "Refuse a locked layerIndex in CreateTexts and the 2D creation commands"
+    },
+    {
+     "number": 4464,
+     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
+    },
     {
      "number": 4411,
      "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
@@ -44539,6 +44590,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4462,
+     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
+    },
+    {
      "number": 4411,
      "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
     },
@@ -47736,6 +47791,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4462,
+     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
+    },
     {
      "number": 4411,
      "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
