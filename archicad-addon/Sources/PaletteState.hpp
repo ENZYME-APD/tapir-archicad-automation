@@ -25,7 +25,7 @@ public:
     bool IsFavourite (const GS::UniString& scriptKey) const;
     void SetFavourite (const GS::UniString& scriptKey, bool isFavourite);
     // The key of a marketplace script in the favourites: "marketplace:<slug>", the same for every version of it,
-    // installed or not, so that a script starred in the Script Manager's Get scripts is a favourite once it is installed.
+    // installed or not, so that a script starred in the Script Manager's Marketplace is a favourite once it is installed.
     static GS::UniString MarketplaceKey (const GS::UniString& slug);
 
     // The creators of marketplace scripts the user follows in the Script Manager (#3480), by the Script Manager's

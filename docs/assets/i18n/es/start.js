@@ -115,12 +115,12 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> pone hasta seis scripts en el menú Tapir, como <em>Run Script Shortcut 1</em> a <em>6</em>.',
     'Show the text to paste':
         'Mostrar el texto que hay que pegar',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        'La página <a href="../scripts/">Scripts</a> reúne scripts compartidos por la comunidad, cada uno revisado antes de publicarse. Instálalos desde Archicad: elige <em>Tapir &gt; Script Manager...</em>, abre la pestaña <em>Get scripts</em>, elige un script y haz clic en <em>Install</em>. Después aparece en la lista de la paleta, bajo <em>Marketplace</em>.',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Marketplace</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        'La página <a href="../scripts/">Scripts</a> reúne scripts compartidos por la comunidad, cada uno revisado antes de publicarse. Instálalos desde Archicad: elige <em>Tapir &gt; Script Manager...</em>, abre la pestaña <em>Marketplace</em>, elige un script y haz clic en <em>Install</em>. Después aparece en la lista de la paleta, bajo <em>Marketplace</em>.',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         '¿Tu Tapir aún no tiene <em>Script Manager...</em>? Llegó con Tapir 2.0.1: elige <em>Check for Updates...</em> en el menú <em>Tapir</em>.',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>Instálalo.</strong> En <em>Tapir &gt; Script Manager...</em>, la pestaña <em>Get scripts</em> lista los scripts de la página Scripts. Elige uno y haz clic en <em>Install</em>.',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Marketplace</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Instálalo.</strong> En <em>Tapir &gt; Script Manager...</em>, la pestaña <em>Marketplace</em> lista los scripts de la página Scripts. Elige uno y haz clic en <em>Install</em>.',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>Ejecútalo desde la paleta.</strong> El script está en la lista de la paleta, bajo <em>Marketplace</em>.',
     'A script from somewhere else, or a folder of your own':
