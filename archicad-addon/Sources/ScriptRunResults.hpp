@@ -12,6 +12,9 @@
 // a problem).
 // A text of the Scripts tab and its results (ID_LOCAL_SCRIPT_STRINGS of RINT/AddOn.grc).
 GS::UniString LocalScriptText (Int32 index);
+// The name a fixed source is shown with: ID_LOCAL_SCRIPT_STRINGS_BUILT_IN and _MY_SCRIPTS
+// as config.json renames them (builtInScriptsDisplayName, myScriptsDisplayName), any other index its text
+GS::UniString FixedSourceName (Int32 index);
 
 class ScriptRunResults
 {

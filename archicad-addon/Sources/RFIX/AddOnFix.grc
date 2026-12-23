@@ -45,6 +45,10 @@
     "EyeHidden"
 }
 
+'GICN' ID_SCRIPTMANAGER_FOLDER_ICON "ManagerFolder" {
+    "ManagerFolder"
+}
+
 'GICN' ID_EDIT_BUTTON_ICON "Edit" {
     "Edit"
 }

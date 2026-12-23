@@ -240,6 +240,12 @@ static void OpenWebpage (const GS::UniString& webpage)
     system (command.ToCStr ().Get ());
 }
 
+// For Tapir > Settings...: the page of a repository source.
+void OpenTapirWebpage (const GS::UniString& webpage)
+{
+    OpenWebpage (webpage);
+}
+
 static IO::Location GetCatalogueCacheLocation ()
 {
     IO::Location location = MarketplaceInstalls::GetMarketplaceFolder ();
@@ -1477,7 +1483,7 @@ static std::string NewScriptText (const GS::UniString& title)
 
 // owner, name and the folder in it of a GitHub repository's address: https://github.com/<owner>/<name>, optionally
 // followed by /tree/<branch>/<folder> (the branch is not kept: the palette reads main), or just <owner>/<name>.
-static bool ParseRepositoryAddress (const GS::UniString& address, GS::UniString& owner, GS::UniString& name, GS::UniString& folder)
+bool ParseRepositoryAddress (const GS::UniString& address, GS::UniString& owner, GS::UniString& name, GS::UniString& folder)
 {
     std::string text (address.ToCStr (CC_UTF8).Get ());
     for (const char* prefix : { "https://", "http://", "www.", "github.com/" }) {
@@ -1584,8 +1590,10 @@ class ScriptManagerInputDialog final : public DG::ModalDialog,
     public DG::TextEditBaseObserver
 {
 public:
-    ScriptManagerInputDialog (const GS::UniString& title, const GS::UniString& prompt)
+    ScriptManagerInputDialog (const GS::UniString& title, const GS::UniString& prompt, const GS::UniString& initial = GS::EmptyUniString,
+                              bool emptyAllowed = false)
         : DG::ModalDialog (ACAPI_GetOwnResModule (), ID_SCRIPT_MANAGER_INPUT_DIALOG, ACAPI_GetOwnResModule ())
+        , allowsEmpty (emptyAllowed)
         , okButton (GetReference (), ID_SCRIPT_MANAGER_INPUT_OK)
         , cancelButton (GetReference (), ID_SCRIPT_MANAGER_INPUT_CANCEL)
         , promptText (GetReference (), ID_SCRIPT_MANAGER_INPUT_PROMPT)
@@ -1593,7 +1601,9 @@ public:
     {
         SetTitle (title);
         promptText.SetText (prompt);
-        okButton.Disable ();
+        inputEdit.SetText (initial);
+        inputEdit.SelectAll ();
+        okButton.SetStatus (allowsEmpty || !GetInput ().IsEmpty ());
         okButton.Attach (*this);
         cancelButton.Attach (*this);
         inputEdit.Attach (*this);
@@ -1625,16 +1635,17 @@ private:
 
     virtual void TextEditChanged (const DG::TextEditChangeEvent&) override
     {
-        okButton.SetStatus (!GetInput ().IsEmpty ());
+        okButton.SetStatus (allowsEmpty || !GetInput ().IsEmpty ());
     }
 
+    bool         allowsEmpty = false;
     DG::Button   okButton;
     DG::Button   cancelButton;
     DG::LeftText promptText;
     DG::TextEdit inputEdit;
 };
 
-static bool AskForText (const GS::UniString& title, const GS::UniString& prompt, GS::UniString& text)
+bool AskForText (const GS::UniString& title, const GS::UniString& prompt, GS::UniString& text)
 {
     ScriptManagerInputDialog dialog (title, prompt);
     if (!dialog.Invoke ()) {
@@ -1642,6 +1653,17 @@ static bool AskForText (const GS::UniString& title, const GS::UniString& prompt,
     }
     text = dialog.GetInput ();
     return !text.IsEmpty ();
+}
+
+// A name to change, shown selected (Tapir > Settings... > Rename...); OK with an empty field gives the default name back
+bool AskForName (const GS::UniString& title, const GS::UniString& prompt, const GS::UniString& initial, GS::UniString& name)
+{
+    ScriptManagerInputDialog dialog (title, prompt, initial, true);
+    if (!dialog.Invoke ()) {
+        return false;
+    }
+    name = dialog.GetInput ();   // trimmed
+    return true;
 }
 
 ScriptManager::ScriptManager ()
@@ -3821,7 +3843,7 @@ void ScriptManager::CollectLocalSources ()
     localSources.Clear ();
     const Int32 firstSources[] = { ID_LOCAL_SCRIPT_STRINGS_BUILT_IN, ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE, ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS };
     for (Int32 index : firstSources) {
-        const GS::UniString source = LocalScriptText (index);
+        const GS::UniString source = FixedSourceName (index);   // as Tapir > Settings... renamed it
         for (const LocalScript& script : localScripts) {
             if (script.source == source) {
                 localSources.Push (source);
