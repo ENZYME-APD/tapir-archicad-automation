@@ -49,6 +49,10 @@
     {
      "text": "The Script Manager's \"My scripts\" tab is now called \"Installed\", as it lists the built-in, marketplace and your own scripts alike.",
      "highlight": false
+    },
+    {
+     "text": "The Script Manager's \"Get scripts\" tab is now called \"Marketplace\", next to \"Installed\".",
+     "highlight": false
     }
    ],
    "count": 0
