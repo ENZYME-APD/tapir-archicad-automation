@@ -3,6 +3,7 @@
 #include "PropertyCommands.hpp"
 #include "ElementGDLParameterCommands.hpp"
 #include "ElementCategoryCommands.hpp"
+#include "ExtendedElementCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "NativeImage.hpp"
 #include "MemoryOChannel32.hpp"
@@ -3991,6 +3992,38 @@ GS::ObjectState GetFavoriteSettingsCommand::Execute (const GS::ObjectState& para
                 AddLibPartAndGDLParameters (marker, markerLibInd, markerParams);
                 favoriteSettings.Add ("marker", marker);
             }
+        }
+
+        // The text settings of a Dimension, Label or Text Favorite (#4461), with the keys
+        // GetDetailsOfElements reads them with from a placed element.
+        if (elemTypeId == API_DimensionID) {
+            GS::ObjectState dimensionSettings;
+            AddDimensionLineAndTextSettings (dimensionSettings, favorite.element);
+            favoriteSettings.Add ("dimensionSettings", dimensionSettings);
+        } else if (elemTypeId == API_LabelID) {
+            const API_LabelType& label = favorite.element.label;
+            GS::ObjectState labelSettings;
+            labelSettings.Add ("labelClass", label.labelClass == APILblClass_Symbol ? "Symbol" : "Text");
+            labelSettings.Add ("hasLeaderLine", label.hasLeaderLine);
+            GS::ObjectState leaderLine;
+            TextLabelDetails::AddLabelLeaderLineDetails (leaderLine, label);
+            labelSettings.Add ("leaderLine", leaderLine);
+            TextLabelDetails::AddLabelTextWay (labelSettings, label);
+            if (label.labelClass == APILblClass_Text) {
+                GS::ObjectState style;
+                TextLabelDetails::AddTextLabelStyleDetails (style, label, false);
+                labelSettings.Add ("style", style);
+            } else {
+                GS::ObjectState symbolStyle;
+                TextLabelDetails::AddLabelSymbolStyleDetails (symbolStyle, label);
+                labelSettings.Add ("symbolStyle", symbolStyle);
+            }
+            favoriteSettings.Add ("labelSettings", labelSettings);
+        } else if (elemTypeId == API_TextID) {
+            GS::ObjectState style;
+            TextLabelDetails::AddTextStyleDetails (style, favorite.element.text, false);
+            style.Add ("nonBreaking", favorite.element.text.nonBreaking);
+            favoriteSettings.Add ("textSettings", GS::ObjectState ("style", style));
         }
 
         const auto& subElementsAdder = favoriteSettings.AddList<GS::ObjectState> ("subElements");

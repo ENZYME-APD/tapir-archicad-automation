@@ -1846,9 +1846,10 @@ GSErrCode Initialize (void)
             favoritesCommands, "1.7.3",
             "Reads the stored settings of the given favorites without applying them or placing an element: "
             "the element type, the folder, the library part and GDL parameters, the marker (library part and "
-            "parameters) of Window and Door favorites, and the sub-elements. A favorite without a marker has no "
-            "marker field, which is not an error. The other settings of the element (pens, layer, structure, etc.) "
-            "are not returned."
+            "parameters) of Window and Door favorites, the sub-elements, and the text settings of Dimension, Label "
+            "and Text favorites (dimensionSettings, labelSettings, textSettings, with the keys GetDetailsOfElements "
+            "uses). A favorite without a marker has no marker field, which is not an error. The other settings of "
+            "the element (pens, layer, structure, etc.) are not returned."
         );
         err |= RegisterCommand<CreateFavoriteCommand> (
             favoritesCommands, "1.8.0",

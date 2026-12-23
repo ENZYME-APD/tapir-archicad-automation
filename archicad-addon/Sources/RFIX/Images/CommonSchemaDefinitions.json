@@ -47048,6 +47048,18 @@
                 "items": {
                     "$ref": "#/FavoriteSubelement"
                 }
+            },
+            "dimensionSettings": {
+                "$ref": "#/DimensionFavoriteSettings",
+                "description": "The line, marker and text settings of a Dimension Favorite (the linear Dimension tool). Absent for the other types."
+            },
+            "labelSettings": {
+                "$ref": "#/LabelFavoriteSettings",
+                "description": "The text, symbol and leader line settings of a Label Favorite. Absent for the other types."
+            },
+            "textSettings": {
+                "$ref": "#/TextFavoriteSettings",
+                "description": "The text style of a Text Favorite. Absent for the other types."
             }
         },
         "additionalProperties": false,
@@ -47056,6 +47068,104 @@
             "elementType",
             "parameters",
             "subElements"
+        ]
+    },
+    "DimensionFavoriteSettings": {
+        "type": "object",
+        "description": "The line, marker and text settings stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on.",
+        "properties": {
+            "linePen": {
+                "type": "integer",
+                "description": "The pen of the dimension and witness lines."
+            },
+            "marker": {
+                "$ref": "#/DimensionMarker",
+                "description": "The marker at the witness points, always with its type, pen and size."
+            },
+            "textPlacement": {
+                "$ref": "#/DimensionTextPlacement",
+                "description": "The text placement method of the dimension texts, always with all of its fields."
+            },
+            "textHeight": {
+                "type": "number",
+                "description": "The text height in millimeters."
+            },
+            "textPen": {
+                "type": "integer",
+                "description": "The text pen."
+            },
+            "textFrame": {
+                "type": "boolean",
+                "description": "Whether the texts have a frame."
+            },
+            "textStyle": {
+                "$ref": "#/DimensionTextStyle",
+                "description": "The font and style of the texts."
+            },
+            "textBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the settings (API defNote), always with all of its fields."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "linePen",
+            "marker",
+            "textPlacement",
+            "textHeight",
+            "textPen",
+            "textFrame",
+            "textStyle",
+            "textBox"
+        ]
+    },
+    "LabelFavoriteSettings": {
+        "type": "object",
+        "description": "The settings stored with a Label Favorite, with the keys GetDetailsOfElements returns for a placed label and CreateLabels and ModifyLabels take.",
+        "properties": {
+            "labelClass": {
+                "$ref": "#/LabelClass"
+            },
+            "hasLeaderLine": {
+                "type": "boolean"
+            },
+            "leaderLine": {
+                "$ref": "#/LabelLeaderLineDetails",
+                "description": "The leader line, frame and arrow settings. Its coordinates are the ones stored with the Favorite, not of a placed label."
+            },
+            "textWay": {
+                "$ref": "#/LabelTextDirection",
+                "description": "The label's text direction, for a Text or a Symbol label (a Symbol label also reports it in symbolStyle.textWay)."
+            },
+            "style": {
+                "$ref": "#/TextStyleDetails",
+                "description": "The text style: font, size, pen, justification, frame and effects. Present only when labelClass is 'Text'."
+            },
+            "symbolStyle": {
+                "$ref": "#/LabelSymbolStyleSettableDetails",
+                "description": "The settings of a Symbol label. Present only when labelClass is 'Symbol'."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "labelClass",
+            "hasLeaderLine",
+            "leaderLine",
+            "textWay"
+        ]
+    },
+    "TextFavoriteSettings": {
+        "type": "object",
+        "description": "The settings stored with a Text Favorite, with the keys GetDetailsOfElements returns for a placed text and CreateTexts and ModifyTexts take.",
+        "properties": {
+            "style": {
+                "$ref": "#/TextStyleDetails",
+                "description": "The text style: font, size, pen, justification, frame and effects, and nonBreaking. The read-only sizes of a placed text's box (lineCount, boxWidth, boxHeight) are left out."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "style"
         ]
     },
     "FontDetails": {
