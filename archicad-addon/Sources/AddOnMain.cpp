@@ -1535,7 +1535,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ModifyCurtainWallClassesCommand> (
             elementCommands, "2.2.0",
-            "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the panel type (Generic or LibraryPart) and the library part of a panel class, such as \"Curtain Wall Panel - Door\" for a door panel. It also adds panel classes, each a copy of an existing class with a new name and these settings, so door and sliding door panels can be made without a favorite. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall."
+            "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the panel type (Generic or LibraryPart) and the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel. It also adds panel classes, each a copy of an existing class with a new name and these settings, so door and sliding door panels can be made without a favorite. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall."
         );
         err |= RegisterCommand<ModifyStairsCommand> (
             elementCommands, "2.0.0",
