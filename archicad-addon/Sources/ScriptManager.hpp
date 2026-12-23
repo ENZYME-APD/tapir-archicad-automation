@@ -27,7 +27,7 @@
 // the palette lists the copy in its place, also after Tapir is updated. New script..., Add scripts... (a file, a
 // folder, a GitHub repository) and a right-click menu are there too.
 //
-// Get scripts is the marketplace, the scripts listed on https://archicad-api.com/scripts/, filtered by category, New,
+// The Marketplace tab: the marketplace, the scripts listed on https://archicad-api.com/scripts/, filtered by category, New,
 // Not installed and Built-in before Tapir 2.2 (the scripts every palette listed until 2.1.0), in the Scripts page's
 // orders. It reads the catalogue that tools/generate_catalogue.py writes to
 // the site-data branch, from raw.githubusercontent.com (never through GitHub's API), when the window opens and on
@@ -41,7 +41,7 @@
 // before anything is written, asks once per author whether their scripts may run, and writes it to
 // Documents/Tapir/marketplace/<slug>/<version>/ (see MarketplaceInstalls.hpp). Installing another version of an
 // installed script removes the old version's folder afterwards; shown or hidden is kept, and a Tapir Palette shortcut
-// slot that pointed at the old version points at the new one. Get scripts' Install / Update and Uninstall buttons act
+// slot that pointed at the old version points at the new one. Marketplace's Install / Update and Uninstall buttons act
 // on every selected script at once (#4412).
 //
 // The installed scripts are listed in the Tapir Palette's Marketplace section, with "(update available)" after the
@@ -149,12 +149,12 @@ public:
 private:
     enum class Tab {
         Mine,   // Installed: every script the Tapir Palette lists
-        Get     // Get scripts: the catalogue's scripts
+        Get     // Marketplace: the catalogue's scripts
     };
 
     DG::TextEdit         searchEdit;
     DG::LeftText         searchLabel;    // "Search" before the search field, which cannot show a hint of its own
-    DG::RadioButton      availableTab;   // Get scripts
+    DG::RadioButton      availableTab;   // Marketplace
     DG::Button           copyButton;     // Make my own copy, or Edit for the user's own file
     DG::CheckBox         keepCheckBox;   // Keep this version
     DG::LeftText         catalogueTimeText;
@@ -182,7 +182,7 @@ private:
     DG::Button           closeButton;
     DG::CheckBox         enabledCheckBox;   // Show in the Tapir palette: always hidden, the eye does it (#4412); its item
                                             // stays in the dialog's resource, whose order numbers the items after it
-    DG::Button           installButton;     // Get scripts: Install, Update to or Go back to the chosen version
+    DG::Button           installButton;     // Marketplace: Install, Update to or Go back to the chosen version
     DG::Button           removeButton;      // Uninstall, Delete or Remove from list
     DG::Button           updateButton;      // Installed: Update to or Go back to the chosen version
     DG::Button           updateAllButton;
@@ -197,17 +197,17 @@ private:
     DG::PopUp            categoryPopUp;     // the filters, in place of categoryList when the window is narrow
     DG::Button           newScriptButton;
     DG::PopUp            versionPopUp;      // the versions of a marketplace script that can be downloaded
-    DG::PopUp            sortPopUp;         // Get scripts: the order of the list, the Scripts page's orders
+    DG::PopUp            sortPopUp;         // Marketplace: the order of the list, the Scripts page's orders
     DG::LeftText         versionLabel;
     DG::Button           folderButton;      // Show in folder, or Open on GitHub
     DG::Button           reportButton;      // Report a problem with the script
     DG::LeftText         undoText;
     DG::Button           undoButton;
-    DG::MultiSelListBox  creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
+    DG::MultiSelListBox  creatorList;    // Marketplace: All creators, then the followed creators, then the others (#3480)
     DG::PopUp            creatorPopUp;   // the creators, in place of creatorList when the window is narrow
     DG::CheckBox         followCheckBox; // Follow the creator of the selected script
-    DG::Button           applyButton;    // Get scripts: Install / Update, for the selected scripts (#4412)
-    DG::Button           discardButton;  // Get scripts: Uninstall, for the selected installed scripts (#4412)
+    DG::Button           applyButton;    // Marketplace: Install / Update, for the selected scripts (#4412)
+    DG::Button           discardButton;  // Marketplace: Uninstall, for the selected installed scripts (#4412)
     DG::LeftText         categoryLabel;
     DG::LeftText         categoryValue;     // a link to the category's scripts (#4426)
     DG::LeftText         versionStateText;  // under the author: the version available, or installed
@@ -231,7 +231,7 @@ private:
     short                savedStatusWidth = 0;
     short                savedShortcutWidth = 0;
     // The widths LayoutScriptListColumns gave the name, second, status and shortcut columns last (the shortcut's 0 on
-    // Get scripts), which a header drag changes.
+    // Marketplace), which a header drag changes.
     short                shownNameWidth = 0;
     short                shownSecondWidth = 0;
     short                shownStatusWidth = 0;
@@ -240,9 +240,9 @@ private:
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
     std::time_t         catalogueTime = 0;   // when the shown catalogue was fetched
-    std::vector<size_t> shownScripts;       // Get scripts: the index in scripts of each row of scriptList
+    std::vector<size_t> shownScripts;       // Marketplace: the index in scripts of each row of scriptList
     GS::UniString       selectedSlug;       // the script selected last, selected again when the list is rebuilt
-    // Get scripts: every script selected with it, selected again with it when the list is rebuilt; only while it holds
+    // Marketplace: every script selected with it, selected again with it when the list is rebuilt; only while it holds
     // selectedSlug (#4412).
     GS::Array<GS::UniString> selectedSlugs;
     bool                hiddenByArchicad = false;
@@ -284,7 +284,7 @@ private:
     FilterSelection          mineSelection;
     FilterSelection          getSelection;
     std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, the groups' All rows included
-    // Get scripts' creator filter, combined with the other filters: the creators' keys (AuthorKey), none for All
+    // Marketplace's creator filter, combined with the other filters: the creators' keys (AuthorKey), none for All
     // creators; and the key of each item of the creators list and its pop-up.
     std::vector<GS::UniString> selectedCreators;
     std::vector<GS::UniString> shownCreators;
@@ -295,7 +295,7 @@ private:
     bool                     filterClickShift = false;
     bool                     isFillingCategories = false;   // filling the filters sends no selection change here
     bool                     isFillingVersions = false;
-    // The order of Get scripts' list, as the Scripts page offers them; the items of sortPopUp in this order.
+    // The order of Marketplace's list, as the Scripts page offers them; the items of sortPopUp in this order.
     enum class SortOrder {
         Name,       // A to Z
         Category,   // by the order of the categories, then by name
@@ -378,7 +378,7 @@ private:
     void SetFollowing (const Script& script, bool follow);
     // A script of a followed creator the user selects is not New any more.
     void MarkSeen (const Script& script);
-    // Get scripts acts on its selected scripts (#4412): Install / Update installs the newest version of those that are
+    // Marketplace acts on its selected scripts (#4412): Install / Update installs the newest version of those that are
     // not installed (when it can be downloaded and fits) and updates those that have an update; Uninstall asks once,
     // listing them, and uninstalls those that are installed.
     bool CanInstall (const Script& script) const;
@@ -390,8 +390,8 @@ private:
     // One of the Tapir palette's favourites (PaletteState): the star column and the Favourites filter (#3480).
     bool IsFavourite (const Script& script) const;
     void ToggleFavourite (short row);
-    // The scripts of the current tab and search, Compatible scripts only and on Get scripts the creator included (unless
-    // withCreator is false), before the filter: indexes into localScripts on Installed, into scripts on Get scripts.
+    // The scripts of the current tab and search, Compatible scripts only and on Marketplace the creator included (unless
+    // withCreator is false), before the filter: indexes into localScripts on Installed, into scripts on Marketplace.
     std::vector<size_t> GetScriptsOfTabAndSearch (bool withCreator = true) const;
     bool MatchesFilter (size_t index, DGUserData filter) const;
     // Several filters (#4429): within a group (sources, categories, the others) any of them, across groups all of them.
@@ -436,7 +436,7 @@ private:
     void ShowRequirements (const std::vector<int>& archicadVersions, const GS::UniString& minTapirVersion);
     void ShowLicence (const GS::UniString& license);
     void ClearLinks ();
-    // What a click on a link of the details does: only the creator's scripts on Get scripts (from Installed too), or
+    // What a click on a link of the details does: only the creator's scripts on Marketplace (from Installed too), or
     // only the category's scripts on this tab.
     void ShowScriptsOfCreator (const GS::UniString& creator, const GS::UniString& slug);
     void ShowScriptsOfCategory (short category);
@@ -457,7 +457,7 @@ private:
     void ResetColumns ();
 
     const Script* GetSelectedScript () const;
-    // The catalogue's script the details show: the selected one on Get scripts, a marketplace script's on Installed.
+    // The catalogue's script the details show: the selected one on Marketplace, a marketplace script's on Installed.
     const Script* GetDetailsScript () const;
 
     // Installed

@@ -363,28 +363,7 @@ GS::Optional<GS::UniString> CreateSolidOperationsCommand::GetInputParametersSche
             "operations": {
                 "type": "array",
                 "description": "The solid operations to run, each on two morphs. The target and the operator morph are replaced by the resulting morph.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "targetId": {
-                            "$ref": "#/ElementId",
-                            "description": "The target morph."
-                        },
-                        "operatorId": {
-                            "$ref": "#/ElementId",
-                            "description": "The operator morph."
-                        },
-                        "operation": {
-                            "$ref": "#/SolidOperationType"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "targetId",
-                        "operatorId",
-                        "operation"
-                    ]
-                }
+                "items": { "$ref": "#/SolidOperationCreationData" }
             }
         },
         "additionalProperties": false,

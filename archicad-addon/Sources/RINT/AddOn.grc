@@ -294,7 +294,7 @@
 /* [ 11] */ "Classification / attributes"
 /* [ 12] */ "Batch automation"
 /* [ 13] */ "Utilities"
-/* [ 14] */ "Get scripts (%d)"
+/* [ 14] */ "Marketplace (%d)"
 /* [ 15] */ "Installed (%d)"
 /* [ 16] */ "Updates (%d)"
 /* [ 17] */ "Catalogue checked %T"
@@ -549,7 +549,7 @@
 
 'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
 /* [  1] */ TextEdit                  58  10 172  22    LargePlain  128
-/* [  2] */ RadioButton              382  12 140  18    LargePlain  1  "Get scripts"
+/* [  2] */ RadioButton              382  12 140  18    LargePlain  1  "Marketplace"
 /* [  3] */ Button                   640 400 143  24    LargePlain  "Make my own copy"
 /* [  4] */ CheckBox                 640 190 290  18    LargePlain  "Keep this version"
 /* [  5] */ LeftText                 684  12 142  18    SmallPlain  vCenter  ""

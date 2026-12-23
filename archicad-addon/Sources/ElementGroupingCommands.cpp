@@ -1259,20 +1259,8 @@ GS::Optional<GS::UniString> CreateElementSetsCommand::GetInputParametersSchema()
         "properties": {
             "elementSets": {
                 "type": "array",
-                "description": "The element sets to create.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elements": {
-                            "$ref": "#/Elements",
-                            "description": "The elements to put into the element set."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elements"
-                    ]
-                }
+                "description": "The element sets to create. Each item lists the elements to put into one set.",
+                "items": { "$ref": "#/ElementsWrapper" }
             }
         },
         "additionalProperties": false,

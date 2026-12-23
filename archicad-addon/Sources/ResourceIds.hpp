@@ -365,7 +365,7 @@
 // 32540-32549 for it.
 #define ID_SCRIPT_MANAGER                    32120
 #define ID_SCRIPT_MANAGER_SEARCH                  1
-#define ID_SCRIPT_MANAGER_AVAILABLE_TAB           2   // Get scripts
+#define ID_SCRIPT_MANAGER_AVAILABLE_TAB           2   // Marketplace
 #define ID_SCRIPT_MANAGER_COPY                    3   // Make my own copy, or Edit for the user's own file
 #define ID_SCRIPT_MANAGER_KEEP                    4   // Keep this version
 #define ID_SCRIPT_MANAGER_CATALOGUE_TIME          5
@@ -408,17 +408,17 @@
 #define ID_SCRIPT_MANAGER_NEW_SCRIPT             40   // writes a new script to Documents/Tapir/custom-scripts
 #define ID_SCRIPT_MANAGER_VERSION_POPUP          41   // the versions of a marketplace script
 #define ID_SCRIPT_MANAGER_SEARCH_LABEL           42   // "Search" before the search field
-#define ID_SCRIPT_MANAGER_SORT_POPUP             43   // Get scripts: the order of the list
+#define ID_SCRIPT_MANAGER_SORT_POPUP             43   // Marketplace: the order of the list
 #define ID_SCRIPT_MANAGER_VERSION_LABEL          44
 #define ID_SCRIPT_MANAGER_FOLDER                 45   // Show in folder, or Open on GitHub
 #define ID_SCRIPT_MANAGER_REPORT                 46   // Report a problem with the script
 #define ID_SCRIPT_MANAGER_UNDO_TEXT              47
 #define ID_SCRIPT_MANAGER_UNDO                   48
-#define ID_SCRIPT_MANAGER_CREATORS               49   // Get scripts: the creators, under the filters (#3480)
+#define ID_SCRIPT_MANAGER_CREATORS               49   // Marketplace: the creators, under the filters (#3480)
 #define ID_SCRIPT_MANAGER_CREATOR_POPUP          50   // the creators as a dropdown, for the narrow layout
 #define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
-#define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs or updates the selected scripts (#4412)
-#define ID_SCRIPT_MANAGER_DISCARD                53   // Get scripts: uninstalls the selected installed scripts (#4412)
+#define ID_SCRIPT_MANAGER_APPLY                  52   // Marketplace: installs or updates the selected scripts (#4412)
+#define ID_SCRIPT_MANAGER_DISCARD                53   // Marketplace: uninstalls the selected installed scripts (#4412)
 #define ID_SCRIPT_MANAGER_CATEGORY_LABEL         54   // the details' Category row (#4426)
 #define ID_SCRIPT_MANAGER_CATEGORY_VALUE         55   // a link: selects the category in the filters
 #define ID_SCRIPT_MANAGER_VERSION_STATE          56   // under the author: the version available, installed
@@ -560,7 +560,7 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALLED  131
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_NO_DOWNLOAD 132
 #define ID_SCRIPT_MANAGER_STRINGS_BYLINE_LATEST  133   // the byline of a script whose newest version is installed
-// Get scripts' Install / Update and Uninstall buttons for the selected scripts (#4412; the tick boxes of #3480 before)
+// Marketplace's Install / Update and Uninstall buttons for the selected scripts (#4412; the tick boxes of #3480 before)
 #define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL_BUTTON 134   // the button when none of the selected can be installed
 #define ID_SCRIPT_MANAGER_STRINGS_BATCH_INSTALL  135
 #define ID_SCRIPT_MANAGER_STRINGS_BATCH_UPDATE   136
@@ -570,7 +570,7 @@
 #define ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL_LINE 140
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_BATCH_INSTALL 141
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_BATCH_UNINSTALL 142
-// Get scripts' filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
+// Marketplace's filter of the scripts that were built-in scripts until Tapir 2.1.0 (WasBuiltInSlugs, #4157)
 #define ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN 143
 #define ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS  144   // the script list's right-click menu: the automatic widths (#4399)
 // The details (#4426): the author and the category as links with their number of scripts, the version under the author,

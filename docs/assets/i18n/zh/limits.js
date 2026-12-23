@@ -360,6 +360,10 @@
         '读取或写入项目笔记面板的文本（File &gt; Info &gt; Project Notes）',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         '把文本保存在 File &gt; Info &gt; Project Info 中，人们也能在那里阅读和编辑：用 <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> 和 <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> 存入其 Notes 字段（最多 1023 字节），或存入用 <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a> 创建的专用自定义字段，用 <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> 写入，用 <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a> 读取。',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        '不经过“保存 3D”对话框，将 3D 视图导出为 FBX 文件（每个元素一个网格，嵌入纹理）',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '在 3D 窗口中用“文件 &gt; 另存为”及其 FBX 选项手动保存 FBX。脚本可以用 <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> 读取每个元素的网格并自行写出文件，带有每个面的表面，但不含纹理。',
 
     // Documents and publishing
     'Documents and publishing': '文档与发布',

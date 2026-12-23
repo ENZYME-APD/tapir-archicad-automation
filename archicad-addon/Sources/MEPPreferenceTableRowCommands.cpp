@@ -1631,18 +1631,7 @@ GS::Optional<GS::UniString> CreateMEPPreferenceTablesCommand::GetInputParameters
             "tables": {
                 "type": "array",
                 "description": "The tables to add, empty, to the preference table container of the domain.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/MEPPreferenceTableCreationData" }
             }
         },
         "additionalProperties": false,

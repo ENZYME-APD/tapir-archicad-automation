@@ -224,6 +224,17 @@ class ReleaseType (unittest.TestCase):
         git ('add', '-A', cwd=self.root)
         git ('commit', '-q', '--allow-empty', '-m', message, cwd=self.root)
 
+    def test_removing_real_title_or_description_fields_is_major (self):
+        self.writeDocs ({'properties': {'title': {'type': 'string'}}}, {'$ref': '#/Result'})
+        self.write ('docs/archicad-addon/common_schema_definitions.js',
+                    'var gSchemaDefinitions = {"Result":{"properties":{"description":{"type":"string"}}}};')
+        self.commit ('Add fields')
+        self.writeDocs ({}, {})
+        self.commit ('Remove fields')
+        self.assertEqual (release_notes.BreakingChanges ('HEAD~1', 'HEAD'), (
+            ['GetAddOnVersion input title', 'GetAddOnVersion answer field description'], []))
+        self.assertEqual (release_notes.ReleaseType ('HEAD~1', 'HEAD')[0], 'major')
+
     def test_fixes_only_is_a_patch (self):
         self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n// fixed\n')
         self.commit ('A fix')
