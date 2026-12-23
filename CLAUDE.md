@@ -107,7 +107,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          pages), assets/fonts/ (the fonts, served by the site itself); .nojekyll, so Pages serves the files as they are
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
-                         expanded-schema dump and compare (expand_schemas.py),
+                         schema refactor check (check_schema_refinement.py) and expanded
+                         schema inspection (expand_schemas.py), both using schemas.py,
                          verbatim move of C++ definitions between files (move_functions.py)
                          and the add-on's C++ lines per command (code_size.py), for #3214,
                          ordered schema merge queue (queue_schema_refinements.py),
@@ -194,11 +195,22 @@ sandbox/                 Experiments / scratch
   - Only parameters that are specific to one command (its own flags, a one-off option object)
     stay inline. Name definitions in PascalCase after what they describe (`WallDetails`,
     `Hole2D`), and keep their descriptions as complete as the inline text was.
-  - Moving a schema into a definition must not change what the command accepts or returns. Check
-    it with `python tools/generate_addon_docs.py` and then `python tools/expand_schemas.py --out`
-    before and after the change, and `python tools/expand_schemas.py --compare before.json after.json`:
-    the expanded schemas must be the same (the generator writes the `$ref`s as they are; only
-    `expand_schemas.py` and the docs page in the browser expand them).
+  - Explain the general meaning on the shared definition or the field itself. At a `$ref`, add
+    only usage-specific defaults, restrictions, effects or readback notes. The reference page
+    shows the definition first, then the caller's text in a separate paragraph. Preserve both
+    the meaning and the usage details when extracting a definition.
+  - Moving a schema into a definition must preserve what commands accept and return. Commit
+    the change on a topic branch, fetch the latest upstream main, then run from the repo root
+    (replace `origin/main` if upstream uses another remote).
+
+    ```sh
+    python tools/check_schema_refinement.py --base origin/main --head HEAD --out schema-report.json
+    ```
+
+    This compares the base with the proposed merge using freshly generated schemas. It excludes
+    uncommitted edits. Require an empty `structural_differences` list and review
+    `annotation_differences` for lost usage details. Keep the report out of commits.
+    Use `tools/expand_schemas.py` to inspect individual expanded schemas.
 - **Built-in scripts:** `builtin-scripts/` is packed into the add-on while its resources compile
   (`Tools/PackBuiltInScripts.py`, the 'FILE' resource `ID_BUILTIN_SCRIPTS_FILE`), and the palette
   writes the files out to the Tapir temporary folder instead of downloading them from GitHub
@@ -488,7 +500,7 @@ python test_examples.py
 - Tests that need no Archicad at all, all standard-library `unittest`:
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
-  release runs, the schema expander a schema refactor is compared with, the matching rules
+  release runs, schema expansion and structural comparison, the matching rules
   of the field coverage, the C++ reader of move_functions.py, which parses every source file, and the compact
   schemas Archicad gets, `Sources/SchemaCompaction.cpp`, and the file filters of `config.json`,
   `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler, and that no workflow value
@@ -757,7 +769,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   release still builds with Visual Studio. Both compare the compiler by content or version, not
   date (`CCACHE_COMPILERCHECK`), as a new runner image dates the same compiler anew.
   Its `schema_compare` job (pull requests and dispatches that build) compares every command's
-  expanded schemas with the base (`tools/check_schema_refinement.py`) and puts the C++ lines per
+  validation rules with the base (`tools/check_schema_refinement.py`) and puts the C++ lines per
   command before and after in the job summary (`tools/code_size.py`). It fails only a refactor:
   a pull request labelled `refactor`, or one whose body says `Part <k> of <N> of #<n>` for an
   issue in the `REFACTOR_ISSUES` repository variable (default `3214`), must not change what any
