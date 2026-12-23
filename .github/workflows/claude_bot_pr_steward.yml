@@ -825,7 +825,7 @@ jobs:
                   parkedAt=$(jq -r '[(.commits.nodes[0].commit.status.contexts[]? | select(.context == "steward-fix") | .createdAt),
                                      (.timelineItems.nodes[]? | select(.label.name == "needs-maintainer") | .createdAt)] | max // ""' <<<"$pj")
                   if [ -n "$parkedAt" ] && [[ "$parkedAt" < "$(date -u -d "$PARK_MAX_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)" ]]; then
-                    handOver "$pr" "it has waited for #$dep for $PARK_MAX_DAYS days, and #$dep is still open, so #$dep most likely needs a person first. Merge this one by hand if its own change is good, or fix #$dep, merge main into this branch and then remove the label"
+                    handOver "$pr" "it has waited for #$dep for $PARK_MAX_DAYS days, and #$dep is not known to be done, so #$dep most likely needs a person first. Merge this one by hand if its own change is good, or fix #$dep, merge main into this branch and then remove the label"
                     echo "::endgroup::"; continue
                   fi
                   ;;
@@ -1488,7 +1488,7 @@ jobs:
             - open-threads.json: the unresolved review threads (the review
               bot's and people's), with every reply;
             - comments.json: the latest conversation comments, including the
-              review summaries.
+              review summaries. A finding may stand only there, with no thread.
             Read the change itself with `gh pr diff ${{ inputs.pr_number }}`
             and the pull request with `gh pr view ${{ inputs.pr_number }}`.
 
@@ -1520,6 +1520,13 @@ jobs:
               finding marked blocking or that is a real defect, and answer
               what a person asked. Keep each fix to what the failure or the
               finding needs; do not widen the pull request.
+            - Do every request the latest review lists as open (`Open request:`,
+              or a comment "this was asked for on this pull request and is
+              still open"), also when this run was started for a conflict or
+              a build: read the person's own words at its url (`gh pr view
+              ${{ inputs.pr_number }} --comments`) and do every part. When the
+              change cannot do one, say why in your comment; only the person can
+              take it back.
             - Never weaken a check to make it pass (CLAUDE.md, "Checks: never
               weaken to pass"): one expectation for every language and
               version, so no deleted row or step, no expectAny that accepts

@@ -895,7 +895,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   lifts the park too, as the failure it found is the change's own; a failure outside the change that
   remains parks the fixed head again. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
-  hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
+  hands it over when #N is closed without one. What a person with write access, or the tester the bot asked to try
+  the build, asks for in the pull request's conversation blocks too, over every later head, until the head does it or a
+  person with write access says there to leave it out or move it to another issue: `.github/scripts/review_requests.py`
+  lists their comments, the review says in a marker what became of each, and a step without a model makes a clean
+  verdict blocking while one is open (#4444). It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. It records its verdict on every PR
   as the `claude-review` commit status (set by a job without a model, from a nonce-tagged marker in
@@ -1147,6 +1151,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.
+- `cancel_closed_pr_builds.yml` — when a pull request of this repository is merged or closed, cancels the build
+  checks still queued or running on its branch, whatever started them (`.github/scripts/cancel_pr_builds.sh`, #4445);
+  never on `main`, a fork's branch, a commit pushed after the close or a branch another open pull request uses.
+  `auto_merge.sh` runs the same script, as a merge with `GITHUB_TOKEN` starts no workflow. No model.
 - `delete_merged_branches.yml` — deletes the head branch of every merged pull
   request of this repository, however it was merged, when its tip is still the
   merged head and no open pull request uses it; run by hand (dry run by default)
