@@ -259,21 +259,10 @@ def ComponentGuidsAt (ref):
             for match in COMPONENT_GUID.finditer (out)}
 
 
-def ReadJsVariableText (text):
-    text = text.strip ()
-    return json.loads (text[text.index ('=') + 1:].rstrip (';'))
-
-
 def ExpandedSchemas (commandsText, definitionsText):
-    """{command: {'input': schema, 'output': schema}} with the shared definitions expanded."""
-    import expand_schemas
-    definitions = ReadJsVariableText (definitionsText)
-    schemas = {}
-    for group in ReadJsVariableText (commandsText):
-        for command in group['commands']:
-            schemas[command['name']] = {part: expand_schemas.Expand (command.get (key), definitions, [], True)
-                                        for part, key in (('input', 'inputScheme'), ('output', 'outputScheme'))}
-    return schemas
+    """Expand both releases before collecting field paths, required inputs and enum values."""
+    import schemas
+    return schemas.expand_commands (schemas.parse_snapshot (commandsText, definitionsText), ignore_descriptions=True)
 
 
 def SchemaFacts (node, path='', facts=None):
