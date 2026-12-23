@@ -4242,6 +4242,15 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
                 "thickness", panelClass.thickness,
                 "isDefault", panelClass.defaultSubElem,
                 "hasLibraryPart", panelClass.objectType == APICWPaObjectType_GDL);
+            if (panelClass.objectType == APICWPaObjectType_GDL && panelClass.libInd > 0) {
+                panelClassOS.Add ("libraryPartIndex", static_cast<Int32> (panelClass.libInd));
+                API_LibPart libPart = {};
+                libPart.index = panelClass.libInd;
+                if (ACAPI_LibraryPart_Get (&libPart) == NoError) {
+                    panelClassOS.Add ("libraryPartName", GS::UniString (libPart.docu_UName));
+                    delete libPart.location;
+                }
+            }
             const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
                 API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
                 if (GetOverriddenAttribute (surface, index)) {
@@ -6295,6 +6304,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("segmentIndex", elem.cwPanel.segmentID);
                 typeSpecificDetails.Add ("className", GS::UniString (elem.cwPanel.className));
                 typeSpecificDetails.Add ("classIndex", elem.cwPanel.classID == APICWPanelClass_Customized ? -1 : static_cast<Int32> (elem.cwPanel.classID));
+                typeSpecificDetails.Add ("hasLibraryPart", elem.cwPanel.objectType == APICWPaObjectType_GDL);
+                if (elem.cwPanel.objectType == APICWPaObjectType_GDL && elem.cwPanel.libInd > 0) {
+                    typeSpecificDetails.Add ("libraryPartIndex", static_cast<Int32> (elem.cwPanel.libInd));
+                }
                 AddCurtainWallHomeStoryLevel (elem.cwPanel.owner, stories, typeSpecificDetails);
             } break;
 

@@ -9623,9 +9623,126 @@
             "edgeSurfaceId": {
                 "$ref": "#/AttributeId",
                 "description": "The surface for the edges of the panels; it overrides the surface of their building material."
+            },
+            "panelType": {
+                "$ref": "#/CurtainWallPanelClassType"
+            },
+            "libraryPartName": {
+                "type": "string",
+                "description": "The library part the panels of the class become, by its name as GetAvailableLibraryParts lists it (with or without .gsm), e.g. \"Curtain Wall Panel - Door\" of the international library for a door panel. Implies panelType LibraryPart. Give a curtain wall panel library part. Not with libraryPartIndex."
+            },
+            "libraryPartIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The library part the panels of the class become, by its index in the loaded libraries (the libraryPartIndex GetDetailsOfElements returns for a panel class). Implies panelType LibraryPart. Not with libraryPartName."
             }
         },
         "additionalProperties": false
+    },
+    "CurtainWallPanelClassType": {
+        "type": "string",
+        "description": "What the panels of a panel class are: Generic panels, or LibraryPart panels, GDL objects of a library part such as a door or sliding door panel (API_CWPanelType::objectType). LibraryPart needs the class to have a library part already, or libraryPartName or libraryPartIndex.",
+        "enum": [
+            "Generic",
+            "LibraryPart"
+        ]
+    },
+    "CurtainWallPanelClassAddition": {
+        "type": "object",
+        "description": "A new panel class for the curtain wall, made as a copy of one of its panel classes with a name of its own and the given changes. It is numbered after the existing classes, in the order given.",
+        "properties": {
+            "newClassName": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The name of the new panel class; no other panel class of the curtain wall may have it."
+            },
+            "copyOfClassIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The panel class the new one starts as a copy of (the classIndex of its panelClasses in GetDetailsOfElements). The first panel class when neither this nor copyOfClassName is given."
+            },
+            "copyOfClassName": {
+                "type": "string",
+                "description": "The name of the panel class the new one starts as a copy of. When given with copyOfClassIndex both must name the same class."
+            },
+            "thickness": {
+                "type": "number",
+                "exclusiveMinimum": 0.0,
+                "description": "The thickness of the panels of the new class (a 35 mm panel is 0.035)."
+            },
+            "outerSurfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface for the outer side of the panels; it overrides the surface of their building material."
+            },
+            "innerSurfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface for the inner side of the panels; it overrides the surface of their building material."
+            },
+            "edgeSurfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface for the edges of the panels; it overrides the surface of their building material."
+            },
+            "panelType": {
+                "$ref": "#/CurtainWallPanelClassType"
+            },
+            "libraryPartName": {
+                "type": "string",
+                "description": "The library part of the panels of the new class, by its name as GetAvailableLibraryParts lists it (with or without .gsm), e.g. \"Curtain Wall Panel - Door\" of the international library. Implies panelType LibraryPart. Give a curtain wall panel library part. Not with libraryPartIndex."
+            },
+            "libraryPartIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The library part of the panels of the new class, by its index in the loaded libraries. Implies panelType LibraryPart. Not with libraryPartName."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "newClassName"
+        ]
+    },
+    "CurtainWallClassModificationResult": {
+        "type": "object",
+        "description": "The result of the class changes of one curtain wall.",
+        "oneOf": [
+            {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "enum": [ true ]
+                    },
+                    "addedPanelClasses": {
+                        "type": "array",
+                        "description": "The panel classes addPanelClasses added, in the order given, with the classIndex ModifyCurtainWallPanels and the cells of the curtain wall take. Omitted when none was added.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "classIndex": {
+                                    "type": "integer",
+                                    "description": "The number of the new panel class: 1 is the first panel class of the curtain wall."
+                                },
+                                "className": {
+                                    "type": "string",
+                                    "description": "The name of the new panel class."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "classIndex",
+                                "className"
+                            ]
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "success"
+                ]
+            },
+            {
+                "$ref": "#/FailedExecutionResult"
+            }
+        ]
     },
     "CurtainWallClassModificationData": {
         "type": "object",
@@ -9645,6 +9762,13 @@
                 "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class).",
                 "items": {
                     "$ref": "#/CurtainWallPanelClassUpdate"
+                }
+            },
+            "addPanelClasses": {
+                "type": "array",
+                "description": "Panel classes to add to the curtain wall, e.g. a door or sliding door panel class, numbered after its existing panel classes in the order given; GetDetailsOfElements lists them, and ModifyCurtainWallPanels takes their classIndex. They are added after the changes of panelClasses.",
+                "items": {
+                    "$ref": "#/CurtainWallPanelClassAddition"
                 }
             }
         },
@@ -27178,7 +27302,15 @@
             },
             "hasLibraryPart": {
                 "type": "boolean",
-                "description": "Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::objectType). Archicad keeps no outer, inner or edge surface override on such a class. Read only."
+                "description": "Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::objectType). Archicad keeps no outer, inner or edge surface override on such a class. ModifyCurtainWallClasses sets it with panelType."
+            },
+            "libraryPartIndex": {
+                "type": "integer",
+                "description": "The index of the library part of the panels in the loaded libraries (API_CWPanelType::libInd), as ModifyCurtainWallClasses takes it. Only for a class whose panels are library part objects."
+            },
+            "libraryPartName": {
+                "type": "string",
+                "description": "The name of the library part of the panels, e.g. \"Curtain Wall Panel - Door\" in the international library, as ModifyCurtainWallClasses takes it. Only for a class whose panels are library part objects, and when the part is loaded."
             },
             "outerSurfaceId": {
                 "$ref": "#/AttributeId",
@@ -27411,6 +27543,14 @@
             "classIndex": {
                 "type": "integer",
                 "description": "The panel class of the panel, numbered as in the cells of CreateCurtainWalls and in ModifyCurtainWallPanels: 0 is a deleted panel, 1 the first panel class of the curtain wall, 2 the second and so on. -1 is a panel whose settings were customized apart from its class."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "Whether the panel is a GDL object of a library part, such as a door panel, rather than a generic panel (API_CWPanelType::objectType)."
+            },
+            "libraryPartIndex": {
+                "type": "integer",
+                "description": "The index of the library part of the panel in the loaded libraries (API_CWPanelType::libInd). Only for a panel that is a library part object."
             },
             "frames": {
                 "type": "array",
