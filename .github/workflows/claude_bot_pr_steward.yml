@@ -45,7 +45,13 @@ name: Claude Bot PR Steward
 #            (claude_pr_review.yml), is handed over with `needs-maintainer`:
 #            nothing would ever merge it otherwise (#3676). The sweep first
 #            waits for a review of the failed test that is queued or running,
-#            or for up to two hours for one to start. So is one parked on an
+#            or for up to two hours for one to start. A failure in INT whose
+#            every row main fails too ("new 0") is not handed over: the sweep
+#            parks the head on the open test-blocker issue that names one of
+#            its failing checks, and without one waits up to three days for
+#            baseline_failure_issues.yml to open it (#4443). A head that still
+#            fails the check of the test-blocker issue it fixes is handed over.
+#            So is one parked on an
 #            issue whose fix is parked on this one's own issue: neither moves
 #            until one carries the other's change (#3663 and #3716). A part of
 #            a split from before the issue bot stopped splitting, parked on its
@@ -411,7 +417,7 @@ jobs:
                     timelineItems(itemTypes: [UNLABELED_EVENT], last: 20) {
                       nodes { ... on UnlabeledEvent { createdAt label { name } } } }
                     commits(last: 1) { nodes { commit { oid committedDate
-                      status { contexts { context state description createdAt } }
+                      status { contexts { context state description createdAt targetUrl } }
                       checkSuites(last: 10) { totalCount nodes {
                         status
                         workflowRun { workflow { name } }
@@ -478,12 +484,16 @@ jobs:
           # started only while its head has no verdict, so a review of this
           # head recorded none, whatever its conclusion. An earlier head's
           # review did, and must not hold back the new head's first one.
+          # With $5 (the head commit's date), a run created before it does not
+          # count: that run, or someone since, pushed this head, so what failed
+          # was a later step (#4418 waited 50 minutes for a 503 after its push).
           failedRecently() {
             local last from
             from=$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             if [[ "${4:-}" > "$from" ]]; then from=$4; fi
             last=$(gh api "repos/$REPO/actions/workflows/$1/runs?event=workflow_dispatch&per_page=100&created=%3E%3D$from" \
               --jq "[.workflow_runs[] | select(.display_title == \"$2\" and .status == \"completed\")][0] // empty
+                     | select(\"${5:-}\" == \"\" or .created_at >= \"${5:-}\")
                      | select(\"${3:-}\" == \"any\" or .conclusion == \"failure\" or .conclusion == \"timed_out\" or .conclusion == \"startup_failure\" or .conclusion == \"cancelled\") | .updated_at")
             [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -lt 3000 ]
           }
@@ -501,8 +511,8 @@ jobs:
               -f pr_number="$1" -f head_sha="$2" -f escalate="$escalate" || echo "::warning::could not start it for #$1"
           }
 
-          # Starts the next fix round on the current pull request ($pr,
-          # $head, $fixTitle, $since, $failSince of the loop below) within the
+          # Starts the next fix round on the current pull request ($pr, $head,
+          # $commit, $fixTitle, $since, $failSince of the loop below) within the
           # bounds: $1 ends the hand-over text after "N fix rounds", $2 says
           # what for.
           tryFix() {
@@ -513,7 +523,7 @@ jobs:
               handOver "$pr" "$rounds fix rounds $1"
             elif [ "$failed" -ge 10 ]; then
               handOver "$pr" "its fix run failed $failed times (see the runs' logs)"
-            elif failedRecently claude_bot_pr_steward.yml "$fixTitle"; then
+            elif failedRecently claude_bot_pr_steward.yml "$fixTitle" "" "" "$(jq -r '.committedDate // ""' <<<"$commit")"; then
               echo "the last fix run failed less than 50 minutes ago - waiting"
             else
               startFix "$pr" "$head" "$rounds"
@@ -527,6 +537,67 @@ jobs:
           # main's workflow changes in. Prints the error and fails when refused.
           updateBranch() {
             GH_TOKEN="${MERGE_TOKEN:-$GH_TOKEN}" gh api -X PUT "repos/$REPO/pulls/$1/update-branch" -f expected_head_sha="$2" 2>&1 >/dev/null
+          }
+          # A failed community test in INT whose every failing row main fails
+          # too ("FAIL 3/5 INT new 0, ..." on each failed archicad-test status,
+          # archicad_test_status.yml) is not the change's, so no person is
+          # called (#4443): the head of the current pull request ($pr, $head,
+          # $branch, $pj, $commit, $failedAt of the loop below) is parked on the
+          # oldest open test-blocker issue that names one of the failing checks,
+          # as the review parks one; the loop merges main in once that issue is
+          # fixed. While no issue names one, it waits for
+          # baseline_failure_issues.yml to open it, at most three days.
+          # Returns 1 when the failure is a person's after all: a new row, a
+          # result without the count, or the check of the test-blocker issue
+          # this pull request fixes, which main fails too until the fix works.
+          waitForMain() {
+            local failed ids id body files="" own dep
+            failed=$(jq -c '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure")]' <<<"$commit")
+            jq -e 'length > 0 and all(.[]; (.description // "") | test("^FAIL [0-9]+/[0-9]+ INT new 0, "))' <<<"$failed" >/dev/null || return 1
+            if [ -z "$blockers" ]; then
+              blockers=$(gh api "repos/$REPO/issues?labels=test-blocker&state=open&sort=created&direction=asc&per_page=100" \
+                --jq '[.[] | select(.pull_request == null) | {number, text: ((.title // "") + "\n" + (.body // ""))}]') || blockers=""
+            fi
+            # The failing check files, from the headings of the result comments
+            # the statuses link: **title** (`file.json`).
+            ids=$(jq -r '.[].targetUrl // "" | capture("#issuecomment-(?<id>[0-9]+)$").id' <<<"$failed")
+            for id in $ids; do
+              body=$(gh api "repos/$REPO/issues/comments/$id" --jq '.body // ""') || { blockers=""; break; }
+              files+=$(grep -oE '^\*\*.+\*\* \(`[A-Za-z0-9_-]+\.json`\)' <<<"$body" | sed -E 's/.*`([^`]+)`\)$/\1/' || true)$'\n'
+            done
+            if [ -z "$blockers" ]; then
+              # Not for ever: a result comment someone deleted never reads again.
+              if [[ "$failedAt" < "$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then return 1; fi
+              echo "every failing row fails on main too - could not read the results or the test-blocker issues, left for a later sweep"
+              return 0
+            fi
+            files=$(jq -Rsc 'split("\n") | map(select(. != "")) | unique' <<<"$files")
+            own=$({ sed -nE 's#^claude/issue-([0-9]+)-.*#\1#p' <<<"$branch"
+                    jq -r '.body // ""' <<<"$pj" | grep -oiE '(fix(e[sd])?|close[sd]?|resolve[sd]?) +#[0-9]+' | grep -oE '[0-9]+$' || true
+                  } | jq -Rsc 'split("\n") | map(select(. != "") | tonumber) | unique')
+            # Whether issue text names a file as a whole name, not as the end of a longer one.
+            local names='def names($f): .text as $t | any($f[]; . as $n | $t | test("(^|[^A-Za-z0-9_-])" + ($n | gsub("[.]"; "[.]"))));'
+            if jq -e --argjson own "$own" --argjson f "$files" "$names"' any(.[]; (.number as $n | $own | index($n)) and (($f | length) == 0 or names($f)))' <<<"$blockers" >/dev/null; then
+              echo "the failed test is that of the test-blocker issue this pull request fixes"
+              return 1
+            fi
+            dep=$(jq -r --argjson own "$own" --argjson f "$files" "$names"' [.[] | select((.number as $n | $own | index($n) | not) and names($f)) | .number] | min // ""' <<<"$blockers")
+            if [ -n "$dep" ]; then
+              if gh api "repos/$REPO/statuses/$head" -f state=pending -f context=steward-fix \
+                  -f description="waits for #$dep" -f target_url="https://github.com/$REPO/issues/$dep" >/dev/null; then
+                echo "every failing row fails on main too - parked on #$dep"
+                gh pr comment "$pr" --repo "$REPO" --body "This pull request waits for #$dep: every failing row of its community test (${head:0:7}) fails on \`main\` too, so there is nothing to fix here. Once #$dep is closed as fixed, the steward merges main into this branch and the testers test it again; if #$dep is closed without a fix, a maintainer takes over." >/dev/null \
+                  || echo "::warning::could not comment on #$pr"
+              else
+                echo "::warning::could not park #$pr on #$dep"
+              fi
+            elif [[ "$failedAt" < "$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+              echo "every failing row fails on main too, but no test-blocker issue names one after three days"
+              return 1
+            else
+              echo "every failing row fails on main too - waiting for a test-blocker issue that names one"
+            fi
+            return 0
           }
           handOver() {
             echo "hand over: $2"
@@ -663,6 +734,7 @@ jobs:
             markTestBuild "$head"
           }
 
+          blockers=""  # the open test-blocker issues, read once by waitForMain when needed
           # Oldest first, so a backlog drains in the order it was opened.
           for row in $(jq -r 'sort_by(.number)[] | "\(.number),\(.headRefName),\(.headRefOid),\(.mergeable),\(.createdAt)"' <<<"$prs"); do
             IFS=, read -r pr branch head mergeable created <<<"$row"
@@ -1006,6 +1078,7 @@ jobs:
             # it. So it goes to a person, once the review had its chance (its
             # verdict is newer than the failure, or the failure is more than two
             # hours old), and again only for a failure newer than a hand-back.
+            # Not when main fails every one of its rows too: waitForMain.
             failedAt=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .createdAt] | max // ""' <<<"$commit")
             if [ -n "$failedAt" ] && [[ "$failedAt" > "$since" ]]; then
               reviewedAt=$(jq -r 'first(.status.contexts[]? | select(.context == "claude-review")) | .createdAt // ""' <<<"$commit")
@@ -1014,6 +1087,8 @@ jobs:
                 echo "a review of the failed test is queued or running - waiting for its verdict"
               elif [[ "$reviewedAt" < "$failedAt" ]] && [[ "$failedAt" > "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
                 echo "the review has not read the failed test ($versions) yet - waiting"
+              elif waitForMain; then
+                :
               else
                 handOver "$pr" "a community test of its latest commit failed ($versions), and the review neither found a cause in the change to fix nor parked it on the issue the failure belongs to, so nothing would ever merge it - see the test results and the review above"
               fi
@@ -1545,8 +1620,20 @@ jobs:
           case "$MODE" in
             blocked) outcome=merge-blocked ;;
             *)
-              bodies=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
-                --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED_AT\") | .body")
+              # Tried again after a GitHub error: the fix is pushed or committed by now, and a failure
+              # here would drop the relay's commits and make the sweep wait 50 minutes (#4443).
+              for try in 1 2 3 4 5; do
+                if bodies=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+                    --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED_AT\") | .body"); then
+                  break
+                fi
+                if [ "$try" -eq 5 ]; then
+                  echo "::error::Could not read the comments of #$PR_NUMBER."
+                  exit 1
+                fi
+                echo "::warning::reading the comments failed (try $try of 5)"
+                sleep $((try * 15))
+              done
               outcome=$(grep -oE "steward-fix-outcome: [^ ]+ $NONCE" <<<"$bodies" | tail -n 1 | awk '{print $2}' || true)
               if ! [[ "$outcome" =~ ^(fixed|transient-ci|review-disputed|waits-for:#[0-9]+|merge-blocked|stuck)$ ]]; then
                 echo "No valid outcome marker of this run (got '${outcome}') - stuck."

@@ -949,7 +949,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
-  as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
+  as nothing would merge it otherwise (#3676), except an INT failure whose every row `main` fails too (its status
+  says `FAIL 3/5 INT new 0, ...`, #4443): the sweep parks that head on the open `test-blocker` issue that names one
+  of its failing checks, or waits up to three days for one to be opened, unless the check is that of the
+  `test-blocker` issue the PR itself fixes. Handed over too is a PR parked on an issue whose fix is parked on this PR's own
   issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
   issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
@@ -1009,7 +1012,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   API or runner error in a step before the model (#3161) at most 3 times, each at least
   6 hours after its last failure, and the steward neither counts
   failed review or fix runs as rounds nor starts one within 50 minutes of a
-  failure, nor a review within 50 minutes of one that recorded no verdict on
+  failure (a failed fix run older than the head commit does not count, as it pushed before it failed, #4443), nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
   PR over). A review posts its summary from `.review-context/summary.md`, and
   a step after it posts that file when the review's own `gh pr comment` did
