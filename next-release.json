@@ -71,7 +71,7 @@
      "highlight": false
     },
     {
-     "text": "Tapir updates itself when you close Archicad, without asking; Update Tapir Automatically in the Tapir menu turns it off.",
+     "text": "Tapir can update itself when you close Archicad, if you want it: tick Update Tapir Automatically in the Tapir menu, off by default.",
      "highlight": false
     }
    ],
@@ -98,7 +98,8 @@
  ],
  "fixes": [
   "The Tapir palette shows its Script Manager button and resize grip again after an update from Tapir 2.x, instead of opening cut off on the right.",
-  "In the Script Manager, a script that was moved, renamed or removed while selected no longer leaves the first script of the list selected after Refresh, so Run cannot start a different script."
+  "In the Script Manager, a script that was moved, renamed or removed while selected no longer leaves the first script of the list selected after Refresh, so Run cannot start a different script.",
+  "Create commands say again that a layerIndex can be passed when a tool default's layer is missing from the project."
  ],
  "newScripts": [],
  "newCommands": [
