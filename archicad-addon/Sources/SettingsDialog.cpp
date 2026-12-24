@@ -288,8 +288,7 @@ void SettingsDialog::PanelResized (const DG::PanelResizeEvent& ev)
     DG::Item* const widenedDown[] = { &sourcesSeparator, &updatesSeparator, &updateFoundLabel, &askUpdateAtStartCheckBox, &askUpdateCheckBox,
         &uvLocationEdit, &pythonLocationEdit, &locationsHint };
     for (DG::Item* item : widenedDown) {
-        item->Move (0, dy);
-        item->Resize (dx, 0);
+        item->MoveAndResize (0, dy, dx, 0);   // one call: Move then Resize between BeginMoveResizeItems and its end keeps only the last
     }
     uvBrowseButton.Move (dx, dy);
     pythonBrowseButton.Move (dx, dy);
@@ -297,6 +296,7 @@ void SettingsDialog::PanelResized (const DG::PanelResizeEvent& ev)
     cancelButton.Move (dx, dy);
     EndMoveResizeItems ();
     SetSourcesColumns ();
+    Redraw ();   // the whole window: moved items otherwise leave their old place drawn until the window is moved
 }
 
 // As the palette's IsBuiltInScriptsRepository: ENZYME-APD/tapir-archicad-automation, its builtin-scripts folder
