@@ -283,6 +283,42 @@ void GetDialogBackgroundColor (unsigned char& red, unsigned char& green, unsigne
 #endif
 }
 
+// Erases and draws a window and all its items again before returning, so no moment shows the window erased and its
+// items not yet drawn. Only on Windows: elsewhere false, and the caller redraws the window its own way.
+bool RepaintWindowNow (void* window)
+{
+#if defined (WINDOWS)
+    if (window != nullptr) {
+        const HWND hwnd = static_cast<HWND> (window);
+        if (::RedrawWindow (hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW) == FALSE) {
+            return false;
+        }
+        // A list's header takes its new columns a moment later, after this paint: everything is drawn once more then,
+        // over what is there, without erasing it first (or the header kept a blank where its columns had moved)
+        ::RedrawWindow (hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN);
+        return true;
+    }
+#else
+    (void) window;
+#endif
+    return false;
+}
+
+// Draws a dialog item and its parts (a list's header) again, over what is there, once the pending messages are handled.
+// Only on Windows: elsewhere the item's own redraw is enough.
+void InvalidateItemWindow (short dialId, short itemId)
+{
+#if defined (WINDOWS)
+    const HWND itemWindow = DGGetDialogItemWindow (dialId, itemId);
+    if (itemWindow != nullptr) {
+        ::RedrawWindow (itemWindow, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN | RDW_FRAME);
+    }
+#else
+    (void) dialId;
+    (void) itemId;
+#endif
+}
+
 // The width of a text in a dialog item's font, in DG's units (the screen's pixels divided by
 // the item's resolution factor). The DevKit has no text measure: on Windows the item's own font (else the system's
 // message font) measures it; elsewhere about 6.2 units a character, the width of the dialog font's average character.
