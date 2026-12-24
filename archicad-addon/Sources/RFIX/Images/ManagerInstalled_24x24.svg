@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+<!-- The Script Manager's Installed tab: a check in a circle -->
+<circle cx="12" cy="12" r="8" fill="none" stroke="#263238" stroke-width="1.5" />
+<path d="M 8.5,12 L 11,14.5 L 15.5,9.5" fill="none" stroke="#263238" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

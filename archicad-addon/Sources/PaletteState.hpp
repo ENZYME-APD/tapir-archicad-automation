@@ -58,16 +58,32 @@ public:
     // column of its script list, and My scripts' shortcut column (#4416) (the name takes what they leave); 0: the
     // automatic layout. Reset columns sets them all to 0. An older Tapir ignores the keys and drops them on its next Save.
     short ManagerDetailsWidth () const { return managerDetailsWidth; }
+    short ManagerFiltersWidth () const { return managerFiltersWidth; }
+    short ManagerPaletteSourceWidth () const { return managerPaletteSourceWidth; }
+    short ManagerPaletteCategoryWidth () const { return managerPaletteCategoryWidth; }
     short ManagerSecondWidth () const { return managerSecondWidth; }
     short ManagerStatusWidth () const { return managerStatusWidth; }
     short ManagerShortcutWidth () const { return managerShortcutWidth; }
     void SetManagerDetailsWidth (short value) { managerDetailsWidth = value; }
+    void SetManagerFiltersWidth (short value) { managerFiltersWidth = value; }
+    void SetManagerPaletteColumnWidths (short source, short category) { managerPaletteSourceWidth = source; managerPaletteCategoryWidth = category; }
     void SetManagerColumnWidths (short second, short status, short shortcut)
     {
         managerSecondWidth = second;
         managerStatusWidth = status;
         managerShortcutWidth = shortcut;
     }
+
+    // The order of the palette's dropdown below the favourites, as the Script Manager's Palette tab
+    // arranges it: "folder:<name>" opens a folder, "/" closes it, any other string is a script key (a marketplace
+    // script's MarketplaceKey, else its path). Empty: the dropdown's sections as before.
+    const GS::Array<GS::UniString>& Arrangement () const { return arrangement; }
+    void SetArrangement (const GS::Array<GS::UniString>& value) { arrangement = value; }
+
+    // The name the palette shows for a script instead of its own, by the script's key (as
+    // the arrangement's); empty: its own name. Kept as "displayNames": key, name, key, name...
+    GS::UniString DisplayName (const GS::UniString& scriptKey) const;
+    void SetDisplayName (const GS::UniString& scriptKey, const GS::UniString& name);   // empty: its own name again
 
     static IO::Location GetFileLocation ();
 
@@ -79,9 +95,14 @@ private:
     GS::Array<GS::UniString> hidden;
     GS::Array<GS::UniString> followedCreators;
     GS::Array<GS::UniString> knownScripts;
+    GS::Array<GS::UniString> arrangement;
+    GS::Array<GS::UniString> displayNames;
     GS::UniString selected;
     short width = 0;
     short managerDetailsWidth = 0;
+    short managerFiltersWidth = 0;   // the filters' column of the Script Manager, dragged; 0: 200
+    short managerPaletteSourceWidth = 0;     // the Palette tab's Source column, dragged; 0: by the list's width
+    short managerPaletteCategoryWidth = 0;   // and its Category column
     short managerSecondWidth = 0;
     short managerStatusWidth = 0;
     short managerShortcutWidth = 0;
