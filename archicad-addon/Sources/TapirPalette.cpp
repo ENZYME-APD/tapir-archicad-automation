@@ -5586,11 +5586,18 @@ bool TapirPalette::StartAutomaticUpdate ()
             break;
         case AutomaticUpdate::No:
             return state.isPending;
+        // Both are told once per release, not at every start: the attempt count moves on when they were
         case AutomaticUpdate::NeedsAdministrator:
-            ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_NEEDS_ADMINISTRATOR), false, version.ToPrintf (), version.ToPrintf ());
+            if (state.earlierAttempts == 0) {
+                OnlineChecks::SetAutomaticUpdateAttempts (version, 1);
+                ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_NEEDS_ADMINISTRATOR), false, version.ToPrintf (), version.ToPrintf ());
+            }
             return false;
         case AutomaticUpdate::GaveUp:
-            ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_GAVE_UP), false, version.ToPrintf (), MaxAutomaticUpdateAttempts, version.ToPrintf ());
+            if (state.earlierAttempts == MaxAutomaticUpdateAttempts) {
+                OnlineChecks::SetAutomaticUpdateAttempts (version, MaxAutomaticUpdateAttempts + 1);
+                ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_GAVE_UP), false, version.ToPrintf (), MaxAutomaticUpdateAttempts, version.ToPrintf ());
+            }
             return false;
     }
 
