@@ -84,7 +84,7 @@ unless you prefer otherwise.
 ## Supported versions
 
 The latest release, and `main` for problems that are already fixed in the next release. Older
-releases are not patched; the Add-On updates itself and the installer always installs the latest
+releases are not patched; the Add-On offers new releases and the installer always installs the latest
 release.
 
 Thank you for telling us rather than exploiting it.

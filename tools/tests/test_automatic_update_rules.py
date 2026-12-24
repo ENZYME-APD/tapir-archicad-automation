@@ -8,6 +8,7 @@ The file is standard C++ with no Archicad header: these tests compile it with th
 """
 
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -94,6 +95,18 @@ class AutomaticUpdateRulesTest (unittest.TestCase):
     def testGivesUpAfterThreeAttempts (self):
         self.assertEqual ([self.Decide (earlierAttempts = attempts).split ()[0] for attempts in range (5)],
             ['start', 'start', 'start', 'gave-up', 'gave-up'])
+
+
+class OptInTest (unittest.TestCase):
+    # Tapir updates itself only for a user who turned it on: an update nobody asked for could replace a build they
+    # rely on, or spread a bug to everyone.
+
+    def testOffByDefault (self):
+        for name in ('Config.hpp', 'Config.cpp'):
+            defaults = re.findall (r'\bautoUpdateAddOn = (\w+);', (SOURCES / name).read_text (encoding = 'utf-8'))
+            with self.subTest (name):
+                self.assertTrue (defaults)
+                self.assertEqual (set (defaults), {'false'})
 
 
 if __name__ == '__main__':
