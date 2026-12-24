@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-23 23:29 UTC",
+ "generatedAt": "2026-12-24 06:41 UTC",
  "versions": [
   25,
   26,
@@ -7796,6 +7796,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4480,
+     "title": "GetSurfaceQuantitiesOfElements: error item for Text, Label and other 2D elements instead of closing Archicad"
+    },
+    {
      "number": 3862,
      "title": "GetMEPPorts: say \"The element is not an MEP element.\" for an Object, a wall and so on"
     },
@@ -8219,7 +8223,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4480,
+     "title": "GetSurfaceQuantitiesOfElements: error item for Text, Label and other 2D elements instead of closing Archicad"
+    }
+   ],
    "issues": []
   },
   {
@@ -9747,10 +9756,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4448,
-     "title": "Office policy phase 2: addOn.updates controls Tapir's own updates"
-    },
     {
      "number": 4242,
      "title": "ShowQuickPick: let a script ask the user to choose from a searchable list"
@@ -12651,7 +12656,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4478,
+     "title": "ChangeLibraryPartOfElements: change Objects on layouts and master layouts"
+    }
+   ],
    "issues": []
   },
   {
@@ -20340,12 +20350,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4448,
-     "title": "Office policy phase 2: addOn.updates controls Tapir's own updates"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37756,6 +37761,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4478,
+     "title": "ChangeLibraryPartOfElements: change Objects on layouts and master layouts"
+    },
     {
      "number": 4468,
      "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
