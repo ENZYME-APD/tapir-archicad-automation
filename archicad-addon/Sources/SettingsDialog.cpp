@@ -1,4 +1,5 @@
 #include "SettingsDialog.hpp"
+#include "TapirPalette.hpp"
 
 #include "Config.hpp"
 #include "OfficePolicy.hpp"
@@ -228,6 +229,9 @@ bool SettingsDialog::Save ()
             GS::UniString::Printf (SettingsText (ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT),
                 Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
             "", SettingsText (ID_SETTINGS_STRINGS_OK));
+    } else if (onlineChanged) {
+        // Ticked only while Tapir looks for updates by itself
+        TapirPalette::ApplyAutomaticUpdateMenuItemState ();
     }
     return saved;
 }

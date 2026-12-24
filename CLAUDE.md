@@ -245,6 +245,13 @@ sandbox/                 Experiments / scratch
   `--finishUpdate <request>` to run at the next login (Windows: a `RunOnce` value of the
   user while it waits; macOS: a LaunchAgent when it is quit by a logout), so a shutdown
   with Archicad open does not lose the update.
+  *Update Tapir Automatically* in the Tapir menu (`autoUpdateAddOn` of `config.json`, on by default) does this by itself
+  (`StartAutomaticUpdate`, its rules in `AutomaticUpdateRules.cpp`): the start's online check or its saved result finds a
+  newer release, the installer is downloaded on a thread and started in the waiting mode with `--automatic`, which shows
+  no window and asks for no administrator rights; the marker gets `automatic=1`, and deleting it calls the update off. It
+  follows `onlineChecks` and the office policy, never touches an Add-On the user cannot replace (the update is offered as
+  before), and gives up on a release after three tries. Only a release build does it (`ADDON_RELEASE_BUILD`, a CMake
+  option the release workflow sets on a tag), so the build a tester runs never replaces itself.
   Already released Add-Ons instead download
   [Tools/update_addon_and_restart_archicad.py](archicad-addon/Tools/update_addon_and_restart_archicad.py)
   from `main` and run it with uv (`--port`, `--downloadUrl`, `--addOnLocation`), so

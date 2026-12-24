@@ -103,8 +103,12 @@ for its own add-on file, so each keeps its own result). What you ask for always 
 setting: *Check for Updates...*, *Reload scripts...*, and opening the Script Manager. When each last
 succeeded is kept in `Documents/Tapir/online-checks.json`; delete it to make the next start go online.
 
-When an online check finds a newer Tapir, the update button and the *Update Tapir to ...* menu item
-say so. Under *When a Tapir update is found* in *Tapir > Settings...*, Tapir can also ask you: *Ask
+When an online check finds a newer Tapir, Tapir updates itself: it downloads the update in the
+background and installs it when you close Archicad, without asking. *Update Tapir Automatically* in
+the Tapir menu turns that off (`autoUpdateAddOn` in `config.json`, on by default). Tapir does not
+update itself when it is in a folder that only an administrator can change (installed for all users
+of the computer), with *Only when I ask*, or when the office policy leaves updates to the office.
+Then the update button and the *Update Tapir to ...* menu item say that there is a newer Tapir. Under *When a Tapir update is found* in *Tapir > Settings...*, Tapir can also ask you: *Ask
 when Archicad starts* (`askUpdatingAddOnAtStart`) once the start's online check found it, and *Ask
 before each script runs* (`askUpdatingAddOnBeforeEachExecution`). Both are off by default and
 unavailable with *Only when I ask*. With a customised Work Environment, *Settings...* may be missing

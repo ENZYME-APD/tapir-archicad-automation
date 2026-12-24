@@ -13,6 +13,10 @@
 #define ID_ADDON_MENU_FOR_UPDATE        32003
 #define ID_ADDON_MENU_UPDATE                1
 
+// "Update Tapir Automatically", ticked while Tapir updates itself (AutomaticUpdateRules.hpp)
+#define ID_ADDON_MENU_FOR_AUTO_UPDATE   32145
+#define ID_ADDON_MENU_AUTO_UPDATE           1
+
 #define ID_SCRIPTUI_PALETTE             32041
 
 // The dialog of PickAttribute and PickAttributeFolder, which host Archicad's attribute (folder) picker.
@@ -307,6 +311,12 @@
 #define ID_AUTOUPDATE_PENDING_TEXT              56
 #define ID_AUTOUPDATE_USING_VERSION_TEXT        57
 #define ID_AUTOUPDATE_ARRANGE_FAILED            58
+#define ID_AUTOUPDATE_AUTO_NOT_ONLINE_TEXT1     59
+#define ID_AUTOUPDATE_AUTO_NOT_ONLINE_TEXT2     60
+#define ID_AUTOUPDATE_AUTO_OFFICE_ON_REQUEST    61
+#define ID_AUTOUPDATE_AUTO_NEEDS_ADMINISTRATOR  62
+#define ID_AUTOUPDATE_AUTO_FAILED               63
+#define ID_AUTOUPDATE_AUTO_GAVE_UP              64
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012

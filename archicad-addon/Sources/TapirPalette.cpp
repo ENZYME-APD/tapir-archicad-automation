@@ -27,6 +27,7 @@
 #include "BuiltInScriptsBundle.hpp"
 #include "FilterPattern.hpp"
 #include "OnlineChecks.hpp"
+#include "AutomaticUpdateRules.hpp"
 #include "RS.hpp"
 
 #include <cerrno>
@@ -372,9 +373,12 @@ enum class DownloadResult {
 // Receives the downloaded size and the total size (0 when unknown); returns false to cancel the download.
 using DownloadProgressCallback = std::function<bool (GS::UInt64 downloadedSize, GS::UInt64 totalSize)>;
 
+// A text made later, on the main thread: a download on its own thread does not read the add-on's resources.
+using DeferredText = std::function<GS::UniString ()>;
+
 // Downloads a binary file (e.g. a release asset). Redirects are followed here instead of by the client,
 // so the signed query string of the redirect target is sent exactly as received on every Archicad version.
-static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, const IO::Location& fileLoc, const DownloadProgressCallback& progress, GS::UniString& error)
+static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, const IO::Location& fileLoc, const DownloadProgressCallback& progress, DeferredText& error)
 {
     constexpr int maxRedirectCount = 10;
     GS::UniString url = fileDownloadUrl;
@@ -383,7 +387,7 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
             GS::UniString origin;
             GS::UniString pathAndQuery;
             if (!SplitUrl (url, origin, pathAndQuery)) {
-                error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ());
+                error = [url] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ()); };
                 return DownloadResult::Failed;
             }
             // Lets the user cancel before every connection, the redirect hops included
@@ -418,14 +422,14 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                 clientConnection.Close (false);
                 abortConnection.Deactivate ();
                 if (location.IsEmpty ()) {
-                    error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_REDIRECT_NO_LOCATION), origin.ToPrintf ());
+                    error = [origin] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_REDIRECT_NO_LOCATION), origin.ToPrintf ()); };
                     return DownloadResult::Failed;
                 }
                 url = ResolveRedirectLocation (location, origin, pathAndQuery);
                 continue;
             }
             if (statusCode != 200) {
-                error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ());
+                error = [statusCode, origin] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ()); };
                 return DownloadResult::Failed;
             }
 
@@ -440,7 +444,7 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                 if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
                     GS::UniString filePath;
                     fileLoc.ToPath (&filePath);
-                    error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), filePath.ToPrintf ());
+                    error = [filePath] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), filePath.ToPrintf ()); };
                     return DownloadResult::Failed;
                 }
 
@@ -448,7 +452,7 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                 USize readSize = ReadBodyChunk (body, buffer.data (), static_cast<USize> (buffer.size ()), hasContentLength, readError);
                 while (readSize > 0) {
                     if (file.WriteBin (buffer.data (), readSize) != NoError) {
-                        error = UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED);
+                        error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED); };
                         return DownloadResult::Failed;
                     }
                     writtenSize += readSize;
@@ -458,20 +462,23 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                     readSize = ReadBodyChunk (body, buffer.data (), static_cast<USize> (buffer.size ()), hasContentLength, readError);
                 }
                 if (file.Close () != NoError) {
-                    error = UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED);
+                    error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED); };
                     return DownloadResult::Failed;
                 }
             }
 
             if (hasContentLength && contentLength != writtenSize) {
-                error = UpdateText (ID_AUTOUPDATE_ERROR_INCOMPLETE);
-                if (!readError.IsEmpty ()) {
-                    error += " " + readError;
-                }
+                error = [readError] () {
+                    GS::UniString text = UpdateText (ID_AUTOUPDATE_ERROR_INCOMPLETE);
+                    if (!readError.IsEmpty ()) {
+                        text += " " + readError;
+                    }
+                    return text;
+                };
                 return DownloadResult::Failed;
             }
             if (writtenSize == 0) {
-                error = UpdateText (ID_AUTOUPDATE_ERROR_EMPTY);
+                error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_EMPTY); };
                 return DownloadResult::Failed;
             }
 
@@ -484,11 +491,12 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
             }
             return DownloadResult::Succeeded;
         }
-        error = UpdateText (ID_AUTOUPDATE_ERROR_TOO_MANY_REDIRECTS);
+        error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_TOO_MANY_REDIRECTS); };
     } catch (const GS::Exception& e) {
-        error = GetExceptionText (e);
+        const GS::UniString text = GetExceptionText (e);
+        error = [text] () { return text; };
     } catch (...) {
-        error = UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED);
+        error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED); };
     }
 
     return DownloadResult::Failed;
@@ -778,13 +786,13 @@ void TapirPalette::Hide ()
     SetMenuItemCheckedState (false);
 }
 
-void TapirPalette::SetMenuItemCheckedState (bool isChecked)
+static void SetMenuItemChecked (short menuResID, short itemIndex, bool isChecked)
 {
     API_MenuItemRef    itemRef = {};
     GSFlags            itemFlags = {};
 
-    itemRef.menuResID = ID_ADDON_MENU_FOR_PALETTE;
-    itemRef.itemIndex = ID_ADDON_MENU_PALETTE;
+    itemRef.menuResID = menuResID;
+    itemRef.itemIndex = itemIndex;
 
     ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
     if (isChecked)
@@ -792,6 +800,11 @@ void TapirPalette::SetMenuItemCheckedState (bool isChecked)
     else
         itemFlags &= ~API_MenuItemChecked;
     ACAPI_MenuItem_SetMenuItemFlags (&itemRef, &itemFlags);
+}
+
+void TapirPalette::SetMenuItemCheckedState (bool isChecked)
+{
+    SetMenuItemChecked (ID_ADDON_MENU_FOR_PALETTE, ID_ADDON_MENU_PALETTE, isChecked);
 }
 
 void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
@@ -4409,6 +4422,8 @@ static void UpdateLookupCompleted ()
         if (updateResultRequested) {
             updateResultRequested = false;
             TapirPalette::Instance ().CheckForUpdates ();
+        } else if (answered && TapirPalette::StartAutomaticUpdate ()) {
+            // Installed when Archicad closes ("Update Tapir Automatically"): nothing to ask
         } else if (updateLookupAtStart && answered && Config::Instance ().AskUpdatingAddOnAtStart () &&
                    !VersionChecker::IsUsingLatestVersion ()) {
             // "Ask when Archicad starts" (Tapir > Settings...): one dialog, once the start's online check found the
@@ -4663,7 +4678,9 @@ static bool StartWithoutElevation (const GS::UniString& programPath, const GS::U
 // user can only decline that prompt, but an Add-On in a folder the user can write to needs no administrator rights:
 // then the installer is started with the user's rights instead, as the legacy update script updates such an Add-On.
 // Returns false with an empty error when the prompt was declined and the Add-On cannot be replaced without it.
-static bool StartInstaller (const IO::Location& installerFile, const IO::Location& addOnFile, const GS::Array<GS::UniString>& arguments, GS::UniString& error)
+// isAutomatic: nobody asked for the update just now, so there is no prompt (StartAutomaticUpdate checked that the
+// Add-On can be replaced without it).
+static bool StartInstaller (const IO::Location& installerFile, const IO::Location& addOnFile, const GS::Array<GS::UniString>& arguments, bool isAutomatic, GS::UniString& error)
 {
     GS::UniString installerPath;
     installerFile.ToPath (&installerPath);
@@ -4674,6 +4691,15 @@ static bool StartInstaller (const IO::Location& installerFile, const IO::Locatio
             parameters += GS::UniChar (' ');
         }
         parameters += QuoteWindowsArgument (argument);
+    }
+
+    if (isAutomatic) {
+        DWORD startError = ERROR_SUCCESS;
+        if (StartWithoutElevation (installerPath, parameters, startError)) {
+            return true;
+        }
+        error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_WINDOWS_CODE), GS::ValueToUniString (static_cast<GS::UInt32> (startError)).ToPrintf ());
+        return false;
     }
 
     // The UStr objects own the UTF-16 strings, they must live until ShellExecuteExW returns
@@ -4789,9 +4815,23 @@ static bool LacksIntelCode (const IO::Location& executableFile)
     return false;
 }
 
+// Whether the installer can replace the Add-On without the administrator password: it copies the new bundle next to
+// the Add-On, moves the old one aside and deletes it.
+static bool CanReplaceAddOnWithoutElevation (const IO::Location& addOnFile)
+{
+    IO::Location addOnFolder = addOnFile;
+    addOnFolder.DeleteLastLocalName ();
+    GS::UniString addOnPath;
+    addOnFile.ToPath (&addOnPath);
+    GS::UniString addOnFolderPath;
+    addOnFolder.ToPath (&addOnFolderPath);
+    return access (addOnFolderPath.ToCStr (CC_UTF8).Get (), W_OK) == 0 && access (addOnPath.ToCStr (CC_UTF8).Get (), W_OK) == 0;
+}
+
 // The installer app is started through LaunchServices, so it is not a child of Archicad and keeps running when Archicad quits.
 // The Add-On is replaced by the installer, which asks for the administrator password itself when it needs to.
-static bool StartInstaller (const IO::Location& installerFile, const IO::Location& /*addOnFile*/, const GS::Array<GS::UniString>& arguments, GS::UniString& error)
+// isAutomatic: nobody asked for the update just now, so the app is started in the background (-g).
+static bool StartInstaller (const IO::Location& installerFile, const IO::Location& /*addOnFile*/, const GS::Array<GS::UniString>& arguments, bool isAutomatic, GS::UniString& error)
 {
     IO::Location installerFolder = installerFile;
     installerFolder.DeleteLastLocalName ();
@@ -4825,7 +4865,11 @@ static bool StartInstaller (const IO::Location& installerFile, const IO::Locatio
     }
 
     // -n: start a new instance even if an installer is already running, otherwise the arguments would be ignored
-    GS::Array<GS::UniString> openArguments = { "-n", installerAppPath, "--args" };
+    GS::Array<GS::UniString> openArguments;
+    if (isAutomatic) {
+        openArguments.Push ("-g");
+    }
+    openArguments.Append (GS::Array<GS::UniString> { "-n", installerAppPath, "--args" });
     openArguments.Append (arguments);
     if (!RunAndWait ("/usr/bin/open", openArguments)) {
         error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_OPEN_FAILED), installerAppPath.ToPrintf ());
@@ -4944,7 +4988,8 @@ private:
 // file's path, not after the port. The installer deletes it however the update ends (--pendingMarker); the Add-On
 // deletes it when it is stale. The legacy update script never reads it.
 //
-// The marker has five lines (below), then "key=value" lines: archicadStart and arrangedAt written here, the waiting
+// The marker has five lines (below), then "key=value" lines: archicadStart, arrangedAt and automatic (=1, an update
+// Tapir started by itself, which is called off by deleting the marker) written here, the waiting
 // installer's installerPid and installerStart, and an alsoWaitFor line ("<pid> <start time>") from every other
 // Archicad that runs the same Add-On file, which the installer waits for too, so the update happens when the last
 // of them closes. Process ids are compared with their start times, as an id is reused once its process exited (after
@@ -4963,6 +5008,7 @@ struct PendingAddOnUpdate {
     GS::UniString arrangedByVersion;  // the version of the Add-On that arranged the update
     GS::Int64     archicadStartTime = -1;
     GS::Int64     arrangedAt = 0;     // when the update was arranged, seconds since 1970
+    bool          isAutomatic = false;  // "Update Tapir Automatically", not the user's choice
     bool          hasInstaller = false;
     PendingProcess installer;         // the installer that waits, once it registered
     std::vector<PendingProcess> alsoWaitFor;
@@ -4987,7 +5033,8 @@ static GS::UniString GetOwnAddOnPath ()
     return addOnPath;
 }
 
-static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPath)
+// A file in the temporary folder that belongs to one Add-On file: named after a hash of its path.
+static IO::Location GetUpdateFileLocation (const GS::UniString& addOnPath, const GS::UniString& namePrefix, const GS::UniString& extension)
 {
     GS::UniString normalizedPath = addOnPath;
 #if defined (WINDOWS)
@@ -5008,10 +5055,22 @@ static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPa
         hash >>= 4;
     }
 
-    IO::Location markerLocation;
-    IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &markerLocation);
-    markerLocation.AppendToLocal (IO::Name (GS::UniString ("TapirPendingUpdate_") + hashText + ".txt"));
-    return markerLocation;
+    IO::Location fileLocation;
+    IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &fileLocation);
+    fileLocation.AppendToLocal (IO::Name (namePrefix + hashText + extension));
+    return fileLocation;
+}
+
+static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPath)
+{
+    return GetUpdateFileLocation (addOnPath, "TapirPendingUpdate_", ".txt");
+}
+
+// What the waiting installer finishes at the next login when the computer is shut down with Archicad open (the
+// installer's GetFinishUpdateName); without the file it does nothing then.
+static IO::Location GetFinishUpdateRequestLocation (const GS::UniString& addOnPath)
+{
+    return GetUpdateFileLocation (addOnPath, "TapirFinishUpdate_", ".json");
 }
 
 static GS::UInt64 GetOwnProcessId ()
@@ -5140,6 +5199,9 @@ static bool WritePendingUpdateMarker (const IO::Location& markerLocation, const 
     if (pendingUpdate.archicadStartTime > 0) {
         content += GS::UniString::Printf ("archicadStart=%lld\n", static_cast<long long> (pendingUpdate.archicadStartTime));
     }
+    if (pendingUpdate.isAutomatic) {
+        content += "automatic=1\n";
+    }
     const bool isWritten = WriteMarkerContent (markerLocation, content);
     if (!isWritten) {
         IO::fileSystem.Delete (markerLocation);
@@ -5226,6 +5288,8 @@ static bool ReadPendingUpdateMarker (PendingAddOnUpdate& pendingUpdate)
                 }
             } else if (key == "arrangedAt") {
                 pendingUpdate.arrangedAt = ParseInt64 (value, 0);
+            } else if (key == "automatic") {
+                pendingUpdate.isAutomatic = value == "1";
             } else if (key == "installerPid") {
                 pendingUpdate.installer.id = static_cast<GS::UInt64> (ParseInt64 (value, 0));
                 pendingUpdate.hasInstaller = pendingUpdate.installer.id != 0;
@@ -5283,8 +5347,20 @@ static void SetPendingUpdateCache (bool isPending, const GS::UniString& version)
     pendingUpdateCache.version = version;
 }
 
+// The automatic update whose installer is being downloaded (StartAutomaticUpdate). Main thread state only.
+static struct {
+    GS::ThreadedExecutor* executor = nullptr;
+    bool                  isRunning = false;
+    GS::UniString         version;
+} automaticUpdate;
+
 bool TapirPalette::GetPendingAddOnUpdate (GS::UniString& version)
 {
+    // On its way already: it is not offered a second time while its installer is downloaded
+    if (automaticUpdate.isRunning) {
+        version = automaticUpdate.version;
+        return true;
+    }
     const auto now = std::chrono::steady_clock::now ();
     if (!pendingUpdateCache.isRead || std::chrono::duration<double> (now - pendingUpdateCache.readAt).count () >= PendingUpdateCacheSeconds) {
         PendingAddOnUpdate pendingUpdate;
@@ -5362,6 +5438,336 @@ static bool SaveOrSendBeforeQuit ()
     return true;
 }
 
+// Where the installer of a new update is downloaded to, in a folder of its own.
+static bool CreateInstallerFile (IO::Location& installerFile, GS::UniString& error)
+{
+    if (!CreateInstallerFolder (GS::ValueToUniString (GetOwnProcessId ()), installerFile, error)) {
+        return false;
+    }
+#if defined (WINDOWS)
+    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Win.exe"));
+#else
+    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Mac.zip"));
+#endif
+    return true;
+}
+
+// The palette's Run button and tooltip and the Script Manager's details tell about an update that waits.
+static void ShowPendingUpdate (bool isPending, const GS::UniString& version)
+{
+    SetPendingUpdateCache (isPending, version);
+    if (TapirPalette::HasInstance ()) {
+        TapirPalette::Instance ().SetRunButtonIcon ();
+    }
+    if (ScriptManager::HasInstance ()) {
+        ScriptManager::Instance ().TapirUpdateStateChanged ();
+    }
+}
+
+enum class AddOnUpdateKind {
+    Restart,              // the installer quits this Archicad, replaces exactly this Add-On and starts Archicad again
+    WhenArchicadCloses,   // it waits until this Archicad process has exited, and does not start Archicad again
+    Automatic             // the same without a window or a prompt, as nobody asked for it just now
+};
+
+// Starts the downloaded installer. False when it did not start: failure and error say why (isDeclined: the user
+// declined the administrator prompt), and nothing is pending.
+static bool StartAddOnUpdate (const IO::Location& installerFile, const GS::UniString& version, AddOnUpdateKind kind, bool& isDeclined, GS::UniString& failure, GS::UniString& error)
+{
+    isDeclined = false;
+    IO::Location addOnLocation;
+    ACAPI_GetOwnLocation (&addOnLocation);
+    const GS::UniString addOnPath = GetOwnAddOnPath ();
+
+    GS::Array<GS::UniString> installerArguments = {
+        "--addOnFile", addOnPath,
+        "--versions", GS::ValueToUniString (VersionChecker::ArchicadMainVersion ()),
+        "--archicadPort", GS::ValueToUniString (GetConnectionPort ()),
+        "--archicadPid", GS::ValueToUniString (GetOwnProcessId ()) };
+    const bool isWaiting = kind != AddOnUpdateKind::Restart;
+    const IO::Location markerLocation = GetPendingUpdateMarkerLocation (addOnPath);
+    if (isWaiting) {
+        // Written before the installer starts, which deletes it when the update ended
+        PendingAddOnUpdate pendingUpdate;
+        pendingUpdate.version = version;
+        installerFile.ToPath (&pendingUpdate.installerPath);
+        pendingUpdate.addOnPath = addOnPath;
+        pendingUpdate.processId = GetOwnProcessId ();
+        pendingUpdate.arrangedByVersion = ADDON_VERSION;
+        pendingUpdate.archicadStartTime = GetProcessStartTime (pendingUpdate.processId);
+        pendingUpdate.arrangedAt = static_cast<GS::Int64> (std::time (nullptr));
+        pendingUpdate.isAutomatic = kind == AddOnUpdateKind::Automatic;
+        GS::UniString markerPath;
+        markerLocation.ToPath (&markerPath);
+        if (!WritePendingUpdateMarker (markerLocation, pendingUpdate)) {
+            failure = UpdateText (ID_AUTOUPDATE_ARRANGE_FAILED);
+            error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), markerPath.ToPrintf ());
+            return false;
+        }
+        installerArguments.Push ("--waitForArchicadExit");
+        installerArguments.Push ("--pendingMarker");
+        installerArguments.Push (markerPath);
+        if (pendingUpdate.isAutomatic) {
+            installerArguments.Push ("--automatic");
+        }
+    }
+
+    error = GS::EmptyUniString;
+    if (!StartInstaller (installerFile, addOnLocation, installerArguments, kind == AddOnUpdateKind::Automatic, error)) {
+        if (isWaiting) {
+            IO::fileSystem.Delete (markerLocation);
+            SetPendingUpdateCache (false, GS::EmptyUniString);
+        }
+        const GS::UniString manualUpdateText = UpdateText (ID_AUTOUPDATE_MANUAL_UPDATE);
+        if (error.IsEmpty ()) {
+            // No error (Windows only): the user declined the administrator prompt, which the Add-On's folder needs.
+            isDeclined = true;
+            failure = UpdateText (ID_AUTOUPDATE_CANCELLED);
+            error = UpdateText (ID_AUTOUPDATE_NEEDS_ADMINISTRATOR) + " " + manualUpdateText;
+        } else {
+            failure = UpdateText (ID_AUTOUPDATE_INSTALLER_START_FAILED);
+            error += "\n\n" + manualUpdateText;
+        }
+        return false;
+    }
+
+    if (isWaiting) {
+        ShowPendingUpdate (true, version);
+    }
+    return true;
+}
+
+// "Update Tapir Automatically" and what it depends on: the office policy and the onlineChecks setting.
+static AutomaticUpdateState GetAutomaticUpdateState ()
+{
+    AutomaticUpdateState state;
+#if defined (ADDON_RELEASE_BUILD)
+    state.isReleaseBuild = true;
+#endif
+    state.isTurnedOn = Config::Instance ().AutoUpdateAddOn ();
+    state.officeAllows = OfficePolicy::Current ().LooksForAddOnUpdateByItself ();
+    state.looksByItself = OnlineChecks::Setting () != OnlineChecksSetting::OnRequest;
+    return state;
+}
+
+static bool IsAutomaticUpdateEffective ()
+{
+    const AutomaticUpdateState state = GetAutomaticUpdateState ();
+    return IsAutomaticUpdateEffective (state.isTurnedOn, state.officeAllows, state.looksByItself);
+}
+
+bool TapirPalette::StartAutomaticUpdate ()
+{
+    // While a lookup runs, UpdateLookupCompleted decides. Without the palette, StopRunningScriptOnQuit would not keep
+    // the posted task alive at quit.
+    if (quitting || !HasInstance () || isUpdatingAddOn || (VersionChecker::HasStarted () && !VersionChecker::IsLookupCompleted ())) {
+        return false;
+    }
+    if (automaticUpdate.isRunning) {
+        return true;
+    }
+
+    AutomaticUpdateState state = GetAutomaticUpdateState ();
+    state.hasNewerVersion = !VersionChecker::IsUsingLatestVersion ();
+    if (!state.isReleaseBuild || !state.hasNewerVersion || !IsAutomaticUpdateEffective ()) {
+        return false;   // before the folder is probed below
+    }
+    const GS::UniString version = VersionChecker::LatestVersion ();
+    const GS::UniString installerUrl = VersionChecker::LatestInstallerDownloadUrl ();
+    GS::UniString pendingVersion;
+    IO::Location addOnLocation;
+    ACAPI_GetOwnLocation (&addOnLocation);
+    state.hasInstaller = !installerUrl.IsEmpty ();
+    state.isPending = GetPendingAddOnUpdate (pendingVersion);
+    state.canReplaceAddOn = CanReplaceAddOnWithoutElevation (addOnLocation);
+    state.earlierAttempts = OnlineChecks::AutomaticUpdateAttempts (version);
+    switch (DecideAutomaticUpdate (state)) {
+        case AutomaticUpdate::Start:
+            break;
+        case AutomaticUpdate::No:
+            return state.isPending;
+        case AutomaticUpdate::NeedsAdministrator:
+            ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_NEEDS_ADMINISTRATOR), false, version.ToPrintf (), version.ToPrintf ());
+            return false;
+        case AutomaticUpdate::GaveUp:
+            ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_GAVE_UP), false, version.ToPrintf (), MaxAutomaticUpdateAttempts, version.ToPrintf ());
+            return false;
+    }
+
+    GS::UniString error;
+    IO::Location installerFile;
+    if (!CreateInstallerFile (installerFile, error)) {
+        ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_FAILED), false, version.ToPrintf (), error.ToPrintf ());
+        return false;
+    }
+
+    // Downloads the installer on its own thread, then starts it on the main thread, as StartRepositoryDownload does.
+    class DownloadTask : public GS::Runnable {
+        const GS::UniString installerUrl;
+        const IO::Location  installerFile;
+        const GS::UniString version;
+
+        class CompletedTask : public GS::Runnable {
+            const DownloadResult result;
+            const DeferredText   downloadError;
+            const IO::Location   installerFile;
+            const GS::UniString  version;
+        public:
+            CompletedTask (DownloadResult _result, const DeferredText& _downloadError, const IO::Location& _installerFile, const GS::UniString& _version)
+                : result (_result), downloadError (_downloadError), installerFile (_installerFile), version (_version)
+            {
+            }
+            virtual void Run () override
+            {
+                ForgetPostedTask (this);
+                automaticUpdate.isRunning = false;
+                if (quitting) {
+                    return;
+                }
+                // Another Archicad on the same Add-On file may have arranged it meanwhile, and the user may have
+                // turned it off.
+                GS::UniString pendingVersion;
+                pendingUpdateCache.isRead = false;
+                if (GetPendingAddOnUpdate (pendingVersion) || !IsAutomaticUpdateEffective ()) {
+                    ShowPendingUpdate (pendingUpdateCache.isPending, pendingVersion);
+                    return;
+                }
+                GS::UniString error;
+                if (result == DownloadResult::Succeeded) {
+                    OnlineChecks::SetAutomaticUpdateAttempts (version, OnlineChecks::AutomaticUpdateAttempts (version) + 1);
+                    bool isDeclined = false;
+                    GS::UniString failure;
+                    if (StartAddOnUpdate (installerFile, version, AddOnUpdateKind::Automatic, isDeclined, failure, error)) {
+                        ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), false, version.ToPrintf ());
+                        return;
+                    }
+                    error = failure + " " + error;
+                } else if (downloadError) {
+                    error = UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED) + " " + downloadError ();
+                }
+                // Offered as without the automatic update; the next start tries again
+                ShowPendingUpdate (false, GS::EmptyUniString);
+                ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_FAILED), false, version.ToPrintf (), error.ToPrintf ());
+            }
+        };
+
+    public:
+        DownloadTask (const GS::UniString& _installerUrl, const IO::Location& _installerFile, const GS::UniString& _version)
+            : installerUrl (_installerUrl), installerFile (_installerFile), version (_version)
+        {
+        }
+        virtual void Run () override
+        {
+            DeferredText downloadError;
+            const DownloadResult result = DownloadBinaryFile (installerUrl, installerFile, [] (GS::UInt64, GS::UInt64) { return !quitting; }, downloadError);
+            // Under the lock, for the reason given in StartRepositoryDownload
+            std::lock_guard<std::mutex> lock (postedTasksMutex);
+            if (!quitting) {
+                GS::RunnableTask task = new CompletedTask (result, downloadError, installerFile, version);
+                finishedTasks.clear ();
+                postedTasks.push_back (task);
+                GS::MessageLoopExecutor ().Execute (task);
+            }
+        }
+    };
+
+    if (automaticUpdate.executor != nullptr) {
+        // Its completion has run, so at most the end of its Run is left.
+        automaticUpdate.executor->Wait ();
+        delete automaticUpdate.executor;
+        automaticUpdate.executor = nullptr;
+    }
+    try {
+        automaticUpdate.executor = new GS::ThreadedExecutor ();
+        automaticUpdate.version = version;
+        automaticUpdate.isRunning = true;
+        automaticUpdate.executor->Execute (new DownloadTask (installerUrl, installerFile, version));
+    } catch (...) {
+        automaticUpdate.isRunning = false;
+        return false;
+    }
+    Instance ().SetRunButtonIcon ();
+    return true;
+}
+
+void TapirPalette::StopAutomaticUpdateOnQuit ()
+{
+    if (automaticUpdate.executor == nullptr) {
+        return;
+    }
+    // StopRunningScriptOnQuit has set quitting, which cancels the download; the next start tries again. A thread that
+    // still waits for the server is left to itself, as in StopRepositoryDownloadOnQuit.
+    if (automaticUpdate.executor->Wait (GS::Timeout (0, 0, 2))) {
+        delete automaticUpdate.executor;
+    }
+    automaticUpdate.executor = nullptr;
+}
+
+// Turned off while the installer waits for Archicad to close: it gives up when its marker is gone. An update the user
+// chose ("Update when Archicad closes") stays.
+static void CallOffAutomaticUpdate ()
+{
+    PendingAddOnUpdate pendingUpdate;
+    if (!ReadPendingUpdateMarker (pendingUpdate) || !pendingUpdate.isAutomatic) {
+        return;
+    }
+    const GS::UniString addOnPath = GetOwnAddOnPath ();
+    IO::fileSystem.Delete (GetPendingUpdateMarkerLocation (addOnPath));
+    IO::fileSystem.Delete (GetFinishUpdateRequestLocation (addOnPath));
+    ShowPendingUpdate (false, GS::EmptyUniString);
+}
+
+void TapirPalette::ToggleAutomaticUpdates ()
+{
+    const auto tell = [] (const GS::UniString& text1, const GS::UniString& text2) {
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), text1, text2, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+    };
+    const AutomaticUpdateState state = GetAutomaticUpdateState ();
+    if (!state.officeAllows) {
+        tell (OfficePolicy::Current ().addOnUpdates == OfficePolicy::AddOnUpdates::Office ?
+            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()) :
+            UpdateText (ID_AUTOUPDATE_AUTO_OFFICE_ON_REQUEST), GS::EmptyUniString);
+        return;
+    }
+    if (!state.looksByItself) {
+        tell (UpdateText (ID_AUTOUPDATE_AUTO_NOT_ONLINE_TEXT1), UpdateText (ID_AUTOUPDATE_AUTO_NOT_ONLINE_TEXT2));
+        return;
+    }
+
+    const bool turnOn = !state.isTurnedOn;
+    const bool saved = Config::Instance ().EditFile ([turnOn] (std::string& text) {
+        std::string result;
+        if (!SetTopLevelJsonBool (text, "autoUpdateAddOn", turnOn, result)) {
+            return false;
+        }
+        text = result;
+        return true;
+    });
+    if (!saved) {
+        DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
+            GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+                Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
+            GS::EmptyUniString, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        return;
+    }
+    ApplyAutomaticUpdateMenuItemState ();
+    if (turnOn) {
+        // Asked for now, so a release that could not be installed before is tried again
+        const GS::UniString version = VersionChecker::LatestVersion ();
+        if (OnlineChecks::AutomaticUpdateAttempts (version) > 0) {
+            OnlineChecks::SetAutomaticUpdateAttempts (version, 0);
+        }
+        StartAutomaticUpdate ();
+    } else {
+        CallOffAutomaticUpdate ();
+    }
+}
+
+void TapirPalette::ApplyAutomaticUpdateMenuItemState ()
+{
+    SetMenuItemChecked (ID_ADDON_MENU_FOR_AUTO_UPDATE, ID_ADDON_MENU_AUTO_UPDATE, IsAutomaticUpdateEffective ());
+}
+
 bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
 {
     // A second call during the download (e.g. from the menu) returns true, so the callers do not run a script
@@ -5419,101 +5825,38 @@ bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
         return false;
     }
 
-#if defined (WINDOWS)
-    const GS::UInt32 processId = static_cast<GS::UInt32> (GetCurrentProcessId ());
-#else
-    const GS::Int32 processId = static_cast<GS::Int32> (getpid ());
-#endif
-    const GS::UniString processIdStr = GS::ValueToUniString (processId);
-
     GS::UniString error;
-    IO::Location installerFolder;
-    if (!CreateInstallerFolder (processIdStr, installerFolder, error)) {
+    IO::Location installerFile;
+    if (!CreateInstallerFile (installerFile, error)) {
         DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED), error, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return false;
     }
 
-    IO::Location installerFile = installerFolder;
-#if defined (WINDOWS)
-    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Win.exe"));
-#else
-    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Mac.zip"));
-#endif
-
     DownloadResult downloadResult = DownloadResult::Failed;
+    DeferredText downloadError;
     {
         DownloadProcessWindow processWindow (UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOADING));
         downloadResult = DownloadBinaryFile (installerDownloadUrl, installerFile, [&processWindow] (GS::UInt64 downloadedSize, GS::UInt64 totalSize) {
             return processWindow.SetProgress (downloadedSize, totalSize);
-        }, error);
+        }, downloadError);
     }
     if (downloadResult == DownloadResult::Cancelled) {
         return false;
     }
     if (downloadResult != DownloadResult::Succeeded) {
-        DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED), error, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED), downloadError (), UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return false;
     }
 
-    IO::Location addOnLocation;
-    ACAPI_GetOwnLocation (&addOnLocation);
-    GS::UniString addOnLocationStr;
-    addOnLocation.ToPath (&addOnLocationStr);
-
-    // The installer quits this Archicad, replaces exactly this Add-On and starts Archicad again. With
-    // --waitForArchicadExit it leaves Archicad running, replaces the Add-On once this Archicad process has exited
-    // and does not start Archicad again.
-    GS::Array<GS::UniString> installerArguments = {
-        "--addOnFile", addOnLocationStr,
-        "--versions", GS::ValueToUniString (VersionChecker::ArchicadMainVersion ()),
-        "--archicadPort", GS::ValueToUniString (GetConnectionPort ()),
-        "--archicadPid", processIdStr };
-    IO::Location markerLocation;
-    if (updateWhenArchicadCloses) {
-        // Written before the installer starts, which deletes it when the update ended
-        markerLocation = GetPendingUpdateMarkerLocation (addOnLocationStr);
-        PendingAddOnUpdate pendingUpdate;
-        pendingUpdate.version = VersionChecker::LatestVersion ();
-        installerFile.ToPath (&pendingUpdate.installerPath);
-        pendingUpdate.addOnPath = addOnLocationStr;
-        pendingUpdate.processId = static_cast<GS::UInt64> (processId);
-        pendingUpdate.arrangedByVersion = ADDON_VERSION;
-        pendingUpdate.archicadStartTime = GetProcessStartTime (pendingUpdate.processId);
-        pendingUpdate.arrangedAt = static_cast<GS::Int64> (std::time (nullptr));
-        GS::UniString markerPath;
-        markerLocation.ToPath (&markerPath);
-        if (!WritePendingUpdateMarker (markerLocation, pendingUpdate)) {
-            DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_ARRANGE_FAILED),
-                GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), markerPath.ToPrintf ()), UpdateText (ID_AUTOUPDATE_OK_BUTTON));
-            return false;
-        }
-        installerArguments.Push ("--waitForArchicadExit");
-        installerArguments.Push ("--pendingMarker");
-        installerArguments.Push (markerPath);
-    }
-    if (!StartInstaller (installerFile, addOnLocation, installerArguments, error)) {
-        // Nothing is pending when the installer did not start
-        if (updateWhenArchicadCloses) {
-            IO::fileSystem.Delete (markerLocation);
-            SetPendingUpdateCache (false, GS::EmptyUniString);
-        }
-        const GS::UniString manualUpdateText = UpdateText (ID_AUTOUPDATE_MANUAL_UPDATE);
-        if (error.IsEmpty ()) {
-            // No error (Windows only): the user declined the administrator prompt, which the Add-On's folder needs.
-            DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_CANCELLED),
-                UpdateText (ID_AUTOUPDATE_NEEDS_ADMINISTRATOR) + " " + manualUpdateText, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
-        } else {
-            DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_INSTALLER_START_FAILED), error + "\n\n" + manualUpdateText, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
-        }
+    const AddOnUpdateKind kind = updateWhenArchicadCloses ? AddOnUpdateKind::WhenArchicadCloses : AddOnUpdateKind::Restart;
+    bool isDeclined = false;
+    GS::UniString failure;
+    if (!StartAddOnUpdate (installerFile, VersionChecker::LatestVersion (), kind, isDeclined, failure, error)) {
+        DGAlert (isDeclined ? DG_INFORMATION : DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), failure, error, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return false;
     }
 
     if (updateWhenArchicadCloses) {
-        SetPendingUpdateCache (true, VersionChecker::LatestVersion ());
-        SetRunButtonIcon ();
-        if (ScriptManager::HasInstance ()) {
-            ScriptManager::Instance ().TapirUpdateStateChanged ();
-        }
         DGAlert (DG_INFORMATION,
             UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT), VersionChecker::LatestVersion ().ToPrintf ()),
