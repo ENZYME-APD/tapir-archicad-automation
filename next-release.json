@@ -53,6 +53,10 @@
     {
      "text": "The Script Manager's \"Get scripts\" tab is now called \"Marketplace\", next to \"Installed\".",
      "highlight": false
+    },
+    {
+     "text": "The Script Manager's My scripts list shows which script is on which shortcut slot, with its key, and the selected script's Shortcut pop-up and Menu name put it on a slot and name its Tapir menu item without opening Manage Script Shortcuts....",
+     "highlight": false
     }
    ],
    "count": 0

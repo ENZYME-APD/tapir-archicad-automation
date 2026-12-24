@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-23T09:55:10Z",
+ "generatedAt": "2026-12-24T10:16:44Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,14 +428,14 @@
   }
  ],
  "totals": {
-  "commits": 1922,
-  "discordMessages": 13510,
+  "commits": 1926,
+  "discordMessages": 13535,
   "discordMembers": 774,
   "discordMembersChange": {
-   "diff": 82,
+   "diff": 80,
    "days": 30
   },
-  "participants": 669
+  "participants": 671
  },
  "topContributors": [
   {
@@ -645,8 +645,8 @@
   {
    "name": "MathiasJon",
    "login": "MathiasJon",
-   "commits": 146,
-   "reports": 40,
+   "commits": 152,
+   "reports": 43,
    "tests": 1,
    "since": "2025-11",
    "releases": 15,
@@ -738,6 +738,49 @@
    "role": "contributor"
   },
   {
+   "name": "SzamosiMate",
+   "login": "SzamosiMate",
+   "commits": 141,
+   "reports": 6,
+   "tests": 0,
+   "since": "2025-04",
+   "releases": 15,
+   "commands": {
+    "built": {
+     "count": 4,
+     "areas": [
+      "views, layouts and the Navigator",
+      "favorites",
+      "groups"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "website",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 61,
+    "largest": [
+     {
+      "number": 4453,
+      "title": "Name creation and placement records in command input schemas"
+     },
+     {
+      "number": 4454,
+      "title": "Name modification and recreation records and share writable renovation statuses"
+     },
+     {
+      "number": 1557,
+      "title": "Refine API schemas following Tapir 1.7.3"
+     }
+    ]
+   },
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
+  },
+  {
    "name": "Cri5chan",
    "login": "Cri5chan",
    "commits": 142,
@@ -783,49 +826,6 @@
     ]
    },
    "role": "contributor"
-  },
-  {
-   "name": "SzamosiMate",
-   "login": "SzamosiMate",
-   "commits": 139,
-   "reports": 6,
-   "tests": 0,
-   "since": "2025-04",
-   "releases": 15,
-   "commands": {
-    "built": {
-     "count": 4,
-     "areas": [
-      "views, layouts and the Navigator",
-      "favorites",
-      "groups"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "website",
-    "scripts"
-   ],
-   "pulls": {
-    "count": 60,
-    "largest": [
-     {
-      "number": 4453,
-      "title": "Name creation and placement records in command input schemas"
-     },
-     {
-      "number": 4454,
-      "title": "Name modification and recreation records and share writable renovation statuses"
-     },
-     {
-      "number": 1557,
-      "title": "Refine API schemas following Tapir 1.7.3"
-     }
-    ]
-   },
-   "role": "maintainer",
-   "maintainerSince": "2026-11"
   },
   {
    "name": "Viktor Kovacs",
@@ -1935,6 +1935,10 @@
   },
   {
    "date": "2026-12-23",
+   "members": 774
+  },
+  {
+   "date": "2026-12-24",
    "members": 774
   }
  ]
