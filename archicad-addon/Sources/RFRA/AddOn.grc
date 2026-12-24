@@ -11,47 +11,47 @@
 
 'STR#' ID_ADDON_MENU "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "About Tapir...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32503"
+/* [  1] */        "À propos de Tapir...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32503"
 }
 
 'STR#' ID_ADDON_MENU_FOR_PALETTE "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "Tapir Palette^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Palette Tapir^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_FOR_SCRIPT_MANAGER "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "Script Manager...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Gestionnaire de scripts...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_FOR_UPDATE "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "Check for Updates...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
+/* [  1] */        "Rechercher des mises à jour...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
 }
 
 'STR#' ID_ADDON_MENU_FOR_AUTO_UPDATE "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "Update Tapir Automatically^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Mettre à jour Tapir automatiquement^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_FOR_SETTINGS "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "Settings...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Réglages...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_FOR_SHORTCUTS "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "Manage Script Shortcuts...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Gérer les raccourcis de scripts...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_FOR_SHARE "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "Share a Script...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Partager un script...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_FOR_MY_SHARES "Add-On Menu" {
 /* [   ] */        "Tapir"
-/* [  1] */        "My Shared Scripts...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  1] */        "Mes scripts partagés...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 }
 
 'STR#' ID_ADDON_MENU_RUNSCRIPT_1 "Add-On Menu" {
@@ -104,7 +104,7 @@
 /* [ 17] */ "Run anyway"
 /* [ 18] */ "Reload scripts..."
 /* [ 19] */ "(unassigned)"
-/* [ 20] */ "Run Script Shortcut %d"
+/* [ 20] */ "Raccourci de script %d"
 /* [ 21] */ "[Shortcut %d]"
 /* [ 22] */ "Tapir Script Execution"
 /* [ 23] */ "Error"
@@ -120,7 +120,7 @@
 /* [ 33] */ "Failed to execute %T"
 /* [ 34] */ "Unexpected issue while executing %T"
 /* [ 35] */ "no key yet"
-/* [ 36] */ "Run Script Shortcut %d: %T"
+/* [ 36] */ "Raccourci de script %d : %T"
 /* [ 37] */ "Stop (Esc)"
 /* [ 38] */ "Esc to stop"
 /* [ 39] */ "Tapir scripts"
@@ -239,7 +239,7 @@
 /* [  8] */ "OK"
 /* [  9] */ "Check for Updates"
 /* [ 10] */ "Update to %T"
-/* [ 11] */ "Update Tapir to %T..."
+/* [ 11] */ "Mettre à jour Tapir vers %T..."
 /* [ 12] */ "%s"
 /* [ 13] */ "Tapir Update"
 /* [ 14] */ "OK"

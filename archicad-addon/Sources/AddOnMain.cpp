@@ -240,6 +240,7 @@ GSErrCode Initialize (void)
     // The language of config.json, else Archicad's, for the texts and dialogs when the add-on has it (#4400); else English
     const GS::UniString configLanguage = Config::Instance ().Language ();
     InitAddOnLanguage (!configLanguage.IsEmpty () ? configLanguage : GetArchicadLanguageCode ());
+    ApplyLocalizedMenuTexts ();
 
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_PALETTE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);

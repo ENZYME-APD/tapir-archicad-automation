@@ -1,4 +1,5 @@
 #include "TapirPalette.hpp"
+#include "AddOnLanguage.hpp"
 #include <set>
 #include "UvManager.hpp" 
 #include "ResourceIds.hpp"
@@ -90,7 +91,7 @@ static constexpr int RepositoryRequestTimeoutMs = 15 * 1000;
 // The texts of the user interface, from the localized resources (RINT/AddOn.grc, see LOCALIZATION.md)
 static GS::UniString PaletteText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_STRINGS, index);
 }
 
 // The Marketplace section's texts are the Script Manager's, so ID_PALETTE_STRINGS stays as it is.
@@ -111,7 +112,7 @@ static GS::UniString EditText (Int32 index)
 
 static GS::UniString UpdateText (Int32 index)
 {
-    return RSGetIndString (ID_AUTOUPDATE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_AUTOUPDATE_STRINGS, index);
 }
 
 static GS::UniString ReportText (Int32 index)

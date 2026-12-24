@@ -33,5 +33,12 @@ std::vector<GS::UniString> GetAvailableLanguageCodes ();
 // unknown.
 GS::UniString GetLanguageName (const GS::UniString& languageCode);
 
+// Archicad names the add-on's menu items from its own (English) resources. With a language module open, this renames
+// the menu items whose text does not change afterwards (Tapir > About, Palette, Script Manager, Check for Updates,
+// Update Automatically, Settings, Manage Shortcuts, Share, My Shared Scripts) after the module's 'STR#' of each,
+// in the menu and, from Archicad 29, in Work Environment. The palette names the script shortcuts' items itself, and
+// the update item when a newer version is found. Called from Initialize, after InitAddOnLanguage.
+void ApplyLocalizedMenuTexts ();
+
 // Closes the module. Called from FreeData.
 void FreeAddOnLanguage ();

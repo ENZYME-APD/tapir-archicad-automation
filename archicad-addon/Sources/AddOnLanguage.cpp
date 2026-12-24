@@ -6,6 +6,14 @@
 #include "BuiltInScriptsBundle.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
+#include "MigrationHelper.hpp"
+
+// ACAPI::UI::Menu::MenuItem (Archicad 29 and later) names a menu item in Work Environment.
+#if defined (ServerMainVers_2900) && __has_include ("ACAPI/UI/Menu/MenuItem.hpp")
+#include "ACAPI/UI/Menu/MenuManager.hpp"
+#include "ACAPI/UI/Menu/MenuItem.hpp"
+#define TAPIR_HAS_MENU_ITEM_API
+#endif
 
 #include <string>
 #include <vector>
@@ -178,6 +186,49 @@ GS::UniString GetLanguageName (const GS::UniString& code)
         }
     }
     return code;
+}
+
+void ApplyLocalizedMenuTexts ()
+{
+    if (languageModule == InvalidResModule) {
+        return;   // English: the resources' names, as Archicad registered them
+    }
+    static const struct { short menuResID; short itemIndex; } items[] = {
+        { ID_ADDON_MENU, ID_ADDON_MENU_ABOUT },
+        { ID_ADDON_MENU_FOR_PALETTE, ID_ADDON_MENU_PALETTE },
+        { ID_ADDON_MENU_FOR_SCRIPT_MANAGER, ID_ADDON_MENU_SCRIPT_MANAGER },
+        { ID_ADDON_MENU_FOR_UPDATE, ID_ADDON_MENU_UPDATE },
+        { ID_ADDON_MENU_FOR_AUTO_UPDATE, ID_ADDON_MENU_AUTO_UPDATE },
+        { ID_ADDON_MENU_FOR_SETTINGS, ID_ADDON_MENU_SETTINGS },
+        { ID_ADDON_MENU_FOR_SHORTCUTS, ID_ADDON_MENU_MANAGE_SHORTCUTS },
+        { ID_ADDON_MENU_FOR_SHARE, ID_ADDON_MENU_SHARE },
+        { ID_ADDON_MENU_FOR_MY_SHARES, ID_ADDON_MENU_MY_SHARES },
+    };
+    for (const auto& item : items) {
+        GS::UniString text;
+        // The 'STR#' starts with the menu's name ("Tapir"): item N is its text N + 1
+        if (!RSGetIndString (&text, item.menuResID, static_cast<Int32> (item.itemIndex + 1), languageModule) || text.IsEmpty ()) {
+            continue;   // not translated: stays English
+        }
+        // The resource's text goes on with Archicad's menu codes (^E3^ES..., ^<icon>): the name is what comes before
+        const UIndex codes = text.FindFirst ('^');
+        if (codes != MaxUIndex) {
+            text.SetLength (codes);
+        }
+        if (text.IsEmpty ()) {
+            continue;
+        }
+        API_MenuItemRef itemRef = {};
+        itemRef.menuResID = item.menuResID;
+        itemRef.itemIndex = item.itemIndex;
+        ACAPI_MenuItem_SetMenuItemText (&itemRef, nullptr, &text);
+#if defined (TAPIR_HAS_MENU_ITEM_API)
+        auto menuItem = ACAPI::UI::Menu::CreateMenuManager ().GetMenuItem (itemRef);
+        if (menuItem.IsOk ()) {
+            menuItem->SetWorkEnvironmentText (text);
+        }
+#endif
+    }
 }
 
 void FreeAddOnLanguage ()
