@@ -47,6 +47,15 @@ OnlineChecksSetting CurrentOnlineChecksSetting ()
     return ReadOnlineChecksSetting (Utf8Of (Config::Instance ().OnlineChecksValue ()));
 }
 
+// The items of the Versions pop-up: Stable, then Beta.
+constexpr short StableChannelItem = 1;
+constexpr short BetaChannelItem = 2;
+
+bool IsBetaChannelSet ()
+{
+    return IsBetaUpdateChannel (Utf8Of (Config::Instance ().UpdateChannelValue ()));
+}
+
 GS::UniString Trimmed (const GS::UniString& text)
 {
     GS::UniString trimmed = text;
@@ -95,6 +104,8 @@ SettingsDialog::SettingsDialog () :
     okButton (GetReference (), ID_SETTINGS_DIALOG_OK_BUTTON),
     cancelButton (GetReference (), ID_SETTINGS_DIALOG_CANCEL_BUTTON),
     onlineChecksPopUp (GetReference (), ID_SETTINGS_DIALOG_ONLINE_POPUP),
+    updateChannelLabel (GetReference (), ID_SETTINGS_DIALOG_CHANNEL_LABEL),
+    updateChannelPopUp (GetReference (), ID_SETTINGS_DIALOG_CHANNEL_POPUP),
     askUpdateAtStartCheckBox (GetReference (), ID_SETTINGS_DIALOG_ASK_UPDATE_START_CHECK),
     askUpdateCheckBox (GetReference (), ID_SETTINGS_DIALOG_ASK_UPDATE_CHECK),
     uvLocationEdit (GetReference (), ID_SETTINGS_DIALOG_UV_EDIT),
@@ -117,7 +128,7 @@ SettingsDialog::SettingsDialog () :
     uvLabel (GetReference (), ID_SETTINGS_DIALOG_UV_LABEL),
     pythonLabel (GetReference (), ID_SETTINGS_DIALOG_PYTHON_LABEL),
     sourcesSeparator (GetReference (), DG::Rect (10, 172, 730, 174)),
-    updatesSeparator (GetReference (), DG::Rect (10, 318, 730, 320))
+    updatesSeparator (GetReference (), DG::Rect (10, 350, 730, 352))
 {
     Attach (*this);
     SetMinClientSize (GetClientWidth (), GetClientHeight ());
@@ -143,6 +154,13 @@ SettingsDialog::SettingsDialog () :
             onlineChecksPopUp.SelectItem (static_cast<short> (i + 1));
         }
     }
+    for (const int textIndex : { ID_SETTINGS_STRINGS_CHANNEL_STABLE, ID_SETTINGS_STRINGS_CHANNEL_BETA }) {
+        updateChannelPopUp.AppendItem ();
+        updateChannelPopUp.SetItemText (DG::PopUp::BottomItem, SettingsText (static_cast<short> (textIndex)));
+    }
+    updateChannelPopUp.SelectItem (IsBetaChannelSet () ? BetaChannelItem : StableChannelItem);
+    // Where the office installs Tapir (OfficePolicy.hpp), Tapir offers no update of either channel.
+    updateChannelPopUp.SetStatus (OfficePolicy::Current ().addOnUpdates != OfficePolicy::AddOnUpdates::Office);
     askUpdateAtStartCheckBox.SetState (config.AskUpdatingAddOnAtStart ());
     askUpdateCheckBox.SetState (config.AskUpdatingAddOnBeforeEachExecution ());
     EnableUpdateQuestions ();
@@ -281,7 +299,7 @@ void SettingsDialog::PanelResized (const DG::PanelResizeEvent& ev)
     removeSourceButton.Move (dx, dy);
     openScriptsFolderButton.Move (dx, dy);
     renameSourceButton.Move (dx, dy);
-    DG::Item* const movedDown[] = { &updatesHeader, &advancedHeader, &onlineChecksLabel, &onlineChecksPopUp, &uvLabel, &pythonLabel };
+    DG::Item* const movedDown[] = { &updatesHeader, &advancedHeader, &onlineChecksLabel, &onlineChecksPopUp, &updateChannelLabel, &updateChannelPopUp, &uvLabel, &pythonLabel };
     for (DG::Item* item : movedDown) {
         item->Move (0, dy);
     }
@@ -775,6 +793,7 @@ bool SettingsDialog::Save ()
     Config& config = Config::Instance ();
 
     const OnlineChecksSetting setting = SelectedOnlineChecksSetting ();
+    const bool useBetaChannel = updateChannelPopUp.GetSelectedItem () == BetaChannelItem;
     const bool askUpdateAtStart = askUpdateAtStartCheckBox.IsChecked ();
     const bool askUpdate = askUpdateCheckBox.IsChecked ();
     const GS::UniString uvLocation = Trimmed (uvLocationEdit.GetText ());
@@ -782,6 +801,7 @@ bool SettingsDialog::Save ()
 
     // Only the members whose value changed are written: a file without a key keeps going without it.
     const bool onlineChanged = setting != CurrentOnlineChecksSetting ();
+    const bool channelChanged = useBetaChannel != IsBetaChannelSet ();
     const bool askAtStartChanged = askUpdateAtStart != config.AskUpdatingAddOnAtStart ();
     const bool askChanged = askUpdate != config.AskUpdatingAddOnBeforeEachExecution ();
     const bool uvChanged = uvLocation != config.uvLocation ();
@@ -792,7 +812,7 @@ bool SettingsDialog::Save ()
     // default)
     const bool builtInNameChanged = builtInName != savedBuiltInName;
     const bool myScriptsNameChanged = myScriptsName != savedMyScriptsName;
-    if (!onlineChanged && !askAtStartChanged && !askChanged && !uvChanged && !pythonChanged && !builtInNameChanged && !myScriptsNameChanged) {
+    if (!onlineChanged && !channelChanged && !askAtStartChanged && !askChanged && !uvChanged && !pythonChanged && !builtInNameChanged && !myScriptsNameChanged) {
         if (sourcesChanged && !SaveSources ()) {
             ShowSaveFailed ();
             return false;
@@ -804,6 +824,12 @@ bool SettingsDialog::Save ()
         std::string result;
         if (onlineChanged) {
             if (!SetTopLevelJsonString (text, "onlineChecks", OnlineChecksSettingName (setting), result)) {
+                return false;
+            }
+            text = result;
+        }
+        if (channelChanged) {
+            if (!SetTopLevelJsonString (text, "updateChannel", UpdateChannelName (useBetaChannel), result)) {
                 return false;
             }
             text = result;
@@ -849,6 +875,9 @@ bool SettingsDialog::Save ()
     if (saved && onlineChanged) {
         // Ticked only while Tapir looks for updates by itself
         TapirPalette::ApplyAutomaticUpdateMenuItemState ();
+    }
+    if (saved && channelChanged) {
+        TapirPalette::UpdateChannelChanged ();
     }
     if (saved && (builtInNameChanged || myScriptsNameChanged)) {
         sourcesSaved = true;   // the palette and the Script Manager read the scripts again, with the new names

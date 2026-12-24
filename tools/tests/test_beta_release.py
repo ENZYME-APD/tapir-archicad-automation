@@ -4,6 +4,7 @@
 """
 
 import json
+import importlib.util
 import pathlib
 import shutil
 import subprocess
@@ -202,6 +203,33 @@ class BuildHeaderTest (unittest.TestCase):
         self.assertIn ('#define ADDON_BETA_BUILD ""\n', self.header ('-DBETA_BUILD='))
         self.assertIn ('#define ADDON_BETA_BUILD ""\n', self.header ())
         self.assertIsNone (self.header ('-DBETA_BUILD=1"x'))
+
+
+class VersionResourceTest (unittest.TestCase):
+    """The version a Windows add-on carries (archicad-addon/Tools/CompileResources.py), which the installer reads."""
+
+    def resource (self, version):
+        spec = importlib.util.spec_from_file_location ('CompileResources', TOOLS.parent / 'archicad-addon' / 'Tools' / 'CompileResources.py')
+        module = importlib.util.module_from_spec (spec)
+        with mock.patch.object (sys, 'path', [str (TOOLS.parent / 'archicad-addon' / 'Tools')] + sys.path):
+            spec.loader.exec_module (module)
+        with tempfile.TemporaryDirectory () as folder:
+            path = pathlib.Path (folder)
+            (path / 'AddOnVersion.hpp').write_text ('#define ADDON_VERSION "3.1.1"\n')
+            compiler = object.__new__ (module.WinResourceCompiler)
+            compiler.sourcesPath = compiler.resourceObjectsPath = path
+            compiler.version = version
+            compiler.WriteVersionResource ('TapirAddOn_AC29_Win')
+            return (path / 'AddOnVersion.rc2').read_text ()
+
+    def test_version (self):
+        for version, expected in ((None, '3.1.1'), ('3.1.1', '3.1.1'), ('3.1.1-beta.10962', '3.1.1-beta.10962')):
+            with self.subTest (version):
+                text = self.resource (version)
+                self.assertIn (f'VALUE "ProductVersion", "{expected}"', text)
+                self.assertIn ('PRODUCTVERSION 3,1,1,0\n', text)
+        with self.assertRaises (AssertionError):
+            self.resource ('3.1.0-beta.1')
 
 
 if __name__ == '__main__':

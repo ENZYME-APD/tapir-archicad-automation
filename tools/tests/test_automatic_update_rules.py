@@ -16,7 +16,7 @@ import unittest
 
 SOURCES = pathlib.Path (__file__).resolve ().parent.parent.parent / 'archicad-addon' / 'Sources'
 
-FIELDS = ('isReleaseBuild', 'isTurnedOn', 'officeAllows', 'looksByItself', 'hasNewerVersion', 'hasInstaller',
+FIELDS = ('isPublishedBuild', 'isTurnedOn', 'officeAllows', 'looksByItself', 'hasNewerVersion', 'hasInstaller',
     'isPending', 'canReplaceAddOn', 'earlierAttempts')
 
 # A line holds the fields in the order of FIELDS; prints the decision and whether the menu item is ticked.
@@ -27,7 +27,7 @@ DRIVER = r'''
 int main ()
 {
     AutomaticUpdateState s;
-    while (std::cin >> s.isReleaseBuild >> s.isTurnedOn >> s.officeAllows >> s.looksByItself >> s.hasNewerVersion
+    while (std::cin >> s.isPublishedBuild >> s.isTurnedOn >> s.officeAllows >> s.looksByItself >> s.hasNewerVersion
             >> s.hasInstaller >> s.isPending >> s.canReplaceAddOn >> s.earlierAttempts) {
         switch (DecideAutomaticUpdate (s)) {
             case AutomaticUpdate::Start:              std::cout << "start"; break;
@@ -41,7 +41,7 @@ int main ()
 }
 '''
 
-READY = dict (isReleaseBuild = 1, isTurnedOn = 1, officeAllows = 1, looksByItself = 1, hasNewerVersion = 1,
+READY = dict (isPublishedBuild = 1, isTurnedOn = 1, officeAllows = 1, looksByItself = 1, hasNewerVersion = 1,
     hasInstaller = 1, isPending = 0, canReplaceAddOn = 1, earlierAttempts = 0)
 
 
@@ -78,7 +78,7 @@ class AutomaticUpdateRulesTest (unittest.TestCase):
         self.assertEqual (self.Decide (), 'start ticked')
 
     def testNothingToDo (self):
-        for change in (dict (isReleaseBuild = 0), dict (hasNewerVersion = 0), dict (hasInstaller = 0), dict (isPending = 1)):
+        for change in (dict (isPublishedBuild = 0), dict (hasNewerVersion = 0), dict (hasInstaller = 0), dict (isPending = 1)):
             with self.subTest (change):
                 self.assertEqual (self.Decide (**change), 'no ticked')
 

@@ -148,6 +148,8 @@
 #define ID_SETTINGS_DIALOG_BUILT_IN_CHECK        21
 #define ID_SETTINGS_DIALOG_UPDATES_HEADER        22
 #define ID_SETTINGS_DIALOG_ADVANCED_HEADER       23
+#define ID_SETTINGS_DIALOG_CHANNEL_LABEL         24
+#define ID_SETTINGS_DIALOG_CHANNEL_POPUP         25
 
 #define ID_ADDON_MENU_FOR_SETTINGS           32138
 #define ID_ADDON_MENU_SETTINGS                    1
@@ -172,6 +174,8 @@
 #define ID_SETTINGS_STRINGS_NAME_TAKEN           17
 #define ID_SETTINGS_STRINGS_BUILT_IN_NOT_REMOVABLE 18
 #define ID_SETTINGS_STRINGS_MY_SCRIPTS_NOT_REMOVABLE 19
+#define ID_SETTINGS_STRINGS_CHANNEL_STABLE       20
+#define ID_SETTINGS_STRINGS_CHANNEL_BETA         21
 
 // The texts of the office policy (OfficePolicy.hpp, #3040): the palette's notes, the Script Manager's and the Report window's
 #define ID_OFFICE_POLICY_STRINGS             32137
@@ -337,6 +341,7 @@
 #define ID_AUTOUPDATE_AUTO_NEEDS_ADMINISTRATOR  62
 #define ID_AUTOUPDATE_AUTO_FAILED               63
 #define ID_AUTOUPDATE_AUTO_GAVE_UP              64
+#define ID_AUTOUPDATE_CHECK_MENU_TEXT           65
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012

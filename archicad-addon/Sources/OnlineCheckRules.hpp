@@ -23,6 +23,11 @@ constexpr double DailyCheckIntervalSeconds = 20.0 * 3600.0;
 OnlineChecksSetting ReadOnlineChecksSetting (const std::string& value);
 const char* OnlineChecksSettingName (OnlineChecksSetting setting);
 
+// The updateChannel key: "beta" also offers the betas, every green build of main (beta_release.yml). Anything else,
+// and a file without the key, is "stable": releases only.
+bool IsBetaUpdateChannel (const std::string& value);
+const char* UpdateChannelName (bool isBeta);
+
 // Whether Tapir goes online by itself now. lastCheckSeconds: when the last check succeeded, in seconds since 1970
 // (0 or less: never). A last check in the future (the clock was set back) counts as old.
 bool IsAutomaticOnlineCheckDue (OnlineChecksSetting setting, double lastCheckSeconds, double nowSeconds);

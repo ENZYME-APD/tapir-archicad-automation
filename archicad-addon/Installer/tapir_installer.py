@@ -48,6 +48,8 @@ except ImportError:  # not Windows: the module still imports, so the tests run a
 
 INSTALLER_TITLE = 'Tapir Add-On Installer'
 LATEST_RELEASE_API_URL = 'https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest'
+# The newest releases, betas (every green build of main, a pre-release) among them.
+NEWEST_RELEASES_API_URL = 'https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases?per_page=10'
 LATEST_RELEASE_DOWNLOAD_URL = 'https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/'
 MANUAL_INSTALL_URL = 'https://github.com/ENZYME-APD/tapir-archicad-automation#installation'
 TAPIR_SUBFOLDER_NAME = 'Tapir'
@@ -1683,6 +1685,23 @@ def GetLatestReleaseInfo ():
         return CreateFallbackReleaseInfo ()
 
 
+def GetNewestReleaseInfo ():
+    # The newest build, beta or release (the Beta channel of Tapir > Settings...).
+    # There is no fallback when the GitHub API is not reachable: the download
+    # links without it are the latest release's, which may be older than the
+    # beta it would replace.
+    try:
+        releases = json.loads (DownloadUrl (NEWEST_RELEASES_API_URL))
+        return max ((release for release in releases if not release.get ('draft') and ParseTapirVersion (release.get ('tag_name')) is not None),
+            key = lambda release : ParseTapirVersion (release['tag_name']))
+    except Exception as e:
+        raise InstallerError (GetText ('releaseInfoFailed', e))
+
+
+def GetRequestedReleaseInfo (args):
+    return GetLatestReleaseInfo () if args.betaVersions is None else GetNewestReleaseInfo ()
+
+
 def GetPlatformAssetPostfix ():
     return '_Mac' if IsUsingMacOS () else '_Win'
 
@@ -2488,8 +2507,10 @@ def GetTargetInstallations (args):
 class AddOnUpdateTarget:
     # The add-on that update mode replaces, and the Archicad that runs it.
     def __init__ (self, version, addOnFilePath, archicadPort = None, archicadPid = None, restartArchicad = True,
-            waitForArchicadExit = False, pendingMarkerPath = None):
+            waitForArchicadExit = False, pendingMarkerPath = None, includeBetas = False):
         self.version = version
+        # Replaced with the newest build, beta or release (--betaVersions).
+        self.includeBetas = includeBetas
         self.addOnFilePath = addOnFilePath
         self.archicadPort = archicadPort
         self.archicadPid = archicadPid
@@ -2571,7 +2592,7 @@ def GetUpdateTarget (args):
     elif os.path.isdir (addOnFilePath) or not addOnFilePath.lower ().endswith ('.apx'):
         raise InstallerError (GetText ('notAnAddOnFile', addOnFilePath))
     updateTarget = AddOnUpdateTarget (requestedVersions[0], addOnFilePath, args.archicadPort, args.archicadPid, not args.noRestart,
-        args.waitForArchicadExit, args.pendingMarkerPath)
+        args.waitForArchicadExit, args.pendingMarkerPath, args.betaVersions is not None)
     updateTarget.administratorDeclined = getattr (args, 'administratorDeclined', False)
     return updateTarget
 
@@ -3196,9 +3217,20 @@ def AppendToPendingMarker (markerPath, entries):
 def IsCalledOff (updateTarget):
     # An automatic update is called off by deleting its marker: the Add-On does
     # that when the user turns Update Tapir Automatically off in the Tapir menu
-    # while the installer waits.
+    # or chooses another update channel while the installer waits. The update it
+    # arranges next has a marker of the same name, with its own installer in it.
     return (IS_AUTOMATIC and updateTarget.waitForArchicadExit and updateTarget.pendingMarkerPath is not None
-        and not os.path.isfile (updateTarget.pendingMarkerPath))
+        and (not os.path.isfile (updateTarget.pendingMarkerPath) or IsMarkerOfAnotherInstaller (updateTarget)))
+
+
+def IsMarkerOfAnotherInstaller (updateTarget):
+    try:
+        with open (updateTarget.pendingMarkerPath, 'r', encoding = 'utf-8') as markerFile:
+            entries = [line.rstrip ('\n').partition ('=') for line in markerFile]
+    except (OSError, ValueError):
+        return False
+    pids = [value for key, _, value in entries if key == MARKER_INSTALLER_PID_KEY]
+    return len (pids) > 0 and str (os.getpid ()) not in pids
 
 
 def RegisterWaitingInstaller (updateTarget):
@@ -3324,7 +3356,8 @@ def WaitWhileArchicadVersionRuns (updateTarget, cancelEvent = None, reportStatus
 
 
 def RemovePendingMarker (updateTarget):
-    if updateTarget.pendingMarkerPath is not None:
+    # Not the marker of the update that replaced a called off one.
+    if updateTarget.pendingMarkerPath is not None and not IsMarkerOfAnotherInstaller (updateTarget):
         RemovePathQuietly (updateTarget.pendingMarkerPath)
 
 
@@ -3366,6 +3399,8 @@ def WriteFinishUpdateRequest (updateTarget):
     if requestPath is None:
         return None
     request = { 'addOnFile' : updateTarget.addOnFilePath, 'version' : updateTarget.version }
+    if updateTarget.includeBetas:
+        request['includeBetas'] = True
     if IS_AUTOMATIC:
         request['automatic'] = True
     with open (requestPath, 'w', encoding = 'utf-8') as requestFile:
@@ -3389,7 +3424,8 @@ def ReadFinishUpdateRequest (requestPath):
 
 def GetFinishUpdateArguments (request, language = None):
     # The update mode options that finish the update of a request.
-    arguments = ['--addOnFile', request['addOnFile'], '--versions', str (request['version'])]
+    versionsOption = '--betaVersions' if request.get ('includeBetas') else '--versions'
+    arguments = ['--addOnFile', request['addOnFile'], versionsOption, str (request['version'])]
     if request.get ('automatic') is True:
         arguments.append ('--automatic')
     if language is not None:
@@ -3637,7 +3673,7 @@ def RunConsoleUpdate (args):
     updateTarget = GetUpdateTarget (args)
     print (GetText ('consoleUpdating', updateTarget.version, updateTarget.addOnFilePath))
     with UpdateLock (updateTarget, args.dryRun) as setWaitingForQuit:
-        releaseInfo = GetLatestReleaseInfo ()
+        releaseInfo = GetRequestedReleaseInfo (args)
         print (GetText ('latestRelease', releaseInfo.get ('tag_name', '?')))
         print (GetText ('statusDownloading'))
         try:
@@ -3686,7 +3722,7 @@ def RunConsoleInstaller (args):
                     print (GetText ('consoleError', e), file = sys.stderr)
                     exitCode = 1
             return exitCode
-        releaseInfo = GetLatestReleaseInfo ()
+        releaseInfo = GetRequestedReleaseInfo (args)
         print (GetText ('latestRelease', releaseInfo.get ('tag_name', '?')))
         exitCode = 0
         installedAny = False
@@ -3866,7 +3902,7 @@ def GetInstalledTapirVersion (addOnsFolderPath):
             version = ReadAddOnVersionMac (addOnPath) if IsUsingMacOS () else ReadAddOnVersionWin (addOnPath)
         except Exception:
             continue
-        if isinstance (version, str) and re.fullmatch (r'\d+\.\d+\.\d+', version):
+        if isinstance (version, str) and re.fullmatch (r'\d+\.\d+\.\d+(-beta\.\d+)?', version):
             return version
     return None
 
@@ -3881,7 +3917,7 @@ def ReadAddOnVersion (addOnPath):
         version = ReadAddOnVersionMac (addOnPath) if IsUsingMacOS () else ReadAddOnVersionWin (addOnPath)
     except Exception:
         return None
-    return version if isinstance (version, str) and re.fullmatch (r'\d+\.\d+\.\d+', version) else None
+    return version if isinstance (version, str) and re.fullmatch (r'\d+\.\d+\.\d+(-beta\.\d+)?', version) else None
 
 
 def IsTapirInstalledOf (installation):
@@ -3905,14 +3941,18 @@ def GetInstalledStatusTextOf (installation):
 
 
 def ParseTapirVersion (text):
-    # The (major, minor, patch) of a Tapir version or release tag ('1.7.0',
-    # 'v1.7.0'), or None for anything else (the 'latest' fallback tag).
+    # The numbers of a Tapir version or release tag, which compare in the order
+    # the versions came out: (major, minor, patch, 1, 0) of a release ('1.7.0',
+    # 'v1.7.0') and (major, minor, patch, 0, number) of a beta before it
+    # ('1.7.0-beta.10962'); None for anything else (the 'latest' fallback tag).
+    # The Add-On compares them the same way (Sources/TapirVersion.cpp).
     if not isinstance (text, str):
         return None
-    match = re.fullmatch (r'v?(\d+)\.(\d+)\.(\d+)', text.strip ())
+    match = re.fullmatch (r'v?(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?', text.strip ())
     if match is None:
         return None
-    return tuple (int (part) for part in match.groups ())
+    numbers = tuple (int (part) for part in match.groups ()[:3])
+    return numbers + ((1, 0) if match.group (4) is None else (0, int (match.group (4))))
 
 
 def IsUpdateAvailable (installedVersion, releaseTagName):
@@ -4404,7 +4444,7 @@ def RunGuiInstaller (args):
                 errorText = GetText ('detectionFailed', e)
                 self.RunOnUiThread (lambda : self.ShowDetectionError (errorText))
             try:
-                releaseInfo = GetLatestReleaseInfo ()
+                releaseInfo = GetRequestedReleaseInfo (args)
                 self.RunOnUiThread (lambda : self.ShowReleaseInfo (releaseInfo))
             except InstallerError as e:
                 # 'e' is unbound once the except block ends, so the message is
@@ -4811,12 +4851,21 @@ def ReplaceUnprintableCharacters ():
             pass
 
 
+def ApplyBetaVersions (args):
+    # --betaVersions names the versions itself, so that an installer without it,
+    # which ignores unknown options, does not replace the add-on with the latest
+    # release instead: its update mode fails without --versions.
+    if args.betaVersions is not None:
+        args.versions = args.betaVersions
+
+
 def Main ():
     # No abbreviations: a new option that starts like an existing one
     # would otherwise be read as that option, or make the parser exit.
     parser = argparse.ArgumentParser (description = INSTALLER_TITLE, allow_abbrev = False)
     parser.add_argument ('--console', dest = 'console', action = 'store_true', help = 'run in console mode without the GUI')
     parser.add_argument ('--versions', dest = 'versions', type = str, default = None, help = 'comma separated Archicad versions to install for (e.g. 28,29); default: all detected')
+    parser.add_argument ('--betaVersions', dest = 'betaVersions', type = str, default = None, help = 'as --versions, but install the newest build, beta or release, instead of the latest release')
     parser.add_argument ('--addOnsFolder', dest = 'addOnsFolderPath', type = str, default = None, help = 'install into this Add-Ons folder instead of the detected ones (requires --versions with one version)')
     parser.add_argument ('--forMe', dest = 'forMe', action = 'store_true', help = 'install for the user who runs the installer, without administrator rights (the default)')
     parser.add_argument ('--allUsers', dest = 'allUsers', action = 'store_true', help = 'install for all users of this computer, into the Add-Ons folders (needs administrator rights)')
@@ -4840,6 +4889,7 @@ def Main ():
     args, unknownArgs = parser.parse_known_args ()
     SetLanguage (GetRequestedLanguage (args.language))
     args.administratorDeclined = False
+    ApplyBetaVersions (args)
 
     # The update that waited for Archicad to close, finished at the next
     # login: update mode for the add-on of the request, without an Archicad
@@ -4856,6 +4906,7 @@ def Main ():
         finishArguments = GetFinishUpdateArguments (request, args.language)
         isConsole = args.console
         args = parser.parse_known_args (finishArguments)[0]
+        ApplyBetaVersions (args)
         args.console = isConsole
         args.administratorDeclined = False
         # The administrator prompt below starts the installer with these.

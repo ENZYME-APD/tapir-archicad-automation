@@ -219,9 +219,15 @@ sandbox/                 Experiments / scratch
 - **Online checks:** what Tapir does online by itself (the update lookup and the download of the
   repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
   setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Settings... window, `SettingsDialog.cpp`, which also sets
-  `askUpdatingAddOnAtStart`, `askUpdatingAddOnBeforeEachExecution`, `uvLocation` and `pythonLocation`),
+  `updateChannel`, `askUpdatingAddOnAtStart`, `askUpdatingAddOnBeforeEachExecution`, `uvLocation` and `pythonLocation`),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
+- **Update channel:** `updateChannel` of `config.json` (`stable` (default) or `beta`; *Versions* under *Updates* in Tapir > Settings...).
+  On Beta the `VersionChecker` looks up the newest of GitHub's releases, pre-releases included, and the installer gets
+  `--betaVersions` instead of `--versions`, so one that does not know betas stops instead of installing the latest release.
+  The Add-On (`TapirVersion.cpp`) and the installer (`ParseTapirVersion`) order versions the same way, `3.1.1-beta.<n>`
+  before `3.1.1` (`tools/tests/test_tapir_version.py` checks both). A beta knows its own number (`OwnTapirVersion ()`);
+  `ADDON_VERSION`, which `GetAddOnVersion` and `min-tapir-version` use, stays the plain version.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
   an About dialog, and an auto-update/version check ([VersionChecker](archicad-addon/Sources/VersionChecker.cpp)).
   The palette's script list is Archicad's own pop-up control (`UC::PopupControl`, UC263, as in its Info Box), not
@@ -253,7 +259,8 @@ sandbox/                 Experiments / scratch
   no window and asks for no administrator rights; the marker gets `automatic=1`, and deleting it calls the update off. It
   follows `onlineChecks` and the office policy, never touches an Add-On the user cannot replace (the update is offered as
   before), and gives up on a release after three tries. Only a release build does it (`ADDON_RELEASE_BUILD`, a CMake
-  option the release workflow sets on a tag), so the build a tester runs never replaces itself.
+  option the release workflow sets on a tag), and a beta while the Beta channel is chosen, so the build a tester runs
+  never replaces itself. Choosing another channel calls off the automatic update that waits.
   Already released Add-Ons instead download
   [Tools/update_addon_and_restart_archicad.py](archicad-addon/Tools/update_addon_and_restart_archicad.py)
   from `main` and run it with uv (`--port`, `--downloadUrl`, `--addOnLocation`), so
@@ -815,13 +822,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   add-on build check's last job on `main` (`start_beta_release`) dispatches it with its run's id, as GitHub
   starts no `workflow_run` after a run `GITHUB_TOKEN` started; nothing is built again, but the Mac add-ons are
   signed and notarized first, with the release's script and secrets (the build check signs them only ad hoc). The number is that
-  run's number, compiled in as `ADDON_BETA_BUILD` (a CMake option, empty in every other build) and shown
-  with the commit in the About dialog; `ADDON_VERSION` stays `main`'s version, so the updater and the
-  installer do not tell a beta from the release of that version. `tools/beta_release.py` holds the rules:
+  run's number, compiled in as `ADDON_BETA_BUILD` (a CMake option, empty in every other build), shown
+  with the commit in the About dialog and part of the version the add-on file carries (`3.1.1-beta.10962`), so the
+  updater and the installer tell a beta from the release of its version. `tools/beta_release.py` holds the rules:
   a merge whose build a newer merge cancelled gets no beta (the next green one holds it), nor does a build
   that is red, not newer than the newest beta, of a version already released, or without the add-on of every
   version; only the newest `BETA_RELEASE_KEEP` (default 20) stay, the older are deleted with their tags.
-  Everything that looks for a release leaves betas out: GitHub's `releases/latest` never is a pre-release,
+  Everything that looks for a release, but the Beta update channel, leaves betas out: GitHub's `releases/latest` never is a pre-release,
   the last tag is looked for without a `-`, and the download counts skip pre-releases; new code that lists
   releases or tags does the same. No model; `BETA_RELEASE=false` turns it off.
 - `weekly_release.yml` — tags and releases `main` every Monday when it changed

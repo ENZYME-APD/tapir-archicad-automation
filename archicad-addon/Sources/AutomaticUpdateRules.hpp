@@ -8,7 +8,7 @@
 // without a dialog or an installer window (TapirPalette::StartAutomaticUpdate).
 
 struct AutomaticUpdateState {
-    bool isReleaseBuild = false;       // ADDON_RELEASE_BUILD: a build of a pull request or a local build never replaces itself
+    bool isPublishedBuild = false;       // a release (ADDON_RELEASE_BUILD), or a beta on the Beta channel: a build of a pull request or a local build never replaces itself
     bool isTurnedOn = false;           // the menu item
     bool officeAllows = false;         // no office policy, or its addOn.updates is "offer"
     bool looksByItself = false;        // onlineChecks is not "onRequest": then Tapir never goes online without being asked

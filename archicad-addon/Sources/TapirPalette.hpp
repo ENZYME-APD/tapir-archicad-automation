@@ -82,6 +82,9 @@ public:
     // Looks up the latest release on its own thread; once it is done, the palette and the menu show the result, it
     // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
     static void StartUpdateLookup (bool showResult);
+    // Tapir > Settings... changed the updateChannel: what was found on the other channel is dropped, and unless online
+    // checks are only on request, the new channel is looked up.
+    static void UpdateChannelChanged ();
 
     // The spinner (#2193): shows in the palette whenever Archicad works through Tapir, on the main thread. The text
     // over the script pop-up says what runs, with a spinning ring at its right end; the Stop button takes the Run

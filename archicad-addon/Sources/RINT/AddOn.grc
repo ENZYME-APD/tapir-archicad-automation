@@ -294,6 +294,7 @@
 /* [ 62] */ "Tapir %T is available. It is not installed automatically, because this Tapir is in a folder that only an administrator can change. Choose Tapir > Update Tapir to %T... to install it."
 /* [ 63] */ "Tapir %T could not be installed automatically: %T"
 /* [ 64] */ "Tapir %T could not be installed automatically in %d tries. Choose Tapir > Update Tapir to %T... to install it."
+/* [ 65] */ "Check for Updates..."
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
@@ -877,30 +878,32 @@
 }
 
 /* Tapir > Settings... (SettingsDialog.cpp): the settings of Documents/Tapir/config.json. */
-'GDLG' ID_SETTINGS_DIALOG Modal | grow    80   80  740  480  "Tapir Settings" {
-/* [  1] */ Button       552  446   85   24    LargePlain  "OK"
-/* [  2] */ Button       645  446   85   24    LargePlain  "Cancel"
+'GDLG' ID_SETTINGS_DIALOG Modal | grow    80   80  740  512  "Tapir Settings" {
+/* [  1] */ Button       552  478   85   24    LargePlain  "OK"
+/* [  2] */ Button       645  478   85   24    LargePlain  "Cancel"
 /* [  3] */ LeftText      10  214  140   20    LargePlain  vCenter  "Check online"
 /* [  4] */ PopupControl 160  213  300   22    80  3
-/* [  5] */ CheckBox     160  286  570   18    LargePlain  "Ask to update Tapir before a script runs"
-/* [  6] */ LeftText      10  364  140   20    LargePlain  vCenter  "uv location"
-/* [  7] */ TextEdit     160  363  486   22    LargePlain  1024
-/* [  8] */ Button       656  362   74   24    LargePlain  "Browse..."
-/* [  9] */ LeftText      10  396  140   20    LargePlain  vCenter  "Python location"
-/* [ 10] */ TextEdit     160  395  486   22    LargePlain  1024
-/* [ 11] */ Button       656  394   74   24    LargePlain  "Browse..."
-/* [ 12] */ LeftText     160  422  486   18    SmallPlain  "Empty: automatic (Tapir finds or installs uv). Python also takes a version, such as 3.12."
+/* [  5] */ CheckBox     160  318  570   18    LargePlain  "Ask to update Tapir before a script runs"
+/* [  6] */ LeftText      10  396  140   20    LargePlain  vCenter  "uv location"
+/* [  7] */ TextEdit     160  395  486   22    LargePlain  1024
+/* [  8] */ Button       656  394   74   24    LargePlain  "Browse..."
+/* [  9] */ LeftText      10  428  140   20    LargePlain  vCenter  "Python location"
+/* [ 10] */ TextEdit     160  427  486   22    LargePlain  1024
+/* [ 11] */ Button       656  426   74   24    LargePlain  "Browse..."
+/* [ 12] */ LeftText     160  454  486   18    SmallPlain  "Empty: automatic (Tapir finds or installs uv). Python also takes a version, such as 3.12."
 /* [ 13] */ LeftText     160  240  570   18    SmallPlain  vCenter  "Checks for a new Tapir and downloads your GitHub repositories."
-/* [ 14] */ CheckBox     160  264  570   18    LargePlain  "Ask to update Tapir when Archicad starts"
+/* [ 14] */ CheckBox     160  296  570   18    LargePlain  "Ask to update Tapir when Archicad starts"
 /* [ 15] */ LeftText      10   14  140   20    LargeBold   vCenter  "Script sources"
 /* [ 16] */ SingleSelList 160  14  570  112    LargePlain  PartialItems  20  HasHeader  20
 /* [ 17] */ Button       160  134  110   24    LargePlain  "Add folder..."
 /* [ 18] */ Button       276  134  170   24    LargePlain  "Add GitHub repository..."
 /* [ 19] */ Button       642  134   88   24    LargePlain  "Remove"
 /* [ 20] */ Button       602  134   32   24    LargePlain  ""
-/* [ 21] */ CheckBox     460  446   20   18    LargePlain  "Show Tapir's built-in scripts"
+/* [ 21] */ CheckBox     460  478   20   18    LargePlain  "Show Tapir's built-in scripts"
 /* [ 22] */ LeftText      10  186  140   20    LargeBold   vCenter  "Updates"
-/* [ 23] */ LeftText      10  332  140   20    LargeBold   vCenter  "Advanced"
+/* [ 23] */ LeftText      10  364  140   20    LargeBold   vCenter  "Advanced"
+/* [ 24] */ LeftText      10  266  140   20    LargePlain  vCenter  "Versions"
+/* [ 25] */ PopupControl 160  265  300   22    80  3
 }
 
 'DLGH' ID_SETTINGS_DIALOG Tapir_Settings_Dialog {
@@ -927,6 +930,8 @@
 21   ""        BuiltInCheckBox
 22   ""        UpdatesHeader
 23   ""        AdvancedHeader
+24   ""        UpdateChannelLabel
+25   "Stable offers the weekly releases. Beta also offers every newer build in between; a beta has not been tested in Archicad as a whole, so it is not for project work. Back on Stable, Tapir keeps a beta until a newer release is out."        UpdateChannelPopUp
 }
 
 'STR#' ID_SETTINGS_STRINGS "Settings Dialog Strings" {
@@ -949,6 +954,8 @@
 /* [ 17] */        "Another source is already named \"%T\". Choose another name: the palette and the Script Manager would not tell them apart."
 /* [ 18] */        "The built-in scripts come with Tapir and cannot be removed. Click their eye to hide them."
 /* [ 19] */        "My scripts, Documents/Tapir/custom-scripts, is always listed and cannot be removed."
+/* [ 20] */        "Stable (weekly releases)"
+/* [ 21] */        "Beta (every new build)"
 }
 
 'GDLG' ID_SHORTCUTS_DIALOG Modal | noGrow   80   80  640  270  "Script Shortcuts" {

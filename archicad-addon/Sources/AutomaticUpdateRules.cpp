@@ -7,7 +7,7 @@ bool IsAutomaticUpdateEffective (bool isTurnedOn, bool officeAllows, bool looksB
 
 AutomaticUpdate DecideAutomaticUpdate (const AutomaticUpdateState& state)
 {
-    if (!state.isReleaseBuild || !IsAutomaticUpdateEffective (state.isTurnedOn, state.officeAllows, state.looksByItself)) {
+    if (!state.isPublishedBuild || !IsAutomaticUpdateEffective (state.isTurnedOn, state.officeAllows, state.looksByItself)) {
         return AutomaticUpdate::No;
     }
     if (!state.hasNewerVersion || !state.hasInstaller || state.isPending) {

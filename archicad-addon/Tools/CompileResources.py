@@ -90,6 +90,7 @@ class ResourceCompiler (object):
 class WinResourceCompiler (ResourceCompiler):
     def __init__ (self, devKitPath: Path, acVersion: str, languageCode: str, sourcesPath: Path, resourcesPath: Path, resourceObjectsPath: Path):
         super (WinResourceCompiler, self).__init__ (devKitPath, acVersion, languageCode, sourcesPath, resourcesPath, resourceObjectsPath)
+        self.version = None
         self.resConvPath = devKitPath / 'Tools' / 'Win' / 'ResConv.exe'
         self.nativeResourceFileExtension = '.rc2'
 
@@ -132,14 +133,17 @@ class WinResourceCompiler (ResourceCompiler):
         return existingNativeResourceFile
 
     def WriteVersionResource (self, addOnName: str) -> None:
-        # The VERSIONINFO of the add-on, from ADDON_VERSION in AddOnVersion.hpp,
+        # The VERSIONINFO of the add-on, from ADDON_VERSION in AddOnVersion.hpp
+        # (CMakeCommon.cmake adds a beta's number: --version),
         # included by RFIX.win/AddOnMain.rc2. The Tapir Installer shows the
         # installed version from its ProductVersion.
         versionHeaderText = (self.sourcesPath / 'AddOnVersion.hpp').read_text (encoding = 'utf-8')
         match = re.search (r'#define\s+ADDON_VERSION\s+"(\d+)\.(\d+)\.(\d+)"', versionHeaderText)
         assert match is not None, 'ADDON_VERSION "MAJOR.MINOR.PATCH" was not found in AddOnVersion.hpp'
         numbers = ','.join (match.groups () + ('0',))
-        version = '.'.join (match.groups ())
+        # A beta's number is only in the texts, which the Tapir Installer reads.
+        version = self.version or '.'.join (match.groups ())
+        assert re.fullmatch (re.escape ('.'.join (match.groups ())) + r'(-beta\.\d+)?', version), f'{version} is not a build of ADDON_VERSION'
         lines = [
             '1 VERSIONINFO',
             f'FILEVERSION {numbers}',
@@ -244,6 +248,7 @@ def Main (argv):
     parser.add_argument ('resourcesPath', help = 'Path of the resources folder of the Add-On.')
     parser.add_argument ('resourceObjectsPath', help = 'Path of the folder to build resource objects.')
     parser.add_argument ('resultResourcePath', help = 'Path of the resulting resource.')
+    parser.add_argument ('--version', dest = 'version', default = None, help = 'Windows: the version the Add-On carries, ADDON_VERSION and for a beta its number (3.1.1-beta.10962); default: ADDON_VERSION.')
     args = parser.parse_args ()
 
     currentDir = Path (__file__).parent
@@ -261,6 +266,7 @@ def Main (argv):
     system = platform.system ()
     if system == 'Windows':
         resourceCompiler = WinResourceCompiler (devKitPath, acVersion, languageCode, sourcesPath, resourcesPath, resourceObjectsPath)
+        resourceCompiler.version = args.version
     elif system == 'Darwin':
         resourceCompiler = MacResourceCompiler (devKitPath, acVersion, languageCode, sourcesPath, resourcesPath, resourceObjectsPath)
 
@@ -274,4 +280,5 @@ def Main (argv):
 
     return 0
 
-sys.exit (Main (sys.argv))
+if __name__ == '__main__':
+    sys.exit (Main (sys.argv))

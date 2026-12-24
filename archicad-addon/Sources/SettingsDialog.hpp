@@ -6,7 +6,7 @@
 #include <vector>
 
 // Tapir > Settings...: the settings of Documents/Tapir/config.json a user sets by hand, the onlineChecks setting
-// (OnlineCheckRules.hpp), when to ask about an update an online check found (askUpdatingAddOnAtStart,
+// (OnlineCheckRules.hpp), the update channel (updateChannel: Stable or Beta), when to ask about an update an online check found (askUpdatingAddOnAtStart,
 // askUpdatingAddOnBeforeEachExecution), uvLocation and pythonLocation. It shows what the file holds, also when it was
 // edited by hand, and OK writes only the members whose value changed, keeping every other key and the rest of the
 // file's text as they are (Config::EditFile).
@@ -74,6 +74,8 @@ private:
     DG::Button   okButton;
     DG::Button   cancelButton;
     DG::PopUp    onlineChecksPopUp;
+    DG::LeftText updateChannelLabel;
+    DG::PopUp    updateChannelPopUp;   // Stable, Beta
     DG::CheckBox askUpdateAtStartCheckBox;
     DG::CheckBox askUpdateCheckBox;
     DG::TextEdit uvLocationEdit;

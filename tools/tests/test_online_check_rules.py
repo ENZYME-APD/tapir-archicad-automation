@@ -41,6 +41,10 @@ int main ()
             std::string setting;
             words >> setting;
             std::cout << OnlineChecksSettingName (ReadOnlineChecksSetting (setting == "-" ? "" : setting)) << "\n";
+        } else if (command == "channel") {
+            std::string channel;
+            words >> channel;
+            std::cout << UpdateChannelName (IsBetaUpdateChannel (channel == "-" ? "" : channel)) << "\n";
         } else if (command == "set") {
             std::string key, value;
             words >> key >> value;
@@ -96,6 +100,12 @@ class OnlineCheckRulesTest (unittest.TestCase):
     def Set (self, text: str, value: str, key: str = 'onlineChecks') -> str:
         output = self.Run (f'set {key} {value}\n{text}\nend\n')
         return output[:-len ('\n---\n')]
+
+    def testUpdateChannel (self):
+        # Only "beta" is the Beta channel: a missing, misspelt or unknown value stays with the releases.
+        output = subprocess.run ([str (self.binary)], input = 'channel beta\nchannel stable\nchannel -\nchannel Betta\n', check = True,
+            capture_output = True, text = True).stdout.split ()
+        self.assertEqual (output, ['beta', 'stable', 'stable', 'stable'])
 
     def test_setting_names (self):
         for value, name in [('everyStart', 'everyStart'), ('daily', 'daily'), ('onRequest', 'onRequest'),

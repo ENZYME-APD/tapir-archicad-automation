@@ -21,6 +21,16 @@ const char* OnlineChecksSettingName (OnlineChecksSetting setting)
     return "daily";
 }
 
+bool IsBetaUpdateChannel (const std::string& value)
+{
+    return value == "beta";
+}
+
+const char* UpdateChannelName (bool isBeta)
+{
+    return isBeta ? "beta" : "stable";
+}
+
 bool IsAutomaticOnlineCheckDue (OnlineChecksSetting setting, double lastCheckSeconds, double nowSeconds)
 {
     switch (setting) {
