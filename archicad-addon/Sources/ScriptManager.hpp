@@ -239,6 +239,15 @@ private:
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
+    // The catalogue was asked for once, is being read (the empty list says so), and why and from where it could not
+    // be read, for the empty list
+    bool                catalogueTried = false;
+    bool                catalogueLoading = false;
+    GS::UniString       catalogueError;
+    GS::UniString       catalogueErrorUrl;
+    // The empty list's rows that answer a click: Try again, and No scripts match these filters with Clear filters
+    short               tryAgainRow = 0;
+    bool                noMatchRowShown = false;
     std::time_t         catalogueTime = 0;   // when the shown catalogue was fetched
     std::vector<size_t> shownScripts;       // Marketplace: the index in scripts of each row of scriptList
     GS::UniString       selectedSlug;       // the script selected last, selected again when the list is rebuilt
@@ -409,6 +418,7 @@ private:
     void RefreshAll ();          // the tab counts, the filters and the list
     void RefreshTabTexts ();
     void RefreshFilterList ();
+    void ClearFilters ();
     // The creators list and its pop-up, with the number of scripts of each with the search and the filter.
     void RefreshCreatorList ();
     void RefreshScriptList ();

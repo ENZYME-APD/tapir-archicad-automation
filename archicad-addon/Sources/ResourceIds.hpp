@@ -609,6 +609,15 @@
 #define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  167
 #define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  168   // a slot of the pop-up and the script on it
 #define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  169   // the column: a slot and its keys from Work Environment
+// Marketplace's empty list says why: the catalogue is read, could not be read (where from, Try again), or the search
+// and the filters leave no script (Clear filters)
+#define ID_SCRIPT_MANAGER_STRINGS_LOADING_CATALOGUE 170
+#define ID_SCRIPT_MANAGER_STRINGS_TRY_AGAIN        171
+#define ID_SCRIPT_MANAGER_STRINGS_URL_FROM_POLICY  172
+#define ID_SCRIPT_MANAGER_STRINGS_URL_FROM_CONFIG  173
+#define ID_SCRIPT_MANAGER_STRINGS_URL_DEFAULT      174
+#define ID_SCRIPT_MANAGER_STRINGS_NO_MATCH         175
+#define ID_SCRIPT_MANAGER_STRINGS_CLEAR_FILTERS    176
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
