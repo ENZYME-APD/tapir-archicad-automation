@@ -109,6 +109,10 @@
     "ManagerFilter"
 }
 
+'GICN' ID_SCRIPTMANAGER_CLEAR_ICON "ManagerClear" {
+    "ManagerClear"
+}
+
 'GICN' ID_SCRIPTMANAGER_TAB_MARKETPLACE_ACTIVE_ICON "ManagerMarketplaceActive" {
     "ManagerMarketplaceActive"
 }

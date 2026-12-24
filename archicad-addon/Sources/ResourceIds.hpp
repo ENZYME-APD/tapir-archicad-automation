@@ -39,23 +39,6 @@
 #define ID_ADDON_MENU_RUNSCRIPT_6       32025
 #define ID_ADDON_MENU_RUNSCRIPT_ITEM        1
 
-#define ID_SHORTCUTS_DIALOG                  32030
-#define ID_SHORTCUTS_DIALOG_POPUP_1               4
-#define ID_SHORTCUTS_DIALOG_LABELEDIT_1           5
-#define ID_SHORTCUTS_DIALOG_POPUP_2               7
-#define ID_SHORTCUTS_DIALOG_LABELEDIT_2           8
-#define ID_SHORTCUTS_DIALOG_POPUP_3              10
-#define ID_SHORTCUTS_DIALOG_LABELEDIT_3          11
-#define ID_SHORTCUTS_DIALOG_POPUP_4              13
-#define ID_SHORTCUTS_DIALOG_LABELEDIT_4          14
-#define ID_SHORTCUTS_DIALOG_POPUP_5              16
-#define ID_SHORTCUTS_DIALOG_LABELEDIT_5          17
-#define ID_SHORTCUTS_DIALOG_POPUP_6              19
-#define ID_SHORTCUTS_DIALOG_LABELEDIT_6          20
-#define ID_SHORTCUTS_DIALOG_CLOSE_BUTTON         21
-#define ID_SHORTCUTS_DIALOG_KEY_HEADER           22
-#define ID_SHORTCUTS_DIALOG_KEY_1                23   // the keys of slots 2-6 follow it (24-28)
-#define ID_SHORTCUTS_DIALOG_WE_HINT              29
 
 // Sharing a script (ShareDialog): the ids 32130-32134 and icons 32550-32559 are kept for it.
 #define ID_SHARE_DIALOG                      32130
@@ -726,6 +709,8 @@
 #define ID_SCRIPT_MANAGER_STRINGS_RESET_PALETTE_TITLE        252
 #define ID_SCRIPT_MANAGER_STRINGS_RESET_PALETTE_DETAILS      253
 #define ID_SCRIPT_MANAGER_STRINGS_RESET                      254
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEY               255
+#define ID_SCRIPT_MANAGER_STRINGS_USE_OWN_NAME               256
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
@@ -800,6 +785,7 @@
 #define ID_SCRIPTMANAGER_TAB_INSTALLED_ACTIVE_ICON   32603
 #define ID_SCRIPTMANAGER_TAB_PALETTE_ACTIVE_ICON     32604
 #define ID_SCRIPTMANAGER_FILTER_ICON                 32605
+#define ID_SCRIPTMANAGER_CLEAR_ICON                  32606
 
 // The Tapir Palette's favourites: icons 32520-32529 and the 'STR#' list 32100
 #define ID_STAR_BUTTON_ICON             32520

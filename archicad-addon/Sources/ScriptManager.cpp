@@ -237,7 +237,6 @@ static constexpr ULong TapirLocalId = 368333322;
 enum LocalMenuCommand : ULong {
     RunCommand = 1,
     StopCommand,
-    AssignShortcutCommand,
     EditCommand,
     ShowInFolderCommand,
     OpenOnGitHubCommand,
@@ -1941,6 +1940,16 @@ ScriptManager::ScriptManager ()
         shortcutBoxes[slot]->Hide ();
         shortcutBoxes[slot]->Attach (*this);
     }
+    paletteNameClear.reset (new DG::IconButton (GetReference (), DG::Rect (0, 0, 22, 22),
+#ifdef ServerMainVers_2900
+        DG::IconButton::SquaredEdge,
+#else
+        DG::IconButton::BevelEdge,   // SquaredEdge is Archicad 29's
+#endif
+        DG::IconButton::NoFrame));
+    paletteNameClear->SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_CLEAR_ICON));
+    paletteNameClear->Hide ();
+    paletteNameClear->Attach (*this);
 
     // What was uninstalled or deleted in an earlier session cannot be undone any more (see UndoAction). This runs once
     // per Archicad session: the add-on is preloaded (APIAddon_Preload) and stays loaded, closing the window only hides
@@ -2249,6 +2258,7 @@ ScriptManager::~ScriptManager ()
     for (short slot = 0; slot < ShortcutBoxCount; ++slot) {
         shortcutBoxes[slot]->Detach (*this);
     }
+    paletteNameClear->Detach (*this);
     categoryPopUp.Detach (*this);
     newScriptButton.Detach (*this);
     versionPopUp.Detach (*this);
@@ -3978,6 +3988,7 @@ void ScriptManager::ApplyNarrowVisibility ()
                 item->Hide ();
             }
         }
+        paletteNameClear->Hide ();
         for (short slot = 0; slot < ShortcutBoxCount; ++slot) {
             shortcutBoxes[slot]->Hide ();
         }
@@ -4159,6 +4170,7 @@ void ScriptManager::RefreshGetDetails ()
         &folderButton, &keepCheckBox, &whatIsNewTitle, &changelogText, &shortcutLabel, &shortcutPopUp,
         &menuNameLabel, &menuNameEdit, &paletteNameLabel, &paletteNameEdit
     };
+    paletteNameClear->Hide ();
     for (DG::Item* item : mineItems) {
         item->SetVisibility (false);
     }
@@ -5382,6 +5394,10 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
             paletteNameEdit.SetText (shown);
         }
     }
+    paletteNameRenamed = PaletteShownName (script) != PaletteRowName (script);
+    if (paletteNameWidth > 0) {
+        PlacePaletteName (paletteNameX, paletteNameY, paletteNameWidth);
+    }
     const TapirPalette& palette = TapirPalette::Instance ();
     isFillingShortcut = true;
     for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
@@ -5434,11 +5450,15 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
         menuNameLabel.SetVisibility (false);
         menuNameEdit.SetVisibility (false);
         if (slot >= 0) {
-            const GS::UniString menuText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_MENU_TEXT), static_cast<int> (slot + 1)) + PaletteShownName (script);
+            const GS::UniString menuText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_MENU_TEXT) + PaletteShownName (script);   // "Tapir: " and its name
             if (palette.GetShortcutLabel (slot) != menuText) {
                 TapirPalette::Instance ().SetShortcutLabel (slot, menuText);
             }
-            shortcutInfoText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_IN_MENU), menuText.ToPrintf ()) + "\n" + ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_SET_KEY));
+            // The key the slot has in Work Environment (Archicad 29 and later), as the right-click menu showed it before
+            const GS::UniString keys = localActions.shortcutKeys ? localActions.shortcutKeys (script.fileLocation) : GS::UniString ();
+            const GS::UniString keyLine = keys.IsEmpty () ? ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_SET_KEY) :
+                GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEY), keys.ToPrintf ());
+            shortcutInfoText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_IN_MENU), menuText.ToPrintf ()) + "\n" + keyLine);
         } else {
             // The same place without a shortcut, so the boxes do not move under the mouse when one is picked
             shortcutInfoText.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_PICK));
@@ -5472,11 +5492,18 @@ void ScriptManager::SetShortcutSlot (const LocalScript& script, short slot)
     RefreshScriptList ();   // the Shortcut column, and the details of the script, which stays selected
 }
 
-void ScriptManager::ShortcutsChanged ()
+// Tapir > Manage Script Shortcuts... opened a dialog of its own until the details' boxes 1 to 6 did the same: the menu
+// item now opens this window on Installed, sorted by the Shortcut column, so the scripts with a shortcut come first.
+void ScriptManager::ShowShortcuts ()
 {
-    if (IsVisible () && GetCurrentTab () == Tab::Mine) {
-        RefreshScriptList ();
+    Show ();
+    if (!scriptsTab.IsSelected ()) {
+        scriptsTab.Select ();
+        TabChanged ();
     }
+    mineSortOrder = MineSortOrder::Shortcut;
+    mineSortReversed = false;
+    RefreshScriptList ();
 }
 
 // The Run and Stop buttons and the result of the selected script's last run, wherever it was started. Report a
@@ -5705,10 +5732,6 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
     } else {
         items.emplace_back (RunCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_RUN));
     }
-    // The key the script's shortcut slot has in Work Environment (Archicad 29 and later), e.g. "Assign Shortcut... (Ctrl+Alt+H)".
-    const GS::UniString shortcutKeys = localActions.shortcutKeys ? localActions.shortcutKeys (script.fileLocation) : GS::UniString ();
-    items.emplace_back (AssignShortcutCommand, shortcutKeys.IsEmpty () ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT) :
-        GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY), shortcutKeys.ToPrintf ()));
     items.emplace_back (0, GS::EmptyUniString);
     if (IsOwnFile (script)) {
         if (CanEditInPlace (script)) {
@@ -5755,7 +5778,6 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
     switch (ShowMenuAtMouse (items)) {
         case RunCommand:            localActions.run (script.fileLocation); break;
         case StopCommand:           localActions.stop (script.fileLocation); break;
-        case AssignShortcutCommand: localActions.openShortcuts (); break;
         case EditCommand:           localActions.editFile (script.fileLocation); break;
         case CopyCommand:           MakeOwnCopy (script); return;
         case ShowInFolderCommand:   localActions.showInFolder (script.fileLocation); break;
@@ -6276,7 +6298,7 @@ void ScriptManager::LayoutItems ()
     const short valueX = static_cast<short> (x + 105);
     const short valueWidth = static_cast<short> (detailsWidth - 105);
     PlaceItem (paletteNameLabel, x, static_cast<short> (row7 + 3), 100, 18);
-    PlaceItem (paletteNameEdit, valueX, static_cast<short> (row7 + 1), valueWidth, 22);
+    PlacePaletteName (valueX, static_cast<short> (row7 + 1), valueWidth);
     PlaceItem (shortcutLabel, x, static_cast<short> (row6 + 3), 100, 18);
     PlaceItem (shortcutPopUp, valueX, static_cast<short> (row6 + 1), valueWidth, 22);
     PlaceItem (menuNameLabel, x, static_cast<short> (row5 + 3), 100, 18);
@@ -6946,7 +6968,7 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
         if (paletteNameEdit.IsVisible ()) {
             const short r = nextRow (24);
             PlaceItem (paletteNameLabel, x, static_cast<short> (r + 3), 100, 18);
-            PlaceItem (paletteNameEdit, valueX, static_cast<short> (r + 1), valueWidth, 22);
+            PlacePaletteName (valueX, static_cast<short> (r + 1), valueWidth);
         }
         // Fine: a line above the display name, the shortcut and the run row
         railLineBottom.Invalidate ();
@@ -7000,6 +7022,11 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
 
 void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
+    if (ev.GetSource () == paletteNameClear.get ()) {   // the script's own name again
+        paletteNameEdit.SetText (GS::EmptyUniString);
+        CommitPaletteNameField ();
+        return;
+    }
     if (HandlePaletteButton (ev)) {   // 
         return;
     }
@@ -8355,6 +8382,10 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
                 *toolTipText = name;
             }
         }
+        return;
+    }
+    if (ev.GetSource () == paletteNameClear.get ()) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_USE_OWN_NAME);
         return;
     }
     for (short slot = 0; slot < ShortcutBoxCount; ++slot) {
@@ -10043,6 +10074,22 @@ void ScriptManager::PanelHotkeyPressed (const DG::PanelHotKeyEvent& ev, bool* pr
         EndPaletteInlineRename (key != inlineEscapeKey);
         *processed = true;
     }
+}
+
+// Display name, shortened by the cross after it when the script has a name of its own: the cross gives it its own name
+// back (as emptying the field does)
+void ScriptManager::PlacePaletteName (short x, short y, short width)
+{
+    paletteNameX = x;
+    paletteNameY = y;
+    paletteNameWidth = width;
+    const bool cross = paletteNameRenamed && paletteNameEdit.IsVisible ();
+    paletteNameEdit.Invalidate ();
+    PlaceItem (paletteNameEdit, x, y, static_cast<short> (cross ? width - 24 : width), 22);
+    paletteNameEdit.Invalidate ();
+    PlaceItem (*paletteNameClear, static_cast<short> (x + width - 22), y, 22, 22);
+    paletteNameClear->SetVisibility (cross);
+    paletteNameClear->Invalidate ();
 }
 
 // The details' Palette name, for the script it was filled for; emptied, or its own name
