@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-24 14:23 UTC",
+ "generatedAt": "2026-12-24 23:14 UTC",
  "versions": [
   25,
   26,
@@ -9,8 +9,8 @@
   30
  ],
  "counts": {
-  "not applicable": 563,
-  "done": 2283,
+  "not applicable": 565,
+  "done": 2281,
   "skipped": 29,
   "open": 3,
   "merged": 1
@@ -9734,12 +9734,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4484,
-     "title": "Let Tapir update itself when Archicad closes"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9762,12 +9757,16 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4485,
-     "title": "Add a Beta update channel to the settings and the installer"
+     "number": 4493,
+     "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
     },
     {
-     "number": 4484,
-     "title": "Let Tapir update itself when Archicad closes"
+     "number": 4492,
+     "title": "Tapir in the user's language: every language in one add-on, Language setting, first French texts (#4400)"
+    },
+    {
+     "number": 4485,
+     "title": "Add a Beta update channel to the settings and the installer"
     },
     {
      "number": 4242,
@@ -9815,7 +9814,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4493,
+     "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
+    },
+    {
+     "number": 4492,
+     "title": "Tapir in the user's language: every language in one add-on, Language setting, first French texts (#4400)"
+    }
+   ],
    "issues": []
   },
   {
@@ -13346,12 +13354,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4484,
-     "title": "Let Tapir update itself when Archicad closes"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13370,12 +13373,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4484,
-     "title": "Let Tapir update itself when Archicad closes"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13422,6 +13420,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4493,
+     "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
+    },
     {
      "number": 4485,
      "title": "Add a Beta update channel to the settings and the installer"
@@ -13831,7 +13833,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4497,
+     "title": "SetViewSettings: fail an item when Archicad did not keep a setting given"
+    }
+   ],
    "issues": [
     {
      "number": 688,
@@ -14376,7 +14383,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4497,
+     "title": "SetViewSettings: fail an item when Archicad did not keep a setting given"
+    }
+   ],
    "issues": []
   },
   {
@@ -20378,12 +20390,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4484,
-     "title": "Let Tapir update itself when Archicad closes"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -53506,7 +53513,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4493,
+     "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
+    }
+   ],
    "issues": []
   },
   {
@@ -53586,8 +53598,8 @@
     29
    ],
    "olderNames": [],
-   "status": "done",
-   "reason": "",
+   "status": "not applicable",
+   "reason": "user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237)",
    "pullRequests": [],
    "issues": []
   },
@@ -53668,8 +53680,8 @@
     29
    ],
    "olderNames": [],
-   "status": "done",
-   "reason": "",
+   "status": "not applicable",
+   "reason": "user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237)",
    "pullRequests": [],
    "issues": []
   },
@@ -53687,7 +53699,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4493,
+     "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
+    }
+   ],
    "issues": []
   },
   {
@@ -53704,7 +53721,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4493,
+     "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
+    }
+   ],
    "issues": []
   },
   {
