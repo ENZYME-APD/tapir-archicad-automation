@@ -2,7 +2,7 @@
 
 .github/workflows/beta_release.yml runs this for each add-on build check of main whose builds passed
 (archicad_addon_build_check.yml starts it). The build check already built the add-ons, so nothing is
-compiled here: the run's files are attached to a pre-release tagged `<version>-beta.<number>`,
+compiled here: the run's files, the Mac ones signed and notarized by that workflow first, are attached to a pre-release tagged `<version>-beta.<number>`,
 <version> what main carries and <number> the build check's run number, which the add-on's About
 dialog shows too (ADDON_BETA_BUILD). The highest number is the newest beta.
 
@@ -17,12 +17,17 @@ the next green one holds its change. Afterwards only the newest --keep betas sta
 deleted with their tags. A release or tag that is not named like a beta is never touched.
 
     python tools/beta_release.py --repo ENZYME-APD/tapir-archicad-automation --run 51464908468 --dry-run
+    python tools/beta_release.py --repo ... --run ... --mac-files <folder of the signed TapirAddOn_AC<version>_Mac.zip>
+
+--dry-run also tells the workflow whether there is a beta to publish (`publish` in GITHUB_OUTPUT), before a
+Mac runner signs anything.
 
 Needs the GitHub CLI (gh) with a token that may read Actions and, without --dry-run, write contents.
 """
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -108,12 +113,14 @@ def check_artifacts (artifacts, expected):
         raise NotPublished ('the run has no ' + ', '.join (missing))
 
 
-def find_files (folder, expected):
-    """The downloaded add-on files. One that is missing or empty is an error: its artifact was there."""
-    files = [pathlib.Path (folder, artifact, name) for artifact, name in expected.items ()]
+def find_files (folder, mac_files, expected):
+    """The add-on files: the Windows ones as downloaded, one folder per artifact, the Mac ones signed. One that is
+    missing or empty is an error: its artifact was there."""
+    files = [pathlib.Path (mac_files, name) if name.endswith ('_Mac.zip') else pathlib.Path (folder, artifact, name)
+             for artifact, name in expected.items ()]
     for path in files:
         if not path.is_file () or path.stat ().st_size == 0:
-            raise FileNotFoundError (f'{path.name} was not in its artifact')
+            raise FileNotFoundError (f'{path} is missing or empty')
     return files
 
 
@@ -171,7 +178,7 @@ def delete (repo, release):
         gh ('api', '-X', 'DELETE', f'repos/{repo}/git/refs/tags/{release["tag_name"]}')
 
 
-def publish (repo, run_id, dry_run):
+def publish (repo, run_id, mac_files, dry_run):
     run = gh_json (f'repos/{repo}/actions/runs/{run_id}')
     check_run (run, gh_json (f'repos/{repo}/actions/runs/{run_id}/jobs?filter=latest&per_page=100')['jobs'])
     sha = run['head_sha']
@@ -186,8 +193,8 @@ def publish (repo, run_id, dry_run):
         print (f'Would publish {tag} with {len (expected)} files:\n\n{text}')
         return
     with tempfile.TemporaryDirectory () as folder:
-        gh ('run', 'download', str (run_id), '--repo', repo, '--pattern', 'Tapir Add-On AC*', '--dir', folder)
-        files = find_files (folder, expected)
+        gh ('run', 'download', str (run_id), '--repo', repo, '--pattern', 'Tapir Add-On AC* Win', '--dir', folder)
+        files = find_files (folder, mac_files, expected)
         # A draft of a beta is what a run that stopped half way left: only one runs at a time.
         for draft in betas (releases):
             if draft['draft']:
@@ -213,15 +220,22 @@ def main ():
     parser.add_argument ('--repo', required=True)
     parser.add_argument ('--run', required=True, type=int, help='the id of the add-on build check\'s run on main')
     parser.add_argument ('--keep', type=int, default=20, help='how many betas stay (default 20)')
+    parser.add_argument ('--mac-files', help='the folder of the signed and notarized Mac add-ons (needed without --dry-run)')
     parser.add_argument ('--dry-run', action='store_true', help='only say what would be published and deleted')
     args = parser.parse_args ()
     if args.keep < 1:
         parser.error ('--keep must be at least 1')
+    if not args.dry_run and not args.mac_files:
+        parser.error ('--mac-files is needed to publish')
     try:
-        publish (args.repo, args.run, args.dry_run)
+        publish (args.repo, args.run, args.mac_files, args.dry_run)
     except NotPublished as reason:
         print (f'No beta: {reason}.')
+        return 0
     prune (args.repo, args.keep, args.dry_run)
+    if args.dry_run and os.environ.get ('GITHUB_OUTPUT'):
+        with open (os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            output.write ('publish=true\n')
     return 0
 
 

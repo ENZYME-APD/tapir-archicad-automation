@@ -115,6 +115,8 @@ class PublishTest (unittest.TestCase):
         path = args[-1]
         if args[:2] == ('run', 'download'):
             for artifact, name in beta.expected_files (DEVKITS).items ():
+                if artifact.endswith ('Mac'):
+                    continue
                 file = pathlib.Path (path, artifact, name)
                 file.parent.mkdir ()
                 file.write_text ('add-on')
@@ -129,21 +131,41 @@ class PublishTest (unittest.TestCase):
         return json.dumps (next (answer for part, answer in answers if part in path))
 
     def test_publish (self):
-        with mock.patch.object (beta, 'gh', self.gh), mock.patch ('builtins.print'):
-            beta.publish (REPO, 7, dry_run=True)
+        with mock.patch.object (beta, 'gh', self.gh), mock.patch ('builtins.print'), tempfile.TemporaryDirectory () as signed:
+            beta.publish (REPO, 7, None, dry_run=True)
+            with self.assertRaises (FileNotFoundError):  # never a Mac add-on that was not signed
+                beta.publish (REPO, 7, signed, dry_run=False)
             self.assertEqual (self.calls, [])
-            beta.publish (REPO, 7, dry_run=False)
+            for version in (29, 30):
+                pathlib.Path (signed, f'TapirAddOn_AC{version}_Mac.zip').write_text ('signed')
+            beta.publish (REPO, 7, signed, dry_run=False)
         # The draft left behind goes, but it has no tag; the files are attached before it is published.
         self.assertEqual (self.calls[0], ('api', '-X', 'DELETE', f'repos/{REPO}/releases/99'))
         create, edit = self.calls[1:]
         self.assertEqual (create[:3], ('release', 'create', '3.1.1-beta.100'))
-        self.assertEqual (len ([arg for arg in create if 'TapirAddOn_AC' in arg]), 4)
+        files = [arg for arg in create if 'TapirAddOn_AC' in arg]
+        self.assertEqual (len (files), 4)
+        self.assertEqual ([file.startswith (signed) for file in files], [file.endswith ('_Mac.zip') for file in files])
         self.assertIn ('--draft', create)
         self.assertIn ('--prerelease', create)
         self.assertEqual (create[create.index ('--target') + 1], 'a' * 40)
         self.assertEqual (edit[:3], ('release', 'edit', '3.1.1-beta.100'))
         self.assertIn ('--draft=false', edit)
         self.assertIn ('--latest=false', edit)
+
+    def test_the_dry_run_tells_the_workflow (self):
+        arguments = ['beta_release.py', '--repo', REPO, '--run', '7', '--dry-run']
+        with tempfile.TemporaryDirectory () as folder:
+            output = pathlib.Path (folder, 'output')
+            output.touch ()
+            with mock.patch.object (beta, 'gh', self.gh), mock.patch ('builtins.print'), \
+                    mock.patch.object (sys, 'argv', arguments), mock.patch.dict ('os.environ', GITHUB_OUTPUT=str (output)):
+                beta.main ()
+                self.assertEqual (output.read_text (), 'publish=true\n')
+                output.write_text ('')
+                self.releases.append (release ('3.1.1'))
+                beta.main ()
+                self.assertEqual (output.read_text (), '')
 
     def test_prune_keeps_the_newest_and_every_release (self):
         self.releases += [release ('2.0.0-beta.1'), release ('nightly', prerelease=True)]

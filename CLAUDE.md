@@ -805,7 +805,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
 - `beta_release.yml` — publishes every green build of `main` as a beta, a GitHub pre-release tagged
   `<version>-beta.<number>` with the add-on for every version in `devkits.json`, Windows and Mac. The
   add-on build check's last job on `main` (`start_beta_release`) dispatches it with its run's id, as GitHub
-  starts no `workflow_run` after a run `GITHUB_TOKEN` started; nothing is built again. The number is that
+  starts no `workflow_run` after a run `GITHUB_TOKEN` started; nothing is built again, but the Mac add-ons are
+  signed and notarized first, with the release's script and secrets (the build check signs them only ad hoc). The number is that
   run's number, compiled in as `ADDON_BETA_BUILD` (a CMake option, empty in every other build) and shown
   with the commit in the About dialog; `ADDON_VERSION` stays `main`'s version, so the updater and the
   installer do not tell a beta from the release of that version. `tools/beta_release.py` holds the rules:

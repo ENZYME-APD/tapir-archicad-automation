@@ -7,6 +7,10 @@ name: Beta Release
 # this as its last step on main; nothing is compiled here. What is published, what
 # is not and which betas are deleted is in tools/beta_release.py.
 #
+# Three jobs: `check` decides whether this build becomes a beta, `sign_mac` signs
+# and notarizes its Mac add-ons as the release does (macOS blocks a downloaded one
+# that is not; about half a minute each, on one Mac runner), `publish` publishes.
+#
 # Nobody gets a beta by themselves: the add-on, the installer and the website read
 # GitHub's latest release, which is never a pre-release. Its tag starts no release
 # pipeline (archicad_addon.yml, grasshopper_plugin.yml run on tags), as GitHub
@@ -17,8 +21,9 @@ name: Beta Release
 #
 # Security: no model. It runs main's copy of one script and publishes only files
 # that a run of the build check on main made, never a pull request's: the script
-# checks the run's workflow, branch and event. This job is the one with
-# contents: write, so the build jobs hold no token that can publish.
+# checks the run's workflow, branch and event, before anything is signed. Only
+# `publish` has contents: write and only `sign_mac` the Apple signing secrets,
+# and neither compiles or runs what was built.
 #
 # Repository variables: BETA_RELEASE=false turns it off, BETA_RELEASE_KEEP is how
 # many betas stay (default 20).
@@ -43,8 +48,90 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  check:
     if: vars.BETA_RELEASE != 'false' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read     # the build's run and its files
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: tools
+          persist-credentials: false
+      - name: Decide whether this build becomes a beta
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+          KEEP: ${{ vars.BETA_RELEASE_KEEP || '20' }}
+        run: |
+          set -euo pipefail
+          python3 tools/beta_release.py --repo "$REPO" --run "$RUN_ID" --keep "$KEEP" --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+
+  sign_mac:
+    needs: check
+    if: needs.check.outputs.publish == 'true' && !inputs.dry_run
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read     # the build's files
+    steps:
+      - name: Checkout the signing script
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: archicad-addon/Tools
+          persist-credentials: false
+      - name: Download the Mac add-ons
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: gh run download "$RUN_ID" --repo "$REPO" --pattern 'Tapir Add-On AC* Mac' --dir "$RUNNER_TEMP/built"
+      - name: Code sign and notarize
+        env:
+          CODE_SIGN_CERT: ${{ secrets.CODE_SIGN_CERT }}
+          CODE_SIGN_CERT_PWD: ${{ secrets.CODE_SIGN_CERT_PWD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PWD: ${{ secrets.APPLE_ID_PWD }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -euo pipefail
+          certificate="$RUNNER_TEMP/certificate.p12"
+          printf '%s' "$CODE_SIGN_CERT" | base64 --decode > "$certificate"
+          mkdir "$RUNNER_TEMP/signed"
+          for zip in "$RUNNER_TEMP"/built/*/TapirAddOn_AC*_Mac.zip; do
+            name=$(basename "$zip" .zip)
+            echo "::group::$name"
+            ditto -x -k "$zip" "$RUNNER_TEMP/bundles"
+            bundle="$RUNNER_TEMP/bundles/$name.bundle"
+            ./archicad-addon/Tools/code_sign_and_notarize.sh "$certificate" "$CODE_SIGN_CERT_PWD" \
+              "Developer ID Application: enzyme apd Limited ($TEAM_ID)" archicad-addon/Tools/addon.entitlements \
+              "$APPLE_ID" "$APPLE_ID_PWD" "$TEAM_ID" "$bundle"
+            codesign --verify --deep --strict "$bundle"
+            xcrun stapler validate "$bundle"
+            ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/signed/$name.zip"
+            # The script makes this keychain anew for every bundle.
+            security delete-keychain notarization.keychain
+            echo "::endgroup::"
+          done
+          rm "$certificate"
+      - name: Upload the signed add-ons
+        uses: actions/upload-artifact@v6
+        with:
+          name: Signed Mac add-ons
+          path: ${{ runner.temp }}/signed/*.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: sign_mac
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -56,15 +143,17 @@ jobs:
         with:
           sparse-checkout: tools
           persist-credentials: false
+      - name: Download the signed Mac add-ons
+        uses: actions/download-artifact@v7
+        with:
+          name: Signed Mac add-ons
+          path: ${{ runner.temp }}/signed
       - name: Publish the build as a beta
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ inputs.run_id }}
           KEEP: ${{ vars.BETA_RELEASE_KEEP || '20' }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
-          args=(--repo "$REPO" --run "$RUN_ID" --keep "$KEEP")
-          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
-          python3 tools/beta_release.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/beta_release.py --repo "$REPO" --run "$RUN_ID" --keep "$KEEP" --mac-files "$RUNNER_TEMP/signed" | tee -a "$GITHUB_STEP_SUMMARY"
