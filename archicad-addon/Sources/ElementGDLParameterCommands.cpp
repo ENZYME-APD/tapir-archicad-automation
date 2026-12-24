@@ -3105,9 +3105,11 @@ static bool IsWallEndLibraryPart (Int32 libInd)
 }
 
 // The placeable library part named name, found by its name alone, when it is of libTypeId (an
-// Object element also takes a lamp part, as CheckLibraryPartTypeOfElement allows). The search
-// with the typeID and onlyPlaceable missed a placeable Object part that GetLibraryPartTypeDetails
-// reads as an Object: the revision table of a master layout, even for the part it had (#4477).
+// Object element also takes a lamp part, as CheckLibraryPartTypeOfElement allows). A search with
+// the typeID APILib_ObjectID finds only the descendants of the Model Element ("APILib_ObjectID
+// corresponds to Model Elements", ACAPinc.h at the library part searches), so it missed a
+// placeable Object part of another subtype, such as the revision table of a master layout, even
+// for the part it had (#4477).
 static bool SearchPlaceableLibraryPartOfTypeByName (const GS::UniString& name, LibPartTypeId libTypeId, Int32& libInd)
 {
     API_LibPart libPart = {};
@@ -3392,37 +3394,6 @@ static GSErrCode CheckLibraryPartTypeOfElement (Int32 libInd, LibPartTypeId libT
     return APIERR_BADPARS;
 }
 
-// Makes the database of an element of a worksheet, detail, layout or master layout the current one
-// when it is not, so its library part is searched and changed where it is placed (#4477: from the
-// floor plan, an Object on a master layout found no placeable part, even the one it had). changed
-// tells whether the caller has to switch back to startingDatabase. Floor plan elements are left
-// as they were: they are changed from the 3D, section, ... windows too.
-static GSErrCode ChangeToOwnDatabaseOfElement (const API_Guid& elemGuid, API_DatabaseInfo& startingDatabase, bool& changed, GS::UniString& errMessage)
-{
-    changed = false;
-    API_DatabaseInfo elemDb = {};
-    if (ACAPI_Database_GetCurrentDatabase (&startingDatabase) != NoError ||
-        ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError ||
-        ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
-        return NoError;
-    }
-    if (elemDb.typeID == APIWind_FloorPlanID) {
-        return NoError;
-    }
-    const DatabaseIdResolver& resolver = DatabaseIdResolver::Instance ();
-    if (resolver.GetIdOfDatabase (elemDb) == resolver.GetIdOfDatabase (startingDatabase)) {
-        return NoError;
-    }
-    const GSErrCode err = ACAPI_Database_ChangeCurrentDatabase (&elemDb);
-    if (err != NoError) {
-        errMessage = GS::UniString::Printf ("Failed to switch to the database '%T' of element with guid %T, so its library part was not changed.",
-            GS::UniString (elemDb.name).ToPrintf (), APIGuidToString (elemGuid).ToPrintf ());
-        return err;
-    }
-    changed = true;
-    return NoError;
-}
-
 static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithLibraryPart, LibraryPartGuidTable& guidTable, GS::UniString& errMessage)
 {
     const GS::ObjectState* elementId = elementWithLibraryPart.Get ("elementId");
@@ -3456,18 +3427,6 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
     if (!GetLibraryPartOfElement (element, oldLibInd, libTypeId)) {
         errMessage = GS::UniString::Printf ("Element with guid %T is not an Object, Lamp, Window, Door, Skylight, Zone or symbol Label.", APIGuidToString (elemGuid).ToPrintf ());
         return APIERR_BADELEMENTTYPE;
-    }
-
-    API_DatabaseInfo startingDatabase = {};
-    bool databaseChanged = false;
-    const GS::OnExit restoreDatabase ([&]() {
-        if (databaseChanged) {
-            ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-        }
-    });
-    err = ChangeToOwnDatabaseOfElement (elemGuid, startingDatabase, databaseChanged, errMessage);
-    if (err != NoError) {
-        return err;
     }
 
     // A wall end (a window whose part is of the Wall End subtype) can only get another wall end part.
