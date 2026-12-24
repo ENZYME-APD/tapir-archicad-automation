@@ -136,6 +136,13 @@ void Config::LoadFromFile (IO::File& file)
     // Optional: a config file written before this key existed goes online once a day.
     onlineChecksStr = GS::EmptyUniString;
     os.Get ("onlineChecks", onlineChecksStr);
+    // Optional, written by Settings only when renamed (SaveToFile leaves them out, like marketplaceCatalogueUrl)
+    builtInScriptsDisplayNameStr = GS::EmptyUniString;
+    os.Get ("builtInScriptsDisplayName", builtInScriptsDisplayNameStr);
+    builtInScriptsDisplayNameStr.Trim ();
+    myScriptsDisplayNameStr = GS::EmptyUniString;
+    os.Get ("myScriptsDisplayName", myScriptsDisplayNameStr);
+    myScriptsDisplayNameStr.Trim ();
 }
 
 void Config::Reload ()

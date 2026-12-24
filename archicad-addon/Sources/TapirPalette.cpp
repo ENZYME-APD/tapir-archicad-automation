@@ -1603,12 +1603,13 @@ static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::
 static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName)
 {
     if (isUsersOwn) {
-        const GS::UniString myScripts = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+        const GS::UniString myScripts = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
         if (customFolderName.IsEmpty ()) {
             return myScripts;
         }
         // A subfolder named like one of the first sources would fall into its filter: it stays My scripts.
-        const GS::UniString reserved[] = { myScripts, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE) };
+        const GS::UniString reserved[] = { myScripts, FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE),
+            LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN) };
         for (const GS::UniString& name : reserved) {
             if (customFolderName.Compare (name, CaseInsensitive) == GS::UniString::Equal) {
                 return myScripts;
@@ -1626,7 +1627,7 @@ static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::
             folder = GS::UniString (folder.GetSubstring (1, folder.GetLength () - 1));
         }
         if (folder.BeginsWith (GS::UniString ("builtin-scripts"))) {
-            return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            return FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
         }
         if (folder.BeginsWith (GS::UniString ("marketplace"))) {
             return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE);
@@ -1659,7 +1660,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
             script.source = list.first != &marketplaceScripts
                 ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName)
-                : LocalScriptText (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+                : FixedSourceName (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
             }

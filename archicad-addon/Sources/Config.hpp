@@ -95,6 +95,10 @@ public:
     // When Tapir goes online by itself: "everyStart", "daily" or "onRequest" (OnlineCheckRules.hpp). Empty when
     // the file has no such key, which reads as "daily".
     const GS::UniString& OnlineChecksValue () const { return onlineChecksStr; }
+    // Optional, the names shown for the built-in scripts and the user's own scripts (Tapir >
+    // Settings... > Rename...); empty or missing: "Built-in" and "My scripts". Only names: nothing is found by them.
+    const GS::UniString& BuiltInScriptsDisplayName () const { return builtInScriptsDisplayNameStr; }
+    const GS::UniString& MyScriptsDisplayName () const { return myScriptsDisplayNameStr; }
 
     // The file, and reading it again at once (after EditFile wrote it).
     static IO::Location GetConfigFileLocation ();
@@ -124,4 +128,6 @@ private:
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;
     GS::UniString onlineChecksStr;
+    GS::UniString builtInScriptsDisplayNameStr;
+    GS::UniString myScriptsDisplayNameStr;
 };
