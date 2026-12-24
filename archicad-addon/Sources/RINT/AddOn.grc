@@ -454,6 +454,13 @@
 /* [167] */ "None"
 /* [168] */ "%d (%T)"
 /* [169] */ "%d - %T"
+/* [170] */ "Loading the catalogue..."
+/* [171] */ "Try again"
+/* [172] */ "%T (set by the office policy)"
+/* [173] */ "%T (marketplaceCatalogueUrl in config.json)"
+/* [174] */ "%T (Tapir's default address)"
+/* [175] */ "No scripts match these filters"
+/* [176] */ "Clear filters"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

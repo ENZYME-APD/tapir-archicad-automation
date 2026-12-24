@@ -1909,6 +1909,9 @@ void ScriptManager::Show ()
     hiddenByArchicad = false;
     if (IsVisible ()) {
         BringToFront ();
+        if (!catalogueTried) {
+            LoadCatalogue ();   // a window shown another way than this one still reads the catalogue once
+        }
         return;
     }
     DG::Palette::Show ();
@@ -2012,6 +2015,16 @@ void ScriptManager::LoadCatalogue ()
 
     const GS::UniString url = CatalogueUrl ();
 
+    // While it is read (the window waits for it), an empty list says so and Refresh is greyed out
+    catalogueTried = true;
+    catalogueLoading = true;
+    if (GetCurrentTab () == Tab::Get && scripts.empty ()) {
+        RefreshScriptList ();
+        scriptList.Redraw ();
+    }
+    const bool refreshWasEnabled = refreshButton.IsEnabled ();
+    refreshButton.Disable ();
+
     std::vector<char> body;
     GS::UniString fetchError;
     std::vector<Script> fetchedScripts;
@@ -2055,6 +2068,12 @@ void ScriptManager::LoadCatalogue ()
         }
     }
 
+    catalogueLoading = false;
+    if (refreshWasEnabled) {
+        refreshButton.Enable ();
+    }
+    catalogueError = hasCatalogue ? GS::EmptyUniString : fetchError;
+    catalogueErrorUrl = hasCatalogue ? GS::EmptyUniString : url;
     if (!hasCatalogue) {
         catalogueTimeText.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NOT_LOADED));
         scriptsPageButton.Show ();
@@ -2684,9 +2703,30 @@ void ScriptManager::RefreshFilterList ()
         }
     }
     categoryPopUp.SelectItem (popUpItem > 0 ? popUpItem : 1);
+    // Marketplace without a catalogue: the filters greyed out and none shown selected (the chosen ones are kept and
+    // shown again with the catalogue)
+    const bool noCatalogue = tab == Tab::Get && !hasCatalogue;
+    if (noCatalogue) {
+        for (short item = 1; item <= categoryList.GetItemCount (); ++item) {
+            categoryList.DeselectItem (item);
+        }
+    }
+    categoryList.SetStatus (!noCatalogue);
     categoryList.Redraw ();
     isFillingCategories = false;
     RefreshCreatorList ();
+}
+
+// Clear filters, of the row No scripts match these filters: the search and Marketplace's filters and creators, back to
+// how the window opens (Compatible scripts only)
+void ScriptManager::ClearFilters ()
+{
+    searchEdit.SetText (GS::EmptyUniString);
+    getSelection = FilterSelection ();
+    selectedCreators.clear ();
+    fitsCheckBox.Check ();
+    RefreshFilterList ();
+    RefreshScriptList ();
 }
 
 // Marketplace's creators, with the search and the filters: All creators, the followed creators with a star, then the
@@ -3057,6 +3097,40 @@ void ScriptManager::RefreshScriptList ()
     if (itemToSelect == 0 && !shownScripts.empty ()) {
         itemToSelect = 1;
         itemsToSelect.Clear ();   // the script selected last is not listed: the first one alone
+    }
+    // The empty list says why: the catalogue is being read; it could not be read and no copy was kept (why, from where,
+    // and Try again); else the search and the filters leave no script (Clear filters). These rows are never selected,
+    // and GetSelectedScript reads only the rows of shownScripts.
+    tryAgainRow = 0;
+    noMatchRowShown = false;
+    if (shownScripts.empty ()) {
+        const Gfx::Color blue (0x00, 0x66, 0xCC);
+        const auto addRow = [&] (const GS::UniString& text, const Gfx::Color& color) {
+            scriptList.AppendItem ();
+            const short row = static_cast<short> (scriptList.GetItemCount ());
+            scriptList.SetTabItemText (row, ScriptNameTab, text);
+            scriptList.SetTabItemColor (row, ScriptNameTab, color);
+            return row;
+        };
+        if (catalogueLoading) {
+            addRow (ManagerText (ID_SCRIPT_MANAGER_STRINGS_LOADING_CATALOGUE), grey);
+        } else if (!hasCatalogue) {
+            addRow (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NOT_LOADED), Gfx::Color (0x00, 0x00, 0x00));
+            if (!catalogueError.IsEmpty ()) {
+                addRow (catalogueError, grey);
+            }
+            const GS::UniString url = catalogueErrorUrl.IsEmpty () ? CatalogueUrl () : catalogueErrorUrl;
+            const short origin = !OfficePolicy::Current ().catalogueUrl.IsEmpty () ? ID_SCRIPT_MANAGER_STRINGS_URL_FROM_POLICY :
+                !Config::Instance ().MarketplaceCatalogueUrl ().IsEmpty () ? ID_SCRIPT_MANAGER_STRINGS_URL_FROM_CONFIG :
+                ID_SCRIPT_MANAGER_STRINGS_URL_DEFAULT;
+            addRow (GS::UniString::Printf (ManagerText (origin), url.ToPrintf ()), grey);
+            tryAgainRow = addRow (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TRY_AGAIN), blue);
+        } else {
+            noMatchRowShown = true;
+            const short row = addRow (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NO_MATCH), grey);
+            scriptList.SetTabItemText (row, ScriptSecondTab, ManagerText (ID_SCRIPT_MANAGER_STRINGS_CLEAR_FILTERS));
+            scriptList.SetTabItemColor (row, ScriptSecondTab, blue);
+        }
     }
     if (itemToSelect > 0) {
         scriptList.SelectItem (itemToSelect);
@@ -3500,6 +3574,22 @@ void ScriptManager::RefreshReadme (const Script* script)
     // The README and the screenshots at the commit of the newest version: the catalogue's screenshots are the ones
     // of that commit, the newest of the script's folder (see tools/generate_catalogue.py).
     const GS::UniString folder = (script != nullptr && script->inCatalogue) ? GetVersionWebFolder (script->versions.front ()) : GS::EmptyUniString;
+    // A catalogue on this computer (a file:// address, an office's or a test's): the README next to the script's file,
+    // read from disk with its pictures, as for a script of one's own (#4424)
+    if (folder.IsEmpty () && script != nullptr && script->inCatalogue && script->versions.front ().url.BeginsWith (GS::UniString ("file://"))) {
+        IO::Location readmeLocation = OfficePolicy::LocationOf (script->versions.front ().url);
+        readmeLocation.DeleteLastLocalName ();
+        readmeLocation.AppendToLocal (IO::Name ("README.md"));
+        std::vector<char> markdown;
+        const bool hasReadme = MarketplaceInstalls::ReadFileBytes (readmeLocation, markdown) && !markdown.empty ();
+        readmeBrowser.SetVisibility (hasReadme);
+        const GS::UniString key = hasReadme ? GS::UniString ("file:") + LocationText (readmeLocation) : GS::EmptyUniString;
+        if (key != shownReadmeFolder) {
+            shownReadmeFolder = key;
+            readmeBrowser.LoadHTML (hasReadme ? BuildLocalReadmePage (readmeLocation, markdown) : GS::UniString ("<!DOCTYPE html><html><body></body></html>"));
+        }
+        return;
+    }
     readmeBrowser.SetVisibility (!folder.IsEmpty ());
     // The page is only loaded again for another script: the details are refreshed on every key typed in the search.
     if (folder == shownReadmeFolder) {
@@ -5377,6 +5467,13 @@ void ScriptManager::ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev
         if (GetCurrentTab () == Tab::Mine) {
             RememberLocalSelection ();
         } else {
+            // The rows of an empty list (the catalogue being read or not read, No scripts match these filters) are
+            // never selected
+            for (short row : scriptList.GetSelectedItems ()) {
+                if (static_cast<size_t> (row) > shownScripts.size ()) {
+                    scriptList.DeselectItem (row);
+                }
+            }
             // Marketplace's selected scripts, selected again when the list is rebuilt (#4412)
             selectedSlugs.Clear ();
             for (const Script& selected : GetSelectedScripts ()) {
@@ -5561,6 +5658,15 @@ void ScriptManager::ListBoxMouseDown (const DG::ListBoxMouseDownEvent& ev, bool*
 void ScriptManager::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 {
     if (ev.GetSource () != &scriptList) {
+        return;
+    }
+    if (GetCurrentTab () == Tab::Get && static_cast<size_t> (ev.GetListItem ()) > shownScripts.size ()) {
+        // A row of the empty list: Try again reads the catalogue again, No scripts match these filters clears them
+        if (ev.GetListItem () == tryAgainRow) {
+            LoadCatalogue ();
+        } else if (noMatchRowShown) {
+            ClearFilters ();
+        }
         return;
     }
     if (ev.GetTabFieldIndex () == ScriptEyeTab && GetCurrentTab () == Tab::Mine) {
