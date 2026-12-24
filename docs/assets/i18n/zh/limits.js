@@ -386,6 +386,10 @@
     'Add elements to a revision Change, or remove them from it': '向修订 Change 添加元素，或从中移除元素',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         '请在 Archicad 的 Change Manager 中添加；<a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> 可以读取元素属于哪些 Change。',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        '创建修订 Issue（transmittal set），发布或重新打开它，或向其中添加布图',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        '请在 Archicad 的 Issue Manager 中创建、发布和重新打开 Issue。<a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> 可以更改打开的 Issue 的 ID、说明和自定义字段，<a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> 配合“Add to Current Transmittal Set”可以把当前窗口的布图添加到打开的 Issue 中。',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID': '设置详图或工作表标记的边界笔，或给它一个元素 ID',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
         '请在 Archicad 的详图或工作表设置中设置笔。<a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> 设置标记符号的笔（<code>markerPenIndex</code>）和参照 ID（<code>id</code>）。',

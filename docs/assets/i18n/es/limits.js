@@ -417,6 +417,10 @@
         'Añadir elementos a un Change de revisión, o quitarlos de él',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Añádalos en el Change Manager de Archicad; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> lee a qué Changes pertenece un elemento.',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'Crear un Issue de revisión (transmittal set), emitirlo o reabrirlo, o añadirle layouts',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Cree, emita y reabra los Issues en el Issue Manager de Archicad. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> cambia el ID, la descripción y los campos personalizados de un Issue abierto, y <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> con «Add to Current Transmittal Set» añade el layout de la ventana actual al Issue abierto.',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         'Fijar la pluma del contorno de un marcador de detalle o de hoja de trabajo, o darle un ID de elemento',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
