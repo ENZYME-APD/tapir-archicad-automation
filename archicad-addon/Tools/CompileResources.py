@@ -280,4 +280,5 @@ def Main (argv):
 
     return 0
 
-sys.exit (Main (sys.argv))
+if __name__ == '__main__':
+    sys.exit (Main (sys.argv))
