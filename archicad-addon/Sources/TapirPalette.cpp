@@ -6055,10 +6055,10 @@ short TapirPalette::AddScriptsFromPreferences ()
             GS::UniString labelStr = scriptPathArray.GetLast ();
             scriptPathArray.DeleteLast ();
             // A menu text the Script Manager wrote before it was shortened, "Run Script Shortcut 2: Name", is now
-            // "Tapir: Name" (the Script Manager writes the same when it shows the script)
+            // "Tapir: Name", the Script Manager's SHORTCUT_MENU_TEXT then the name (what it writes when it shows the script)
             const GS::UniString oldPrefix = GS::UniString::Printf ("Run Script Shortcut %d: ", (int) (slot + 1));
             if (labelStr.BeginsWith (oldPrefix)) {
-                labelStr = GS::UniString ("Tapir: ") + labelStr.GetSuffix (labelStr.GetLength () - oldPrefix.GetLength ());
+                labelStr = MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_MENU_TEXT) + labelStr.GetSuffix (labelStr.GetLength () - oldPrefix.GetLength ());
             }
             if (labelStr != ShortcutLabelDefaultMarker) {
                 scriptShortcutLabels[slot] = labelStr;
