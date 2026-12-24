@@ -369,9 +369,12 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     const GS::UniString elemTypeName = GetElementTypeNonLocalizedName (elemTypeID);
     const Stories stories = GetStories ();
     // Whether the items of this command take a layerIndex, so the error for a missing default layer
-    // can tell to pass one (CreateRailings and CreateCurtainWalls have none).
-    const GS::Optional<GS::UniString> inputSchema = GetInputParametersSchema ();
-    const bool takesLayerIndex = inputSchema.HasValue () && inputSchema.Get ().Contains ("\"layerIndex\"");
+    // can tell to pass one (CreateRailings and CreateCurtainWalls have none). The schema names the record of an item
+    // ("$ref": "#/SlabCreationData"), so its fields are in the common definitions the command uses.
+    const auto hasLayerIndex = [] (const GS::Optional<GS::UniString>& schema) {
+        return schema.HasValue () && schema.Get ().Contains ("\"layerIndex\"");
+    };
+    const bool takesLayerIndex = hasLayerIndex (GetInputParametersSchema ()) || hasLayerIndex (GetSchemaDefinitions ());
 
     // Optional top-level "databaseId" of the 2D Create* commands (#1602) and of CreateObjects
     // and CreateLamps (#2018, e.g. a legend of symbols in a worksheet): the elements are

@@ -19,9 +19,9 @@ set (AddOnName "TapirAddOn_AC${AC_VERSION}_${NamePostFix}")
 
 project (${AddOnName})
 
-# Only the release workflow turns it on: such a build updates itself automatically (AutomaticUpdateRules.hpp). A
+# Only the release workflow turns it on: such a build updates itself when the user turned that on (AutomaticUpdateRules.hpp). A
 # build of a pull request or a local build must not replace itself with the latest release while it is tried.
-option (ADDON_RELEASE_BUILD "A published release, which updates itself automatically." OFF)
+option (ADDON_RELEASE_BUILD "A published release, which can update itself automatically." OFF)
 if (ADDON_RELEASE_BUILD)
 	add_compile_definitions (ADDON_RELEASE_BUILD)
 endif ()

@@ -1959,7 +1959,6 @@ LocalScriptActions TapirPalette::GetLocalScriptActions ()
     actions.run = [this] (const IO::Location& fileLocation) { RunListedScript (fileLocation); };
     actions.stop = [this] (const IO::Location& fileLocation) { StopScript (fileLocation); };
     actions.openWebpage = [] (const GS::UniString& url) { OpenUrl (url); };
-    actions.openShortcuts = [this] () { OpenShortcutsDialog (); };
     actions.shortcutKeys = [this] (const IO::Location& fileLocation) {
         const short slot = FindShortcutSlot (fileLocation);
         return slot < 0 ? GS::UniString () : GetShortcutKeys (slot);
@@ -2302,14 +2301,6 @@ short TapirPalette::FindShortcutSlot (const IO::Location& location) const
     return -1;
 }
 
-bool TapirPalette::CanReadShortcutKeys ()
-{
-#if defined (TAPIR_HAS_MENU_ITEM_API)
-    return true;
-#else
-    return false;
-#endif
-}
 
 // Archicad's API can read the keys of the add-on's menu items but cannot assign one: the keys are set by the
 // user in Options > Work Environment > Keyboard Shortcuts (docs/limits/).
@@ -2355,14 +2346,14 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
 
 #if defined (TAPIR_HAS_MENU_ITEM_API)
     // Work Environment lists the six commands under their resource names, all "Run Script Shortcut N", so each is
-    // named after the script of its slot, e.g. "Run Script Shortcut 1: element_heatmap".
+    // named after the script of its slot, e.g. "Tapir: element_heatmap" (short: toolbars show it too).
     auto menuItem = ACAPI::UI::Menu::CreateMenuManager ().GetMenuItem (itemRef);
     if (menuItem.IsOk ()) {
         GS::UniString workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
         IO::Name scriptName;
         if (!scriptShortcutSlots[slotIndex].IsEmpty () && scriptShortcutSlots[slotIndex].GetLastLocalName (&scriptName) == NoError) {
             scriptName.DeleteExtension ();
-            workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), (int) (slotIndex + 1), scriptName.ToString ().ToPrintf ());
+            workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), scriptName.ToString ().ToPrintf ());
         }
         menuItem->SetWorkEnvironmentText (workEnvironmentText);
     }
@@ -2384,192 +2375,6 @@ void TapirPalette::ApplyAllShortcutMenuItemTexts ()
 {
     for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
         ApplyShortcutMenuItemText (slot);
-    }
-}
-
-namespace {
-
-// Dedicated dialog for assigning scripts to shortcut slots: each row shows the slot's currently
-// assigned script directly in its own popup (and "(unassigned)" when empty), an editable name for
-// the slot's item in Archicad's Tapir menu, and (from Archicad 29) the key the user gave that menu
-// command in Work Environment, so both "which slot is this" and "what's already taken" are visible
-// in one screen, instead of blind slot numbers. The keys themselves are set in Work Environment.
-class TapirShortcutsDialog : public DG::ModalDialog,
-    public DG::ButtonItemObserver,
-    public DG::PopUpObserver,
-    public DG::TextEditBaseObserver
-{
-public:
-    TapirShortcutsDialog ()
-        : DG::ModalDialog (ACAPI_GetOwnResModule (), ID_SHORTCUTS_DIALOG, ACAPI_GetOwnResModule ())
-        , slotPopUp1 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_1)
-        , slotPopUp2 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_2)
-        , slotPopUp3 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_3)
-        , slotPopUp4 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_4)
-        , slotPopUp5 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_5)
-        , slotPopUp6 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_6)
-        , labelEdit1 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_1)
-        , labelEdit2 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_2)
-        , labelEdit3 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_3)
-        , labelEdit4 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_4)
-        , labelEdit5 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_5)
-        , labelEdit6 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_6)
-        , closeButton (GetReference (), ID_SHORTCUTS_DIALOG_CLOSE_BUTTON)
-        , keyHeader (GetReference (), ID_SHORTCUTS_DIALOG_KEY_HEADER)
-        , keyText1 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1)
-        , keyText2 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 1)
-        , keyText3 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 2)
-        , keyText4 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 3)
-        , keyText5 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 4)
-        , keyText6 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 5)
-    {
-        slotPopUps[0] = &slotPopUp1;
-        slotPopUps[1] = &slotPopUp2;
-        slotPopUps[2] = &slotPopUp3;
-        slotPopUps[3] = &slotPopUp4;
-        slotPopUps[4] = &slotPopUp5;
-        slotPopUps[5] = &slotPopUp6;
-
-        labelEdits[0] = &labelEdit1;
-        labelEdits[1] = &labelEdit2;
-        labelEdits[2] = &labelEdit3;
-        labelEdits[3] = &labelEdit4;
-        labelEdits[4] = &labelEdit5;
-        labelEdits[5] = &labelEdit6;
-
-        keyTexts[0] = &keyText1;
-        keyTexts[1] = &keyText2;
-        keyTexts[2] = &keyText3;
-        keyTexts[3] = &keyText4;
-        keyTexts[4] = &keyText5;
-        keyTexts[5] = &keyText6;
-
-        // Before Archicad 29 the API cannot read the keys, so only the hint where to set them is shown.
-        if (!TapirPalette::CanReadShortcutKeys ()) {
-            keyHeader.Hide ();
-            for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-                keyTexts[row]->Hide ();
-            }
-        }
-
-        closeButton.Attach (*this);
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            slotPopUps[row]->Attach (*this);
-            labelEdits[row]->Attach (*this);
-        }
-
-        TapirPalette::Instance ().GetAvailableScripts (scripts);
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            BuildRowItems (*slotPopUps[row]);
-        }
-        RefreshAllRows ();
-    }
-
-    ~TapirShortcutsDialog ()
-    {
-        closeButton.Detach (*this);
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            slotPopUps[row]->Detach (*this);
-            labelEdits[row]->Detach (*this);
-        }
-    }
-
-private:
-    DG::PopUp    slotPopUp1, slotPopUp2, slotPopUp3, slotPopUp4, slotPopUp5, slotPopUp6;
-    DG::TextEdit labelEdit1, labelEdit2, labelEdit3, labelEdit4, labelEdit5, labelEdit6;
-    DG::Button   closeButton;
-    DG::LeftText keyHeader;
-    DG::LeftText keyText1, keyText2, keyText3, keyText4, keyText5, keyText6;
-    DG::PopUp*     slotPopUps[TapirPalette::ScriptShortcutSlotCount];
-    DG::TextEdit*  labelEdits[TapirPalette::ScriptShortcutSlotCount];
-    DG::LeftText*  keyTexts[TapirPalette::ScriptShortcutSlotCount];
-    GS::Array<std::pair<GS::UniString, IO::Location>> scripts;
-
-    void BuildRowItems (DG::PopUp& popUp)
-    {
-        popUp.AppendItem ();
-        popUp.SetItemText (DG::PopUp::BottomItem, PaletteText (ID_PALETTE_STRINGS_UNASSIGNED));
-        for (const auto& script : scripts) {
-            popUp.AppendItem ();
-            popUp.SetItemText (DG::PopUp::BottomItem, script.first);
-        }
-    }
-
-    void RefreshAllRows ()
-    {
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            const IO::Location assigned = TapirPalette::Instance ().GetShortcutSlot (row);
-            short itemToSelect = 1;   // "(unassigned)"
-            if (!assigned.IsEmpty ()) {
-                for (UIndex i = 0; i < scripts.GetSize (); ++i) {
-                    if (scripts[i].second == assigned) {
-                        itemToSelect = (short) (i + 2);
-                        break;
-                    }
-                }
-            }
-            slotPopUps[row]->SelectItem (itemToSelect);
-
-            GS::UniString label = TapirPalette::Instance ().GetShortcutLabel (row);
-            if (label.IsEmpty ()) {
-                label = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (row + 1));
-            }
-            labelEdits[row]->SetText (label);
-
-            // The keys are given in Work Environment, which cannot be open while this dialog is, so reading them
-            // here keeps them current.
-            if (TapirPalette::CanReadShortcutKeys ()) {
-                const GS::UniString keys = TapirPalette::Instance ().GetShortcutKeys (row);
-                keyTexts[row]->SetText (keys.IsEmpty () ? PaletteText (ID_PALETTE_STRINGS_SHORTCUT_NO_KEY) : keys);
-            }
-        }
-    }
-
-    virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override
-    {
-        if (ev.GetSource () == &closeButton) {
-            PostCloseRequest (DG::ModalDialog::Accept);
-        }
-    }
-
-    virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override
-    {
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            if (ev.GetSource () == slotPopUps[row]) {
-                const short selectedItem = slotPopUps[row]->GetSelectedItem ();
-                IO::Location newLocation;   // empty = unassigned
-                if (selectedItem >= 2 && (UIndex) (selectedItem - 2) < scripts.GetSize ()) {
-                    newLocation = scripts[selectedItem - 2].second;
-                }
-                TapirPalette::Instance ().SetShortcutSlot (row, newLocation);
-                RefreshAllRows ();   // another row may have just lost this script to the dedup rule
-                return;
-            }
-        }
-    }
-
-    virtual void TextEditChanged (const DG::TextEditChangeEvent& ev) override
-    {
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            if (ev.GetSource () == labelEdits[row]) {
-                TapirPalette::Instance ().SetShortcutLabel (row, labelEdits[row]->GetText ());
-                return;
-            }
-        }
-    }
-};
-
-} // namespace
-
-void TapirPalette::OpenShortcutsDialog ()
-{
-    {
-        TapirShortcutsDialog dialog;
-        dialog.Invoke ();
-    }
-    // The Script Manager's Shortcut column and details follow the slots (#4416).
-    if (ScriptManager::HasInstance ()) {
-        ScriptManager::Instance ().ShortcutsChanged ();
     }
 }
 
@@ -6250,6 +6055,12 @@ short TapirPalette::AddScriptsFromPreferences ()
         for (short slot = ScriptShortcutSlotCount - 1; slot >= 0; --slot) {
             GS::UniString labelStr = scriptPathArray.GetLast ();
             scriptPathArray.DeleteLast ();
+            // A menu text the Script Manager wrote before it was shortened, "Run Script Shortcut 2: Name", is now
+            // "Tapir: Name", the Script Manager's SHORTCUT_MENU_TEXT then the name (what it writes when it shows the script)
+            const GS::UniString oldPrefix = GS::UniString::Printf ("Run Script Shortcut %d: ", (int) (slot + 1));
+            if (labelStr.BeginsWith (oldPrefix)) {
+                labelStr = MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_MENU_TEXT) + labelStr.GetSuffix (labelStr.GetLength () - oldPrefix.GetLength ());
+            }
             if (labelStr != ShortcutLabelDefaultMarker) {
                 scriptShortcutLabels[slot] = labelStr;
             }

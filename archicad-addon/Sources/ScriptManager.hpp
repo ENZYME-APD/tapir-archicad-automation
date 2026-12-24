@@ -120,6 +120,8 @@ public:
 
     // Opens the window, or brings it to the front when it is open. Opening it fetches the catalogue.
     void Show ();
+    // Tapir > Manage Script Shortcuts...: the window on Installed, the scripts with a shortcut first
+    void ShowShortcuts ();
     // Shows the window on its Palette tab, where the palette's scripts are shown, hidden, ordered and renamed
     void ShowPaletteTab ();
     void Hide ();
@@ -132,10 +134,6 @@ public:
     // The latest Tapir became known, or an update now waits for Archicad to close: the details show again what a
     // script that needs a newer Tapir is offered (#4426).
     void TapirUpdateStateChanged ();
-
-    // A shortcut slot or its menu name changed outside this window (Tapir > Manage Script Shortcuts...): My scripts'
-    // Shortcut column and the details follow (#4416).
-    void ShortcutsChanged ();
 
     // Tears the window and its browser control down. Called from FreeData, while Archicad's browser subsystem is
     // still alive (see ScriptUIPalette::Release).
@@ -321,6 +319,9 @@ private:
     bool                 refreshFeedbackShown = false;
     static constexpr short ShortcutBoxCount = 6;   // TapirPalette::ScriptShortcutSlotCount
     std::unique_ptr<DG::IconButton> shortcutBoxes[ShortcutBoxCount];
+    std::unique_ptr<DG::IconButton> paletteNameClear;   // the cross after Display name: the script's own name again
+    bool                 paletteNameRenamed = false;   // the selected script has a display name of its own
+    short                paletteNameX = 0, paletteNameY = 0, paletteNameWidth = 0;   // where Display name was placed
     GS::UniString        shortcutSlotNames[ShortcutBoxCount];
     short                shortcutOwnSlot = -1;
     bool                 shortcutRowShown = false;
@@ -571,6 +572,7 @@ private:
     void PlaceLooseScriptsInDefaultFolder ();   // the scripts of the top level into the folder "Scripts"
     // The columns' widths by the values they show; a column too narrow shows none
     void ForgetHiddenColumnValues ();
+    void PlacePaletteName (short x, short y, short width);   // Display name, and its cross when it is renamed
     void CommitPaletteNameField ();   // the details' Palette name, for the script it was filled for
     void FitScriptListColumns ();
     void FitPaletteColumns ();

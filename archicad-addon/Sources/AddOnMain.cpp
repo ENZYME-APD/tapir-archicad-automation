@@ -178,7 +178,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
         case ID_ADDON_MENU_FOR_SHORTCUTS:
             switch (menuParams->menuItemRef.itemIndex) {
                 case ID_ADDON_MENU_MANAGE_SHORTCUTS:
-                    TapirPalette::Instance ().OpenShortcutsDialog ();
+                    ScriptManager::Instance ().ShowShortcuts ();   // the shortcuts are set in its details
                     break;
             }
             break;
