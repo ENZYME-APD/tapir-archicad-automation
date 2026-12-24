@@ -2291,8 +2291,14 @@ private:
 
 void TapirPalette::OpenShortcutsDialog ()
 {
-    TapirShortcutsDialog dialog;
-    dialog.Invoke ();
+    {
+        TapirShortcutsDialog dialog;
+        dialog.Invoke ();
+    }
+    // The Script Manager's Shortcut column and details follow the slots (#4416).
+    if (ScriptManager::HasInstance ()) {
+        ScriptManager::Instance ().ShortcutsChanged ();
+    }
 }
 
 GSErrCode TapirPalette::PaletteControlCallBack (Int32, API_PaletteMessageID messageID, GS::IntPtr param)

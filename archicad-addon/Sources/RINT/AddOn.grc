@@ -450,6 +450,10 @@
 /* [163] */ "Check for Tapir updates"
 /* [164] */ "This version needs Tapir %T or newer. Update Tapir first, then install it."
 /* [165] */ "All statuses"
+/* [166] */ "Shortcut"
+/* [167] */ "None"
+/* [168] */ "%d (%T)"
+/* [169] */ "%d - %T"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -604,6 +608,10 @@
 /* [ 54] */ LeftText                 640 132 100  18    SmallPlain  vCenter  "Category"
 /* [ 55] */ LeftText                 745 132 185  18    SmallPlain  vCenter  ""
 /* [ 56] */ LeftText                 640  84 290  16    SmallPlain  vCenter  ""
+/* [ 57] */ LeftText                 640 392 100  18    SmallPlain  vCenter  "Shortcut"
+/* [ 58] */ PopupControl              745 390 185  22    80  3
+/* [ 59] */ LeftText                 640 418 100  18    SmallPlain  vCenter  "Menu name"
+/* [ 60] */ TextEdit                 745 416 185  22    SmallPlain  60
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -663,6 +671,10 @@
 54   ""                                CategoryLabel
 55   ""                                CategoryValue
 56   ""                                VersionStateText
+57   ""                                ShortcutLabel
+58   "The shortcut slot that runs this script from the Tapir menu, and with the key it has in Work Environment. A slot another script holds moves to this one"   ShortcutPopUp
+59   ""                                MenuNameLabel
+60   "The name of the slot's item in the Tapir menu; leave it empty for Run Script Shortcut and its number"   MenuNameEdit
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {

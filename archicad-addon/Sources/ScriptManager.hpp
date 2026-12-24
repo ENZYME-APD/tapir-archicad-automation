@@ -19,7 +19,7 @@
 // available and Hidden. The eye in front of each script shows or hides it in the palette's dropdown, and every selected
 // script with it when it is one of several selected, as a layer's eye does in Archicad's Layer Settings (#4412).
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
-// dropdown, makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
+// dropdown, puts it on one of the palette's six shortcut slots and names the slot's menu item (#4416), makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
 // marketplace script or deletes an own file: both are moved to Documents/Tapir/removed-scripts, which Undo takes them
 // back from until Archicad quits (the folder is emptied when the window opens in the next session). A marketplace
 // script also has its versions: update, go back to an older one, or keep this version (no update is offered for it).
@@ -121,6 +121,10 @@ public:
     // script that needs a newer Tapir is offered (#4426).
     void TapirUpdateStateChanged ();
 
+    // A shortcut slot or its menu name changed outside this window (Tapir > Manage Script Shortcuts...): My scripts'
+    // Shortcut column and the details follow (#4416).
+    void ShortcutsChanged ();
+
     // Tears the window and its browser control down. Called from FreeData, while Archicad's browser subsystem is
     // still alive (see ScriptUIPalette::Release).
     static void Release ();
@@ -207,19 +211,31 @@ private:
     DG::LeftText         categoryLabel;
     DG::LeftText         categoryValue;     // a link to the category's scripts (#4426)
     DG::LeftText         versionStateText;  // under the author: the version available, or installed
+    // My scripts: the Tapir Palette's shortcut slot of the selected script and the slot's menu name (#4416), as Tapir >
+    // Manage Script Shortcuts... sets them. Both apply at once.
+    DG::LeftText         shortcutLabel;
+    DG::PopUp            shortcutPopUp;  // None, then the slots 1 to 6, each with the script on it now
+    DG::LeftText         menuNameLabel;
+    DG::TextEdit         menuNameEdit;   // empty: the slot's default "Run Script Shortcut N"; disabled for None
+    bool                 isFillingShortcut = false;   // filling the two sends no change here
+
     // Between the list and the details (wide layout): dragging it sets the details' width, a double-click gives it back
     // to the automatic layout (#4399). Made here, not in the resource, so the translations need no new item.
     DG::Splitter         detailsSplitter;
 
     // The widths the user dragged (#4399), kept in palette.json (PaletteState): the details column, and the list's
-    // second and status columns (the name takes what they leave); 0: the automatic layout. Reset columns sets them to 0.
+    // second and status columns, and My scripts' shortcut column (#4416) (the name takes what they leave); 0: the
+    // automatic layout. Reset columns sets them to 0.
     short                savedDetailsWidth = 0;
     short                savedSecondWidth = 0;
     short                savedStatusWidth = 0;
-    // The widths LayoutScriptListColumns gave the name, second and status columns last, which a header drag changes.
+    short                savedShortcutWidth = 0;
+    // The widths LayoutScriptListColumns gave the name, second, status and shortcut columns last (the shortcut's 0 on
+    // Marketplace), which a header drag changes.
     short                shownNameWidth = 0;
     short                shownSecondWidth = 0;
     short                shownStatusWidth = 0;
+    short                shownShortcutWidth = 0;
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -294,6 +310,7 @@ private:
         Name,
         Source,
         Status,
+        Shortcut,   // by the slot, the scripts on no slot last (#4416)
         Shown,      // the eye: the scripts in the palette's dropdown first, then the hidden ones (#4412)
         Favourite   // the star: the favourites first (#4412)
     };
@@ -460,6 +477,11 @@ private:
     void ShowUndo (const GS::UniString& text);
     void Undo ();
     void ShowInPalette (const LocalScript& script, bool show);
+    // The Shortcut pop-up and the Menu name field of the selected script (#4416).
+    void RefreshShortcutDetails (const LocalScript& script);
+    // Puts the script on the slot (0-based; -1: on none). A slot another script holds moves to this one, and the
+    // script leaves the slot it was on, as in Manage Script Shortcuts....
+    void SetShortcutSlot (const LocalScript& script, short slot);
     // A click on the eye of a row of My scripts (#4412), as on a layer's eye in Archicad's Layer Settings: the script
     // switches between shown and hidden in the Tapir palette, and when it was one of several selected scripts, every
     // selected script takes its new state and they stay selected.

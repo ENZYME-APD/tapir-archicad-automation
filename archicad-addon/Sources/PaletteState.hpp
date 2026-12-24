@@ -7,7 +7,7 @@
 // The Tapir Palette's own state in Documents/Tapir/palette.json, next to config.json:
 //   { "version": 1, "favourites": [<script key>, ...], "recent": [<script path>, ...], "selected": <script path>,
 //     "hidden": [<script path>, ...], "followedCreators": [<creator key>, ...], "knownScripts": [<slug>, ...], "width": 418,
-//     "managerDetailsWidth": 380, "managerSecondWidth": 160, "managerStatusWidth": 110 }
+//     "managerDetailsWidth": 380, "managerSecondWidth": 160, "managerStatusWidth": 110, "managerShortcutWidth": 110 }
 // A script is named by its file path (IO::Location::ToPath); a favourite marketplace script by MarketplaceKey of its
 // slug instead, as its path changes with every version it is updated to (#3480). A missing or broken file is never an
 // error: it reads as empty and is written again on the next Save. An older Tapir keeps the favourites, which it does
@@ -55,13 +55,19 @@ public:
     void SetWidth (short paletteWidth) { width = paletteWidth; }
 
     // The Script Manager's widths as the user dragged them (#4399): the details column, and the second and the status
-    // column of its script list (the name takes what they leave); 0: the automatic layout. Reset columns sets all three
-    // to 0. An older Tapir ignores the keys and drops them on its next Save.
+    // column of its script list, and My scripts' shortcut column (#4416) (the name takes what they leave); 0: the
+    // automatic layout. Reset columns sets them all to 0. An older Tapir ignores the keys and drops them on its next Save.
     short ManagerDetailsWidth () const { return managerDetailsWidth; }
     short ManagerSecondWidth () const { return managerSecondWidth; }
     short ManagerStatusWidth () const { return managerStatusWidth; }
+    short ManagerShortcutWidth () const { return managerShortcutWidth; }
     void SetManagerDetailsWidth (short value) { managerDetailsWidth = value; }
-    void SetManagerColumnWidths (short second, short status) { managerSecondWidth = second; managerStatusWidth = status; }
+    void SetManagerColumnWidths (short second, short status, short shortcut)
+    {
+        managerSecondWidth = second;
+        managerStatusWidth = status;
+        managerShortcutWidth = shortcut;
+    }
 
     static IO::Location GetFileLocation ();
 
@@ -78,4 +84,5 @@ private:
     short managerDetailsWidth = 0;
     short managerSecondWidth = 0;
     short managerStatusWidth = 0;
+    short managerShortcutWidth = 0;
 };

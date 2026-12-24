@@ -426,6 +426,11 @@
 #define ID_SCRIPT_MANAGER_CATEGORY_LABEL         54   // the details' Category row (#4426)
 #define ID_SCRIPT_MANAGER_CATEGORY_VALUE         55   // a link: selects the category in the filters
 #define ID_SCRIPT_MANAGER_VERSION_STATE          56   // under the author: the version available, installed
+// My scripts: the selected script's shortcut slot and the slot's menu name (#4416)
+#define ID_SCRIPT_MANAGER_SHORTCUT_LABEL         57
+#define ID_SCRIPT_MANAGER_SHORTCUT_POPUP         58   // None, then the six slots with the script on each
+#define ID_SCRIPT_MANAGER_MENU_NAME_LABEL        59
+#define ID_SCRIPT_MANAGER_MENU_NAME_EDIT         60   // the slot's menu name; empty: "Run Script Shortcut N"
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -599,6 +604,11 @@
 #define ID_SCRIPT_MANAGER_STRINGS_TIP_UPDATE_TAPIR   164
 // The All row of the group of Favourites, Updates available, Hidden, New, Not installed, ... (#4429)
 #define ID_SCRIPT_MANAGER_STRINGS_ALL_STATUSES   165
+// Installed's Shortcut column and pop-up (#4416)
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN 166
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  167
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  168   // a slot of the pop-up and the script on it
+#define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  169   // the column: a slot and its keys from Work Environment
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

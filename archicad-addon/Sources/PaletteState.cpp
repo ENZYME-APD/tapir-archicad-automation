@@ -47,6 +47,7 @@ void PaletteState::Clear ()
     managerDetailsWidth = 0;
     managerSecondWidth = 0;
     managerStatusWidth = 0;
+    managerShortcutWidth = 0;
 }
 
 void PaletteState::Load ()
@@ -116,6 +117,7 @@ void PaletteState::Load ()
         managerDetailsWidth = ReadWidth (os, "managerDetailsWidth");
         managerSecondWidth = ReadWidth (os, "managerSecondWidth");
         managerStatusWidth = ReadWidth (os, "managerStatusWidth");
+        managerShortcutWidth = ReadWidth (os, "managerShortcutWidth");
     } catch (...) {
         Clear ();
     }
@@ -144,6 +146,9 @@ void PaletteState::Save () const
         if (managerSecondWidth > 0 && managerStatusWidth > 0) {
             os.Add ("managerSecondWidth", static_cast<Int32> (managerSecondWidth));
             os.Add ("managerStatusWidth", static_cast<Int32> (managerStatusWidth));
+        }
+        if (managerShortcutWidth > 0) {
+            os.Add ("managerShortcutWidth", static_cast<Int32> (managerShortcutWidth));
         }
         const auto& hiddenList = os.AddList<GS::UniString> ("hidden");
         for (const GS::UniString& path : hidden) {
