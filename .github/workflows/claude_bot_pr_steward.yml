@@ -55,6 +55,8 @@ name: Claude Bot PR Steward
 #            is handed over. No head waits for an issue or another pull request
 #            longer than BOT_PR_PARK_MAX_DAYS (repository variable, default 7):
 #            then a person looks, as the fix it waits for may itself wait for one.
+#            One handed back with the failed test still on its head gets main
+#            merged in, as only a new head is tested again (#3862).
 #            So is one parked on an
 #            issue whose fix is parked on this one's own issue: neither moves
 #            until one carries the other's change (#3663 and #3716). A part of
@@ -1132,18 +1134,31 @@ jobs:
             # auto-merge never merges a failed test, and no sweep starts work on
             # it. So it goes to a person, once the review had its chance (its
             # verdict is newer than the failure, or the failure is more than two
-            # hours old), and again only for a failure newer than a hand-back.
-            # Not when main fails every one of its rows too: waitForMain.
+            # hours old). Not when main fails every one of its rows too:
+            # waitForMain. A failure older than the hand-back (a person removed
+            # needs-maintainer and pushed nothing) is not handed over again: main
+            # is merged in, so the testers test the new head. Left alone, it was
+            # called green on every sweep, while auto-merge refuses a failed test
+            # and no runner tests a commit twice (#3862 waited two weeks).
             failedAt=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .createdAt] | max // ""' <<<"$commit")
-            if [ -n "$failedAt" ] && [[ "$failedAt" > "$since" ]]; then
+            if [ -n "$failedAt" ]; then
               reviewedAt=$(jq -r 'first(.status.contexts[]? | select(.context == "claude-review")) | .createdAt // ""' <<<"$commit")
               versions=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .context | sub("archicad-test/"; "")] | join(", ")' <<<"$commit")
               if jq -e --arg t "Claude review of PR #$pr" 'any(.[]; .displayTitle == $t and .status != "completed")' <<<"$reviewRuns" >/dev/null; then
                 echo "a review of the failed test is queued or running - waiting for its verdict"
-              elif [[ "$reviewedAt" < "$failedAt" ]] && [[ "$failedAt" > "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+              elif [[ "$failedAt" > "$since" ]] && [[ "$reviewedAt" < "$failedAt" ]] && [[ "$failedAt" > "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
                 echo "the review has not read the failed test ($versions) yet - waiting"
               elif waitForMain; then
                 :
+              elif [[ ! "$failedAt" > "$since" ]]; then
+                if err=$(updateBranch "$pr" "$head"); then
+                  echo "handed back with the failed test ($versions) of the same commit - merged main in for a new test"
+                  busy=$((busy + 1))
+                elif grep -qE 'HTTP (5[0-9][0-9]|429)|rate limit|timeout|connection' <<<"$err"; then
+                  echo "::warning::could not merge main into #$pr, left for a later sweep: $(tr '\n' ' ' <<<"$err" | cut -c1-200)"
+                else
+                  handOver "$pr" "it was handed back, but the failed community test ($versions) of its latest commit still stands, and main could not be merged in for a new one ($(tr '\n' ' ' <<<"$err" | cut -c1-200)). Merge it by hand if its own change is good, or push a commit to have it tested again, then remove the label"
+                fi
               else
                 handOver "$pr" "a community test of its latest commit failed ($versions), and the review neither found a cause in the change to fix nor parked it on the issue the failure belongs to, so nothing would ever merge it - see the test results and the review above"
               fi
