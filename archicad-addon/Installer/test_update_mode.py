@@ -149,6 +149,9 @@ def WriteFiles (folderPath, files):
             file.write (content)
 
 
+# UpdateModeTestBase replaces it, so that no test shows the password dialog.
+ORIGINAL_RUN_SHELL_COMMAND_WITH_ADMIN_PRIVILEGES_MAC = tapir_installer.RunShellCommandWithAdminPrivilegesMac
+
 def ReadFile (filePath):
     with open (filePath) as file:
         return file.read ()
@@ -1089,6 +1092,92 @@ class FinishAtNextLoginTests (UpdateModeTestBase):
         exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
         self.assertEqual (exitCode, 0, stderr)
         self.assertEqual (stdout.strip (), '')
+
+
+class AutomaticUpdateTests (UpdateModeTestBase):
+    # --automatic: Tapir updates itself. Nobody asked for it just now, so the
+    # installer shows nothing, asks for nothing and can be called off.
+    def setUp (self):
+        super ().setUp ()
+        self.Patch (tapir_installer, 'IS_AUTOMATIC', False)
+        self.markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_0123456789abcdef.txt')
+        WriteFiles (self.tempFolderPath, { os.path.basename (self.markerPath) : '' })
+
+    def GetArguments (self, pid):
+        return ['--console', '--automatic', '--addOnFile', self.targetPath, '--versions', str (ARCHICAD_VERSION),
+            '--archicadPid', str (pid), '--waitForArchicadExit', '--pendingMarker', self.markerPath]
+
+    def testReplacesTheAddOnOnceArchicadExited (self):
+        process = self.StartProcess (1)
+        exitCode, stdout, stderr = self.RunMain (self.GetArguments (process.pid))
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertTrue (tapir_installer.IS_AUTOMATIC)
+        self.assertEqual (self.startedArchicadLocations, [])
+        self.assertFalse (os.path.exists (self.markerPath))
+        self.AssertAddOnIsNew ()
+
+    def testDeletedMarkerCallsItOff (self):
+        # Update Tapir Automatically was turned off while the installer waited.
+        process = self.StartProcess (2)
+        threading.Timer (1.0, os.remove, [self.markerPath]).start ()
+        exitCode, stdout, stderr = self.RunMain (self.GetArguments (process.pid))
+        self.assertEqual (exitCode, 1)
+        self.assertIn ('The update was cancelled.', stderr)
+        self.AssertAddOnIsOld ()
+
+    def testDeletedMarkerDoesNotStopAnUpdateTheUserChose (self):
+        process = self.StartProcess (2)
+        threading.Timer (1.0, os.remove, [self.markerPath]).start ()
+        arguments = [argument for argument in self.GetArguments (process.pid) if argument != '--automatic']
+        exitCode, stdout, stderr = self.RunMain (arguments)
+        self.assertEqual (exitCode, 0, stderr)
+        self.AssertAddOnIsNew ()
+
+    def testFinishedAtTheNextLoginAutomaticallyToo (self):
+        updateTarget = tapir_installer.AddOnUpdateTarget (ARCHICAD_VERSION, self.targetPath, None, 1, True, True, self.markerPath)
+        tapir_installer.IS_AUTOMATIC = True
+        requestPath = tapir_installer.WriteFinishUpdateRequest (updateTarget)
+        request = tapir_installer.ReadFinishUpdateRequest (requestPath)
+        self.assertEqual (tapir_installer.GetFinishUpdateArguments (request),
+            ['--addOnFile', self.targetPath, '--versions', str (ARCHICAD_VERSION), '--automatic'])
+        requestPath = tapir_installer.WriteFinishUpdateRequest (updateTarget)
+        tapir_installer.IS_AUTOMATIC = False
+        exitCode, stdout, stderr = self.RunMain (['--console', '--finishUpdate', requestPath])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertTrue (tapir_installer.IS_AUTOMATIC)
+        self.AssertAddOnIsNew ()
+
+    def testCalledOffUpdateIsNotFinishedAtTheNextLogin (self):
+        updateTarget = tapir_installer.AddOnUpdateTarget (ARCHICAD_VERSION, self.targetPath, None, 1, True, True, self.markerPath)
+        tapir_installer.IS_AUTOMATIC = True
+        os.remove (self.markerPath)
+        self.assertFalse (tapir_installer.RegisterFinishAtNextLoginMac (updateTarget, os.path.join (self.tempFolderPath, 'LaunchAgents')))
+
+    def testAsksForNoAdministratorRights (self):
+        self.Patch (tapir_installer, 'IsUsingWindows', lambda : True)
+        self.Patch (tapir_installer, 'IsUsingMacOS', lambda : False)
+        self.Patch (tapir_installer, 'IsRunningAsAdministratorWin', lambda : False)
+        self.Patch (tapir_installer, 'NeedsAdministratorToReplaceWin', lambda addOnFilePath : True)
+        startAsAdministrator = unittest.mock.Mock ()
+        self.Patch (tapir_installer, 'StartAsAdministratorWin', startAsAdministrator)
+        exitCode, stdout, stderr = self.RunMain (self.GetArguments (1))
+        self.assertEqual (exitCode, 1)
+        startAsAdministrator.assert_not_called ()
+        self.assertFalse (os.path.exists (self.markerPath))
+        self.AssertAddOnIsOld ()
+
+    def testAsksForNoPasswordOnMacOS (self):
+        run = unittest.mock.Mock ()
+        self.Patch (subprocess, 'run', run)
+        tapir_installer.IS_AUTOMATIC = True
+        with self.assertRaises (tapir_installer.InstallerError):
+            ORIGINAL_RUN_SHELL_COMMAND_WITH_ADMIN_PRIVILEGES_MAC ('true')
+        run.assert_not_called ()
+
+    def testOnlyUpdateModeIsAutomatic (self):
+        self.Patch (tapir_installer, 'RunGuiInstaller', lambda args : 0)
+        self.RunMain (['--automatic'])
+        self.assertFalse (tapir_installer.IS_AUTOMATIC)
 
 
 @unittest.skipIf (IS_MAC, 'tests the Windows add-on file logic')

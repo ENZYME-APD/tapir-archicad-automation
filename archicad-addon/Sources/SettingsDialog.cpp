@@ -846,6 +846,10 @@ bool SettingsDialog::Save ()
         }
         return true;
     });
+    if (saved && onlineChanged) {
+        // Ticked only while Tapir looks for updates by itself
+        TapirPalette::ApplyAutomaticUpdateMenuItemState ();
+    }
     if (saved && (builtInNameChanged || myScriptsNameChanged)) {
         sourcesSaved = true;   // the palette and the Script Manager read the scripts again, with the new names
     }

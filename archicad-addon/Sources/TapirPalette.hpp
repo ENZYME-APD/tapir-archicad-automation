@@ -71,6 +71,14 @@ public:
     // At Archicad's start (Initialize): looks up the latest release on its own thread when the onlineChecks setting
     // says so (OnlineChecks), else shows what the last lookup found. Needs no palette.
     static void StartUpdateCheckAtStart ();
+    // "Update Tapir Automatically" in the Tapir menu (AutomaticUpdateRules.hpp): when a newer release is known and Tapir
+    // may update itself, downloads the installer on its own thread and starts it without a window; it installs the
+    // release when Archicad closes. Returns true when that is under way, so nothing need be offered.
+    static bool StartAutomaticUpdate ();
+    static void StopAutomaticUpdateOnQuit ();
+    // The menu item's click: turns it on or off, or tells why Tapir cannot update itself.
+    static void ToggleAutomaticUpdates ();
+    static void ApplyAutomaticUpdateMenuItemState ();
     // Looks up the latest release on its own thread; once it is done, the palette and the menu show the result, it
     // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
     static void StartUpdateLookup (bool showResult);

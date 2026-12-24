@@ -29,6 +29,11 @@
 /* [  1] */        "Check for Updates...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
 }
 
+'STR#' ID_ADDON_MENU_FOR_AUTO_UPDATE "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Update Tapir Automatically^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
 'STR#' ID_ADDON_MENU_FOR_SETTINGS "Add-On Menu" {
 /* [   ] */        "Tapir"
 /* [  1] */        "Settings...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
@@ -282,6 +287,12 @@
 /* [ 56] */ "Tapir %T is ready and will be installed when you close Archicad (every Archicad that uses this Tapir)."
 /* [ 57] */ "You are using Tapir %s."
 /* [ 58] */ "Failed to arrange the update."
+/* [ 59] */ "Tapir looks for updates only when you ask, so it cannot update itself."
+/* [ 60] */ "To update automatically, choose another setting than Only when I ask for Online checks in Tapir > Settings..."
+/* [ 61] */ "Your office policy lets Tapir look for updates only when you ask, so it cannot update itself."
+/* [ 62] */ "Tapir %T is available. It is not installed automatically, because this Tapir is in a folder that only an administrator can change. Choose Tapir > Update Tapir to %T... to install it."
+/* [ 63] */ "Tapir %T could not be installed automatically: %T"
+/* [ 64] */ "Tapir %T could not be installed automatically in %d tries. Choose Tapir > Update Tapir to %T... to install it."
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
