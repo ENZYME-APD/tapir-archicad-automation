@@ -1336,7 +1336,9 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
                     folder->second.Push (script);
                 }
             }
-            for (const auto& [name, folderScripts] : folders) {
+            for (const auto& folderEntry : folders) {   // no structured bindings: Archicad 25 and 26 build as C++14
+                const GS::UniString& name = folderEntry.first;
+                const auto& folderScripts = folderEntry.second;
                 if (folderScripts.IsEmpty ()) {
                     continue;   // a folder whose scripts are all hidden or gone is left out, as a section is
                 }

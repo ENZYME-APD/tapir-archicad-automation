@@ -9988,7 +9988,7 @@ void ScriptManager::StartPaletteInlineRename ()
     paletteInlineEdit.Show ();
     BringDialogItemToFront (GetId (), paletteInlineEdit.GetId ());   // above the list, so a click in it places the caret
     paletteInlineEdit.SetFocus ();
-    paletteInlineEdit.SelectAll ();
+    paletteInlineEdit.SetSelection (DG::CharRange (0, static_cast<Int32> (paletteInlineEdit.GetText ().GetLength ())));   // all of it (SelectAll is AC26+)
     inlineReturnKey = RegisterHotKey (DG::Key::Return);
     inlineEnterKey = RegisterHotKey (DG::Key::Enter);
     inlineEscapeKey = RegisterHotKey (DG::Key::Escape);

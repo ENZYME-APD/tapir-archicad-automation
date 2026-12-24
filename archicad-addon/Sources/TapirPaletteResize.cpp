@@ -15,7 +15,11 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+// Archicad 26's DGWin.h defines again the DPI awareness macros windows.h has
+#pragma warning (push)
+#pragma warning (disable: 4005)
 #include "DGWin.h"
+#pragma warning (pop)
 #endif
 
 namespace {
