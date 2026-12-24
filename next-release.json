@@ -67,6 +67,10 @@
     {
      "text": "Tapir Settings... sets when Tapir goes online, when it asks about a new version and where uv and Python are; a customised menu gets it in Options Work Environment.",
      "highlight": false
+    },
+    {
+     "text": "Office policy: addOn.updates (\"offer\", \"onRequest\", \"office\") decides whether Tapir looks for and offers its own updates.",
+     "highlight": false
     }
    ],
    "count": 1
