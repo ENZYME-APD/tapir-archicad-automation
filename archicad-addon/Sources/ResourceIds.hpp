@@ -135,6 +135,8 @@
 #define ID_SETTINGS_DIALOG_LOCATIONS_HINT        12
 #define ID_SETTINGS_DIALOG_UPDATE_FOUND_LABEL    13
 #define ID_SETTINGS_DIALOG_ASK_UPDATE_START_CHECK 14
+#define ID_SETTINGS_DIALOG_CHANNEL_LABEL         15
+#define ID_SETTINGS_DIALOG_CHANNEL_POPUP         16
 
 #define ID_ADDON_MENU_FOR_SETTINGS           32138
 #define ID_ADDON_MENU_SETTINGS                    1
@@ -149,6 +151,8 @@
 #define ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE     7
 #define ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT      8
 #define ID_SETTINGS_STRINGS_OK                    9
+#define ID_SETTINGS_STRINGS_CHANNEL_STABLE       10
+#define ID_SETTINGS_STRINGS_CHANNEL_BETA         11
 
 // The texts of the office policy (OfficePolicy.hpp, #3040): the palette's notes, the Script Manager's and the Report window's
 #define ID_OFFICE_POLICY_STRINGS             32137
@@ -307,6 +311,7 @@
 #define ID_AUTOUPDATE_PENDING_TEXT              56
 #define ID_AUTOUPDATE_USING_VERSION_TEXT        57
 #define ID_AUTOUPDATE_ARRANGE_FAILED            58
+#define ID_AUTOUPDATE_CHECK_MENU_TEXT           59
 
 // The 'uv' messages of UvManager
 #define ID_UV_STRINGS                   32012

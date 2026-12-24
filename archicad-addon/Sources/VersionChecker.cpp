@@ -1,5 +1,6 @@
 #include "VersionChecker.hpp"
-#include "AddOnVersion.hpp"
+#include "OwnVersion.hpp"
+#include "TapirVersion.hpp"
 
 #include "HTTP/Client/ClientConnection.hpp"
 #include "HTTP/Client/Request.hpp"
@@ -12,70 +13,22 @@
 #include "StringConversion.hpp"
 #include "MessageLoopExecutor.hpp"
 
-#include <map>
 #include <mutex>
-#include <vector>
 #include <string>
-#include <cctype>
-#include <algorithm>
+#include <vector>
 
 static std::unique_ptr<VersionChecker> Intance;
 
-// The completion the checker thread posted to the message loop, and whether Archicad is closing (StopOnQuit).
+// The completions the checker threads posted to the message loop, and whether Archicad is closing (StopOnQuit).
 // A task still queued at quit is destroyed by Archicad after this add-on is unloaded, so StopOnQuit keeps it
 // alive on purpose, like TapirPalette::StopRunningScriptOnQuit does with the script output.
-static std::mutex       completedTaskMutex;
-static GS::RunnableTask completedTask;
-static bool             quitting = false;
+static std::mutex                    completedTaskMutex;
+static std::vector<GS::RunnableTask> completedTasks;   // one, and one more per channel change (ForgetResults)
+static bool                          quitting = false;
 
 // Bounds how long the checker thread waits for GitHub. The lookup does not block Archicad, so the value only
 // limits how long the thread lives when GitHub accepts the connection but never answers (#798).
 static constexpr int VersionCheckTimeoutMs = 15 * 1000;
-
-// Splits "1.5.10" (or "v1.5.10") into its numeric components, so that
-// versions compare by number and not as strings ("1.5.10" > "1.5.9").
-static std::vector<GS::UInt32> ParseVersion (const std::string& version)
-{
-    std::vector<GS::UInt32> components;
-    size_t i = 0;
-    while (i < version.size () && !std::isdigit (static_cast<unsigned char> (version[i]))) {
-        ++i;
-    }
-    while (i < version.size () && std::isdigit (static_cast<unsigned char> (version[i]))) {
-        GS::UInt32 component = 0;
-        while (i < version.size () && std::isdigit (static_cast<unsigned char> (version[i]))) {
-            component = component * 10 + static_cast<GS::UInt32> (version[i] - '0');
-            ++i;
-        }
-        components.push_back (component);
-        if (i < version.size () && version[i] == '.') {
-            ++i;
-        } else {
-            break;
-        }
-    }
-    return components;
-}
-
-// Returns true when version is not newer than referenceVersion.
-// An unparsable version (e.g. the GitHub query failed) counts as not newer.
-static bool IsVersionNotNewerThan (const std::string& version, const std::string& referenceVersion)
-{
-    std::vector<GS::UInt32> components = ParseVersion (version);
-    if (components.empty ()) {
-        return true;
-    }
-    std::vector<GS::UInt32> referenceComponents = ParseVersion (referenceVersion);
-    const size_t count = std::max (components.size (), referenceComponents.size ());
-    for (size_t i = 0; i < count; ++i) {
-        const GS::UInt32 component = i < components.size () ? components[i] : 0;
-        const GS::UInt32 referenceComponent = i < referenceComponents.size () ? referenceComponents[i] : 0;
-        if (component != referenceComponent) {
-            return component < referenceComponent;
-        }
-    }
-    return true;
-}
 
 // Runs the GitHub lookup on the checker thread, then hands the completion back to the message loop,
 // like the UIUpdaterThread of the palette does for the script output.
@@ -85,14 +38,20 @@ class VersionChecker::CheckTask : public GS::Runnable {
     std::function<void ()>  onCompleted;
 
     class CompletedTask : public GS::Runnable {
-        std::function<void ()> onCompleted;
+        std::shared_ptr<Result> result;
+        std::function<void ()>  onCompleted;
     public:
-        explicit CompletedTask (const std::function<void ()>& onCompletedIn) : onCompleted (onCompletedIn)
+        CompletedTask (const std::shared_ptr<Result>& resultIn, const std::function<void ()>& onCompletedIn)
+            : result (resultIn)
+            , onCompleted (onCompletedIn)
         {
         }
         virtual void Run () override
         {
-            onCompleted ();
+            // Not a lookup that was forgotten meanwhile (ForgetResults)
+            if (Intance && Intance->result == result) {
+                onCompleted ();
+            }
         }
     };
 
@@ -111,8 +70,8 @@ public:
         if (onCompleted) {
             std::lock_guard<std::mutex> lock (completedTaskMutex);
             if (!quitting) {   // posted now, it would only run after the add-on has been unloaded
-                completedTask = new CompletedTask (onCompleted);
-                GS::MessageLoopExecutor ().Execute (completedTask);
+                completedTasks.push_back (new CompletedTask (result, onCompleted));
+                GS::MessageLoopExecutor ().Execute (completedTasks.back ());
             }
         }
     }
@@ -123,12 +82,26 @@ void VersionChecker::CreateInstance (GS::UInt16 acMainVersion)
     Intance.reset (new VersionChecker (acMainVersion));
 }
 
-void VersionChecker::StartCheck (const std::function<void ()>& onCompleted)
+void VersionChecker::ForgetResults ()
+{
+    if (!Intance) {
+        return;
+    }
+    const GS::UInt16 acMainVersion = Intance->acMainVersion;
+    // As in StopOnQuit: never destroy the thread object of a lookup that still runs.
+    if (Intance->checkStarted && !Intance->result->completed.load (std::memory_order_acquire)) {
+        Intance.release ();
+    }
+    CreateInstance (acMainVersion);
+}
+
+void VersionChecker::StartCheck (bool includeBetas, const std::function<void ()>& onCompleted)
 {
     if (!Intance || Intance->checkStarted) {
         return;
     }
     Intance->checkStarted = true;
+    Intance->result->includesBetas = includeBetas;   // before the thread that reads it starts
 
     try {
         Intance->checkerThread = GS::Thread (new CheckTask (Intance->acMainVersion, Intance->result, onCompleted), "TapirVersionCheck");
@@ -144,8 +117,8 @@ void VersionChecker::StopOnQuit ()
     {
         std::lock_guard<std::mutex> lock (completedTaskMutex);
         quitting = true;
-        if (completedTask != nullptr) {
-            new GS::RunnableTask (completedTask);   // never freed: it may still be queued
+        for (const GS::RunnableTask& task : completedTasks) {
+            new GS::RunnableTask (task);   // never freed: it may still be queued
         }
     }
     // A lookup still waiting for GitHub runs on in its thread: never destroy that thread's object under it.
@@ -200,6 +173,7 @@ bool VersionChecker::GetLookupResult (Release& release)
         return false;
     }
     const Result& result = *Intance->result;
+    release.includesBetas = result.includesBetas;
     release.latestVersion = result.latestVersion;
     release.latestVersionName = result.latestVersionName;
     release.latestVersionDownloadUrl = result.latestVersionDownloadUrl;
@@ -224,7 +198,7 @@ bool VersionChecker::IsUsingLatestVersion ()
         return true;
     }
 
-    return IsVersionNotNewerThan (result->latestVersion.ToCStr ().Get (), ADDON_VERSION);
+    return !IsNewerTapirVersion (result->latestVersion.ToCStr ().Get (), OwnTapirVersion ());
 }
 
 // True when the latest release is newer but has no Add-On for this Archicad version.
@@ -235,7 +209,7 @@ bool VersionChecker::IsNewerVersionWithoutAddOn ()
         return false;
     }
 
-    return !IsVersionNotNewerThan (result->latestVersion.ToCStr ().Get (), ADDON_VERSION);
+    return IsNewerTapirVersion (result->latestVersion.ToCStr ().Get (), OwnTapirVersion ());
 }
 
 const GS::UniString& VersionChecker::LatestVersion ()
@@ -283,6 +257,36 @@ VersionChecker::VersionChecker (GS::UInt16 acMainVersionIn)
 {
 }
 
+// Reads one release of GitHub's answer: its version, the Add-On for this Archicad version and system, and the installer.
+static VersionChecker::Release ReadRelease (const JSON::ObjectValueRef& releaseObject, const GS::UniString& addOnNamePart, const GS::UniString& installerName)
+{
+    VersionChecker::Release release;
+    JSON::StringValueRef tagNameValue = GS::DynamicCast<JSON::StringValue> (releaseObject->Get ("tag_name"));
+    release.latestVersion = tagNameValue->Get ();
+
+    JSON::ArrayValueRef arrayValue;
+    releaseObject->GetMandatoryMember ("assets", arrayValue);
+    for (GS::UIndex i = 0; i < arrayValue->GetSize (); ++i) {
+        JSON::ValueRef assetValue = arrayValue->Get (i);
+        JSON::ObjectValueRef assetObject = GS::DynamicCast<JSON::ObjectValue> (assetValue);
+        JSON::StringValueRef nameValue = GS::DynamicCast<JSON::StringValue> (assetObject->Get ("name"));
+
+        GS::UniString name = nameValue->Get ();
+        if (release.latestVersionDownloadUrl.IsEmpty () && name.Contains (addOnNamePart)) {
+            JSON::StringValueRef downloadUrlValue = GS::DynamicCast<JSON::StringValue> (assetObject->Get ("browser_download_url"));
+            release.latestVersionDownloadUrl = downloadUrlValue->Get ();
+            release.latestVersionName = name;
+        } else if (release.latestInstallerDownloadUrl.IsEmpty () && name == installerName) {
+            JSON::StringValueRef downloadUrlValue = GS::DynamicCast<JSON::StringValue> (assetObject->Get ("browser_download_url"));
+            release.latestInstallerDownloadUrl = downloadUrlValue->Get ();
+        }
+        if (!release.latestVersionDownloadUrl.IsEmpty () && !release.latestInstallerDownloadUrl.IsEmpty ()) {
+            break;
+        }
+    }
+    return release;
+}
+
 void VersionChecker::GetVersionFromGithub (GS::UInt16 acMainVersion, Result& result)
 {
     GS::UniString namePostfix = "AC" + GS::ValueToUniString (acMainVersion);
@@ -300,7 +304,11 @@ void VersionChecker::GetVersionFromGithub (GS::UInt16 acMainVersion, Result& res
         clientConnection.SetTimeout (VersionCheckTimeoutMs);
         clientConnection.Connect ();
 
-        HTTP::Client::Request request (HTTP::MessageHeader::Method::Get, "/repos/ENZYME-APD/tapir-archicad-automation/releases/latest");
+        // "latest" never is a beta (a pre-release). The list has the newest first, betas and releases.
+        const GS::UniString path = result.includesBetas ?
+            "/repos/ENZYME-APD/tapir-archicad-automation/releases?per_page=10" :
+            "/repos/ENZYME-APD/tapir-archicad-automation/releases/latest";
+        HTTP::Client::Request request (HTTP::MessageHeader::Method::Get, path);
         request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::UserAgent,
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36");
         clientConnection.Send (request);
@@ -310,31 +318,29 @@ void VersionChecker::GetVersionFromGithub (GS::UInt16 acMainVersion, Result& res
         JSON::ValueRef parsed = parser.Parse (clientConnection.BeginReceive (response));
 
         if (response.GetStatusCode () == HTTP::MessageHeader::StatusCode::OK) {
-            JSON::ObjectValueRef outputObject = GS::DynamicCast<JSON::ObjectValue> (parsed);
-            JSON::StringValueRef tagNameValue = GS::DynamicCast<JSON::StringValue> (outputObject->Get ("tag_name"));
-            result.latestVersion = tagNameValue->Get ();
-
-            JSON::ArrayValueRef arrayValue;
-            std::map<GS::UniString, GS::UniString> nameDownloadUrlMap;
-            outputObject->GetMandatoryMember ("assets", arrayValue);
-            for (GS::UIndex i = 0; i < arrayValue->GetSize (); ++i) {
-                JSON::ValueRef assetValue = arrayValue->Get (i);
-                JSON::ObjectValueRef assetObject = GS::DynamicCast<JSON::ObjectValue> (assetValue);
-                JSON::StringValueRef nameValue = GS::DynamicCast<JSON::StringValue> (assetObject->Get ("name"));
-
-                GS::UniString name = nameValue->Get ();
-                if (result.latestVersionDownloadUrl.IsEmpty () && name.Contains (namePostfix)) {
-                    JSON::StringValueRef downloadUrlValue = GS::DynamicCast<JSON::StringValue> (assetObject->Get ("browser_download_url"));
-                    result.latestVersionDownloadUrl = downloadUrlValue->Get ();
-                    result.latestVersionName = name;
-                } else if (result.latestInstallerDownloadUrl.IsEmpty () && name == installerName) {
-                    JSON::StringValueRef downloadUrlValue = GS::DynamicCast<JSON::StringValue> (assetObject->Get ("browser_download_url"));
-                    result.latestInstallerDownloadUrl = downloadUrlValue->Get ();
+            Release newest;
+            if (result.includesBetas) {
+                JSON::ArrayValueRef releases = GS::DynamicCast<JSON::ArrayValue> (parsed);
+                for (GS::UIndex i = 0; i < releases->GetSize (); ++i) {
+                    JSON::ValueRef releaseValue = releases->Get (i);
+                    JSON::ObjectValueRef releaseObject = GS::DynamicCast<JSON::ObjectValue> (releaseValue);
+                    const Release release = ReadRelease (releaseObject, namePostfix, installerName);
+                    if (IsNewerTapirVersion (release.latestVersion.ToCStr ().Get (), newest.latestVersion.ToCStr ().Get ())) {
+                        newest = release;
+                    }
                 }
-                if (!result.latestVersionDownloadUrl.IsEmpty () && !result.latestInstallerDownloadUrl.IsEmpty ()) {
-                    break;
+                // A beta has no installer of its own: the latest release's installs it (--betaVersions).
+                if (IsBetaTapirVersion (newest.latestVersion.ToCStr ().Get ()) && newest.latestInstallerDownloadUrl.IsEmpty ()) {
+                    newest.latestInstallerDownloadUrl = GS::UniString ("https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/") + installerName;
                 }
+            } else {
+                JSON::ObjectValueRef releaseObject = GS::DynamicCast<JSON::ObjectValue> (parsed);
+                newest = ReadRelease (releaseObject, namePostfix, installerName);
             }
+            result.latestVersion = newest.latestVersion;
+            result.latestVersionName = newest.latestVersionName;
+            result.latestVersionDownloadUrl = newest.latestVersionDownloadUrl;
+            result.latestInstallerDownloadUrl = newest.latestInstallerDownloadUrl;
         }
 
         clientConnection.Close (false);

@@ -18,7 +18,10 @@ public:
     static void CreateInstance (GS::UInt16 acMainVersion);
     // Starts the lookup on a background thread. onCompleted runs on Archicad's message loop (main thread)
     // once the result is available. Does nothing when the lookup was already started.
-    static void StartCheck (const std::function<void ()>& onCompleted);
+    // includeBetas: the newest build, beta or release (the updateChannel setting), instead of the latest release.
+    static void StartCheck (bool includeBetas, const std::function<void ()>& onCompleted);
+    // The update channel changed: as if Archicad had just started, with nothing looked up and no earlier result.
+    static void ForgetResults ();
     // Whether StartCheck started the lookup since Archicad started.
     static bool HasStarted ();
     // Whether the lookup started by StartCheck has finished (not an earlier result).
@@ -27,6 +30,7 @@ public:
     // The latest release as an earlier lookup found it (OnlineChecks saves it): the accessors report it until
     // a lookup of this session completes.
     struct Release {
+        bool          includesBetas = false;   // looked up on the Beta channel
         GS::UniString latestVersion;
         GS::UniString latestVersionName;
         GS::UniString latestVersionDownloadUrl;
@@ -52,6 +56,7 @@ private:
     // true (acquire), the strings may be read from the main thread without a lock.
     struct Result {
         std::atomic<bool> completed { false };
+        bool              includesBetas = false;   // written by StartCheck, before the thread starts
         GS::UniString     latestVersion;
         GS::UniString     latestVersionName;
         GS::UniString     latestVersionDownloadUrl;

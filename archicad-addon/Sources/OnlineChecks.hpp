@@ -7,7 +7,7 @@
 // and what it remembers of the last time it did, in Documents/Tapir/online-checks.json:
 //   { "version": 2,
 //     "updateChecks": { "<Archicad main version>": { "checkedAt": <seconds since 1970>, "latestVersion": ...,
-//         "latestVersionName": ..., "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ... }, ... },
+//         "channel": "stable"|"beta", "latestVersionName": ..., "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ... }, ... },
 //     "scriptDownloadedAt": <seconds since 1970> }
 // The update check is kept per Archicad version, because the release it found is read for that version's add-on file:
 // the Archicads of one user share the file but not their update results. The script download is shared, like the
@@ -22,6 +22,8 @@ enum class Check {
 };
 
 OnlineChecksSetting Setting ();
+// The updateChannel setting: whether betas are offered too.
+bool IncludesBetas ();
 
 // Whether Tapir goes online by itself for check now (the setting and when it last succeeded).
 bool IsDue (Check check);

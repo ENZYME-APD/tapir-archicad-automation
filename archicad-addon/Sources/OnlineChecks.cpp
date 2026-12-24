@@ -23,6 +23,7 @@ namespace OnlineChecks {
 static constexpr Int32 StateFileVersion = 2;
 static const char* const UpdateChecksKey = "updateChecks";
 static const char* const CheckedAtKey = "checkedAt";
+static const char* const ChannelKey = "channel";
 static const char* const ScriptDownloadedAtKey = "scriptDownloadedAt";
 
 static IO::Location StateFileLocation ()
@@ -110,6 +111,7 @@ static UpdateCheck ReadUpdateCheck (const GS::ObjectState& os)
 {
     UpdateCheck check;
     check.checkedAt = GetSeconds (os, CheckedAtKey);
+    check.release.includesBetas = IsBetaUpdateChannel (GetString (os, ChannelKey).ToCStr (CC_UTF8).Get ());
     check.release.latestVersion = GetString (os, "latestVersion");
     check.release.latestVersionName = GetString (os, "latestVersionName");
     check.release.latestVersionDownloadUrl = GetString (os, "latestVersionDownloadUrl");
@@ -148,6 +150,7 @@ static void WriteState (const State& state)
             const UpdateCheck& check = entry.second;
             GS::ObjectState checkOs;
             checkOs.Add (CheckedAtKey, check.checkedAt);
+            checkOs.Add (ChannelKey, GS::UniString (UpdateChannelName (check.release.includesBetas)));
             checkOs.Add ("latestVersion", check.release.latestVersion);
             checkOs.Add ("latestVersionName", check.release.latestVersionName);
             checkOs.Add ("latestVersionDownloadUrl", check.release.latestVersionDownloadUrl);
@@ -179,14 +182,26 @@ OnlineChecksSetting Setting ()
     return ReadOnlineChecksSetting (Config::Instance ().OnlineChecksValue ().ToCStr (CC_UTF8).Get ());
 }
 
+bool IncludesBetas ()
+{
+    return IsBetaUpdateChannel (Config::Instance ().UpdateChannelValue ().ToCStr (CC_UTF8).Get ());
+}
+
+// This Archicad version's saved update check, null when there is none of the current update channel.
+static const UpdateCheck* FindUpdateCheck (const State& state)
+{
+    const auto found = state.updateChecks.find (ThisArchicadVersion ());
+    return found != state.updateChecks.end () && found->second.release.includesBetas == IncludesBetas () ? &found->second : nullptr;
+}
+
 double LastSucceeded (Check check)
 {
     const State state = ReadState ();
     if (check == Check::ScriptDownload) {
         return state.scriptDownloadedAt;
     }
-    const auto found = state.updateChecks.find (ThisArchicadVersion ());
-    return found == state.updateChecks.end () ? 0 : found->second.checkedAt;
+    const UpdateCheck* updateCheck = FindUpdateCheck (state);
+    return updateCheck == nullptr ? 0 : updateCheck->checkedAt;
 }
 
 bool IsDue (Check check)
@@ -218,11 +233,11 @@ void RecordUpdateCheck (const VersionChecker::Release& release)
 bool LastUpdateCheck (VersionChecker::Release& release)
 {
     const State state = ReadState ();
-    const auto found = state.updateChecks.find (ThisArchicadVersion ());
-    if (found == state.updateChecks.end () || found->second.checkedAt <= 0 || found->second.release.latestVersion.IsEmpty ()) {
+    const UpdateCheck* updateCheck = FindUpdateCheck (state);
+    if (updateCheck == nullptr || updateCheck->checkedAt <= 0 || updateCheck->release.latestVersion.IsEmpty ()) {
         return false;
     }
-    release = found->second.release;
+    release = updateCheck->release;
     return true;
 }
 

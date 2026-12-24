@@ -90,6 +90,7 @@ void Config::GetDefaults ()
     uvLocationStr = GS::EmptyUniString;
     pythonLocationStr = GS::EmptyUniString;
     onlineChecksStr = "daily";
+    updateChannelStr = "stable";
 }
 
 void Config::LoadFromFile (IO::File& file)
@@ -136,6 +137,8 @@ void Config::LoadFromFile (IO::File& file)
     // Optional: a config file written before this key existed goes online once a day.
     onlineChecksStr = GS::EmptyUniString;
     os.Get ("onlineChecks", onlineChecksStr);
+    updateChannelStr = "stable";
+    os.Get ("updateChannel", updateChannelStr);
 }
 
 void Config::Reload ()
@@ -162,6 +165,7 @@ void Config::SaveToFile (IO::File& file) const
     os.Add ("uvLocation", uvLocationStr);
     os.Add ("pythonLocation", pythonLocationStr);
     os.Add ("onlineChecks", onlineChecksStr);
+    os.Add ("updateChannel", updateChannelStr);
 
     constexpr bool prettyPrint = true;
     file.Open (IO::File::OpenMode::WriteEmptyMode);

@@ -1013,6 +1013,54 @@ class WaitingModeTests (UpdateModeTestBase):
             self.assertTrue (tapir_installer.IsArchicadVersionRunning (29))
 
 
+class BetaTests (UpdateModeTestBase):
+    # --betaVersions: the newest build, beta or release, instead of the latest release.
+    def PatchReleases (self, tagNames):
+        self.urls = []
+        realDownloadUrl = tapir_installer.DownloadUrl
+        def DownloadUrl (url, *args, **kwargs):
+            if not url.startswith ('https://'):
+                return realDownloadUrl (url, *args, **kwargs)
+            self.urls.append (url)
+            if tagNames is None:
+                raise OSError ('blocked')
+            return json.dumps ([dict (self.releaseInfo, tag_name = tagName) for tagName in tagNames]).encode ()
+        self.Patch (tapir_installer, 'DownloadUrl', DownloadUrl)
+
+    def testNewestBuildIsPicked (self):
+        for tagNames, expected in (
+                (['3.1.3-beta.9', '3.1.3-beta.10', '3.1.2'], '3.1.3-beta.10'),
+                (['3.1.3', '3.1.3-beta.10', '3.1.2'], '3.1.3'),
+                (['nightly', '3.2.0', '3.1.3-beta.11'], '3.2.0')):
+            with self.subTest (tagNames):
+                self.PatchReleases (tagNames)
+                self.assertEqual (tapir_installer.GetNewestReleaseInfo ()['tag_name'], expected)
+                self.assertEqual (self.urls, [tapir_installer.NEWEST_RELEASES_API_URL])
+
+    def testUpdateModeInstallsTheBeta (self):
+        self.PatchReleases (['3.1.3-beta.10', '3.1.2'])
+        exitCode, stdout, stderr = self.RunMain (['--console', '--addOnFile', self.targetPath, '--betaVersions', str (ARCHICAD_VERSION)])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertIn ('3.1.3-beta.10', stdout)
+        self.assertEqual (self.releaseInfoRequestCount, 0)
+        self.AssertAddOnIsNew ()
+
+    def testNoReleaseInsteadOfTheBeta (self):
+        # The latest release's download links would install an older Tapir.
+        self.PatchReleases (None)
+        exitCode, stdout, stderr = self.RunMain (['--console', '--addOnFile', self.targetPath, '--betaVersions', str (ARCHICAD_VERSION)])
+        self.assertEqual (exitCode, 1)
+        self.assertEqual (self.releaseInfoRequestCount, 0)
+        self.AssertAddOnIsOld ()
+
+    def testFinishedAtTheNextLoginWithTheBeta (self):
+        markerPath = os.path.join (self.tempFolderPath, 'TapirPendingUpdate_0123456789abcdef.txt')
+        updateTarget = tapir_installer.AddOnUpdateTarget (ARCHICAD_VERSION, self.targetPath, None, 1, True, True, markerPath, includeBetas = True)
+        request = tapir_installer.ReadFinishUpdateRequest (tapir_installer.WriteFinishUpdateRequest (updateTarget))
+        self.assertEqual (tapir_installer.GetFinishUpdateArguments (request),
+            ['--addOnFile', self.targetPath, '--betaVersions', str (ARCHICAD_VERSION)])
+
+
 class FinishAtNextLoginTests (UpdateModeTestBase):
     # The waiting update, finished at the next login when the computer was
     # shut down with Archicad open.
@@ -1981,8 +2029,9 @@ class DownloadRetryTests (unittest.TestCase):
 
 class UpdateAvailableTests (unittest.TestCase):
     def testParsesVersionsAndReleaseTags (self):
-        self.assertEqual (tapir_installer.ParseTapirVersion ('1.7.0'), (1, 7, 0))
-        self.assertEqual (tapir_installer.ParseTapirVersion ('v1.10.2'), (1, 10, 2))
+        self.assertEqual (tapir_installer.ParseTapirVersion ('1.7.0'), (1, 7, 0, 1, 0))
+        self.assertEqual (tapir_installer.ParseTapirVersion ('v1.10.2'), (1, 10, 2, 1, 0))
+        self.assertEqual (tapir_installer.ParseTapirVersion ('1.7.0-beta.10962'), (1, 7, 0, 0, 10962))
         for text in ['latest', '?', '', None, '1.7', '1.7.0.1', 'v1.7.0-beta']:
             self.assertIsNone (tapir_installer.ParseTapirVersion (text), text)
 
@@ -1994,6 +2043,9 @@ class UpdateAvailableTests (unittest.TestCase):
         self.assertFalse (tapir_installer.IsUpdateAvailable ('1.7.1', '1.7.0'))
         self.assertFalse (tapir_installer.IsUpdateAvailable (None, '1.7.0'))
         self.assertFalse (tapir_installer.IsUpdateAvailable ('1.6.0', 'latest'))
+        # An installed beta is replaced with the release of its version.
+        self.assertTrue (tapir_installer.IsUpdateAvailable ('1.7.0-beta.10962', '1.7.0'))
+        self.assertFalse (tapir_installer.IsUpdateAvailable ('1.7.0', '1.7.0-beta.10962'))
 
     def testReleaseVersionTextDropsTheTagPrefix (self):
         self.assertEqual (tapir_installer.GetReleaseVersionText ('v1.7.0'), '1.7.0')

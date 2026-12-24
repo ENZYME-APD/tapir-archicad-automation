@@ -159,6 +159,11 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     if (NOT addOnVersion MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
         message (FATAL_ERROR "ADDON_VERSION \"MAJOR.MINOR.PATCH\" was not found in ${AddOnVersionFile}")
     endif ()
+    # A beta carries its number too, "3.1.1-beta.10962", as its release is named, so the installer
+    # tells it from the release of its version and from another beta.
+    if (ADDON_BETA_BUILD)
+        string (APPEND addOnVersion "-beta.${ADDON_BETA_BUILD}")
+    endif ()
 
     if (WIN32)
         add_custom_command (
@@ -166,7 +171,7 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
             DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnVersionFile} ${AddOnBuiltInScriptFiles}
             COMMENT "Compiling resources..."
             COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
-            COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${ResourceObjectsDir}/${addOnName}.res"
+            COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${ResourceObjectsDir}/${addOnName}.res" "--version=${addOnVersion}"
             COMMAND ${CMAKE_COMMAND} -E touch ${ResourceStampFile}
         )
     else ()

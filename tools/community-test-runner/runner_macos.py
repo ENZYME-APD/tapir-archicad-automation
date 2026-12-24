@@ -206,7 +206,7 @@ def addon_version(addon: Path) -> str | None:  # twin: tapir_installer.ReadAddOn
     add-ons put Archicad's four-part build there, which is no Tapir version: None."""
     with open(addon / "Contents" / "Info.plist", "rb") as file:
         version = plistlib.load(file).get("CFBundleShortVersionString")
-    return version if isinstance(version, str) and re.fullmatch(r"\d+\.\d+\.\d+", version) else None
+    return version if isinstance(version, str) and re.fullmatch(r"\d+\.\d+\.\d+(-beta\.\d+)?", version) else None
 
 
 # --- builds --------------------------------------------------------------------------------------

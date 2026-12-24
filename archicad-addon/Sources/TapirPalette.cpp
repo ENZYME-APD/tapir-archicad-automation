@@ -27,6 +27,8 @@
 #include "BuiltInScriptsBundle.hpp"
 #include "FilterPattern.hpp"
 #include "OnlineChecks.hpp"
+#include "OwnVersion.hpp"
+#include "TapirVersion.hpp"
 #include "RS.hpp"
 
 #include <cerrno>
@@ -4356,6 +4358,9 @@ void TapirPalette::SetRunButtonIcon ()
     }
 }
 
+// The menu item reads "Update Tapir to ..." instead of its text in the resource.
+static bool updateMenuItemRenamed = false;
+
 void TapirPalette::ApplyUpdateMenuItemState ()
 {
     API_MenuItemRef itemRef = {};
@@ -4368,6 +4373,12 @@ void TapirPalette::ApplyUpdateMenuItemState ()
             UpdateText (ID_AUTOUPDATE_UPDATE_MENU_TEXT),
             VersionChecker::LatestVersion ().ToPrintf ());
         ACAPI_MenuItem_SetMenuItemText (&itemRef, nullptr, &label);
+        updateMenuItemRenamed = true;
+    } else if (updateMenuItemRenamed) {
+        // The update channel changed, and the other channel has nothing newer
+        GS::UniString label = UpdateText (ID_AUTOUPDATE_CHECK_MENU_TEXT);
+        ACAPI_MenuItem_SetMenuItemText (&itemRef, nullptr, &label);
+        updateMenuItemRenamed = false;
     }
 
     // Nothing disables this item on purpose: make sure it never shows greyed out.
@@ -4385,6 +4396,18 @@ static bool updateResultRequested = false;
 // The lookup was started by Archicad's start (StartUpdateCheckAtStart), not by Check for Updates.
 static bool updateLookupAtStart = false;
 
+// The menu item, the palette's Run button and the Script Manager's details (#4426) tell about a newer version.
+static void ShowUpdateState ()
+{
+    TapirPalette::ApplyUpdateMenuItemState ();
+    if (ScriptManager::HasInstance ()) {
+        ScriptManager::Instance ().TapirUpdateStateChanged ();
+    }
+    if (TapirPalette::HasInstance ()) {
+        TapirPalette::Instance ().SetRunButtonIcon ();
+    }
+}
+
 // On the main thread, once the lookup of the latest release is done.
 static void UpdateLookupCompleted ()
 {
@@ -4393,13 +4416,8 @@ static void UpdateLookupCompleted ()
     if (answered) {
         OnlineChecks::RecordUpdateCheck (release);
     }
-    TapirPalette::ApplyUpdateMenuItemState ();
-    // The Script Manager's details offer the update a script needs (#4426)
-    if (ScriptManager::HasInstance ()) {
-        ScriptManager::Instance ().TapirUpdateStateChanged ();
-    }
+    ShowUpdateState ();
     if (TapirPalette::HasInstance ()) {
-        TapirPalette::Instance ().SetRunButtonIcon ();
         if (updateResultRequested) {
             updateResultRequested = false;
             TapirPalette::Instance ().CheckForUpdates ();
@@ -4416,7 +4434,18 @@ static void UpdateLookupCompleted ()
 void TapirPalette::StartUpdateLookup (bool showResult)
 {
     updateResultRequested = updateResultRequested || showResult;
-    VersionChecker::StartCheck (UpdateLookupCompleted);
+    VersionChecker::StartCheck (OnlineChecks::IncludesBetas (), UpdateLookupCompleted);
+}
+
+void TapirPalette::UpdateChannelChanged ()
+{
+    VersionChecker::ForgetResults ();
+    updateResultRequested = false;
+    updateLookupAtStart = false;
+    if (OfficePolicy::Current ().LooksForAddOnUpdateByItself () && OnlineChecks::Setting () != OnlineChecksSetting::OnRequest) {
+        StartUpdateLookup (false);
+    }
+    ShowUpdateState ();
 }
 
 void TapirPalette::StartUpdateCheckAtStart ()
@@ -4455,7 +4484,7 @@ void TapirPalette::CheckForUpdates ()
         // The office installs Tapir (#4398): nothing is looked up.
         DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
             RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()),
-            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (OwnTapirVersion ()).ToPrintf ()),
             UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return;
     }
@@ -4464,7 +4493,7 @@ void TapirPalette::CheckForUpdates ()
         // An update waits for Archicad to close: no second download
         DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), pendingVersion.ToPrintf ()),
-            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_USING_VERSION_TEXT), ADDON_VERSION),
+            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_USING_VERSION_TEXT), OwnTapirVersion ()),
             UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return;
     }
@@ -4485,12 +4514,12 @@ void TapirPalette::CheckForUpdates ()
         DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NOT_YET_FOR_AC_TEXT1),
                 VersionChecker::LatestVersion ().ToPrintf (), static_cast<int> (VersionChecker::ArchicadMainVersion ())),
-            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NOT_YET_FOR_AC_TEXT2), ADDON_VERSION),
+            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NOT_YET_FOR_AC_TEXT2), OwnTapirVersion ()),
             UpdateText (ID_AUTOUPDATE_OK_BUTTON));
     } else {
         DGAlert (DG_INFORMATION,
             UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_TITLE),
-            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_TEXT), ADDON_VERSION),
+            GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_TEXT), OwnTapirVersion ()),
             GS::EmptyUniString,
             UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_BUTTON));
     }
@@ -4500,7 +4529,9 @@ TapirPalette::ScriptUpdateOffer TapirPalette::GetScriptUpdateOffer (const GS::Un
 {
     const std::string minVersion (minTapirVersion.ToCStr (CC_UTF8).Get ());
     const auto isEnough = [&minVersion] (const GS::UniString& candidate) {
-        return ScriptRequirements::CheckMinTapirVersion (minVersion, candidate.ToCStr (CC_UTF8).Get ()) !=
+        // A beta (3.1.1-beta.10962) has the commands of its version
+        const std::string text (candidate.ToCStr (CC_UTF8).Get ());
+        return ScriptRequirements::CheckMinTapirVersion (minVersion, text.substr (0, text.find ('-'))) !=
             ScriptRequirements::MinTapirVersionResult::TooOld;
     };
     // An update that waits for Archicad to close: no second one.
@@ -5238,7 +5269,7 @@ static bool ReadPendingUpdateMarker (PendingAddOnUpdate& pendingUpdate)
         // The path guards against a hash collision with another Add-On file
         isValid = !pendingUpdate.version.IsEmpty () &&
             pendingUpdate.addOnPath == addOnPath &&
-            pendingUpdate.arrangedByVersion == GS::UniString (ADDON_VERSION) &&
+            pendingUpdate.arrangedByVersion == GS::UniString (OwnTapirVersion ()) &&
             IsPendingUpdateWaiting (pendingUpdate);
     }
     if (!isValid) {
@@ -5385,7 +5416,7 @@ bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
     // so it is "Continue with this version": closing the dialog never quits Archicad. With a reason (a script that
     // needs a newer Tapir, #4426) the reason comes first and the versions follow it.
     const GS::UniString versionsText = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT1),
-        ADDON_VERSION, VersionChecker::LatestVersion ().ToPrintf ());
+        OwnTapirVersion (), VersionChecker::LatestVersion ().ToPrintf ());
     const short response = DGAlert (DG_WARNING,
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
         reason.IsEmpty () ? versionsText : reason,
@@ -5459,7 +5490,9 @@ bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
     // and does not start Archicad again.
     GS::Array<GS::UniString> installerArguments = {
         "--addOnFile", addOnLocationStr,
-        "--versions", GS::ValueToUniString (VersionChecker::ArchicadMainVersion ()),
+        // --betaVersions: an installer from before the betas does not know it and installs nothing, not a release
+        IsBetaTapirVersion (VersionChecker::LatestVersion ().ToCStr ().Get ()) ? "--betaVersions" : "--versions",
+        GS::ValueToUniString (VersionChecker::ArchicadMainVersion ()),
         "--archicadPort", GS::ValueToUniString (GetConnectionPort ()),
         "--archicadPid", processIdStr };
     IO::Location markerLocation;
@@ -5471,7 +5504,7 @@ bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
         installerFile.ToPath (&pendingUpdate.installerPath);
         pendingUpdate.addOnPath = addOnLocationStr;
         pendingUpdate.processId = static_cast<GS::UInt64> (processId);
-        pendingUpdate.arrangedByVersion = ADDON_VERSION;
+        pendingUpdate.arrangedByVersion = OwnTapirVersion ();
         pendingUpdate.archicadStartTime = GetProcessStartTime (pendingUpdate.processId);
         pendingUpdate.arrangedAt = static_cast<GS::Int64> (std::time (nullptr));
         GS::UniString markerPath;

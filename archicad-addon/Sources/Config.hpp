@@ -95,6 +95,8 @@ public:
     // When Tapir goes online by itself: "everyStart", "daily" or "onRequest" (OnlineCheckRules.hpp). Empty when
     // the file has no such key, which reads as "daily".
     const GS::UniString& OnlineChecksValue () const { return onlineChecksStr; }
+    // "stable" or "beta" (IsBetaUpdateChannel in OnlineCheckRules.hpp)
+    const GS::UniString& UpdateChannelValue () const { return updateChannelStr; }
 
     // The file, and reading it again at once (after EditFile wrote it).
     static IO::Location GetConfigFileLocation ();
@@ -124,4 +126,5 @@ private:
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;
     GS::UniString onlineChecksStr;
+    GS::UniString updateChannelStr;
 };

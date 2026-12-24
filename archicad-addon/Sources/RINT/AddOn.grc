@@ -282,6 +282,7 @@
 /* [ 56] */ "Tapir %T is ready and will be installed when you close Archicad (every Archicad that uses this Tapir)."
 /* [ 57] */ "You are using Tapir %s."
 /* [ 58] */ "Failed to arrange the update."
+/* [ 59] */ "Check for Updates..."
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
@@ -768,21 +769,23 @@
 }
 
 /* Tapir > Settings... (SettingsDialog.cpp): the settings of Documents/Tapir/config.json. */
-'GDLG' ID_SETTINGS_DIALOG Modal | noGrow    80   80  560  256  "Tapir Settings" {
-/* [  1] */ Button       370  222   85   24    LargePlain  "OK"
-/* [  2] */ Button       465  222   85   24    LargePlain  "Cancel"
+'GDLG' ID_SETTINGS_DIALOG Modal | noGrow    80   80  560  288  "Tapir Settings" {
+/* [  1] */ Button       370  254   85   24    LargePlain  "OK"
+/* [  2] */ Button       465  254   85   24    LargePlain  "Cancel"
 /* [  3] */ LeftText      10   14  140   20    LargePlain  vCenter  "Online checks:"
 /* [  4] */ PopupControl 160   13  300   22    80  3
-/* [  5] */ CheckBox     180   88  370   18    LargePlain  "Ask before each script runs"
-/* [  6] */ LeftText      10  124  140   20    LargePlain  vCenter  "uv location:"
-/* [  7] */ TextEdit     160  123  290   22    LargePlain  1024
-/* [  8] */ Button       460  122   90   24    LargePlain  "Browse..."
-/* [  9] */ LeftText      10  156  140   20    LargePlain  vCenter  "Python location:"
-/* [ 10] */ TextEdit     160  155  290   22    LargePlain  1024
-/* [ 11] */ Button       460  154   90   24    LargePlain  "Browse..."
-/* [ 12] */ LeftText     160  184  390   32    SmallPlain  "Leave a location empty to use the default. Python also takes a version, such as 3.12."
-/* [ 13] */ LeftText     160   44  390   18    LargePlain  vCenter  "When a Tapir update is found:"
-/* [ 14] */ CheckBox     180   66  370   18    LargePlain  "Ask when Archicad starts"
+/* [  5] */ CheckBox     180  120  370   18    LargePlain  "Ask before each script runs"
+/* [  6] */ LeftText      10  156  140   20    LargePlain  vCenter  "uv location:"
+/* [  7] */ TextEdit     160  155  290   22    LargePlain  1024
+/* [  8] */ Button       460  154   90   24    LargePlain  "Browse..."
+/* [  9] */ LeftText      10  188  140   20    LargePlain  vCenter  "Python location:"
+/* [ 10] */ TextEdit     160  187  290   22    LargePlain  1024
+/* [ 11] */ Button       460  186   90   24    LargePlain  "Browse..."
+/* [ 12] */ LeftText     160  216  390   32    SmallPlain  "Leave a location empty to use the default. Python also takes a version, such as 3.12."
+/* [ 13] */ LeftText     160   76  390   18    LargePlain  vCenter  "When a Tapir update is found:"
+/* [ 14] */ CheckBox     180   98  370   18    LargePlain  "Ask when Archicad starts"
+/* [ 15] */ LeftText      10   46  140   20    LargePlain  vCenter  "Updates:"
+/* [ 16] */ PopupControl 160   45  300   22    80  3
 }
 
 'DLGH' ID_SETTINGS_DIALOG Tapir_Settings_Dialog {
@@ -800,6 +803,8 @@
 12   ""        LocationsHint
 13   ""        UpdateFoundLabel
 14   "Ask once whether to update Tapir when the online check of Archicad's start finds a newer release. The palette's update button and the Update Tapir menu item show it in any case."        AskUpdateAtStartCheckBox
+15   ""        UpdateChannelLabel
+16   "Stable offers the weekly releases. Beta also offers every newer build in between; a beta has not been tested in Archicad as a whole, so it is not for project work. Back on Stable, Tapir keeps a beta until a newer release is out."        UpdateChannelPopUp
 }
 
 'STR#' ID_SETTINGS_STRINGS "Settings Dialog Strings" {
@@ -812,6 +817,8 @@
 /* [  7] */        "Tapir Settings"
 /* [  8] */        "The settings could not be saved: %T could not be read or written. Check that it is valid JSON and not read-only."
 /* [  9] */        "OK"
+/* [ 10] */        "Stable (weekly releases)"
+/* [ 11] */        "Beta (every new build)"
 }
 
 'GDLG' ID_SHORTCUTS_DIALOG Modal | noGrow   80   80  640  270  "Script Shortcuts" {
