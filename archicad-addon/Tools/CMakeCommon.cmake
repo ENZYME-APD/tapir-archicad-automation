@@ -223,11 +223,12 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     set_target_properties (${target} PROPERTIES OUTPUT_NAME ${addOnName})
     # The git commit the add-on is built from (ADDON_BUILD_COMMIT), shown in the About dialog so
     # a pull request's build can be told from a release. Read on every build, not only when the
-    # project is generated, so a rebuild never shows an older commit.
+    # project is generated, so a rebuild never shows an older commit. The same header has the
+    # number of a beta build (ADDON_BETA_BUILD), so only the file that shows it is compiled again.
     find_package (Git QUIET)
     set (AddOnBuildCommitDir "${CMAKE_BINARY_DIR}/BuildCommit")
     add_custom_target (${target}BuildCommit
-        COMMAND ${CMAKE_COMMAND} "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}" "-DSOURCE_DIR=${AddOnSourcesFolderAbsolute}" "-DOUTPUT_FILE=${AddOnBuildCommitDir}/AddOnBuildCommit.hpp" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/WriteAddOnBuildCommit.cmake"
+        COMMAND ${CMAKE_COMMAND} "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}" "-DSOURCE_DIR=${AddOnSourcesFolderAbsolute}" "-DBETA_BUILD=${ADDON_BETA_BUILD}" "-DOUTPUT_FILE=${AddOnBuildCommitDir}/AddOnBuildCommit.hpp" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/WriteAddOnBuildCommit.cmake"
         BYPRODUCTS "${AddOnBuildCommitDir}/AddOnBuildCommit.hpp"
         COMMENT "Reading the build commit..."
         VERBATIM

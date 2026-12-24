@@ -53,6 +53,10 @@ Once you downloaded the Add-On files you have to install it in Archicad. Follow 
 4. Browse the downloaded Add-On file.
 5. Click "OK" in the Add-On Manager.
 
+#### Beta builds
+
+To try a change before the weekly release, take a beta from the [Releases page](https://github.com/ENZYME-APD/tapir-archicad-automation/releases): a pre-release named like `3.1.1 beta 10962`, built automatically from the newest code for every Archicad version above. It has not been tested in Archicad as a whole, so don't use it for project work. Install its file by hand, as described above; the Tapir Installer and *Check for Updates...* install releases only. *Tapir > About Tapir...* shows which build is running. To go back, put the add-on file of the [latest release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest) in its place. Do that also once the version of your beta is released, as Tapir does not offer you a release with the same number.
+
 #### Installing for a whole office
 
 For IT staff who install Tapir on many computers or keep it current with a script or a deployment tool (Intune, Jamf, a login script):

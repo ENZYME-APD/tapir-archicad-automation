@@ -19,6 +19,10 @@ set (AddOnName "TapirAddOn_AC${AC_VERSION}_${NamePostFix}")
 
 project (${AddOnName})
 
+# The number of a beta build, a build of main that beta_release.yml publishes as a pre-release
+# (the run number of the add-on build check). Empty for a release, a pull request and a local build.
+set (ADDON_BETA_BUILD "" CACHE STRING "Beta build number, shown in the About dialog.")
+
 set (AddOnSourcesFolder Sources)
 set (AddOnResourcesFolder Sources)
 

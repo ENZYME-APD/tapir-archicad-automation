@@ -1,0 +1,70 @@
+name: Beta Release
+
+# Publishes a green build of main as a beta: a GitHub pre-release tagged
+# `<version>-beta.<number>` with the add-on for every Archicad version, Windows
+# and Mac, so a merged change can be tried before the weekly release. The add-on
+# build check (archicad_addon_build_check.yml) built the files already and starts
+# this as its last step on main; nothing is compiled here. What is published, what
+# is not and which betas are deleted is in tools/beta_release.py.
+#
+# Nobody gets a beta by themselves: the add-on, the installer and the website read
+# GitHub's latest release, which is never a pre-release. Its tag starts no release
+# pipeline (archicad_addon.yml, grasshopper_plugin.yml run on tags), as GitHub
+# starts no run for a tag made with GITHUB_TOKEN.
+#
+# By hand: `run_id` is the number after /actions/runs/ of a build of main; dry_run
+# only says what it would do.
+#
+# Security: no model. It runs main's copy of one script and publishes only files
+# that a run of the build check on main made, never a pull request's: the script
+# checks the run's workflow, branch and event. This job is the one with
+# contents: write, so the build jobs hold no token that can publish.
+#
+# Repository variables: BETA_RELEASE=false turns it off, BETA_RELEASE_KEEP is how
+# many betas stay (default 20).
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The id of the Archicad Add-On Build Check's run on main"
+        type: string
+        required: true
+      dry_run:
+        description: "Only say what would be published and deleted"
+        type: boolean
+        default: false
+
+permissions: {}
+
+# One at a time. GitHub keeps only the newest waiting run, which is the newest build.
+concurrency:
+  group: beta-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.BETA_RELEASE != 'false' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # the pre-release and its tag
+      actions: read     # the build's run and its files
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: tools
+          persist-credentials: false
+      - name: Publish the build as a beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+          KEEP: ${{ vars.BETA_RELEASE_KEEP || '20' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$REPO" --run "$RUN_ID" --keep "$KEEP")
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+          python3 tools/beta_release.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
