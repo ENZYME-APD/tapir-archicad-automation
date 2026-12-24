@@ -139,6 +139,15 @@
 #define ID_SETTINGS_DIALOG_LOCATIONS_HINT        12
 #define ID_SETTINGS_DIALOG_UPDATE_FOUND_LABEL    13
 #define ID_SETTINGS_DIALOG_ASK_UPDATE_START_CHECK 14
+#define ID_SETTINGS_DIALOG_SOURCES_LABEL         15
+#define ID_SETTINGS_DIALOG_SOURCES_LIST          16
+#define ID_SETTINGS_DIALOG_ADD_FOLDER_BUTTON     17
+#define ID_SETTINGS_DIALOG_ADD_REPOSITORY_BUTTON 18
+#define ID_SETTINGS_DIALOG_REMOVE_SOURCE_BUTTON  19
+#define ID_SETTINGS_DIALOG_OPEN_SCRIPTS_BUTTON   20
+#define ID_SETTINGS_DIALOG_BUILT_IN_CHECK        21
+#define ID_SETTINGS_DIALOG_UPDATES_HEADER        22
+#define ID_SETTINGS_DIALOG_ADVANCED_HEADER       23
 
 #define ID_ADDON_MENU_FOR_SETTINGS           32138
 #define ID_ADDON_MENU_SETTINGS                    1
@@ -153,6 +162,16 @@
 #define ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE     7
 #define ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT      8
 #define ID_SETTINGS_STRINGS_OK                    9
+#define ID_SETTINGS_STRINGS_SOURCE_NAME          10
+#define ID_SETTINGS_STRINGS_SOURCE_LOCATION      11
+#define ID_SETTINGS_STRINGS_RENAME               12
+#define ID_SETTINGS_STRINGS_INCLUDED_WITH_TAPIR  13
+#define ID_SETTINGS_STRINGS_BUILT_IN_SCRIPTS     14
+#define ID_SETTINGS_STRINGS_RENAME_TITLE         15
+#define ID_SETTINGS_STRINGS_RENAME_PROMPT        16
+#define ID_SETTINGS_STRINGS_NAME_TAKEN           17
+#define ID_SETTINGS_STRINGS_BUILT_IN_NOT_REMOVABLE 18
+#define ID_SETTINGS_STRINGS_MY_SCRIPTS_NOT_REMOVABLE 19
 
 // The texts of the office policy (OfficePolicy.hpp, #3040): the palette's notes, the Script Manager's and the Report window's
 #define ID_OFFICE_POLICY_STRINGS             32137
@@ -619,6 +638,15 @@
 #define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_NONE  167
 #define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM  168   // a slot of the pop-up and the script on it
 #define ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEYS  169   // the column: a slot and its keys from Work Environment
+// Marketplace's empty list says why: the catalogue is read, could not be read (where from, Try again), or the search
+// and the filters leave no script (Clear filters)
+#define ID_SCRIPT_MANAGER_STRINGS_LOADING_CATALOGUE 170
+#define ID_SCRIPT_MANAGER_STRINGS_TRY_AGAIN        171
+#define ID_SCRIPT_MANAGER_STRINGS_URL_FROM_POLICY  172
+#define ID_SCRIPT_MANAGER_STRINGS_URL_FROM_CONFIG  173
+#define ID_SCRIPT_MANAGER_STRINGS_URL_DEFAULT      174
+#define ID_SCRIPT_MANAGER_STRINGS_NO_MATCH         175
+#define ID_SCRIPT_MANAGER_STRINGS_CLEAR_FILTERS    176
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
@@ -638,6 +666,8 @@
 // The eye of My scripts' list: shown in the Tapir palette, or hidden (#4412)
 #define ID_SCRIPTMANAGER_EYE_ICON       32541
 #define ID_SCRIPTMANAGER_EYE_HIDDEN_ICON 32542
+// The folder button of Tapir > Settings...' script sources
+#define ID_SCRIPTMANAGER_FOLDER_ICON            32570
 
 // The Tapir Palette's favourites: icons 32520-32529 and the 'STR#' list 32100
 #define ID_STAR_BUTTON_ICON             32520

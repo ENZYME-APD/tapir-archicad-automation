@@ -47,6 +47,14 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   The Script Manager's *Add scripts...* button adds either for you (*A folder of scripts...*,
   *A GitHub repository...*), keeping every other key of `config.json`; right-click the folder or
   repository in its *Installed* tab to take it out of the list again (nothing is deleted).
+
+  *Tapir > Settings...* lists them too, under *Script sources*, with Tapir's built-in scripts and
+  *My scripts* first: *Add folder...* and *Add GitHub repository...* add one, *Remove* takes one
+  out of the list, and *Rename...* (or a double click) changes the name the palette and the Script
+  Manager show for it, written as its `displayName` (left out when it is back to its default name).
+  The built-in scripts and *My scripts* are renamed with the optional top-level keys
+  `builtInScriptsDisplayName` and `myScriptsDisplayName`. A name is only shown: favourites,
+  shortcuts and hidden scripts are kept by the script's file, so renaming a source keeps them.
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's
   *Add scripts... > A script file...* (or dropped on its list). *New script...* writes a new
   script there, the website's first tutorial script, and opens it in your editor. To organize your scripts, put them in subfolders of `custom-scripts`:
