@@ -122,6 +122,8 @@ public:
     void Show ();
     // Tapir > Manage Script Shortcuts...: the window on Installed, the scripts with a shortcut first
     void ShowShortcuts ();
+    // Shows the window on its Palette tab, where the palette's scripts are shown, hidden, ordered and renamed
+    void ShowPaletteTab ();
     void Hide ();
 
     static GSErrCode RegisterPaletteControlCallBack ();

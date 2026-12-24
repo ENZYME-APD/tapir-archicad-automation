@@ -129,6 +129,7 @@
 /* [ 42] */ "My scripts"
 /* [ 43] */ "Choose a script to run"
 /* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
+/* [ 45] */ "Customize Palette..."
 }
 
 'STR#' ID_OFFICE_POLICY_STRINGS "Tapir Office Policy Strings" {
