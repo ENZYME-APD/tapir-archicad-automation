@@ -252,7 +252,8 @@ sandbox/                 Experiments / scratch
   `--finishUpdate <request>` to run at the next login (Windows: a `RunOnce` value of the
   user while it waits; macOS: a LaunchAgent when it is quit by a logout), so a shutdown
   with Archicad open does not lose the update.
-  *Update Tapir Automatically* in the Tapir menu (`autoUpdateAddOn` of `config.json`, on by default) does this by itself
+  *Update Tapir Automatically* in the Tapir menu (`autoUpdateAddOn` of `config.json`, off by default and never
+  turned on for the user, as an update nobody asked for could replace a build they rely on) does this by itself
   (`StartAutomaticUpdate`, its rules in `AutomaticUpdateRules.cpp`): the start's online check or its saved result finds a
   newer release, the installer is downloaded on a thread and started in the waiting mode with `--automatic`, which shows
   no window and asks for no administrator rights; the marker gets `automatic=1`, and deleting it calls the update off. It

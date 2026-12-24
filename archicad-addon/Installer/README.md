@@ -209,7 +209,7 @@ Once Archicad was quit, the update can only be started again from Archicad.
 When the installer runs as administrator on Windows, it does not see the
 network drives the user mapped to drive letters; for an add-on on such a drive
 it uses the network folder of the persistent mapping from the user's registry.
-With *Update Tapir Automatically* ticked in the Tapir menu (the default), the
+With *Update Tapir Automatically* ticked in the Tapir menu (it is off by default), the
 Add-On starts the installer by itself when an online check finds a newer
 release, in the waiting mode and with `--automatic`. It only does so for an
 add-on the user can replace; for any other it offers the update as before.

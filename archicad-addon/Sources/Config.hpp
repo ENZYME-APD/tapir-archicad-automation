@@ -86,8 +86,8 @@ public:
     bool AskUpdatingAddOnBeforeEachExecution () const { return askUpdatingAddOnBeforeEachExecution; }
     // Offer an update that the online check of Archicad's start found, once, as soon as that check is done.
     bool AskUpdatingAddOnAtStart () const { return askUpdatingAddOnAtStart; }
-    // Tapir updates itself when Archicad closes ("Update Tapir Automatically" in the Tapir menu). On when the file has
-    // no such key.
+    // Tapir updates itself when Archicad closes ("Update Tapir Automatically" in the Tapir menu). Only when
+    // the user turned it on: an update nobody asked for could replace a build they rely on, or spread a bug to everyone.
     bool AutoUpdateAddOn () const { return autoUpdateAddOn; }
     const GS::UniString& uvLocation() const { return uvLocationStr; }
     const GS::UniString& pythonLocation () const { return pythonLocationStr; }
@@ -129,7 +129,7 @@ private:
     std::vector<LocalFolder> localFolders;
     bool askUpdatingAddOnBeforeEachExecution;
     bool askUpdatingAddOnAtStart = false;
-    bool autoUpdateAddOn = true;
+    bool autoUpdateAddOn = false;
     GS::UniString uvLocationStr;
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;

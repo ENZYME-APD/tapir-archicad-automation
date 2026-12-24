@@ -338,7 +338,7 @@ private:
         // Heading: a disabled heading, the "Marketplace" one (#2408) or the name of a subfolder of the
         // custom-scripts folder (#2963)
         // NoScript: the dropdown's first item, "Tapir", shown until the user chooses a script
-        enum class Kind { Script, Separator, Reload, Heading, NoScript };
+        enum class Kind { Script, Separator, Reload, Customize, Heading, NoScript };
         Kind kind = Kind::Separator;
         GS::Ref<PopUpItemData> script;   // set for Kind::Script only
         GS::UniString headingText;       // Kind::Heading only; empty: the "Marketplace" heading

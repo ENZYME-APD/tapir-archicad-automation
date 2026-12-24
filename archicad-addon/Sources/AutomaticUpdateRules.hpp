@@ -3,7 +3,7 @@
 // Standard C++ only, no Archicad header: tools/tests/test_automatic_update_rules.py compiles this file on its own.
 //
 // Whether Tapir updates itself without being asked ("Update Tapir Automatically" in the Tapir menu, the
-// autoUpdateAddOn key of Documents/Tapir/config.json, on by default). It then downloads the Tapir Installer in the
+// autoUpdateAddOn key of Documents/Tapir/config.json, off until the user turns it on). It then downloads the Tapir Installer in the
 // background and lets it install the new version when Archicad closes, as "Update when Archicad closes" does, but
 // without a dialog or an installer window (TapirPalette::StartAutomaticUpdate).
 

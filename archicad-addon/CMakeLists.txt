@@ -22,9 +22,9 @@ project (${AddOnName})
 # The number of a beta build, a build of main that beta_release.yml publishes as a pre-release
 # (the run number of the add-on build check). Empty for a release, a pull request and a local build.
 set (ADDON_BETA_BUILD "" CACHE STRING "Beta build number, part of the version a beta shows and carries.")
-# Only the release workflow turns it on: such a build updates itself automatically (AutomaticUpdateRules.hpp). A
+# Only the release workflow turns it on: such a build updates itself when the user turned that on (AutomaticUpdateRules.hpp). A
 # build of a pull request or a local build must not replace itself with the latest release while it is tried.
-option (ADDON_RELEASE_BUILD "A published release, which updates itself automatically." OFF)
+option (ADDON_RELEASE_BUILD "A published release, which can update itself automatically." OFF)
 if (ADDON_RELEASE_BUILD)
 	add_compile_definitions (ADDON_RELEASE_BUILD)
 endif ()

@@ -1445,6 +1445,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     }
 
     items.Push (VisibleItem (VisibleItem::Kind::Separator));
+    items.Push (VisibleItem (VisibleItem::Kind::Customize));
     items.Push (VisibleItem (VisibleItem::Kind::Reload));
 
     // The dropdown never shows two separators in a row (a section followed by an empty one)
@@ -1620,6 +1621,10 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
                 scriptSelectionPopUp.AppendItem ();
                 scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), visibleItem.indent + GetDropdownLabel (*visibleItem.script));
                 break;
+            case VisibleItem::Kind::Customize:
+                scriptSelectionPopUp.AppendItem ();
+                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), PaletteText (ID_PALETTE_STRINGS_CUSTOMIZE_PALETTE));
+                break;
             case VisibleItem::Kind::Reload:
                 scriptSelectionPopUp.AppendItem ();
                 scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), PaletteText (ID_PALETTE_STRINGS_RELOAD_SCRIPTS));
@@ -1707,6 +1712,12 @@ void TapirPalette::UserControlChanged (const DG::UserControlChangeEvent& ev)
             RebuildScriptPopUp (previousScript);
             scriptSelectionPopUp.ShowAndTrackPopup ();   // the list opens again at once, folded or unfolded
             return;
+        }
+
+        if (selectedItem != nullptr && selectedItem->kind == VisibleItem::Kind::Customize) {
+            // Opens the Script Manager's Palette tab; the script selected before stays selected
+            SelectScript (GetScriptOfPopUpItem (previousSelection));
+            ScriptManager::Instance ().ShowPaletteTab ();
         }
 
         if (selectedItem != nullptr && selectedItem->kind == VisibleItem::Kind::Reload) {
