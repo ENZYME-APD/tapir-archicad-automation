@@ -2306,6 +2306,15 @@ void ScriptManager::Show ()
     LoadCatalogue ();
 }
 
+void ScriptManager::ShowPaletteTab ()
+{
+    Show ();
+    if (!paletteTab.IsSelected ()) {
+        paletteTab.Select ();
+        TabChanged ();
+    }
+}
+
 void ScriptManager::Hide ()
 {
     hiddenByArchicad = false;
